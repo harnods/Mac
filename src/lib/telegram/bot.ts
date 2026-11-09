@@ -5,8 +5,9 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { P } from "@/lib/permissions";
 import { formatNum } from "@/lib/units";
 import { formatId } from "@/lib/format";
-import { answerCallback, botUsername, editMessage, esc, sendMessage, sendPhoto, sendTyping, telegramEnv, type InlineKeyboard } from "./api";
-import { SKIP, answerQuestion } from "./assistant";
+import { answerCallback, botUsername, editKeyboard, editMessage, esc, sendMessage, sendPhoto, sendTyping, telegramEnv, type InlineKeyboard } from "./api";
+import { resolvePendingAction } from "./ops";
+import { SKIP, answerQuestion, type Answer } from "./assistant";
 import { parsePurchaseText, type ParsedItem, type Unmatched } from "./parse";
 import { STOCK_HELP, stockQuery, stockReply, type StockQuery } from "./stock";
 import { linkedAccount } from "./account";
@@ -47,7 +48,12 @@ type TgMessage = {
   migrate_to_chat_id?: number;
   reply_to_message?: { message_id: number; from?: TgUser; text?: string; caption?: string };
 };
-type TgCallbackQuery = { id: string; from: TgUser; data?: string; message?: TgMessage };
+type TgCallbackQuery = {
+  id: string;
+  from: TgUser;
+  data?: string;
+  message?: TgMessage & { reply_markup?: { inline_keyboard: InlineKeyboard } };
+};
 type TgChatMemberUpdated = { chat: TgChat; new_chat_member: { status: string } };
 export type TgUpdate = {
   update_id: number;
@@ -256,16 +262,51 @@ async function askAssistant(
     return;
   }
   await sendTyping(chatId);
-  let answer: string;
+  let answer: Answer;
   try {
     answer = await answerQuestion(acct, user.id, question, context, unaddressed);
   } catch (e) {
     console.error("[telegram] assistant failed", e);
-    answer = "Maaf, gagal menjawab. Coba lagi sebentar lagi.";
+    answer = { text: "Maaf, gagal menjawab. Coba lagi sebentar lagi.", proposals: [] };
   }
-  if (unaddressed && answer.trim().replace(/[^A-Z]/g, "") === SKIP) return;
+  const { proposals } = answer;
+  if (unaddressed && proposals.length === 0 && answer.text.trim().replace(/[^A-Z]/g, "") === SKIP) return;
+
+  // Proposed data changes: show exactly what will run, with confirm buttons.
+  let text = answer.text;
+  let keyboard: InlineKeyboard | undefined;
+  if (proposals.length > 0) {
+    const numbered = proposals.length > 1;
+    text = [
+      text,
+      "",
+      "━━━━━━━━━━",
+      ...proposals.map((p, i) => (numbered ? `(${i + 1}) ${p.summary}` : p.summary)),
+      "",
+      "Tekan ✅ untuk menjalankan (berlaku 30 menit, hanya oleh kamu).",
+    ].join("\n");
+    keyboard = proposals.map((p, i) => [
+      { text: numbered ? `✅ Jalankan (${i + 1})` : "✅ Jalankan", callback_data: `act:ok:${p.id}` },
+      { text: numbered ? `❌ Batal (${i + 1})` : "❌ Batal", callback_data: `act:no:${p.id}` },
+    ]);
+  }
   // Plain-text answer → escape for HTML mode; Telegram caps messages at 4096 chars.
-  await sendMessage(chatId, esc(answer.length > 3900 ? `${answer.slice(0, 3900)}…` : answer), undefined, replyTo);
+  await sendMessage(chatId, esc(text.length > 3900 ? `${text.slice(0, 3900)}…` : text), keyboard, replyTo);
+}
+
+/** ✅ / ❌ on a proposed data change. */
+async function handleActionCallback(cq: TgCallbackQuery, action: string, actionId: string) {
+  const msg = cq.message!;
+  const acct = await linkedAccount(cq.from.id);
+  const res = await resolvePendingAction(actionId, cq.from.id, acct, action === "ok");
+  await answerCallback(cq.id, res.toast);
+  if (!res.result) return;
+  // Drop this action's buttons; keep others in a multi-action message.
+  const remaining = (msg.reply_markup?.inline_keyboard ?? []).filter(
+    (row) => !row.some((b) => b.callback_data.endsWith(actionId)),
+  );
+  await editKeyboard(msg.chat.id, msg.message_id, remaining).catch(() => undefined);
+  await sendMessage(msg.chat.id, res.result, undefined, msg.message_id);
 }
 
 /** Is this group message addressed to the bot (reply to one of its messages, or @mention)? */
@@ -384,6 +425,14 @@ async function handlePrGroupMessage(msg: TgMessage) {
   }
   const cmd = detectCommand(text);
   if (cmd) return handleCommand(cmd, chatId, user, true, msg.message_id);
+
+  // Operational changes (admin/owner; the assistant refuses others) usually
+  // contain numbers, so catch them before the purchase-request parser.
+  const opsIntent =
+    /\b(?:catat|waste|rusak|buang|dibuang|terbuang|basi|tumpah|expired|kadaluarsa|kedaluwarsa|approve|setujui|acc|tolak|reject|produksi|batch|harga\s+jual|ubah\s+harga|ganti\s+harga|update\s+harga|hasil\s+hitung|stock\s+in|stock\s+out|barang\s+masuk|barang\s+keluar)\b/i;
+  if (opsIntent.test(text) && !replyToHuman) {
+    return askAssistant(chatId, user, text, context, msg.message_id, !addressed);
+  }
 
   // Questions → assistant: when addressed to the bot, or phrased as a question
   // and not a reply to another person (Claude answers SKIP for staff chatter).
@@ -522,6 +571,7 @@ function draftText(requester: string, items: ParsedItem[], unmatched: Unmatched[
 
 async function handleCallback(cq: TgCallbackQuery) {
   const [ns, action, draftId] = (cq.data ?? "").split(":");
+  if (ns === "act" && draftId && cq.message) return handleActionCallback(cq, action, draftId);
   if (ns !== "pr" || !draftId || !cq.message) {
     await answerCallback(cq.id);
     return;

@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
 import { convertToItemUnit } from "@/lib/units";
+import { applyStockAdjustment } from "@/lib/ops/stock-adjustment";
 
 type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
 
@@ -46,100 +47,16 @@ function formatConflictNames(rows: CountConflictRow[]) {
 }
 
 // ─── Manual Stock Adjustment ─────────────────────────────────────────────────
-
-const adjustmentItemSchema = z.object({
-  item_id: z.string().uuid(),
-  qty: z.coerce.number().positive("Quantity must be greater than 0"),
-  unit: z.string().min(1, "Unit is required"),
-});
-
-const createAdjustmentSchema = z.object({
-  direction: z.enum(["in", "out"]),
-  reason: z.string().min(1, "Reason is required").max(100),
-  adjustment_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format"),
-  items: z.array(adjustmentItemSchema).min(1, "Add at least one item"),
-});
+// Logic lives in @/lib/ops/stock-adjustment (shared with the Telegram bot).
 
 export async function createStockAdjustment(raw: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
   if (!can(profile, P.STOCK_ADJUSTMENTS_WRITE)) return { ok: false, error: "No permission" };
 
-  const parsed = createAdjustmentSchema.safeParse(raw);
-  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
-  const { direction, reason, adjustment_date, items } = parsed.data;
-
-  // Check for duplicate items
-  const itemIds = items.map((i) => i.item_id);
-  if (new Set(itemIds).size !== itemIds.length)
-    return { ok: false, error: "Duplicate items are not allowed" };
-
   const supabase = await createClient();
-
-  const { data: countingRows } = await supabase
-    .from("stock_count_items")
-    .select("item_id, item:items(name), count:stock_counts!inner(status)")
-    .in("item_id", itemIds)
-    .eq("count.status", "counting");
-
-  if (countingRows && countingRows.length > 0) {
-    return {
-      ok: false,
-      error: `${formatConflictNames(countingRows as unknown as CountConflictRow[])} is being counted. Finish the stock count before recording stock in/out.`,
-    };
-  }
-
-  // Fetch all items at once
-  const { data: dbItems } = await supabase
-    .from("items")
-    .select("id, unit, on_hand, reserved, purchase_unit, purchase_unit_qty, item_unit_conversions(from_unit, factor, to_unit)")
-    .in("id", itemIds);
-
-  if (!dbItems || dbItems.length !== itemIds.length)
-    return { ok: false, error: "One or more items not found" };
-
-  const ledgerType = direction === "in" ? "adjustment_in" : "adjustment_out";
-
-  for (const it of items) {
-    const dbItem = dbItems.find((d) => d.id === it.item_id)!;
-    const delta = convertToItemUnit(it.qty, it.unit, dbItem);
-    const signedDelta = direction === "in" ? delta : -delta;
-    const newOnHand = Number(dbItem.on_hand) + signedDelta;
-    const currentReserved = Number(dbItem.reserved);
-
-    // Insert adjustment record
-    const { data: adj, error: adjError } = await supabase
-      .from("stock_adjustments")
-      .insert({
-        item_id: it.item_id,
-        direction,
-        qty: it.qty,
-        unit: it.unit,
-        reason: reason.trim(),
-        adjustment_date,
-        created_by: profile.id,
-      })
-      .select("id")
-      .single();
-
-    if (adjError || !adj) return { ok: false, error: adjError?.message ?? "Failed to save adjustment" };
-
-    await supabase.from("items").update({ on_hand: newOnHand, updated_by: profile.id }).eq("id", it.item_id);
-
-    await supabase.from("stock_ledger").insert({
-      item_id: it.item_id,
-      type: ledgerType,
-      ref_id: adj.id,
-      qty_delta: signedDelta,
-      on_hand_after: newOnHand,
-      reserved_after: currentReserved,
-      note: reason.trim(),
-      created_by: profile.id,
-    });
-
-    // Update local on_hand for subsequent iterations
-    dbItem.on_hand = newOnHand;
-  }
+  const res = await applyStockAdjustment(supabase, profile.id, raw);
+  if (!res.ok) return res;
 
   revalidatePath("/stock/adjustments");
   revalidatePath("/inventory", "layout");

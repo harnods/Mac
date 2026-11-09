@@ -78,6 +78,15 @@ export function editMessage(chatId: number, messageId: number, text: string, key
   });
 }
 
+/** Replace (or clear) the inline keyboard of a message. */
+export function editKeyboard(chatId: number, messageId: number, keyboard: InlineKeyboard) {
+  return tg("editMessageReplyMarkup", {
+    chat_id: chatId,
+    message_id: messageId,
+    reply_markup: { inline_keyboard: keyboard },
+  });
+}
+
 export function answerCallback(callbackQueryId: string, text?: string) {
   return tg("answerCallbackQuery", { callback_query_id: callbackQueryId, ...(text ? { text } : {}) });
 }

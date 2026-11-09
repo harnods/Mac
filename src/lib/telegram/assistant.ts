@@ -7,6 +7,7 @@ import { P, allowedRecipeStations } from "@/lib/permissions";
 import type { LinkedAccount } from "./account";
 import { MODEL, anthropic, fallbackParams } from "./claude";
 import { findByName } from "./text";
+import { isOpsAdmin, proposalTools, type Proposal } from "./ops";
 
 /*
  * Free-form Q&A ("ube syrup sekali bikin cukup untuk berapa cup hulk latte?").
@@ -235,6 +236,16 @@ export const SKIP = "SKIP";
 const SKIP_RULE =
   "Pesan ini dikirim di grup staf tanpa menyebut bot. Kalau pesan ini BUKAN pertanyaan yang bisa kamu bantu (obrolan antar staf, sapaan, pertanyaan untuk orang lain, atau tidak terkait resep/bahan/stok/purchase request), balas persis dengan satu kata: SKIP";
 
+const OPS_ADMIN_RULE = [
+  "Penanya adalah ADMIN/OWNER dan boleh mengubah data lewat tools propose_* (stock adjustment/waste, daily stock count, approve/reject purchase request, produksi WIP, harga jual).",
+  "Tools propose_* hanya MEMBUAT USULAN. Data baru berubah setelah penanya menekan tombol ✅ Jalankan di bawah pesanmu — jangan pernah bilang sudah dilakukan.",
+  "Kalau permintaan ambigu (barang/jumlah/satuan/resep tidak jelas), tanyakan dulu sebelum membuat usulan. Setelah membuat usulan, ringkas singkat dan minta penanya menekan ✅ untuk menjalankan.",
+].join("\n");
+const OPS_DENIED_RULE =
+  "Penanya BUKAN admin/owner: kamu tidak bisa mengubah data apa pun (stok, hitungan, approve PR, produksi, harga). Kalau diminta, jelaskan hanya admin/owner yang bisa.";
+
+export type Answer = { text: string; proposals: Proposal[] };
+
 export async function answerQuestion(
   account: LinkedAccount,
   telegramUserId: number,
@@ -242,10 +253,12 @@ export async function answerQuestion(
   context?: string,
   /** Unaddressed group message: let Claude decline with SKIP so chatter gets no reply. */
   allowSkip = false,
-): Promise<string> {
-  const toolList = tools(account);
-  if (toolList.length === 0) return "Akun kamu belum punya izin melihat resep atau stok. Hubungi admin.";
-  if (await overLimit(telegramUserId)) return "Terlalu banyak pertanyaan dalam 1 jam terakhir. Coba lagi nanti.";
+): Promise<Answer> {
+  const proposals: Proposal[] = [];
+  const admin = isOpsAdmin(account);
+  const toolList = [...tools(account), ...proposalTools(account, telegramUserId, proposals)];
+  if (toolList.length === 0) return { text: "Akun kamu belum punya izin melihat resep atau stok. Hubungi admin.", proposals };
+  if (await overLimit(telegramUserId)) return { text: "Terlalu banyak pertanyaan dalam 1 jam terakhir. Coba lagi nanti.", proposals };
 
   const prompt = context
     ? `Konteks (pesan yang dibalas):\n"""\n${context.slice(0, 3000)}\n"""\n\nPertanyaan: ${question}`
@@ -257,16 +270,21 @@ export async function answerQuestion(
     max_iterations: 8,
     ...fallbackParams(),
     output_config: { effort: "medium" },
-    system: [{ type: "text", text: allowSkip ? `${INSTRUCTIONS}\n${SKIP_RULE}` : INSTRUCTIONS }],
+    system: [
+      {
+        type: "text",
+        text: [INSTRUCTIONS, admin ? OPS_ADMIN_RULE : OPS_DENIED_RULE, allowSkip ? SKIP_RULE : ""].filter(Boolean).join("\n"),
+      },
+    ],
     tools: toolList,
     messages: [{ role: "user", content: prompt }],
   });
 
-  if (final.stop_reason === "refusal") return "Maaf, saya tidak bisa membantu pertanyaan itu.";
+  if (final.stop_reason === "refusal") return { text: "Maaf, saya tidak bisa membantu pertanyaan itu.", proposals };
   const text = final.content
     .filter((b): b is Extract<typeof b, { type: "text" }> => b.type === "text")
     .map((b) => b.text)
     .join("\n")
     .trim();
-  return text || "Maaf, saya belum bisa menjawab pertanyaan itu.";
+  return { text: text || "Maaf, saya belum bisa menjawab pertanyaan itu.", proposals };
 }
