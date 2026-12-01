@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { WifiOff } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
@@ -159,11 +159,11 @@ export function ClockCard({ context }: { context: MyContext }) {
       {openOt ? (
         <div className="space-y-3">
           {onOtBreak ? (
-            <Button className="h-14 w-full text-base" disabled={pending || blocked} onClick={() => run(overtimeBreakEnd, "Break ended")}>
+            <Button className="h-14 w-full text-base" isDisabled={pending || blocked} onClick={() => run(overtimeBreakEnd, "Break ended")}>
               End break
             </Button>
           ) : (
-            <Button variant="outline" className="h-14 w-full text-base" disabled={pending || blocked} onClick={() => run(overtimeBreakStart, "Break started")}>
+            <Button variant="secondary" className="h-14 w-full text-base" isDisabled={pending || blocked} onClick={() => run(overtimeBreakStart, "Break started")}>
               Start break
             </Button>
           )}
@@ -171,11 +171,7 @@ export function ClockCard({ context }: { context: MyContext }) {
             <Label htmlFor="ot-reason-out">Alasan overtime (clock out) <span className="text-destructive">*</span></Label>
             <Textarea id="ot-reason-out" rows={2} value={otReasonOut} onChange={(e) => setOtReasonOut(e.target.value)} placeholder="Contoh: selesai closing / stock opname" />
           </div>
-          <Button
-            variant="secondary"
-            className="h-14 w-full text-base"
-            disabled={pending || blocked}
-            onClick={() => run(async () => clockOutOvertime(otReasonOut, await getGeo()), "Overtime clocked out")}
+          <Button variant="secondary" className="h-14 w-full text-base" isDisabled={pending || blocked} onClick={() => run(async () => clockOutOvertime(otReasonOut, await getGeo()), "Overtime clocked out")}
           >
             Clock out overtime
           </Button>
@@ -183,19 +179,19 @@ export function ClockCard({ context }: { context: MyContext }) {
       ) : openShift ? (
         <div className="space-y-3">
           {onShiftBreak ? (
-            <Button className="h-14 w-full text-base" disabled={pending || blocked} onClick={() => run(breakEnd, "Break ended")}>
+            <Button className="h-14 w-full text-base" isDisabled={pending || blocked} onClick={() => run(breakEnd, "Break ended")}>
               End break
             </Button>
           ) : (
-            <Button variant="outline" className="h-14 w-full text-base" disabled={pending || blocked} onClick={() => run(breakStart, "Break started")}>
+            <Button variant="secondary" className="h-14 w-full text-base" isDisabled={pending || blocked} onClick={() => run(breakStart, "Break started")}>
               Start break
             </Button>
           )}
-          <Button variant="secondary" className="h-14 w-full text-base" disabled={pending || blocked} onClick={() => run(async () => clockOut(await getGeo()), "Clocked out")}>
+          <Button variant="secondary" className="h-14 w-full text-base" isDisabled={pending || blocked} onClick={() => run(async () => clockOut(await getGeo()), "Clocked out")}>
             Clock out
           </Button>
           {canOvertime && !onShiftBreak && !windowBlocked && (
-            <Button variant="ghost" className="w-full" disabled={pending || blocked} onClick={() => setConfirmClockOut(true)}>
+            <Button variant="ghost" className="w-full" isDisabled={pending || blocked} onClick={() => setConfirmClockOut(true)}>
               Start overtime instead
             </Button>
           )}
@@ -227,7 +223,7 @@ export function ClockCard({ context }: { context: MyContext }) {
                   {assigned!.start_time && assigned!.end_time ? ` (${hhmm(assigned!.start_time)}–${hhmm(assigned!.end_time)})` : ""}
                 </span>
               </div>
-              <Button className="h-14 w-full text-base" disabled={pending || blocked} onClick={doClockIn}>
+              <Button className="h-14 w-full text-base" isDisabled={pending || blocked} onClick={doClockIn}>
                 Clock in
               </Button>
             </>
@@ -237,7 +233,7 @@ export function ClockCard({ context }: { context: MyContext }) {
                 <Label htmlFor="ot-reason-in">Alasan overtime (clock in) <span className="text-destructive">*</span></Label>
                 <Textarea id="ot-reason-in" rows={2} value={otReasonIn} onChange={(e) => setOtReasonIn(e.target.value)} placeholder="Contoh: bantu event / extra shift" disabled={windowBlocked} />
               </div>
-              <Button className="h-14 w-full text-base" disabled={pending || blocked || windowBlocked} onClick={() => startOvertime(false)}>
+              <Button className="h-14 w-full text-base" isDisabled={pending || blocked || windowBlocked} onClick={() => startOvertime(false)}>
                 Clock in overtime
               </Button>
               {windowBlocked && (
@@ -271,7 +267,7 @@ export function ClockCard({ context }: { context: MyContext }) {
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setConfirmClockOut(false)}>Cancel</Button>
-            <Button disabled={pending} onClick={() => startOvertime(true)}>Clock out shift & start overtime</Button>
+            <Button isDisabled={pending} onClick={() => startOvertime(true)}>Clock out shift & start overtime</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

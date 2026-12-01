@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { Plus, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -148,26 +148,16 @@ function SupplierForm({
                 maxLength={30}
                 className="flex-1"
               />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="size-9 shrink-0 text-muted-foreground hover:text-destructive"
-                onClick={() =>
+              <Button type="button" variant="ghost" iconOnly className="size-9 shrink-0 text-muted-foreground hover:text-destructive" onClick={() =>
                   setPics((rows) => rows.filter((r) => r.key !== p.key))
-                }
-                aria-label="Hapus PIC"
+                } aria-label="Hapus PIC"
               >
                 <Trash2 className="size-4" />
               </Button>
             </div>
           ))}
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => setPics((rows) => [...rows, blankRow()])}
+        <Button type="button" variant="secondary" onClick={() => setPics((rows) => [...rows, blankRow()])}
         >
           <Plus className="size-4" /> Tambah PIC
         </Button>
@@ -179,7 +169,7 @@ function SupplierForm({
             Cancel
           </Button>
         </DialogClose>
-        <Button type="submit" disabled={pending || !name.trim()}>
+        <Button type="submit" isDisabled={pending || !name.trim()}>
           {pending ? "Saving..." : supplier ? "Save changes" : "Save"}
         </Button>
       </DialogFooter>
@@ -230,7 +220,7 @@ export function SupplierDeleteDialog({
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={remove} disabled={pending}>
+          <Button onClick={remove} isDisabled={pending}>
             {pending ? "Deleting..." : "Delete"}
           </Button>
         </DialogFooter>

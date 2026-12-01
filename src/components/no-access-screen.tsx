@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { ShieldAlert } from "lucide-react";
 
 // Shown when a signed-in account has no app access at all (neither back office
@@ -24,9 +24,7 @@ export function NoAccessScreen() {
           Your account doesn&apos;t have access to any app yet. Please contact an administrator to be granted access.
         </p>
       </div>
-      <Button asChild variant="secondary" disabled={!signedOut}>
-        <a href="/login">Back to sign in</a>
-      </Button>
+      <Button as="a" variant="secondary" isDisabled={!signedOut} href="/login">Back to sign in</Button>
     </div>
   );
 }

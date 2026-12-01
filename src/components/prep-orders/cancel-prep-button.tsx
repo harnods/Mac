@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
-import { Button } from "@/components/ui/button";
+import { toast } from "@/pixel";
+import { Button } from "@/pixel";
 import {
   Dialog,
   DialogContent,
@@ -34,7 +34,7 @@ export function CancelPrepButton({ id }: { id: string }) {
 
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)}>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
         Cancel order
       </Button>
 
@@ -47,10 +47,10 @@ export function CancelPrepButton({ id }: { id: string }) {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>
+            <Button variant="ghost" onClick={() => setOpen(false)} isDisabled={pending}>
               Back
             </Button>
-            <Button variant="destructive" onClick={handleCancel} disabled={pending}>
+            <Button variant="danger" onClick={handleCancel} isDisabled={pending}>
               {pending ? "Cancelling..." : "Yes, cancel"}
             </Button>
           </DialogFooter>

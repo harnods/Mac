@@ -17,6 +17,12 @@ export interface BaseLayoutProps {
    * that own their own scroll and layout.
    */
   fullBleed?: boolean;
+  /**
+   * The page renders its own title bar and stage (the `Page` pattern), so the
+   * content column takes `children` as they are. Lets a server-rendered page
+   * own its title, breadcrumb and actions instead of portalling them up.
+   */
+  bare?: boolean;
 }
 
 /**
@@ -41,6 +47,7 @@ export function BaseLayout({
   pageTitle,
   children,
   fullBleed = false,
+  bare = false,
 }: BaseLayoutProps) {
   return (
     <div className="pxl-layout">
@@ -50,9 +57,13 @@ export function BaseLayout({
         {sidebarLevel2}
         <div className="pxl-layout__content">
           {pageTitle}
-          <div className={`pxl-layout__stage${fullBleed ? ' pxl-layout__stage--bleed' : ''}`}>
-            {children}
-          </div>
+          {bare ? (
+            children
+          ) : (
+            <div className={`pxl-layout__stage${fullBleed ? ' pxl-layout__stage--bleed' : ''}`}>
+              {children}
+            </div>
+          )}
         </div>
       </div>
     </div>

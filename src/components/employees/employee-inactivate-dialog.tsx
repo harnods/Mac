@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
-import { Button } from "@/components/ui/button";
+import { toast } from "@/pixel";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -67,7 +67,7 @@ export function EmployeeInactivateDialog({
           <DialogClose asChild>
             <Button variant="ghost">Cancel</Button>
           </DialogClose>
-          <Button onClick={confirm} disabled={pending}>
+          <Button onClick={confirm} isDisabled={pending}>
             {pending ? "Saving..." : "Mark inactive"}
           </Button>
         </DialogFooter>

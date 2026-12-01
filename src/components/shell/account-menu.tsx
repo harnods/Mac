@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Popover, PopoverDivider, PopoverListItem, PopoverSubmenu } from "@/components/pixel";
+import { Popover, PopoverDivider, PopoverListItem, PopoverSubmenu } from "@/pixel";
 import { createClient } from "@/lib/supabase/client";
 import { ClearDataDialog } from "@/components/clear-data-dialog";
 import type { Profile } from "@/lib/supabase/types";

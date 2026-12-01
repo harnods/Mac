@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Toast } from "@/components/pixel";
-import { subscribe, type QueuedToast } from "@/lib/toast";
+import { Toast } from "../Toast";
+import { subscribe, type QueuedToast } from "../toast-store";
 
 /**
  * The one toast host, mounted at the app root. The Pixel Toast is

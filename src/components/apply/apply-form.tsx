@@ -1,9 +1,9 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { CheckCircle2, Upload, ImagePlus, Plus, Trash2, CalendarDays } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -242,7 +242,7 @@ export function ApplyForm({ openings }: { openings: OpenPosition[] }) {
                 <Field label="Job Desk"><Textarea rows={2} value={ex.jobdesk} onChange={(e) => setExp(i, { jobdesk: e.target.value })} /></Field>
               </div>
             ))}
-            <Button type="button" variant="outline" className="w-full" onClick={() => setExps((s) => [...s, { ...emptyExp }])}>
+            <Button type="button" variant="secondary" className="w-full" onClick={() => setExps((s) => [...s, { ...emptyExp }])}>
               <Plus className="size-4" /> Tambah pengalaman
             </Button>
           </div>
@@ -336,7 +336,7 @@ export function ApplyForm({ openings }: { openings: OpenPosition[] }) {
         </div>
       </section>
 
-      <Button type="submit" className="h-12 w-full text-base" disabled={pending}>
+      <Button type="submit" className="h-12 w-full text-base" isDisabled={pending}>
         {!pending ? "Kirim lamaran" : stage === "uploading" ? "Mengunggah lampiran..." : "Mengirim..."}
       </Button>
     </form>

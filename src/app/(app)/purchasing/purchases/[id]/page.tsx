@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { canViewCost } from "@/lib/permissions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { ArrowLeft } from "lucide-react";
 import { formatDate, formatDateTime, updaterName, formatId } from "@/lib/format";
 import { PurchaseItemsList } from "@/components/purchasing/purchase-items-list";
@@ -67,9 +67,7 @@ export default async function PurchaseDetailPage({
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" asChild className="-ml-2">
-            <Link href="/purchasing/purchases"><ArrowLeft className="size-4" /></Link>
-          </Button>
+          <Button variant="ghost" iconOnly className="-ml-2" href="/purchasing/purchases"><ArrowLeft className="size-4" /></Button>
           <h1 className="text-2xl font-semibold tracking-tight">
             Purchase <span className="text-muted-foreground font-normal">{formatId(id)}</span>
           </h1>

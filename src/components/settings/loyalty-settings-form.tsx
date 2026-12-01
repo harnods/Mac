@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { toast } from "@/lib/toast";
-import { Button } from "@/components/ui/button";
+import { toast } from "@/pixel";
+import { Button } from "@/pixel";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
 import { formatRp } from "@/lib/format";
@@ -57,7 +57,7 @@ export function LoyaltySettingsForm({ rpPerPoint }: { rpPerPoint: number }) {
       )}
 
       <div className="flex justify-end gap-2">
-        <Button onClick={save} disabled={saving || !valid}>
+        <Button onClick={save} isDisabled={saving || !valid}>
           {saving ? "Menyimpan..." : "Simpan"}
         </Button>
       </div>

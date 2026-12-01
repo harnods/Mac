@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -108,7 +108,7 @@ export function AddMasterDataButton({ title, showSortOrder = false, departmentOp
             <DialogClose asChild>
               <Button type="button" variant="ghost">Cancel</Button>
             </DialogClose>
-            <Button type="submit" disabled={pending || !name.trim() || (showDepartment && !departmentId)}>
+            <Button type="submit" isDisabled={pending || !name.trim() || (showDepartment && !departmentId)}>
               {pending ? "Saving..." : "Add"}
             </Button>
           </DialogFooter>

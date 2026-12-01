@@ -3,8 +3,8 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
-import { Button } from "@/components/ui/button";
+import { toast } from "@/pixel";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { GroupPicker, type TelegramGroup } from "@/components/telegram/group-picker";
@@ -91,7 +91,7 @@ export function TelegramSettings({
             </div>
             {status.lastError && <div className="text-amber-600">Error terakhir: {status.lastError}</div>}
             {!webhookOk && status.expectedUrl?.startsWith("https://") && (
-              <Button size="sm" variant="outline" disabled={pending} onClick={() => run(registerWebhook, "Webhook dipasang")}>
+              <Button variant="secondary" isDisabled={pending} onClick={() => run(registerWebhook, "Webhook dipasang")}>
                 Pasang webhook ke {status.expectedUrl}
               </Button>
             )}

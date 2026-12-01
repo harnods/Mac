@@ -4,10 +4,10 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Loader2, Check, Clock, ChefHat, PackageCheck, PartyPopper } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { formatRp } from "@/lib/format";
 import { simulatePayment, getOrderStatus, setOnlineOrderContact, type OnlineOrder, type OnlineOrderItem } from "@/app/actions/online-order";
 import type { Charge } from "@/lib/payments";
@@ -54,7 +54,7 @@ export function TakeawayOrderView({ order, items, charge, token }: { order: Onli
               <div className="text-sm text-muted-foreground">Total to pay</div>
               <div className="mt-1 text-3xl font-semibold tabular-nums">{formatRp(order.total)}</div>
             </div>
-            <Button asChild className="mt-5 h-12 w-full text-base"><a href={charge.paymentUrl}>Pay now</a></Button>
+            <Button as="a" className="mt-5 h-12 w-full text-base" href={charge.paymentUrl}>Pay now</Button>
             <p className="mt-3 text-center text-xs text-muted-foreground">You&rsquo;ll choose QRIS or your e-wallet on the secure DOKU page, then return here. This page updates automatically once paid.</p>
           </div>
         ) : (
@@ -68,7 +68,7 @@ export function TakeawayOrderView({ order, items, charge, token }: { order: Onli
               </div>
             </div>
             {charge.mock && (
-              <Button className="mt-5 h-12 w-full text-base" disabled={pending} onClick={() => start(async () => { const r = await simulatePayment(token); if (r.ok) router.refresh(); })}>
+              <Button className="mt-5 h-12 w-full text-base" isDisabled={pending} onClick={() => start(async () => { const r = await simulatePayment(token); if (r.ok) router.refresh(); })}>
                 {pending ? <><Loader2 className="size-4 animate-spin" /> Confirming…</> : "Simulate payment (demo)"}
               </Button>
             )}
@@ -109,7 +109,7 @@ export function TakeawayOrderView({ order, items, charge, token }: { order: Onli
             <Label htmlFor="c-phone">WhatsApp number</Label>
             <Input id="c-phone" type="tel" inputMode="numeric" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="h-12 text-base" />
           </div>
-          <Button className="h-12 w-full text-base" disabled={pending} onClick={submitContact}>
+          <Button className="h-12 w-full text-base" isDisabled={pending} onClick={submitContact}>
             {pending ? <><Loader2 className="size-4 animate-spin" /> Saving…</> : "Show my pickup code"}
           </Button>
         </div>
@@ -166,7 +166,7 @@ export function TakeawayOrderView({ order, items, charge, token }: { order: Onli
       </div>
       <p className="mt-3 text-xs text-muted-foreground">Under {order.customer_name} · {order.customer_phone}</p>
 
-      <Button asChild variant="outline" className="mt-5 h-11"><Link href="/takeaway">Order again</Link></Button>
+      <Button variant="secondary" className="mt-5 h-11" href="/takeaway">Order again</Button>
     </div>
   );
 }

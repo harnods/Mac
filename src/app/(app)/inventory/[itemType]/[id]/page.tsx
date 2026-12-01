@@ -4,15 +4,12 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, canViewCost, itemWritePermission, itemReadPermission, canAccessRecipeStation, canManageItemSuppliers } from "@/lib/permissions";
 import { ItemStockSection } from "@/components/inventory/item-stock-section";
-import { ItemPhotoThumbnail } from "@/components/inventory/item-photo-thumbnail";
 import { LinkedRecipeIngredientsTable } from "@/components/inventory/linked-recipe-ingredients-table";
 import { SetIncludedProductsTable } from "@/components/inventory/set-included-products-table";
 import { updaterName } from "@/lib/format";
 import { ItemDetailActions } from "@/components/inventory/item-detail-actions";
-import { ProductStatusButton } from "@/components/inventory/product-status-button";
 import { ITEM_TYPE_CONFIG, type ItemTypeSlug } from "@/lib/item-types";
-import { DetailBackButton } from "@/components/employees/detail-back-button";
-import { Badge } from "@/components/ui/badge";
+import { Avatar, Badge, Page, badgeColor } from "@/pixel";
 import { ItemUsageTabs, type LedgerRow, type UsedInRecipeRow } from "@/components/inventory/item-usage-tabs";
 import type { UnitConversionRow } from "@/components/inventory/unit-conversions-panel";
 import { ItemSuppliersPanel, type ItemSupplierRow } from "@/components/inventory/item-suppliers-panel";
@@ -169,35 +166,35 @@ export default async function ItemDetailPage({
   const serverMs = Math.round(performance.now() - started);
 
   return (
+    <Page
+      title={item.name}
+      breadcrumb={[{ label: config.label, href: `/inventory/${itemType}` }]}
+      leading={
+        config.showPhoto ? (
+          <Avatar src={item.image_url ?? undefined} alt={item.name} fallback={item.name} size="lg" />
+        ) : undefined
+      }
+      titleAdornment={item.status === "draft" ? <Badge color={badgeColor("draft")}>Draft</Badge> : undefined}
+      actions={
+        isAdmin ? (
+          <ItemDetailActions
+            itemTypeSlug={itemType as ItemTypeSlug}
+            itemId={item.id}
+            name={item.name}
+            backUrl={`/inventory/${itemType}`}
+            productStatus={
+              config.dbType === "product" && item.status != null
+                ? ((item.status ?? "active") as "active" | "draft")
+                : undefined
+            }
+            photoUrl={config.showPhoto ? item.image_url : null}
+          />
+        ) : undefined
+      }
+    >
     <div className="space-y-8">
       <div className="fixed bottom-1 left-2 z-[60] select-none pointer-events-none font-mono text-[10px] leading-tight text-muted-foreground/70">
         server <span className={serverMs < 150 ? "text-emerald-600" : serverMs < 500 ? "text-amber-600" : "text-red-600"}>{serverMs}ms</span>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <DetailBackButton href={`/inventory/${itemType}`} />
-          {config.showPhoto && (
-            <ItemPhotoThumbnail imageUrl={item.image_url} name={item.name} className="size-16" />
-          )}
-          <h1 className="text-2xl font-semibold tracking-tight">{item.name}</h1>
-          {item.status === "draft" && <Badge variant="secondary">Draft</Badge>}
-        </div>
-        {isAdmin && (
-          <div className="flex gap-2">
-            {config.dbType === "product" && item.status != null && (
-              <ProductStatusButton
-                id={id}
-                status={(item.status ?? "active") as "active" | "draft"}
-              />
-            )}
-            <ItemDetailActions
-              itemTypeSlug={itemType as ItemTypeSlug}
-              itemId={item.id}
-              name={item.name}
-              backUrl={`/inventory/${itemType}`}
-            />
-          </div>
-        )}
       </div>
 
       {item.description && (
@@ -301,5 +298,6 @@ export default async function ItemDetailPage({
         />
       )}
     </div>
+    </Page>
   );
 }

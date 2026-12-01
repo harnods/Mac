@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { Copy, Send } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { createTelegramLink, unlinkMyTelegram } from "@/app/actions/telegram";
 
 type Pending = { url: string; username: string; command: string };
@@ -62,7 +62,7 @@ export function TelegramLinkButton({
           <span className="text-sm">
             Terhubung sebagai <span className="font-medium">{linkedAs}</span>
           </span>
-          <Button variant="outline" size="sm" onClick={unlink} disabled={pending}>
+          <Button variant="secondary" onClick={unlink} isDisabled={pending}>
             Putuskan
           </Button>
         </div>
@@ -72,7 +72,7 @@ export function TelegramLinkButton({
 
   return (
     <div className={className}>
-      <Button variant="outline" onClick={connect} disabled={pending}>
+      <Button variant="secondary" onClick={connect} isDisabled={pending}>
         <Send className="size-4" /> {pending ? "Membuka…" : "Hubungkan Telegram"}
       </Button>
       {link && (
@@ -89,7 +89,7 @@ export function TelegramLinkButton({
           </p>
           <div className="flex items-center gap-2">
             <code className="flex-1 truncate rounded bg-muted px-2 py-1.5 font-mono text-xs">{link.command}</code>
-            <Button type="button" variant="outline" size="sm" onClick={copyCommand}>
+            <Button type="button" variant="secondary" onClick={copyCommand}>
               <Copy className="size-3.5" /> Salin
             </Button>
           </div>

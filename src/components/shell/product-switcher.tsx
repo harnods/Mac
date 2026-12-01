@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Popover, PopoverListItem, Tooltip } from "@/components/pixel";
-import { PIXEL_ICON_BASE, PIXEL_ICON_VERSION } from "@/data/pixelIconBase";
+import { Popover, PopoverListItem, Tooltip } from "@/pixel";
+import { PIXEL_ICON_BASE, PIXEL_ICON_VERSION } from "@/pixel/data/pixelIconBase";
 
 export type AppKey = "orders" | "store" | "hr";
 

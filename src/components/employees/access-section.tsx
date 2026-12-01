@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { Copy, Check, ShieldCheck, ShieldOff } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -100,11 +100,11 @@ export function AccessSection({ employeeId, employeeEmail, userId, userEmail, us
           </div>
         </div>
         {!hasAccess ? (
-          <Button size="sm" variant="outline" onClick={() => { setEmail(employeeEmail ?? ""); setGrantOpen(true); }}>
+          <Button variant="secondary" onClick={() => { setEmail(employeeEmail ?? ""); setGrantOpen(true); }}>
             Grant access
           </Button>
         ) : (
-          <Button size="sm" variant="outline" onClick={() => setRevokeConfirmOpen(true)}>
+          <Button variant="secondary" onClick={() => setRevokeConfirmOpen(true)}>
             Revoke access
           </Button>
         )}
@@ -143,8 +143,8 @@ export function AccessSection({ employeeId, employeeEmail, userId, userEmail, us
               </Select>
             </div>
             <div className="flex justify-end gap-2 pt-1">
-              <Button variant="ghost" onClick={() => setGrantOpen(false)} disabled={granting}>Cancel</Button>
-              <Button onClick={handleGrant} disabled={granting || !email.trim()}>
+              <Button variant="ghost" onClick={() => setGrantOpen(false)} isDisabled={granting}>Cancel</Button>
+              <Button onClick={handleGrant} isDisabled={granting || !email.trim()}>
                 {granting ? "Creating..." : "Grant access"}
               </Button>
             </div>
@@ -167,7 +167,7 @@ export function AccessSection({ employeeId, employeeEmail, userId, userEmail, us
                 <Label className="text-xs text-muted-foreground">Email</Label>
                 <div className="flex items-center gap-2">
                   <code className="flex-1 text-sm bg-muted rounded px-2 py-1.5 font-mono truncate">{creds.email}</code>
-                  <Button size="icon" variant="ghost" className="size-8 shrink-0" onClick={() => handleCopy("email", creds.email)}>
+                  <Button iconOnly variant="ghost" className="size-8 shrink-0" onClick={() => handleCopy("email", creds.email)}>
                     {copied === "email" ? <Check className="size-3.5 text-green-600" /> : <Copy className="size-3.5" />}
                   </Button>
                 </div>
@@ -176,7 +176,7 @@ export function AccessSection({ employeeId, employeeEmail, userId, userEmail, us
                 <Label className="text-xs text-muted-foreground">Password</Label>
                 <div className="flex items-center gap-2">
                   <code className="flex-1 text-sm bg-muted rounded px-2 py-1.5 font-mono truncate">{creds.password}</code>
-                  <Button size="icon" variant="ghost" className="size-8 shrink-0" onClick={() => handleCopy("password", creds.password)}>
+                  <Button iconOnly variant="ghost" className="size-8 shrink-0" onClick={() => handleCopy("password", creds.password)}>
                     {copied === "password" ? <Check className="size-3.5 text-green-600" /> : <Copy className="size-3.5" />}
                   </Button>
                 </div>
@@ -197,8 +197,8 @@ export function AccessSection({ employeeId, employeeEmail, userId, userEmail, us
             </DialogDescription>
           </DialogHeader>
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="ghost" onClick={() => setRevokeConfirmOpen(false)} disabled={revoking}>Cancel</Button>
-            <Button variant="destructive" onClick={handleRevoke} disabled={revoking}>
+            <Button variant="ghost" onClick={() => setRevokeConfirmOpen(false)} isDisabled={revoking}>Cancel</Button>
+            <Button variant="danger" onClick={handleRevoke} isDisabled={revoking}>
               {revoking ? "Revoking..." : "Revoke access"}
             </Button>
           </div>

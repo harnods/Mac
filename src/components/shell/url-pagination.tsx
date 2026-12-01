@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Pagination } from "@/components/pixel";
+import { Pagination } from "@/pixel";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/components/ui/pagination-bar";
 
 /**

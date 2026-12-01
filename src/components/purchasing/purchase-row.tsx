@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { MoreHorizontal } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -83,11 +83,7 @@ export function PurchaseRow({
       <TableCell className={STICKY_ACTION_CELL}>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-8"
-              onClick={(e) => e.stopPropagation()}
+            <Button variant="ghost" iconOnly className="size-8" onClick={(e: React.MouseEvent) => e.stopPropagation()}
             >
               <MoreHorizontal className="size-4" />
               <span className="sr-only">Open menu</span>

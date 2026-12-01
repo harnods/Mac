@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { PageSizeMenu } from "@/components/ui/page-size-menu";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -41,24 +41,20 @@ export function PaginationBar({ page, totalPages, pageSize, buildHref, buildSize
         {totalPages > 1 && (
           <div className="flex gap-1">
             {page > 1 ? (
-              <Button variant="outline" size="sm" asChild>
-                <Link href={buildHref(page - 1)}>
+              <Button variant="secondary" href={buildHref(page - 1)}>
                   <ChevronLeft className="size-4 mr-1" /> Prev
-                </Link>
-              </Button>
+                </Button>
             ) : (
-              <Button variant="outline" size="sm" disabled>
+              <Button variant="secondary" isDisabled>
                 <ChevronLeft className="size-4 mr-1" /> Prev
               </Button>
             )}
             {page < totalPages ? (
-              <Button variant="outline" size="sm" asChild>
-                <Link href={buildHref(page + 1)}>
+              <Button variant="secondary" href={buildHref(page + 1)}>
                   Next <ChevronRight className="size-4 ml-1" />
-                </Link>
-              </Button>
+                </Button>
             ) : (
-              <Button variant="outline" size="sm" disabled>
+              <Button variant="secondary" isDisabled>
                 Next <ChevronRight className="size-4 ml-1" />
               </Button>
             )}

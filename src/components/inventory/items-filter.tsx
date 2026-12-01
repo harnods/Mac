@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useTransition, useState } from "react";
-import { Autocomplete, Input } from "@/components/pixel";
+import { Autocomplete, Input } from "@/pixel";
 import { ColumnsMenu } from "@/components/ui/columns-menu";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { getItemColumns, type ItemColumnFlags } from "@/lib/item-columns";

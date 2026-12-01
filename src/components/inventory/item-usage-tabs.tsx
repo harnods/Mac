@@ -10,7 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Qty } from "@/components/ui/qty";
 import { formatDate } from "@/lib/format";
@@ -242,7 +242,7 @@ function StockMovementsTable({
           className="w-full sm:w-56"
         />
         {showManualAdjust && (
-          <Button type="button" size="sm" onClick={() => setAdjustOpen(true)}>
+          <Button type="button" onClick={() => setAdjustOpen(true)}>
             Manual stock in/out
           </Button>
         )}
@@ -385,11 +385,7 @@ function UsedInRecipesTable({ recipes }: { recipes: UsedInRecipeRow[] }) {
                     recipeId={recipe.id}
                     recipeName={recipe.name}
                     trigger={(onClick) => (
-                      <Button
-                        variant="outline"
-                        size="xs"
-                        onClick={onClick}
-                        className="ml-auto shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                      <Button variant="secondary" onClick={onClick} className="ml-auto shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
                       >
                         Preview
                       </Button>

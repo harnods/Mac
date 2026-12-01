@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, MessageCircle, StickyNote } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { formatRp } from "@/lib/format";
 import {
   HIRING_STAGES, HIRING_STAGE_LABEL as STAGE_LABEL, earliestJoinLabel, formatExperience, totalExperience, type HiringStage,
@@ -47,8 +47,8 @@ export function HiringPipeline({ candidates, isAdmin, openingId, hireComponents 
   return (
     <>
       <div className="mb-2 flex justify-end gap-1">
-        <Button variant="outline" size="icon" aria-label="Scroll left" onClick={() => scrollBoard(-1)}><ChevronLeft className="size-4" /></Button>
-        <Button variant="outline" size="icon" aria-label="Scroll right" onClick={() => scrollBoard(1)}><ChevronRight className="size-4" /></Button>
+        <Button variant="secondary" iconOnly aria-label="Scroll left" onClick={() => scrollBoard(-1)}><ChevronLeft className="size-4" /></Button>
+        <Button variant="secondary" iconOnly aria-label="Scroll right" onClick={() => scrollBoard(1)}><ChevronRight className="size-4" /></Button>
       </div>
       <div ref={boardRef} className="pipeline-scroll flex gap-4 overflow-x-scroll pb-3">
         {HIRING_STAGES.map((stage) => {

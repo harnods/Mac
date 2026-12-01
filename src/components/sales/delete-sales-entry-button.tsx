@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { SalesEntryDeleteDialog } from "./sales-entry-delete-dialog";
 
 export function DeleteSalesEntryButtonClient({ id }: { id: string }) {
@@ -9,7 +9,7 @@ export function DeleteSalesEntryButtonClient({ id }: { id: string }) {
 
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)}>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
         Delete
       </Button>
       <SalesEntryDeleteDialog

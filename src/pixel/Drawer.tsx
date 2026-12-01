@@ -13,7 +13,7 @@ import { createPortal } from 'react-dom';
 import { cx } from './cx';
 import { useOverlay } from './useOverlay';
 import { DrawerContext } from './drawerContext';
-import { PIXEL_ICON_BASE, PIXEL_ICON_VERSION } from '../../data/pixelIconBase';
+import { PIXEL_ICON_BASE, PIXEL_ICON_VERSION } from './data/pixelIconBase';
 
 export type DrawerSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full';
 

@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
-import { Button } from "@/components/ui/button";
+import { toast } from "@/pixel";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { DecimalInput } from "@/components/ui/decimal-input";
 import { Label } from "@/components/ui/label";
@@ -134,21 +134,20 @@ export function SalesEditForm({
                   className="h-10 text-right"
                 />
               </div>
-              <Button type="button" variant="ghost" size="icon" className="shrink-0 text-destructive hover:text-destructive"
-                onClick={() => setPayments((prev) => (prev.length > 1 ? prev.filter((x) => x.key !== p.key) : prev))}>
+              <Button type="button" variant="ghost" iconOnly className="shrink-0 text-destructive hover:text-destructive" onClick={() => setPayments((prev) => (prev.length > 1 ? prev.filter((x) => x.key !== p.key) : prev))}>
                 <Trash2 className="size-4" />
               </Button>
             </div>
           ))}
         </div>
-        <Button type="button" variant="outline" size="sm" onClick={() => setPayments((prev) => [...prev, { key: crypto.randomUUID(), method: "", amount: "" }])}>
+        <Button type="button" variant="secondary" onClick={() => setPayments((prev) => [...prev, { key: crypto.randomUUID(), method: "", amount: "" }])}>
           <Plus className="size-4" /> Add payment method
         </Button>
       </section>
 
       <div className="flex justify-end gap-2">
-        <Button variant="ghost" onClick={() => router.push(`/sales/${id}`)} disabled={pending}>Cancel</Button>
-        <Button onClick={handleSubmit} disabled={pending}>{pending ? "Saving..." : "Save changes"}</Button>
+        <Button variant="ghost" onClick={() => router.push(`/sales/${id}`)} isDisabled={pending}>Cancel</Button>
+        <Button onClick={handleSubmit} isDisabled={pending}>{pending ? "Saving..." : "Save changes"}</Button>
       </div>
     </div>
   );

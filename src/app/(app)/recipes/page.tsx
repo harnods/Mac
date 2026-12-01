@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P, allowedRecipeStations } from "@/lib/permissions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Plus } from "lucide-react";
 import { RecipeBulkTable } from "@/components/recipes/recipe-bulk-table";
 import { RecipesFilter } from "@/components/recipes/recipes-filter";
@@ -82,11 +82,9 @@ export default async function RecipesPage({
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">Recipes</h1>
         {isAdmin && (
-          <Button asChild>
-            <Link href="/recipes/new">
+          <Button href="/recipes/new">
               <Plus className="size-4" /> Add recipe
-            </Link>
-          </Button>
+            </Button>
         )}
       </div>
 

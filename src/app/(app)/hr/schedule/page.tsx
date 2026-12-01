@@ -3,7 +3,7 @@ import { CalendarCog } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { getPayrollSettings } from "@/app/actions/payroll";
 import { getScheduleLogs } from "@/app/actions/schedule";
 import { ScheduleGrid } from "@/components/employees/schedule-grid";
@@ -49,9 +49,7 @@ export default async function SchedulePage() {
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">Schedule</h1>
         {canWrite && (
-          <Button asChild variant="outline">
-            <Link href="/hr/schedule-patterns"><CalendarCog className="size-4" /> Manage schedules</Link>
-          </Button>
+          <Button variant="secondary" href="/hr/schedule-patterns"><CalendarCog className="size-4" /> Manage schedules</Button>
         )}
       </div>
       <ScheduleGrid

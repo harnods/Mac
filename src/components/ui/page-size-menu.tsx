@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ChevronsUpDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,7 +25,7 @@ export function PageSizeMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="tabular-nums">
+        <Button variant="secondary" className="tabular-nums">
           {pageSize} <ChevronsUpDown className="size-3.5 opacity-50" />
         </Button>
       </DropdownMenuTrigger>

@@ -4,11 +4,11 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { QrCode, Trash2, Plus, X } from "lucide-react";
 import QRCode from "qrcode";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { createTable, deleteTable } from "@/app/actions/tables";
 
 export type TableRow = { id: string; name: string; code: string };
@@ -96,7 +96,7 @@ export function TableManager({ initialTables }: { initialTables: TableRow[] }) {
             />
           </div>
         </div>
-        <Button onClick={add} disabled={saving || !name.trim() || !code.trim()} size="sm">
+        <Button onClick={add} isDisabled={saving || !name.trim() || !code.trim()}>
           <Plus className="size-4" /> Tambah
         </Button>
       </div>
@@ -127,15 +127,10 @@ export function TableManager({ initialTables }: { initialTables: TableRow[] }) {
                 <div className="text-xs text-muted-foreground font-mono">/order/t/{t.code}</div>
               </div>
               <div className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => setQrTable(t)}>
+                <Button variant="secondary" onClick={() => setQrTable(t)}>
                   <QrCode className="size-4" /> QR
                 </Button>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="size-8 text-muted-foreground hover:text-destructive"
-                  disabled={deleting}
-                  onClick={() => remove(t.id, t.name)}
+                <Button iconOnly variant="ghost" className="size-8 text-muted-foreground hover:text-destructive" isDisabled={deleting} onClick={() => remove(t.id, t.name)}
                 >
                   <Trash2 className="size-4" />
                 </Button>
@@ -160,11 +155,9 @@ export function TableManager({ initialTables }: { initialTables: TableRow[] }) {
               {origin.current}/order/t/{qrTable?.code}
             </p>
             {qrDataUrl && (
-              <Button asChild size="sm" variant="outline">
-                <a href={qrDataUrl} download={`qr-${qrTable?.code}.png`}>
+              <Button as="a" variant="secondary" href={qrDataUrl} download={`qr-${qrTable?.code}.png`}>
                   Download PNG
-                </a>
-              </Button>
+                </Button>
             )}
           </div>
         </DialogContent>

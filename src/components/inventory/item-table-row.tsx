@@ -20,11 +20,11 @@ import {
   Text,
   TextLink,
   Tooltip,
-} from "@/components/pixel";
-import { MoreHorizontal } from "@/components/pixel/icons";
+} from "@/pixel";
+import { MoreHorizontal } from "@/pixel/icons";
 import { compatibleUnits, convert, formatNum } from "@/lib/units";
 import { formatDate, updaterName } from "@/lib/format";
-import { badgeColor } from "@/lib/status-badge";
+import { badgeColor } from "@/pixel/status";
 import { ItemDeleteDialog } from "@/components/inventory/item-delete-dialog";
 import { QuickAdjustDialog } from "@/components/inventory/quick-adjust-dialog";
 import { QtyText } from "@/components/inventory/qty-text";

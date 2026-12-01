@@ -10,7 +10,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import {
   Table,
   TableBody,
@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/select";
 import { Upload, ClipboardPaste, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { importItems, getExistingItemNames } from "@/app/actions/inventory";
 import { ITEM_TYPE_CONFIG, type ItemTypeSlug } from "@/lib/item-types";
 import type { ImportRow, ConflictResolution } from "@/app/actions/inventory";
@@ -474,10 +474,10 @@ export function ImportItemsDialog({ itemTypeSlug, open, onOpenChange }: Props) {
                   }}
                 />
                 <div className="flex justify-between">
-                  <Button variant="ghost" size="sm" onClick={() => setPasteText("")} disabled={!pasteText}>
+                  <Button variant="ghost" onClick={() => setPasteText("")} isDisabled={!pasteText}>
                     Clear
                   </Button>
-                  <Button onClick={handlePasteContinue} disabled={!pasteText.trim()}>
+                  <Button onClick={handlePasteContinue} isDisabled={!pasteText.trim()}>
                     Continue
                   </Button>
                 </div>
@@ -535,7 +535,7 @@ export function ImportItemsDialog({ itemTypeSlug, open, onOpenChange }: Props) {
               <Button variant="ghost" onClick={() => { setStep("upload"); setFileData(null); setPasteText(""); }}>
                 Back
               </Button>
-              <Button onClick={handleConfirmMapping} disabled={loadingConflicts}>
+              <Button onClick={handleConfirmMapping} isDisabled={loadingConflicts}>
                 {loadingConflicts ? "Checking…" : `Preview ${fileData.rows.length} row${fileData.rows.length !== 1 ? "s" : ""}`}
               </Button>
             </DialogFooter>
@@ -565,7 +565,7 @@ export function ImportItemsDialog({ itemTypeSlug, open, onOpenChange }: Props) {
                   {errorCount > 0 && (
                     <span className="text-muted-foreground text-xs">{errorCount} error (skip)</span>
                   )}
-                  <Button variant="outline" size="sm" className="ml-auto" onClick={() => setStep("map")}>
+                  <Button variant="secondary" className="ml-auto" onClick={() => setStep("map")}>
                     Adjust mapping
                   </Button>
                 </div>
@@ -630,7 +630,7 @@ export function ImportItemsDialog({ itemTypeSlug, open, onOpenChange }: Props) {
 
             <DialogFooter>
               <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-              <Button onClick={handleImport} disabled={loading || validCount === 0}>
+              <Button onClick={handleImport} isDisabled={loading || validCount === 0}>
                 {loading ? "Importing…" : `Import ${validCount} item${validCount !== 1 ? "s" : ""}`}
               </Button>
             </DialogFooter>
@@ -689,7 +689,7 @@ export function ImportItemsDialog({ itemTypeSlug, open, onOpenChange }: Props) {
 
             <DialogFooter>
               {importResult.inserted === 0 && (
-                <Button variant="outline" onClick={() => setStep("map")}>
+                <Button variant="secondary" onClick={() => setStep("map")}>
                   Adjust mapping
                 </Button>
               )}

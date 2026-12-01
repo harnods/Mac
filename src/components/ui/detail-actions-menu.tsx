@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,7 +12,7 @@ export function DetailActionsMenu({ children }: { children: React.ReactNode }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline">
+        <Button variant="secondary">
           Actions <ChevronDown className="size-4" />
         </Button>
       </DropdownMenuTrigger>

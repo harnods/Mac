@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { ArrowLeft } from "lucide-react";
 import { AdjustmentForm } from "@/components/stock/adjustment-form";
 
@@ -26,11 +26,9 @@ export default async function NewStockAdjustmentPage() {
   return (
     <div className="flex flex-col flex-1 gap-6 max-w-4xl">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" asChild className="-ml-2">
-          <Link href="/stock/adjustments">
+        <Button variant="ghost" iconOnly className="-ml-2" href="/stock/adjustments">
             <ArrowLeft className="size-4" />
-          </Link>
-        </Button>
+          </Button>
         <h1 className="text-2xl font-semibold tracking-tight">Add stock adjustment</h1>
       </div>
       <AdjustmentForm items={items ?? []} />

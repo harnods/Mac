@@ -3,9 +3,9 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { MoreHorizontal, Plus, ChevronRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -78,9 +78,7 @@ export function SchedulePatternsManager({
           </p>
         </div>
         {isAdmin && (
-          <Button asChild>
-            <Link href="/hr/schedule/new"><Plus className="size-4" /> New shift schedule</Link>
-          </Button>
+          <Button href="/hr/schedule/new"><Plus className="size-4" /> New shift schedule</Button>
         )}
       </div>
 
@@ -133,7 +131,7 @@ export function SchedulePatternsManager({
                       <TableCell className={STICKY_ACTION_CELL} onClick={(e) => e.stopPropagation()}>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="size-8">
+                            <Button variant="ghost" iconOnly className="size-8">
                               <MoreHorizontal className="size-4" />
                               <span className="sr-only">Open menu</span>
                             </Button>
@@ -196,7 +194,7 @@ export function SchedulePatternsManager({
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
-            <Button disabled={pending} onClick={handleDelete}>{pending ? "Deleting…" : "Delete"}</Button>
+            <Button isDisabled={pending} onClick={handleDelete}>{pending ? "Deleting…" : "Delete"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

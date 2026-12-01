@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { Printer, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -304,11 +304,11 @@ export function PrintStationClient() {
             </div>
             <div className="flex gap-2">
               {!connected && (
-                <Button onClick={reconnectNow} disabled={busy}>
+                <Button onClick={reconnectNow} isDisabled={busy}>
                   {busy ? "…" : "Hubungkan"}
                 </Button>
               )}
-              <Button variant="outline" onClick={testPrint} disabled={busy}>
+              <Button variant="secondary" onClick={testPrint} isDisabled={busy}>
                 <Printer className="size-4" /> {busy ? "…" : "Test print"}
               </Button>
             </div>
@@ -362,13 +362,13 @@ export function PrintStationClient() {
                     <span className="ml-2 text-xs text-muted-foreground">{o.table_name_snapshot}</span>
                   )}
                 </div>
-                <Button size="sm" onClick={() => printOrder(o, { docket: true, checker: autoChecker, allowPrompt: true })} disabled={busy}>
+                <Button onClick={() => printOrder(o, { docket: true, checker: autoChecker, allowPrompt: true })} isDisabled={busy}>
                   <Printer className="size-4" /> Cetak
                 </Button>
               </div>
             ))}
           </div>
-          <Button variant="outline" size="sm" onClick={reprintFailed} disabled={busy}>
+          <Button variant="secondary" onClick={reprintFailed} isDisabled={busy}>
             Coba cetak semua
           </Button>
         </div>
@@ -396,7 +396,7 @@ export function PrintStationClient() {
                     {o.order_items.length} item · {formatRp(o.total)} · {formatDateTime(o.created_at)}
                   </div>
                 </div>
-                <Button size="sm" variant="outline" onClick={() => printOrder(o, { docket: true, checker: autoChecker })} disabled={busy}>
+                <Button variant="secondary" onClick={() => printOrder(o, { docket: true, checker: autoChecker })} isDisabled={busy}>
                   <Printer className="size-4" /> Print
                 </Button>
               </div>

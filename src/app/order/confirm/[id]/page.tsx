@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
 import { createServiceClient } from "@/lib/supabase/service";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { formatRp } from "@/lib/format";
 import { formatRate, PBJT_RATE, SERVICE_CHARGE_RATE } from "@/lib/order-charges";
 import { PointsClaim } from "@/components/order/points-claim";
@@ -94,11 +94,9 @@ export default async function ConfirmPage({ params }: { params: Promise<{ id: st
         />
       )}
 
-      <Button asChild variant="outline" className="h-12">
-        <Link href={order.tables?.code ? `/order/t/${order.tables.code}` : "/order"}>
+      <Button variant="secondary" className="h-12" href={order.tables?.code ? `/order/t/${order.tables.code}` : "/order"}>
           Order again
-        </Link>
-      </Button>
+        </Button>
     </div>
   );
 }

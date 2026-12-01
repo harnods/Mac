@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { ComboboxTrigger } from "@/pixel";
 import {
   Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
 } from "@/components/ui/command";
@@ -33,19 +33,13 @@ export function GroupPicker({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          role="combobox"
-          aria-expanded={open}
-          disabled={disabled}
-          className={cn("w-full justify-between font-normal", className)}
+        <ComboboxTrigger type="button" aria-expanded={open} isDisabled={disabled} className={cn("w-full justify-between font-normal", className)}
         >
           <span className={cn("truncate", !selected && !missing && "text-muted-foreground")}>
             {selected ? selected.title : missing ? "Grup tidak tersedia (bot dikeluarkan?)" : "Select group"}
           </span>
           <ChevronsUpDown className="size-4 opacity-50" />
-        </Button>
+        </ComboboxTrigger>
       </PopoverTrigger>
       <PopoverContent className="w-[--radix-popover-trigger-width] min-w-64 p-0" align="start">
         <Command>

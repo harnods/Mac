@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft } from "lucide-react";
 import { formatId, formatDate, updaterName } from "@/lib/format";
@@ -77,11 +77,9 @@ export default async function PrepOrderDetailPage({
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" asChild className="-ml-2">
-            <Link href="/prep-orders">
+          <Button variant="ghost" iconOnly className="-ml-2" href="/prep-orders">
               <ArrowLeft className="size-4" />
-            </Link>
-          </Button>
+            </Button>
           <h1 className="text-2xl font-semibold tracking-tight">
             Prep order{" "}
             <span className="text-muted-foreground font-normal">

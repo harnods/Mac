@@ -1,7 +1,7 @@
 'use client';
 
 import { type ReactNode, type Ref } from 'react';
-import { PIXEL_ICON_BASE, PIXEL_ICON_VERSION } from '../../../data/pixelIconBase';
+import { PIXEL_ICON_BASE, PIXEL_ICON_VERSION } from '../data/pixelIconBase';
 import { HeaderUserMenu, type HeaderUserMenuCompany } from './HeaderUserMenu';
 
 export interface HeaderBarAction {

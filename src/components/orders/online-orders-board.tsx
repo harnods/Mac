@@ -2,9 +2,9 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Badge } from "@/components/ui/badge";
 import { formatDateTime } from "@/lib/format";
 import { setOnlineOrderStatus, type AdminOnlineOrder } from "@/app/actions/online-order";
@@ -74,7 +74,7 @@ export function OnlineOrdersBoard({ orders }: { orders: AdminOnlineOrder[] }) {
             </button>
           ))}
         </div>
-        <Button variant="outline" size="sm" onClick={() => router.refresh()}><RefreshCw className="size-4" /> Refresh</Button>
+        <Button variant="secondary" onClick={() => router.refresh()}><RefreshCw className="size-4" /> Refresh</Button>
       </div>
 
       {shown.length === 0 ? (
@@ -114,10 +114,10 @@ export function OnlineOrdersBoard({ orders }: { orders: AdminOnlineOrder[] }) {
                 {(next || o.status === "paid" || o.status === "preparing") && (
                   <div className="mt-3 flex gap-2 border-t pt-3">
                     {next && (
-                      <Button size="sm" disabled={pending} onClick={() => advance(o, next.to, next.label)} className="flex-1">{next.label}</Button>
+                      <Button isDisabled={pending} onClick={() => advance(o, next.to, next.label)} className="flex-1">{next.label}</Button>
                     )}
                     {(o.status === "paid" || o.status === "preparing") && (
-                      <Button size="sm" variant="ghost" disabled={pending} className="text-destructive hover:text-destructive" onClick={() => advance(o, "cancelled", "Order cancelled")}>Cancel</Button>
+                      <Button variant="ghost" isDisabled={pending} className="text-destructive hover:text-destructive" onClick={() => advance(o, "cancelled", "Order cancelled")}>Cancel</Button>
                     )}
                   </div>
                 )}

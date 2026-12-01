@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { Button } from "@/components/pixel";
+import { Button } from "@/pixel";
 import type { ItemTypeSlug } from "@/lib/item-types";
 
 // Lazy-load the dialog (and its heavy `xlsx` dependency) only when the user

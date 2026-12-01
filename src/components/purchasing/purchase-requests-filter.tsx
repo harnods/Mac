@@ -10,7 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { ColumnsMenu } from "@/components/ui/columns-menu";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { PURCHASE_REQUEST_COLUMNS } from "@/components/purchasing/purchase-requests-table";
@@ -49,7 +49,7 @@ export function PurchaseRequestsFilter() {
         </SelectContent>
       </Select>
       {hasFilter && (
-        <Button variant="ghost" size="sm" onClick={() => update("status", "")}>
+        <Button variant="ghost" onClick={() => update("status", "")}>
           Clear
         </Button>
       )}

@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
 import { AccessDenied } from "@/components/access-denied";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Plus } from "lucide-react";
 import { AdjustmentsFilter } from "@/components/stock/adjustments-filter";
 import { AdjustmentsTable } from "@/components/stock/adjustments-table";
@@ -65,11 +65,9 @@ export default async function StockAdjustmentsPage({
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">Stock adjustments</h1>
         {isAdmin && (
-          <Button asChild>
-            <Link href="/stock/adjustments/new">
+          <Button href="/stock/adjustments/new">
               <Plus className="size-4" /> Add adjustment
-            </Link>
-          </Button>
+            </Button>
         )}
       </div>
 

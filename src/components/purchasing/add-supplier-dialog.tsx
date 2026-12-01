@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import {
   Autocomplete,
   Banner,
@@ -16,7 +16,7 @@ import {
   ModalFooter,
   ModalHeader,
   Toggle,
-} from "@/components/pixel";
+} from "@/pixel";
 import { addItemSuppliers } from "@/app/actions/item-suppliers";
 
 export type SupplierOption = { id: string; name: string };

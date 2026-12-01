@@ -2,10 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast, ComboboxTrigger } from "@/pixel";
 import { Plus, Trash2, Check, ChevronsUpDown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { DecimalInput } from "@/components/ui/decimal-input";
 import { Label } from "@/components/ui/label";
@@ -217,11 +217,7 @@ export function PurchaseForm({
         <div className="max-w-2xl grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label>From purchase request (optional)</Label>
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full justify-between font-normal"
-              onClick={() => setPrOpen(true)}
+            <Button type="button" variant="secondary" className="w-full justify-between font-normal" onClick={() => setPrOpen(true)}
             >
               <span className="text-muted-foreground truncate">
                 {prIds.length === 0
@@ -461,7 +457,7 @@ export function PurchaseForm({
           </Table>
         </div>
 
-        <Button type="button" variant="outline" size="sm" onClick={addRow}>
+        <Button type="button" variant="secondary" onClick={addRow}>
           <Plus className="size-4" /> Add item
         </Button>
       </section>
@@ -469,7 +465,7 @@ export function PurchaseForm({
       {/* Actions */}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={() => router.back()}>Cancel</Button>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" isDisabled={pending}>
           {pending ? "Saving..." : "Save purchase"}
         </Button>
       </div>
@@ -516,13 +512,12 @@ function PurchaseRowField({
         <TableCell>
           <Popover open={itemOpen} onOpenChange={setItemOpen}>
             <PopoverTrigger asChild>
-              <Button type="button" variant="outline" role="combobox"
-                className="w-full justify-between font-normal">
+              <ComboboxTrigger type="button" className="w-full justify-between font-normal">
                 <span className={cn("truncate", !selectedItem && "text-muted-foreground")}>
                   {selectedItem ? selectedItem.name : "Select ingredient"}
                 </span>
                 <ChevronsUpDown className="size-4 opacity-50 shrink-0 ml-1" />
-              </Button>
+              </ComboboxTrigger>
             </PopoverTrigger>
             <PopoverContent className="w-72 p-0" align="start">
               <Command>
@@ -576,12 +571,10 @@ function PurchaseRowField({
         <TableCell>
           <Popover open={unitOpen} onOpenChange={setUnitOpen}>
             <PopoverTrigger asChild>
-              <Button type="button" variant="outline" role="combobox"
-                disabled={!selectedItem}
-                className="w-full justify-between font-normal px-2">
+              <ComboboxTrigger type="button" isDisabled={!selectedItem} className="w-full justify-between font-normal px-2">
                 <span className={cn(!row.unit && "text-muted-foreground")}>{row.unit ?? "Unit"}</span>
                 <ChevronsUpDown className="size-3.5 opacity-50 shrink-0" />
-              </Button>
+              </ComboboxTrigger>
             </PopoverTrigger>
             <PopoverContent className="w-36 p-0" align="start">
               <Command>
@@ -622,9 +615,7 @@ function PurchaseRowField({
 
         {/* Remove */}
         <TableCell className="px-2">
-          <Button type="button" variant="ghost" size="icon"
-            onClick={onRemove} disabled={!onRemove}
-            className="text-muted-foreground">
+          <Button type="button" variant="ghost" iconOnly onClick={onRemove} isDisabled={!onRemove} className="text-muted-foreground">
             <Trash2 className="size-4" />
           </Button>
         </TableCell>

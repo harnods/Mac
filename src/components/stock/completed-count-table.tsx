@@ -2,9 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { Pencil, Search } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Qty } from "@/components/ui/qty";
@@ -78,7 +78,7 @@ function NoteCell({ itemId, note, canEdit }: { itemId: string; note: string | nu
       {canEdit && (
         <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (o) setVal(note ?? ""); }}>
           <DialogTrigger asChild>
-            <Button variant="ghost" size="icon-sm" className="shrink-0 opacity-0 group-hover/note:opacity-100" aria-label="Edit note">
+            <Button variant="ghost" iconOnly className="shrink-0 opacity-0 group-hover/note:opacity-100" aria-label="Edit note">
               <Pencil className="size-3.5" />
             </Button>
           </DialogTrigger>
@@ -91,7 +91,7 @@ function NoteCell({ itemId, note, canEdit }: { itemId: string; note: string | nu
               <DialogClose asChild>
                 <Button variant="ghost">Cancel</Button>
               </DialogClose>
-              <Button onClick={save} disabled={pending}>{pending ? "Saving..." : "Save"}</Button>
+              <Button onClick={save} isDisabled={pending}>{pending ? "Saving..." : "Save"}</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

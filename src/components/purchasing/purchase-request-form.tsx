@@ -2,10 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast, ComboboxTrigger } from "@/pixel";
 import { Trash2, Check, ChevronsUpDown, GripVertical } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { DecimalInput } from "@/components/ui/decimal-input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -209,18 +209,11 @@ export function PurchaseRequestForm({ items, requestId, initialNote, initialRows
         <Button type="button" variant="ghost" onClick={() => router.back()}>
           Cancel
         </Button>
-        <Button
-          type="submit"
-          variant="outline"
-          disabled={pending}
-          onClick={() => setDraftMode(true)}
+        <Button type="submit" variant="secondary" isDisabled={pending} onClick={() => setDraftMode(true)}
         >
           {pending && draftMode ? "Saving..." : "Save as draft"}
         </Button>
-        <Button
-          type="submit"
-          disabled={pending}
-          onClick={() => setDraftMode(false)}
+        <Button type="submit" isDisabled={pending} onClick={() => setDraftMode(false)}
         >
           {pending && !draftMode ? "Submitting..." : "Submit request"}
         </Button>
@@ -315,17 +308,13 @@ function RequestRowField({
         {/* Item picker — multi-select */}
         <Popover open={itemOpen} onOpenChange={handleOpenChange}>
           <PopoverTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              role="combobox"
-              className="flex-1 justify-between font-normal min-w-0"
+            <ComboboxTrigger type="button" className="flex-1 justify-between font-normal min-w-0"
             >
               <span className={cn("truncate", !selectedItem && "text-muted-foreground")}>
                 {selectedItem ? selectedItem.name : "Select item"}
               </span>
               <ChevronsUpDown className="size-4 opacity-50 shrink-0 ml-1" />
-            </Button>
+            </ComboboxTrigger>
           </PopoverTrigger>
           <PopoverContent className="w-72 p-0" align="start">
             <Command>
@@ -349,12 +338,7 @@ function RequestRowField({
               </CommandList>
             </Command>
             <div className="border-t p-2">
-              <Button
-                type="button"
-                size="sm"
-                className="w-full"
-                disabled={pendingIds.length === 0}
-                onClick={confirmSelection}
+              <Button type="button" className="w-full" isDisabled={pendingIds.length === 0} onClick={confirmSelection}
               >
                 {pendingIds.length > 0 ? `Add ${pendingIds.length} item${pendingIds.length > 1 ? "s" : ""}` : "Select items"}
               </Button>
@@ -374,18 +358,13 @@ function RequestRowField({
         {/* Unit */}
         <Popover open={unitOpen} onOpenChange={setUnitOpen}>
           <PopoverTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              role="combobox"
-              disabled={!selectedItem}
-              className="w-24 shrink-0 justify-between font-normal px-2"
+            <ComboboxTrigger type="button" isDisabled={!selectedItem} className="w-24 shrink-0 justify-between font-normal px-2"
             >
               <span className={cn(!row.unit && "text-muted-foreground")}>
                 {row.unit ?? "Unit"}
               </span>
               <ChevronsUpDown className="size-3.5 opacity-50 shrink-0" />
-            </Button>
+            </ComboboxTrigger>
           </PopoverTrigger>
           <PopoverContent className="w-36 p-0" align="start">
             <Command>
@@ -408,13 +387,7 @@ function RequestRowField({
         </Popover>
 
         {/* Remove */}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          onClick={onRemove}
-          disabled={!onRemove}
-          className="shrink-0 text-muted-foreground"
+        <Button type="button" variant="ghost" iconOnly onClick={onRemove} isDisabled={!onRemove} className="shrink-0 text-muted-foreground"
         >
           <Trash2 className="size-4" />
         </Button>

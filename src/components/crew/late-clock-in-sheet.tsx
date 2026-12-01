@@ -1,7 +1,7 @@
 "use client";
 
 import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import type { LateInfo } from "@/app/actions/crew-self";
 
 export function LateClockInSheet({

@@ -1,0 +1,42 @@
+/*
+ * Bridge for pages not yet rebuilt on Pixel: the shadcn/Tailwind theme
+ * variables they read (globals.css → @theme) now resolve to Pixel tokens, so
+ * their colours, borders, focus ring and radius follow the same source as the
+ * Pixel components. Delete once no page uses components/ui.
+ */
+:root {
+  --background: var(--mp-colors-background-stage);
+  --foreground: var(--mp-colors-text-default);
+  --card: var(--mp-colors-background-stage);
+  --card-foreground: var(--mp-colors-text-default);
+  --popover: var(--mp-colors-background-stage);
+  --popover-foreground: var(--mp-colors-text-default);
+  --primary: var(--mp-colors-background-brand-bold);
+  --primary-foreground: var(--mp-colors-text-inverse);
+  --secondary: var(--mp-colors-background-neutral-subtle);
+  --secondary-foreground: var(--mp-colors-text-default);
+  --muted: var(--mp-colors-background-neutral-subtle);
+  --muted-foreground: var(--mp-colors-text-secondary);
+  --accent: var(--mp-colors-background-neutral-hovered);
+  --accent-foreground: var(--mp-colors-text-default);
+  --destructive: var(--mp-colors-text-danger);
+  --border: var(--mp-colors-border-default);
+  --input: var(--pxl-border-form);
+  --ring: var(--pxl-focus-ring-color);
+  --radius: var(--mp-radii-md);
+  --table-border-outer: var(--mp-colors-border-default);
+  --table-border-row: var(--mp-colors-border-default);
+  --chart-1: var(--mp-colors-chart-cat01-bold);
+  --chart-2: var(--mp-colors-chart-cat02-bold);
+  --chart-3: var(--mp-colors-chart-cat03-bold);
+  --chart-4: var(--mp-colors-chart-cat04-bold);
+  --chart-5: var(--mp-colors-chart-cat05-bold);
+  --sidebar: var(--mp-colors-background-neutral-subtle);
+  --sidebar-foreground: var(--mp-colors-text-default);
+  --sidebar-primary: var(--mp-colors-background-brand-bold);
+  --sidebar-primary-foreground: var(--mp-colors-text-inverse);
+  --sidebar-accent: var(--mp-colors-background-neutral-hovered);
+  --sidebar-accent-foreground: var(--mp-colors-text-default);
+  --sidebar-border: var(--mp-colors-border-default);
+  --sidebar-ring: var(--pxl-focus-ring-color);
+}

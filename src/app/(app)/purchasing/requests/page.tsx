@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Plus } from "lucide-react";
 import { PurchaseRequestsTable } from "@/components/purchasing/purchase-requests-table";
 import { PurchaseRequestsFilter } from "@/components/purchasing/purchase-requests-filter";
@@ -78,11 +78,9 @@ export default async function PurchaseRequestsPage({
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">Purchase Requests</h1>
-        <Button asChild>
-          <Link href="/purchasing/requests/new">
+        <Button href="/purchasing/requests/new">
             <Plus className="size-4" /> New request
-          </Link>
-        </Button>
+          </Button>
       </div>
 
       <Suspense fallback={null}>

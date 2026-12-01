@@ -25,9 +25,9 @@ import {
   TableHeaderCell,
   TableRow,
   Text,
-} from "@/components/pixel";
-import { ChevronDown } from "@/components/pixel/icons";
-import { toast } from "@/lib/toast";
+} from "@/pixel";
+import { ChevronDown } from "@/pixel/icons";
+import { toast } from "@/pixel";
 import { ItemTableRow } from "./item-table-row";
 import { AddSupplierDialog, type SupplierOption } from "@/components/purchasing/add-supplier-dialog";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";

@@ -3,9 +3,9 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { MoreHorizontal } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
@@ -139,7 +139,7 @@ export function OvertimeCompManager({
                     <TableCell className={STICKY_ACTION_CELL}>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="size-8" onClick={(e) => e.stopPropagation()}>
+                          <Button variant="ghost" iconOnly className="size-8" onClick={(e: React.MouseEvent) => e.stopPropagation()}>
                             <MoreHorizontal className="size-4" />
                             <span className="sr-only">Open menu</span>
                           </Button>
@@ -168,7 +168,7 @@ export function OvertimeCompManager({
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
-            <Button disabled={pending} onClick={handleDelete}>{pending ? "Deleting..." : "Delete"}</Button>
+            <Button isDisabled={pending} onClick={handleDelete}>{pending ? "Deleting..." : "Delete"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

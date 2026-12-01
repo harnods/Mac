@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { cn } from "@/lib/utils";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button, buttonClassName } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -421,7 +421,7 @@ export function EmployeeForm({
                             ))}
                           </SelectContent>
                         </Select>
-                        <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0" onClick={() => setAllowanceRows((rows) => rows.filter((_, j) => j !== i))}>
+                        <Button type="button" variant="ghost" iconOnly className="size-8 shrink-0" onClick={() => setAllowanceRows((rows) => rows.filter((_, j) => j !== i))}>
                           <Trash2 className="size-4" />
                         </Button>
                       </div>
@@ -483,12 +483,7 @@ export function EmployeeForm({
                     </div>
                   );
                 })}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={availableToAdd.length === 0}
-                  onClick={() => setAllowanceRows((rows) => [...rows, { allowance_id: availableToAdd[0]?.id ?? "", amount: 0, rate_unit: "month", per_attendance: false }])}
+                <Button type="button" variant="secondary" isDisabled={availableToAdd.length === 0} onClick={() => setAllowanceRows((rows) => [...rows, { allowance_id: availableToAdd[0]?.id ?? "", amount: 0, rate_unit: "month", per_attendance: false }])}
                 >
                   <Plus className="size-4" /> Add component
                 </Button>
@@ -504,7 +499,7 @@ export function EmployeeForm({
             <Button type="button" variant="ghost" onClick={() => onCancel ? onCancel() : router.back()}>
               Cancel
             </Button>
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" isDisabled={pending}>
               {pending ? "Saving..." : isEdit ? "Save changes" : "Save"}
             </Button>
           </div>
@@ -524,7 +519,7 @@ export function EmployeeForm({
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="crew-photo" className="cursor-pointer">
-                <span className={cn(buttonVariants({ variant: "outline", size: "sm" }), "cursor-pointer")}>
+                <span className={cn(buttonClassName({ variant: "secondary" }), "cursor-pointer")}>
                   {uploadingPhoto ? "Uploading..." : photoUrl ? "Change photo" : "Upload photo"}
                 </span>
                 <input

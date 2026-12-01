@@ -2,10 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast, ComboboxTrigger } from "@/pixel";
 import { Plus, Trash2, Check, ChevronsUpDown, GripVertical } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { DecimalInput } from "@/components/ui/decimal-input";
 import { Label } from "@/components/ui/label";
 import {
@@ -351,17 +351,13 @@ export function RecipeForm({
         <Label>What are you making this recipe for?</Label>
         <Popover open={productOpen} onOpenChange={setProductOpen}>
           <PopoverTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              role="combobox"
-              className="w-full justify-between font-normal"
+            <ComboboxTrigger type="button" className="w-full justify-between font-normal"
             >
               <span className={cn("truncate", !productId && "text-muted-foreground")}>
                 {filteredOutputItems.find((p) => p.id === productId)?.name ?? "Select item"}
               </span>
               <ChevronsUpDown className="size-4 opacity-50 shrink-0 ml-1" />
-            </Button>
+            </ComboboxTrigger>
           </PopoverTrigger>
           <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
             <Command>
@@ -447,17 +443,13 @@ export function RecipeForm({
               /* Unit picker with quick-add for WIP */
               <Popover open={yieldUnitOpen} onOpenChange={setYieldUnitOpen}>
                 <PopoverTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    role="combobox"
-                    className="w-32 justify-between font-normal px-2"
+                  <ComboboxTrigger type="button" className="w-32 justify-between font-normal px-2"
                   >
                     <span className={cn(!yieldUnit && "text-muted-foreground")}>
                       {yieldUnit || "Unit"}
                     </span>
                     <ChevronsUpDown className="size-3.5 opacity-50 shrink-0" />
-                  </Button>
+                  </ComboboxTrigger>
                 </PopoverTrigger>
                 <PopoverContent className="w-40 p-0" align="start">
                   <Command>
@@ -506,15 +498,11 @@ export function RecipeForm({
             />
             <Popover open={weightUnitOpen} onOpenChange={setWeightUnitOpen}>
               <PopoverTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  role="combobox"
-                  className="w-24 justify-between font-normal px-2"
+                <ComboboxTrigger type="button" className="w-24 justify-between font-normal px-2"
                 >
                   <span>{weightUnit}</span>
                   <ChevronsUpDown className="size-3.5 opacity-50 shrink-0" />
-                </Button>
+                </ComboboxTrigger>
               </PopoverTrigger>
               <PopoverContent className="w-40 p-0" align="start">
                 <Command>
@@ -621,7 +609,7 @@ export function RecipeForm({
         <Button type="button" variant="ghost" onClick={() => router.back()}>
           Cancel
         </Button>
-        <Button type="submit" disabled={pending || !productId}>
+        <Button type="submit" isDisabled={pending || !productId}>
           {pending ? "Saving..." : isEdit ? "Save changes" : "Save"}
         </Button>
       </div>
@@ -747,17 +735,13 @@ function IngredientRowField({
 
       <Popover open={itemOpen} onOpenChange={handleOpenChange}>
         <PopoverTrigger asChild>
-          <Button
-            type="button"
-            variant="outline"
-            role="combobox"
-            className="flex-1 justify-between font-normal min-w-0"
+          <ComboboxTrigger type="button" className="flex-1 justify-between font-normal min-w-0"
           >
             <span className={cn("truncate", !selectedItem && "text-muted-foreground")}>
               {selectedItem ? selectedItem.name : "Select item"}
             </span>
             <ChevronsUpDown className="size-4 opacity-50 shrink-0 ml-1" />
-          </Button>
+          </ComboboxTrigger>
         </PopoverTrigger>
         <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
           <Command>
@@ -806,12 +790,7 @@ function IngredientRowField({
             </CommandList>
           </Command>
           <div className="border-t p-2">
-            <Button
-              type="button"
-              size="sm"
-              className="w-full"
-              disabled={pendingIds.length === 0}
-              onClick={confirmSelection}
+            <Button type="button" className="w-full" isDisabled={pendingIds.length === 0} onClick={confirmSelection}
             >
               {pendingIds.length > 0
                 ? `Add ${pendingIds.length} item${pendingIds.length > 1 ? "s" : ""}`
@@ -832,18 +811,13 @@ function IngredientRowField({
 
       <Popover open={unitOpen} onOpenChange={setUnitOpen}>
         <PopoverTrigger asChild>
-          <Button
-            type="button"
-            variant="outline"
-            role="combobox"
-            disabled={!selectedItem}
-            className="w-24 shrink-0 justify-between font-normal px-2"
+          <ComboboxTrigger type="button" isDisabled={!selectedItem} className="w-24 shrink-0 justify-between font-normal px-2"
           >
             <span className={cn(!row.unit && "text-muted-foreground")}>
               {row.unit ?? "Unit"}
             </span>
             <ChevronsUpDown className="size-3.5 opacity-50 shrink-0" />
-          </Button>
+          </ComboboxTrigger>
         </PopoverTrigger>
         <PopoverContent className="w-40 p-0" align="start">
           <Command>
@@ -865,13 +839,7 @@ function IngredientRowField({
         </PopoverContent>
       </Popover>
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        onClick={onRemove}
-        disabled={!onRemove}
-        className={cn("shrink-0 text-muted-foreground hover:text-destructive", !onRemove && "invisible")}
+      <Button type="button" variant="ghost" iconOnly onClick={onRemove} isDisabled={!onRemove} className={cn("shrink-0 text-muted-foreground hover:text-destructive", !onRemove && "invisible")}
       >
         <Trash2 className="size-4" />
       </Button>

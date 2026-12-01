@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
-import { Button } from "@/components/ui/button";
+import { toast } from "@/pixel";
+import { Button } from "@/pixel";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDateTime } from "@/lib/format";
 import { addCandidateComment, type CandidateComment } from "@/app/actions/recruitment";
@@ -29,7 +29,7 @@ export function CandidateComments({ candidateId, comments }: { candidateId: stri
       <div className="space-y-2">
         <Textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Add a note about this candidate…" />
         <div className="flex justify-end">
-          <Button onClick={add} disabled={pending || !body.trim()}>{pending ? "Adding..." : "Add comment"}</Button>
+          <Button onClick={add} isDisabled={pending || !body.trim()}>{pending ? "Adding..." : "Add comment"}</Button>
         </div>
       </div>
 

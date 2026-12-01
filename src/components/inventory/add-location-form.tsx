@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -59,7 +59,7 @@ export function AddLocationForm() {
               <DialogClose asChild>
                 <Button type="button" variant="ghost">Cancel</Button>
               </DialogClose>
-              <Button type="submit" disabled={pending || !name.trim()}>
+              <Button type="submit" isDisabled={pending || !name.trim()}>
                 {pending ? "Adding..." : "Add location"}
               </Button>
             </DialogFooter>

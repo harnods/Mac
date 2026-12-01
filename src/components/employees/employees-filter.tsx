@@ -10,7 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { X } from "lucide-react";
 import { ColumnsMenu } from "@/components/ui/columns-menu";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
@@ -77,11 +77,7 @@ export function EmployeesFilter({
           </SelectContent>
         </Select>
         {hasFilter && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => push({ q: "", dept: ALL, status: "" })}
-            className="text-muted-foreground"
+          <Button variant="ghost" onClick={() => push({ q: "", dept: ALL, status: "" })} className="text-muted-foreground"
           >
             <X className="size-4" /> Clear
           </Button>

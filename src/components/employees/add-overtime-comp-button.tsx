@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { OvertimeCompDrawer } from "@/components/employees/overtime-comp-drawer";
 
 export function AddOvertimeCompButton({ jobLevels, today }: { jobLevels: { id: string; name: string }[]; today: string }) {

@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -167,7 +167,7 @@ export function RosterBuilder({
           <Input id="pname" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. August roster" className="w-64" />
         </div>
         <div className="ml-auto">
-          <Button variant="outline" onClick={() => setAddOpen(true)}>
+          <Button variant="secondary" onClick={() => setAddOpen(true)}>
             <Plus className="size-4" /> New shift
           </Button>
         </div>
@@ -228,7 +228,7 @@ export function RosterBuilder({
 
       <div className="flex justify-end gap-2">
         <Button variant="ghost" onClick={() => router.push(isEdit ? "/hr/schedule-patterns" : "/hr/schedule")}>Cancel</Button>
-        <Button onClick={save} disabled={pending}>
+        <Button onClick={save} isDisabled={pending}>
           {pending ? "Saving…" : isEdit ? "Save changes" : "Create schedule"}
         </Button>
       </div>
@@ -261,7 +261,7 @@ export function RosterBuilder({
           </div>
           <DialogFooter>
             <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
-            <Button onClick={addShift} disabled={pending}>{pending ? "Saving…" : "Add shift"}</Button>
+            <Button onClick={addShift} isDisabled={pending}>{pending ? "Saving…" : "Add shift"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -293,7 +293,7 @@ export function RosterBuilder({
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setScopeOpen(false)}>Cancel</Button>
-            <Button onClick={saveEdit} disabled={pending}>{pending ? "Saving…" : "Apply"}</Button>
+            <Button onClick={saveEdit} isDisabled={pending}>{pending ? "Saving…" : "Apply"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

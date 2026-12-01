@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Crown, KeyRound } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
@@ -193,23 +193,14 @@ export function UsersRoleTable({ roles, users: initialUsers, currentUserId }: Pr
                   <td className="px-4 py-2 text-right">
                     <div className="flex items-center justify-end gap-1">
                       {!user.is_owner && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => openReset(user)}
-                          disabled={isPending}
+                        <Button variant="ghost" onClick={() => openReset(user)} isDisabled={isPending}
                         >
                           <KeyRound className="size-3.5" />
                           Reset password
                         </Button>
                       )}
                       {!user.is_owner && user.id !== currentUserId && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleRevoke(user)}
-                          disabled={isPending}
-                          className="text-destructive hover:text-destructive"
+                        <Button variant="ghost" onClick={() => handleRevoke(user)} isDisabled={isPending} className="text-destructive hover:text-destructive"
                         >
                           Revoke access
                         </Button>
@@ -290,14 +281,11 @@ export function UsersRoleTable({ roles, users: initialUsers, currentUserId }: Pr
               </div>
 
               <DialogFooter>
-                <Button
-                  variant="outline"
-                  onClick={() => setResetTarget(null)}
-                  disabled={isPending}
+                <Button variant="secondary" onClick={() => setResetTarget(null)} isDisabled={isPending}
                 >
                   Cancel
                 </Button>
-                <Button onClick={handleReset} disabled={isPending}>
+                <Button onClick={handleReset} isDisabled={isPending}>
                   {isPending ? "Resetting…" : "Reset password"}
                 </Button>
               </DialogFooter>

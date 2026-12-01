@@ -4,12 +4,12 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { ArrowLeft, Minus, Plus, Search, ShoppingBag, UtensilsCrossed, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { formatRp } from "@/lib/format";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { createOnlineOrder, type MenuCategory, type MenuItem } from "@/app/actions/online-order";
 
 export function TakeawayMenuClient({ categories }: { categories: MenuCategory[] }) {
@@ -109,9 +109,9 @@ export function TakeawayMenuClient({ categories }: { categories: MenuCategory[] 
                     {itemNotes[id] && <div className="mt-0.5 text-xs text-muted-foreground truncate">Note: {itemNotes[id]}</div>}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <Button size="icon" variant="outline" className="size-8 rounded-full" onClick={() => setQty(id, -1)}><Minus className="size-3.5" /></Button>
+                    <Button iconOnly variant="secondary" className="size-8 rounded-full" onClick={() => setQty(id, -1)}><Minus className="size-3.5" /></Button>
                     <span className="w-5 text-center text-sm font-medium tabular-nums">{qty}</span>
-                    <Button size="icon" variant="outline" className="size-8 rounded-full" onClick={() => setQty(id, 1)}><Plus className="size-3.5" /></Button>
+                    <Button iconOnly variant="secondary" className="size-8 rounded-full" onClick={() => setQty(id, 1)}><Plus className="size-3.5" /></Button>
                   </div>
                   <div className="text-sm font-medium tabular-nums w-20 text-right shrink-0">{formatRp(item.price * qty)}</div>
                 </div>
@@ -139,7 +139,7 @@ export function TakeawayMenuClient({ categories }: { categories: MenuCategory[] 
 
         <div className="fixed inset-x-0 bottom-0 z-20">
           <div className="mx-auto w-full max-w-md border-t bg-background px-5 py-3">
-            <Button className="h-12 w-full text-base" onClick={confirm} disabled={submitting || totalQty === 0}>
+            <Button className="h-12 w-full text-base" onClick={confirm} isDisabled={submitting || totalQty === 0}>
               {submitting ? "Placing order…" : `Continue to payment · ${formatRp(subtotal)}`}
             </Button>
           </div>
@@ -306,9 +306,9 @@ function ItemSheet({ item, onClose, onAdd }: { item: MenuItem | null; onClose: (
             </div>
             <div className="border-t px-5 py-3 flex items-center gap-3">
               <div className="flex items-center gap-2">
-                <Button size="icon" variant="outline" className="size-9 rounded-full" onClick={() => setQty((n) => Math.max(1, n - 1))}><Minus className="size-4" /></Button>
+                <Button iconOnly variant="secondary" className="size-9 rounded-full" onClick={() => setQty((n) => Math.max(1, n - 1))}><Minus className="size-4" /></Button>
                 <span className="w-6 text-center text-base font-medium tabular-nums">{qty}</span>
-                <Button size="icon" variant="outline" className="size-9 rounded-full" onClick={() => setQty((n) => n + 1)}><Plus className="size-4" /></Button>
+                <Button iconOnly variant="secondary" className="size-9 rounded-full" onClick={() => setQty((n) => n + 1)}><Plus className="size-4" /></Button>
               </div>
               <Button className="h-11 flex-1 justify-between text-base" onClick={() => onAdd(qty, note.trim())}>
                 <span>Add</span>

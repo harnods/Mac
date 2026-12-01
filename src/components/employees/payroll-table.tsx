@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { ChevronRight, Plus, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -253,8 +253,8 @@ function PayrollDetail({ row, components, anchorYear, anchorMonth, isAdmin }: {
               ))}
 
               <div className="flex gap-2">
-                <Button type="button" size="sm" disabled={pending} onClick={() => add(kind)}>Add</Button>
-                <Button type="button" size="sm" variant="ghost" onClick={resetForm}>Cancel</Button>
+                <Button type="button" isDisabled={pending} onClick={() => add(kind)}>Add</Button>
+                <Button type="button" variant="ghost" onClick={resetForm}>Cancel</Button>
               </div>
             </div>
           ) : (

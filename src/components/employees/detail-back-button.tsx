@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 
 /**
  * Back button that returns to the previous page via history when possible, so
@@ -22,7 +22,7 @@ export function DetailBackButton({ href }: { href: string }) {
   }
 
   return (
-    <Button variant="ghost" size="icon" onClick={handleBack} className="-ml-2" aria-label="Back">
+    <Button variant="ghost" iconOnly onClick={handleBack} className="-ml-2" aria-label="Back">
       <ArrowLeft className="size-4" />
     </Button>
   );

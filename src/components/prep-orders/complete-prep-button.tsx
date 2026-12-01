@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { CheckCircle2, AlertTriangle } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { DecimalInput } from "@/components/ui/decimal-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -141,10 +141,10 @@ export function CompletePrepButton({ id, targetQty, unit }: Props) {
           </div>
 
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>
+            <Button variant="ghost" onClick={() => setOpen(false)} isDisabled={pending}>
               Cancel
             </Button>
-            <Button onClick={handleSubmit} disabled={pending || !canSubmit}>
+            <Button onClick={handleSubmit} isDisabled={pending || !canSubmit}>
               {pending ? "Completing..." : "Complete"}
             </Button>
           </DialogFooter>

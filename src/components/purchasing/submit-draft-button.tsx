@@ -1,8 +1,8 @@
 "use client";
 
 import { useTransition } from "react";
-import { toast } from "@/lib/toast";
-import { Button } from "@/components/ui/button";
+import { toast } from "@/pixel";
+import { Button } from "@/pixel";
 import { submitDraftRequest } from "@/app/actions/purchasing";
 
 export function SubmitDraftButton({ id }: { id: string }) {
@@ -17,7 +17,7 @@ export function SubmitDraftButton({ id }: { id: string }) {
   }
 
   return (
-    <Button disabled={pending} onClick={handleSubmit}>
+    <Button isDisabled={pending} onClick={handleSubmit}>
       {pending ? "Submitting..." : "Submit request"}
     </Button>
   );

@@ -2,9 +2,9 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { RefreshCw, Search } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import {
   Table,
@@ -254,14 +254,14 @@ export function CountForm({
       )}
 
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={refreshData} disabled={refreshing || pending}>
+        <Button type="button" variant="secondary" onClick={refreshData} isDisabled={refreshing || pending}>
           <RefreshCw className={refreshing ? "size-4 animate-spin" : "size-4"} />
           {refreshing ? "Refreshing..." : "Refresh data"}
         </Button>
         <Button type="button" variant="ghost" onClick={() => router.back()}>
           Cancel
         </Button>
-        <Button type="button" disabled={pending || selectedCount === 0} onClick={submit}>
+        <Button type="button" isDisabled={pending || selectedCount === 0} onClick={submit}>
           {pending ? "Creating..." : "Create count task"}
         </Button>
       </div>

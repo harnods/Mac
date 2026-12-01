@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Plus } from "lucide-react";
 import { SalesFilter } from "@/components/sales/sales-filter";
 import { SalesTable } from "@/components/sales/sales-table";
@@ -64,11 +64,9 @@ export default async function SalesPage({
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">Sales</h1>
         {isAdmin && (
-          <Button asChild>
-            <Link href="/sales/new">
+          <Button href="/sales/new">
               <Plus className="size-4" /> New entry
-            </Link>
-          </Button>
+            </Button>
         )}
       </div>
 

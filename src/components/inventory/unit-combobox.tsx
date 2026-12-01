@@ -1,10 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { toast } from "@/lib/toast";
+import { toast, ComboboxTrigger } from "@/pixel";
 import { Check, ChevronsUpDown, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import {
   Command,
   CommandEmpty,
@@ -48,10 +47,10 @@ export function UnitCombobox({ units, onUnitsChange, value, onChange, placeholde
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="outline" role="combobox" aria-expanded={open} className="w-full justify-between font-normal">
+        <ComboboxTrigger type="button" aria-expanded={open} className="w-full justify-between font-normal">
           <span className={cn(!value && "text-muted-foreground")}>{value || placeholder}</span>
           <ChevronsUpDown className="size-4 opacity-50" />
-        </Button>
+        </ComboboxTrigger>
       </PopoverTrigger>
       <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
         <Command>

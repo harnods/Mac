@@ -12,7 +12,7 @@ import {
 import { createPortal } from 'react-dom';
 import { cx } from './cx';
 import { useOverlay } from './useOverlay';
-import { PIXEL_ICON_BASE, PIXEL_ICON_VERSION } from '../../data/pixelIconBase';
+import { PIXEL_ICON_BASE, PIXEL_ICON_VERSION } from './data/pixelIconBase';
 
 export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full';
 

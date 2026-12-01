@@ -2,10 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast, ComboboxTrigger } from "@/pixel";
 import { Plus, Trash2, Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { DecimalInput } from "@/components/ui/decimal-input";
 import { Label } from "@/components/ui/label";
@@ -203,7 +203,7 @@ export function SalesForm({ products, paymentMethods }: { products: Product[]; p
           </Table>
         </div>
 
-        <Button type="button" variant="outline" size="sm" onClick={addRow}>
+        <Button type="button" variant="secondary" onClick={addRow}>
           <Plus className="size-4" /> Add product
         </Button>
       </section>
@@ -259,19 +259,14 @@ export function SalesForm({ products, paymentMethods }: { products: Product[]; p
                   className="h-10 text-right"
                 />
               </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="shrink-0 text-destructive hover:text-destructive"
-                onClick={() => setPayments((prev) => (prev.length > 1 ? prev.filter((x) => x.key !== p.key) : prev))}
+              <Button type="button" variant="ghost" iconOnly className="shrink-0 text-destructive hover:text-destructive" onClick={() => setPayments((prev) => (prev.length > 1 ? prev.filter((x) => x.key !== p.key) : prev))}
               >
                 <Trash2 className="size-4" />
               </Button>
             </div>
           ))}
         </div>
-        <Button type="button" variant="outline" size="sm" onClick={() => setPayments((prev) => [...prev, { key: crypto.randomUUID(), method: "", amount: "" }])}>
+        <Button type="button" variant="secondary" onClick={() => setPayments((prev) => [...prev, { key: crypto.randomUUID(), method: "", amount: "" }])}>
           <Plus className="size-4" /> Add payment method
         </Button>
       </section>
@@ -285,10 +280,10 @@ export function SalesForm({ products, paymentMethods }: { products: Product[]; p
 
       {/* Actions */}
       <div className="flex justify-end gap-2">
-        <Button variant="ghost" onClick={() => router.push("/sales")} disabled={pending}>
+        <Button variant="ghost" onClick={() => router.push("/sales")} isDisabled={pending}>
           Cancel
         </Button>
-        <Button onClick={handleSubmit} disabled={pending}>
+        <Button onClick={handleSubmit} isDisabled={pending}>
           {pending ? "Recording..." : "Record sales"}
         </Button>
       </div>
@@ -322,13 +317,12 @@ function SalesRowField({
       <TableCell>
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
-            <Button type="button" variant="outline" role="combobox"
-              className="w-full justify-between font-normal">
+            <ComboboxTrigger type="button" className="w-full justify-between font-normal">
               <span className={cn("truncate", !selectedProduct && "text-muted-foreground")}>
                 {selectedProduct ? selectedProduct.name : "Select product"}
               </span>
               <ChevronsUpDown className="size-4 opacity-50 shrink-0 ml-1" />
-            </Button>
+            </ComboboxTrigger>
           </PopoverTrigger>
           <PopoverContent className="w-72 p-0" align="start">
             <Command>
@@ -370,12 +364,10 @@ function SalesRowField({
       <TableCell>
         <Popover open={unitOpen} onOpenChange={setUnitOpen}>
           <PopoverTrigger asChild>
-            <Button type="button" variant="outline" role="combobox"
-              disabled={!selectedProduct}
-              className="w-full justify-between font-normal px-2">
+            <ComboboxTrigger type="button" isDisabled={!selectedProduct} className="w-full justify-between font-normal px-2">
               <span className={cn(!row.unit && "text-muted-foreground")}>{row.unit ?? "Unit"}</span>
               <ChevronsUpDown className="size-3.5 opacity-50 shrink-0" />
-            </Button>
+            </ComboboxTrigger>
           </PopoverTrigger>
           <PopoverContent className="w-36 p-0" align="start">
             <Command>
@@ -396,9 +388,7 @@ function SalesRowField({
       </TableCell>
 
       <TableCell className="px-2">
-        <Button type="button" variant="ghost" size="icon"
-          onClick={onRemove} disabled={!onRemove}
-          className="text-muted-foreground">
+        <Button type="button" variant="ghost" iconOnly onClick={onRemove} isDisabled={!onRemove} className="text-muted-foreground">
           <Trash2 className="size-4" />
         </Button>
       </TableCell>

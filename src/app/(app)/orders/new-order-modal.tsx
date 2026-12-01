@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Printer, QrCode, SquarePen } from "lucide-react";
-import { toast } from "@/lib/toast";
-import { Button } from "@/components/ui/button";
+import { toast } from "@/pixel";
+import { Button } from "@/pixel";
 import { buildTableQrDocket } from "@/lib/escpos";
 import { getPairedPrinters, printToPaired } from "@/lib/printer";
 import { tableOrderUrl } from "@/lib/order-url";
@@ -115,10 +115,10 @@ export function NewOrderModal({
         )}
 
         <DialogFooter className="gap-2 sm:gap-2">
-          <Button variant="outline" onClick={manualOrder} disabled={!selected || printing}>
+          <Button variant="secondary" onClick={manualOrder} isDisabled={!selected || printing}>
             <SquarePen className="size-4" /> Manual order
           </Button>
-          <Button onClick={printQr} disabled={!selected || printing}>
+          <Button onClick={printQr} isDisabled={!selected || printing}>
             {printing ? (
               <>Printing…</>
             ) : (

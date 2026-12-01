@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { closeOrderShift, openOrderShift } from "@/app/actions/orders";
-import { Badge, Banner, Button, Text } from "@/components/pixel";
-import { badgeColor } from "@/lib/status-badge";
+import { Badge, Banner, Button, Text } from "@/pixel";
+import { badgeColor } from "@/pixel/status";
 import { createClient } from "@/lib/supabase/client";
 import { formatDateTime } from "@/lib/format";
 import type { OrderShiftSummary } from "./order-shift-indicator";

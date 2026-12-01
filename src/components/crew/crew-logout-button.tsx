@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { createClient } from "@/lib/supabase/client";
 
 export function CrewLogoutButton() {
@@ -12,7 +12,7 @@ export function CrewLogoutButton() {
     router.refresh();
   }
   return (
-    <Button variant="outline" className="h-11 w-full" onClick={logout}>
+    <Button variant="secondary" className="h-11 w-full" onClick={logout}>
       Log out
     </Button>
   );

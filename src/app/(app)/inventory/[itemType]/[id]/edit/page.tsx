@@ -1,10 +1,8 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, canViewCost, itemWritePermission } from "@/lib/permissions";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
+import { Page, type PageCrumb } from "@/pixel";
 import { ItemForm } from "@/components/inventory/item-form";
 import { ProductForm } from "@/components/inventory/product-form";
 import { getProductFormData } from "@/app/actions/inventory";
@@ -27,20 +25,19 @@ export default async function EditItemPage({
   if (!can(profile, itemWritePermission(config.dbType))) redirect(`/inventory/${itemType}/${id}`);
 
   const isProduct = config.dbType === "product";
+  const editTitle = `Edit ${config.singular.toLowerCase()}`;
+  const crumbs = (name: string): PageCrumb[] => [
+    { label: config.label, href: `/inventory/${itemType}` },
+    { label: name, href: `/inventory/${itemType}/${id}` },
+  ];
 
   if (isProduct) {
     const productFormData = await getProductFormData(id);
     if (!productFormData || !productFormData.item) notFound();
 
     return (
+      <Page title={editTitle} breadcrumb={crumbs(productFormData.item.name)}>
       <div className="flex flex-col flex-1 gap-6 max-w-4xl">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" asChild className="-ml-2">
-            <Link href={`/inventory/${itemType}/${id}`}><ArrowLeft className="size-4" /></Link>
-          </Button>
-          <h1 className="text-2xl font-semibold tracking-tight">Edit {config.singular.toLowerCase()}</h1>
-        </div>
-
         <ProductForm
           categories={productFormData.categories}
           units={productFormData.units}
@@ -50,6 +47,7 @@ export default async function EditItemPage({
           unitLocked={productFormData.unitLocked}
         />
       </div>
+      </Page>
     );
   }
 
@@ -78,14 +76,8 @@ export default async function EditItemPage({
     : { ...(item as Item), default_purchase_cost: null, default_purchase_cost_unit: null };
 
   return (
+    <Page title={editTitle} breadcrumb={crumbs((item as Item).name)}>
     <div className="flex flex-col flex-1 gap-6 max-w-4xl">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" asChild className="-ml-2">
-          <Link href={`/inventory/${itemType}/${id}`}><ArrowLeft className="size-4" /></Link>
-        </Button>
-        <h1 className="text-2xl font-semibold tracking-tight">Edit {config.singular.toLowerCase()}</h1>
-      </div>
-
       <ItemForm
         item={itemForForm}
         categories={(categories ?? []) as Category[]}
@@ -97,5 +89,6 @@ export default async function EditItemPage({
         canViewCost={viewCost}
       />
     </div>
+    </Page>
   );
 }

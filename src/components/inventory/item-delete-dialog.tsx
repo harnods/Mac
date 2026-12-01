@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import {
   Banner,
   Button,
@@ -14,7 +14,7 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@/components/pixel";
+} from "@/pixel";
 import { deleteItem } from "@/app/actions/inventory";
 
 /** Confirm before deleting one item (rule/btn-danger-confirm). */

@@ -2,8 +2,8 @@
 
 import { useState, useTransition, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
-import { Button } from "@/components/ui/button";
+import { toast } from "@/pixel";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -147,7 +147,7 @@ export function PayrollComponentDrawer({
           </SheetBody>
           <SheetFooter className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={pending || !name.trim()}>
+            <Button type="submit" isDisabled={pending || !name.trim()}>
               {pending ? "Saving..." : isEdit ? "Save changes" : "Save"}
             </Button>
           </SheetFooter>

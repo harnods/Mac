@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { MoreHorizontal, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -193,8 +193,8 @@ export function OvertimeRequestManager({
                   <TableCell>
                     {r.status === "pending" && isAdmin ? (
                       <div className="flex gap-1.5">
-                        <Button size="sm" variant="outline" disabled={pending} onClick={() => review(r.id, "approved")}>Approve</Button>
-                        <Button size="sm" variant="ghost" disabled={pending} className="text-destructive hover:text-destructive" onClick={() => review(r.id, "rejected")}>Reject</Button>
+                        <Button variant="secondary" isDisabled={pending} onClick={() => review(r.id, "approved")}>Approve</Button>
+                        <Button variant="ghost" isDisabled={pending} className="text-destructive hover:text-destructive" onClick={() => review(r.id, "rejected")}>Reject</Button>
                       </div>
                     ) : (
                       <Badge variant="secondary" className={meta.className}>{meta.label}</Badge>
@@ -204,7 +204,7 @@ export function OvertimeRequestManager({
                     <TableCell className={STICKY_ACTION_CELL}>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="size-8"><MoreHorizontal className="size-4" /><span className="sr-only">Open menu</span></Button>
+                          <Button variant="ghost" iconOnly className="size-8"><MoreHorizontal className="size-4" /><span className="sr-only">Open menu</span></Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           {r.status !== "approved" && <DropdownMenuItem onSelect={() => review(r.id, "approved")}>Approve</DropdownMenuItem>}
@@ -281,7 +281,7 @@ export function OvertimeRequestManager({
             </div>
             <DialogFooter>
               <DialogClose asChild><Button type="button" variant="ghost">Cancel</Button></DialogClose>
-              <Button type="submit" disabled={pending}>{pending ? "Saving..." : isEdit ? "Save changes" : "Add"}</Button>
+              <Button type="submit" isDisabled={pending}>{pending ? "Saving..." : isEdit ? "Save changes" : "Add"}</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -295,7 +295,7 @@ export function OvertimeRequestManager({
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
-            <Button disabled={pending} onClick={handleDelete}>{pending ? "Deleting..." : "Delete"}</Button>
+            <Button isDisabled={pending} onClick={handleDelete}>{pending ? "Deleting..." : "Delete"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

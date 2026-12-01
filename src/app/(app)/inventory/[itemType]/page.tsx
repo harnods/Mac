@@ -3,13 +3,10 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, canViewCost, itemWritePermission, itemReadPermission, allowedRecipeStations, type RecipeStationKey } from "@/lib/permissions";
-import { AccessDenied } from "@/components/access-denied";
-import { Icon } from "@/components/pixel";
-import { Plus } from "@/components/pixel/icons";
-import { PageTitleActions } from "@/components/shell/page-title-actions";
-import { LinkButton } from "@/components/shell/link-button";
+import { Button, Page } from "@/pixel";
+import { Plus } from "@/pixel/icons";
 import { UrlPagination } from "@/components/shell/url-pagination";
-import { EmptyState } from "@/components/app-ui/empty-state";
+import { EmptyState } from "@/pixel";
 import { ItemsFilter } from "@/components/inventory/items-filter";
 import { ItemBulkTable } from "@/components/inventory/item-bulk-table";
 import { ImportItemsButton } from "@/components/inventory/import-items-button";
@@ -39,7 +36,13 @@ export default async function ItemTypePage({
   if (!config) notFound();
 
   const profile = await getCurrentProfile();
-  if (!can(profile, itemReadPermission(config.dbType))) return <AccessDenied label={config.label} />;
+  if (!can(profile, itemReadPermission(config.dbType))) {
+    return (
+      <Page title={config.label}>
+        <EmptyState title="No access" description="Your role can't view this page. Ask an admin for access." />
+      </Page>
+    );
+  }
   const supabase = await createClient();
   const isAdmin = can(profile, itemWritePermission(config.dbType));
   // Cost is confidential — only the Super admin role may see it. Non-super-admins
@@ -121,22 +124,23 @@ export default async function ItemTypePage({
   const newHref = `/inventory/${itemType}/new`;
 
   return (
+    <Page
+      title={config.label}
+      actions={
+        isAdmin ? (
+          <>
+            <ImportItemsButton itemTypeSlug={itemType as ItemTypeSlug} />
+            <Button
+              href={newHref}
+              leftIcon={<Plus size={20} aria-hidden="true" />}
+            >
+              New {entity}
+            </Button>
+          </>
+        ) : undefined
+      }
+    >
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
-      {isAdmin && (
-        <PageTitleActions>
-          <ImportItemsButton itemTypeSlug={itemType as ItemTypeSlug} />
-          <LinkButton
-            href={newHref}
-            leftIcon={
-              <Icon size="sm">
-                <Plus />
-              </Icon>
-            }
-          >
-            New {entity}
-          </LinkButton>
-        </PageTitleActions>
-      )}
 
       {list.length === 0 && !isFiltered ? (
         // First run: no data at all (rule/empty-state-structure).
@@ -145,17 +149,13 @@ export default async function ItemTypePage({
           description={`${config.label} will appear here.`}
           action={
             isAdmin ? (
-              <LinkButton
+              <Button
                 variant="secondary"
                 href={newHref}
-                leftIcon={
-                  <Icon size="sm">
-                    <Plus />
-                  </Icon>
-                }
+                leftIcon={<Plus size={20} aria-hidden="true" />}
               >
                 New {entity}
-              </LinkButton>
+              </Button>
             ) : undefined
           }
         />
@@ -186,9 +186,9 @@ export default async function ItemTypePage({
               title="No results found"
               description="Try another search or category."
               action={
-                <LinkButton variant="secondary" href={`/inventory/${itemType}`}>
+                <Button variant="secondary" href={`/inventory/${itemType}`}>
                   Clear all filters
-                </LinkButton>
+                </Button>
               }
             />
           ) : (
@@ -218,5 +218,6 @@ export default async function ItemTypePage({
         </>
       )}
     </div>
+    </Page>
   );
 }

@@ -10,8 +10,12 @@ if [ ${#FILES[@]} -eq 0 ]; then
     "src/app/(app)/layout.tsx"
     "src/app/(app)/loading.tsx"
     "src/app/(app)/inventory/[itemType]/page.tsx"
+    "src/app/(app)/inventory/[itemType]/[id]/page.tsx"
+    "src/app/(app)/inventory/[itemType]/[id]/edit/page.tsx"
+    "src/app/(app)/inventory/[itemType]/new/page.tsx"
+    "src/app/(app)/not-found.tsx"
+    src/components/inventory/item-detail-actions.tsx
     src/components/shell/*.tsx
-    src/components/app-ui/*.tsx
     src/components/inventory/items-filter.tsx
     src/components/inventory/item-bulk-table.tsx
     src/components/inventory/item-table-row.tsx

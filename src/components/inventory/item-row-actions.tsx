@@ -3,9 +3,9 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { MoreHorizontal } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,7 +43,7 @@ export function ItemRowActions({ id, name }: { id: string; name: string }) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="size-8">
+          <Button variant="ghost" iconOnly className="size-8">
             <MoreHorizontal className="size-4" />
             <span className="sr-only">Open menu</span>
           </Button>
@@ -77,7 +77,7 @@ export function ItemRowActions({ id, name }: { id: string; name: string }) {
             <DialogClose asChild>
               <Button variant="ghost">Cancel</Button>
             </DialogClose>
-            <Button variant="destructive" onClick={handleDelete} disabled={pending}>
+            <Button variant="danger" onClick={handleDelete} isDisabled={pending}>
               {pending ? "Deleting..." : "Delete"}
             </Button>
           </DialogFooter>

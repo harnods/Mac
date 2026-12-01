@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { DailyCountForm } from "@/components/stock/daily-count-form";
 import { getDailyCountOptions, getDailyCountTemplates } from "@/app/actions/daily-stock";
 
@@ -23,11 +23,9 @@ export default async function NewDailyStockCountPage() {
   return (
     <div className="flex flex-col flex-1 gap-6">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" asChild className="-ml-2">
-          <Link href="/stock/daily-counts">
+        <Button variant="ghost" iconOnly className="-ml-2" href="/stock/daily-counts">
             <ArrowLeft className="size-4" />
-          </Link>
-        </Button>
+          </Button>
         <h1 className="text-2xl font-semibold tracking-tight">New daily stock count</h1>
       </div>
       <DailyCountForm items={options.items} categories={options.categories} templates={templates} />

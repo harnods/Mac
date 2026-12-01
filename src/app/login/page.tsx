@@ -3,12 +3,12 @@
 import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 
 const DEMO_ACCOUNTS = [
   { label: "Admin", email: "admin@machimoto.local", password: "admin-mac-2026" },
@@ -99,7 +99,7 @@ function LoginForm() {
             onChange={(e) => setPassword(e.target.value)}
           />
         </div>
-        <Button type="submit" className="w-full" disabled={loading}>
+        <Button type="submit" className="w-full" isDisabled={loading}>
           {loading ? "Signing in..." : "Sign in"}
         </Button>
       </form>
@@ -115,12 +115,7 @@ function LoginForm() {
                   <div className="truncate font-mono select-all">{account.email}</div>
                   <div className="truncate font-mono select-all text-muted-foreground">{account.password}</div>
                 </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="h-8 shrink-0 text-xs"
-                  onClick={() => fillDemoAccount(account)}
+                <Button type="button" variant="secondary" className="h-8 shrink-0 text-xs" onClick={() => fillDemoAccount(account)}
                 >
                   Use
                 </Button>

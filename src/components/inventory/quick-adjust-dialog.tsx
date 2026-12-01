@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import {
   Banner,
   Button,
@@ -19,7 +19,7 @@ import {
   Select,
   Text,
   Textarea,
-} from "@/components/pixel";
+} from "@/pixel";
 import { cleanDecimal } from "@/components/ui/decimal-input";
 import { formatNum, parseDecimal, unitOptionsForItem, convertToItemUnit } from "@/lib/units";
 import { createStockAdjustment } from "@/app/actions/stock";

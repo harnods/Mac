@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
-import { Button } from "@/components/ui/button";
+import { toast } from "@/pixel";
+import { Button } from "@/pixel";
 import { DecimalInput } from "@/components/ui/decimal-input";
 import { Label } from "@/components/ui/label";
 import { updateItem } from "@/app/actions/inventory";
@@ -75,7 +75,7 @@ export function QuickQtyForm({
           />
         </div>
       )}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" isDisabled={pending}>
         {pending ? "Saving..." : "Save"}
       </Button>
     </form>

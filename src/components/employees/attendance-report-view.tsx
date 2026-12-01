@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Download, Info } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
 import { formatDate } from "@/lib/format";
@@ -173,7 +173,7 @@ export function AttendanceReportView({
         </div>
         <div className="flex items-center gap-2">
           <Input placeholder="Search crew..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full sm:w-56" />
-          <Button variant="outline" onClick={exportCsv}><Download className="size-4" /> Export</Button>
+          <Button variant="secondary" onClick={exportCsv}><Download className="size-4" /> Export</Button>
         </div>
       </div>
 

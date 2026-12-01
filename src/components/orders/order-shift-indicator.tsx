@@ -2,9 +2,9 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { formatDateTime } from "@/lib/format";
 import { closeOrderShift, openOrderShift } from "@/app/actions/orders";
 
@@ -57,11 +57,11 @@ export function OrderShiftIndicator({ shift }: { shift: OrderShiftSummary | null
         )}
       </div>
       {isOpen ? (
-        <Button size="sm" variant="outline" onClick={() => run("close")} disabled={pending}>
+        <Button variant="secondary" onClick={() => run("close")} isDisabled={pending}>
           {pending ? "Closing..." : "Close shift"}
         </Button>
       ) : (
-        <Button size="sm" onClick={() => run("open")} disabled={pending}>
+        <Button onClick={() => run("open")} isDisabled={pending}>
           {pending ? "Opening..." : "Open shift"}
         </Button>
       )}

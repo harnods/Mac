@@ -5,7 +5,8 @@ Internal operations app for **Machimoto** café (Ruko DelRey Biztown, BSD). One 
 ## Tech stack
 
 - **Next.js 16** (App Router; request handling in `src/proxy.ts`), React 19, TypeScript
-- **Tailwind CSS 4**, shadcn/ui (Radix), lucide icons
+- **Pixel 3** (Mekari, DT2.4 Enterprise) React components and tokens in `src/pixel` — the design system; see `src/pixel/README.md`
+- Tailwind CSS 4 + shadcn/ui on pages not yet rebuilt on Pixel
 - **Supabase**: Postgres, Auth, Storage and row-level security. The schema lives in `supabase/migrations/`.
 - **Vercel** hosting (`sin1` region)
 - **Anthropic SDK** for the Telegram bot assistant
@@ -48,14 +49,15 @@ src/
   app/(app)/     back-office pages
   app/actions/   server actions
   app/api/       route handlers (DOKU, Telegram, MCP, uploads)
-  components/    UI components (shadcn in components/ui)
+  pixel/         design system: components, patterns, icons, tokens, rules (import from @/pixel)
+  components/    feature components (shadcn leftovers in components/ui)
   lib/           domain logic (payroll, attendance, COGS, units, printers, telegram, mcp, ops)
   proxy.ts       Supabase session refresh
 supabase/migrations/   database schema (source of truth)
 scripts/               local tooling
 tests/                 Vitest tests
 mcp-server/            standalone MCP server
-DESIGN.md              UI rules every page must follow
+DESIGN.md              UI rules (points to src/pixel for Pixel pages)
 ```
 
 ## Local development

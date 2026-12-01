@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { Clock } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Badge } from "@/components/ui/badge";
 import { formatRp } from "@/lib/format";
 import { updateOrderStatus } from "@/app/actions/orders";
@@ -209,15 +209,11 @@ export function OrdersBoard({ initialOrders, view = "all" }: { initialOrders: Or
                   <div className="flex items-center justify-between border-t pt-2">
                     <span className="text-sm font-medium tabular-nums">{formatRp(order.total)}</span>
                     <div className="flex gap-1">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-8 text-xs text-muted-foreground"
-                        onClick={() => advance(order.id, "cancelled")}
+                      <Button variant="ghost" className="h-8 text-xs text-muted-foreground" onClick={() => advance(order.id, "cancelled")}
                       >
                         Cancel
                       </Button>
-                      <Button size="sm" className="h-8 text-xs" onClick={() => advance(order.id, col.next)}>
+                      <Button className="h-8 text-xs" onClick={() => advance(order.id, col.next)}>
                         {col.nextLabel}
                       </Button>
                     </div>

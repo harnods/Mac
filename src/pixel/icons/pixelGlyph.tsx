@@ -1,6 +1,6 @@
 import { forwardRef, type ComponentType } from 'react';
 import type { LucideIcon, LucideProps } from 'lucide-react';
-import { PIXEL_ICON_BASE, PIXEL_ICON_VERSION } from '../../../data/pixelIconBase';
+import { PIXEL_ICON_BASE, PIXEL_ICON_VERSION } from '../data/pixelIconBase';
 
 /**
  * Pixel's two icon sizes (`MpIcon size`): sm 20px, md 24px. A smaller request

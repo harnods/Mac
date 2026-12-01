@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import {
   Banner,
   Button,
@@ -16,7 +16,7 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@/components/pixel";
+} from "@/pixel";
 import { clearAllData } from "@/app/actions/dev";
 
 const CONFIRM_WORD = "DELETE";

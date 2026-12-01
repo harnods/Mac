@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useTransition, useCallback } from "react";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { X } from "lucide-react";
 import { ColumnsMenu } from "@/components/ui/columns-menu";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
@@ -36,11 +36,7 @@ export function PrepOrdersFilter() {
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex items-center gap-2">
         {hasFilter && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => push({ q: "" })}
-            className="text-muted-foreground"
+          <Button variant="ghost" onClick={() => push({ q: "" })} className="text-muted-foreground"
           >
             <X className="size-4" /> Clear
           </Button>

@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { MoreHorizontal, Smartphone, Monitor, Pencil, MapPin } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
@@ -207,7 +207,7 @@ export function AttendanceTableRow({
           <TableCell className={STICKY_ACTION_CELL}>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="size-8">
+                <Button variant="ghost" iconOnly className="size-8">
                   <MoreHorizontal className="size-4" />
                   <span className="sr-only">Open menu</span>
                 </Button>
@@ -256,7 +256,7 @@ export function AttendanceTableRow({
               <DialogClose asChild>
                 <Button variant="ghost">Cancel</Button>
               </DialogClose>
-              <Button disabled={pending} onClick={handleDelete}>
+              <Button isDisabled={pending} onClick={handleDelete}>
                 {pending ? "Deleting..." : "Delete"}
               </Button>
             </DialogFooter>

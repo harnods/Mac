@@ -1,4 +1,4 @@
-import type { BadgeColor } from "@/components/pixel";
+import type { BadgeColor } from "./Badge";
 
 /*
  * The one place a status maps to a Pixel Badge colour

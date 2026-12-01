@@ -2,8 +2,8 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
-import { Button } from "@/components/ui/button";
+import { toast } from "@/pixel";
+import { Button } from "@/pixel";
 import {
   Dialog,
   DialogClose,
@@ -56,7 +56,7 @@ export function EmployeeDeleteDialog({
           <DialogClose asChild>
             <Button variant="ghost">Cancel</Button>
           </DialogClose>
-          <Button variant="destructive" onClick={handleDelete} disabled={pending}>
+          <Button variant="danger" onClick={handleDelete} isDisabled={pending}>
             {pending ? "Deleting..." : "Delete"}
           </Button>
         </DialogFooter>

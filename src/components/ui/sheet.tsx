@@ -4,7 +4,7 @@ import * as React from "react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 import { XIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
+import { Button } from "@/pixel"
 
 function Sheet({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root {...props} />
@@ -76,7 +76,7 @@ function SheetTitle({ className, ...props }: React.ComponentProps<typeof DialogP
 function SheetClose({ ...props }: React.ComponentProps<typeof DialogPrimitive.Close>) {
   return (
     <DialogPrimitive.Close asChild {...props}>
-      <Button variant="ghost" size="icon">
+      <Button variant="ghost" iconOnly>
         <XIcon className="size-4" />
         <span className="sr-only">Close</span>
       </Button>

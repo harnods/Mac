@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { MoreHorizontal, Plus, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -173,11 +173,7 @@ export function ShiftsManager({ shifts, isAdmin }: { shifts: Shift[]; isAdmin: b
             </SelectContent>
           </Select>
           {hasFilter && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => { setStatusFilter("all"); setQuery(""); }}
-              className="text-muted-foreground"
+            <Button variant="ghost" onClick={() => { setStatusFilter("all"); setQuery(""); }} className="text-muted-foreground"
             >
               <X className="size-4" /> Clear
             </Button>
@@ -241,7 +237,7 @@ export function ShiftsManager({ shifts, isAdmin }: { shifts: Shift[]; isAdmin: b
                     {!locked && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="size-8">
+                        <Button variant="ghost" iconOnly className="size-8">
                           <MoreHorizontal className="size-4" />
                           <span className="sr-only">Open menu</span>
                         </Button>
@@ -298,7 +294,7 @@ export function ShiftsManager({ shifts, isAdmin }: { shifts: Shift[]; isAdmin: b
               <DialogClose asChild>
                 <Button type="button" variant="ghost">Cancel</Button>
               </DialogClose>
-              <Button type="submit" disabled={pending}>
+              <Button type="submit" isDisabled={pending}>
                 {pending ? "Saving..." : isEdit ? "Save changes" : "Add shift"}
               </Button>
             </DialogFooter>
@@ -319,7 +315,7 @@ export function ShiftsManager({ shifts, isAdmin }: { shifts: Shift[]; isAdmin: b
             <DialogClose asChild>
               <Button variant="ghost">Cancel</Button>
             </DialogClose>
-            <Button disabled={pending} onClick={handleDelete}>
+            <Button isDisabled={pending} onClick={handleDelete}>
               {pending ? "Deleting..." : "Delete"}
             </Button>
           </DialogFooter>
@@ -340,9 +336,7 @@ export function ShiftsManager({ shifts, isAdmin }: { shifts: Shift[]; isAdmin: b
             <DialogClose asChild>
               <Button variant="ghost">Cancel</Button>
             </DialogClose>
-            <Button
-              disabled={pending}
-              onClick={() => modal?.type === "deactivate" && setActive(modal.shift, false)}
+            <Button isDisabled={pending} onClick={() => modal?.type === "deactivate" && setActive(modal.shift, false)}
             >
               {pending ? "Saving..." : "Mark inactive"}
             </Button>

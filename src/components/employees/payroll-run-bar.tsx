@@ -2,8 +2,8 @@
 
 import { useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { toast } from "@/lib/toast";
-import { Button } from "@/components/ui/button";
+import { toast } from "@/pixel";
+import { Button } from "@/pixel";
 import { Play, RefreshCw, Check, Send } from "lucide-react";
 import {
   Select,
@@ -64,23 +64,23 @@ export function PayrollRunBar({
       </Select>
 
       {isAdmin && status !== "finalized" && (
-        <Button variant={status === "draft" ? "outline" : "default"} onClick={() => run(() => runPayroll(anchorYear, anchorMonth), "Preview generated")} disabled={pending}>
+        <Button variant={status === "draft" ? "secondary" : "primary"} onClick={() => run(() => runPayroll(anchorYear, anchorMonth), "Preview generated")} isDisabled={pending}>
           {status === "draft" ? <RefreshCw className="size-4" /> : <Play className="size-4" />}
           {pending ? "Running..." : status === "draft" ? "Re-run preview" : "Run payroll"}
         </Button>
       )}
 
       {isAdmin && status === "draft" && runId && (
-        <Button onClick={() => run(() => confirmPayrollRun(runId), "Payroll confirmed")} disabled={pending}>
+        <Button onClick={() => run(() => confirmPayrollRun(runId), "Payroll confirmed")} isDisabled={pending}>
           <Check className="size-4" /> Confirm payroll
         </Button>
       )}
 
       {isAdmin && status === "finalized" && runId && (
         sentAt ? (
-          <Button variant="secondary" disabled><Check className="size-4" /> Payslips sent</Button>
+          <Button variant="secondary" isDisabled><Check className="size-4" /> Payslips sent</Button>
         ) : (
-          <Button onClick={() => run(() => sendPayslips(runId), "Payslips sent to crew")} disabled={pending}>
+          <Button onClick={() => run(() => sendPayslips(runId), "Payslips sent to crew")} isDisabled={pending}>
             <Send className="size-4" /> Send payslips
           </Button>
         )

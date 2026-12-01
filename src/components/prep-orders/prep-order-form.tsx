@@ -2,10 +2,10 @@
 
 import { useState, useTransition, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast, ComboboxTrigger } from "@/pixel";
 import { Check, ChevronsUpDown, CheckCircle2, AlertTriangle, MoreHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { DecimalInput } from "@/components/ui/decimal-input";
 import { Label } from "@/components/ui/label";
@@ -268,10 +268,10 @@ export function PrepOrderForm({ recipes }: { recipes: RecipeForPrep[] }) {
             <Label>Recipe</Label>
             <Popover open={recipeOpen} onOpenChange={setRecipeOpen}>
               <PopoverTrigger asChild>
-                <Button variant="outline" role="combobox" className="w-full justify-between font-normal">
+                <ComboboxTrigger className="w-full justify-between font-normal">
                   {selectedRecipe ? selectedRecipe.name : "Select recipe"}
                   <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
-                </Button>
+                </ComboboxTrigger>
               </PopoverTrigger>
               <PopoverContent className="w-64 p-0" align="start">
                 <Command>
@@ -353,12 +353,12 @@ export function PrepOrderForm({ recipes }: { recipes: RecipeForPrep[] }) {
                     <Label>Ingredient</Label>
                     <Popover open={calcIngredientOpen} onOpenChange={setCalcIngredientOpen}>
                       <PopoverTrigger asChild>
-                        <Button type="button" variant="outline" role="combobox" className="w-full justify-between font-normal">
+                        <ComboboxTrigger type="button" className="w-full justify-between font-normal">
                           <span className={cn(!calcIngredientId && "text-muted-foreground")}>
                             {calcIngredientRow?.item_name ?? "Select ingredient"}
                           </span>
                           <ChevronsUpDown className="size-4 opacity-50 shrink-0 ml-1" />
-                        </Button>
+                        </ComboboxTrigger>
                       </PopoverTrigger>
                       <PopoverContent className="w-64 p-0" align="start">
                         <Command>
@@ -398,10 +398,10 @@ export function PrepOrderForm({ recipes }: { recipes: RecipeForPrep[] }) {
                       {calcIngredientRow && (
                         <Popover open={calcUnitOpen} onOpenChange={setCalcUnitOpen}>
                           <PopoverTrigger asChild>
-                            <Button type="button" variant="outline" role="combobox" className="w-20 justify-between font-normal px-2">
+                            <ComboboxTrigger type="button" className="w-20 justify-between font-normal px-2">
                               <span className={cn(!calcUnit && "text-muted-foreground")}>{calcUnit ?? "Unit"}</span>
                               <ChevronsUpDown className="size-3.5 opacity-50 shrink-0" />
-                            </Button>
+                            </ComboboxTrigger>
                           </PopoverTrigger>
                           <PopoverContent className="w-36 p-0" align="start">
                             <Command>
@@ -563,12 +563,10 @@ export function PrepOrderForm({ recipes }: { recipes: RecipeForPrep[] }) {
 
       {/* Actions */}
       <div className="flex justify-end gap-2">
-        <Button variant="ghost" onClick={() => router.push("/prep-orders")} disabled={pending}>
+        <Button variant="ghost" onClick={() => router.push("/prep-orders")} isDisabled={pending}>
           Cancel
         </Button>
-        <Button
-          onClick={handleSubmit}
-          disabled={pending || !selectedRecipe || !validBatches}
+        <Button onClick={handleSubmit} isDisabled={pending || !selectedRecipe || !validBatches}
         >
           {pending ? "Saving..." : "Save"}
         </Button>
@@ -590,7 +588,7 @@ function UnitMenu({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="ghost" size="icon" className="h-7 w-7">
+        <Button type="button" variant="ghost" iconOnly className="h-7 w-7">
           <MoreHorizontal className="size-4" />
         </Button>
       </PopoverTrigger>

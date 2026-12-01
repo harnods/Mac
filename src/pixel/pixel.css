@@ -1,0 +1,18 @@
+/*
+ * The Pixel design system for Machitori — imported once by the root layout,
+ * after globals.css. Edit tokens/decisions.css to restyle a decision (radius,
+ * hover, selected, button states…) everywhere at once.
+ *
+ *   tokens/pixel-tokens.css   generated Pixel 3 DT2.4 primitives (--mp-*);
+ *                             imported separately BEFORE globals.css (layers)
+ *   tokens/decisions.css      --pxl-* design decisions  ← the single source
+ *   tokens/host.css           aliases the library expects from its host app
+ *   tokens/legacy-bridge.css  old shadcn variables → Pixel tokens
+ *   pixel-library.css         component styles
+ *   patterns.css              app-level pattern styles (empty state, pagination…)
+ */
+@import "./tokens/decisions.css";
+@import "./tokens/host.css";
+@import "./tokens/legacy-bridge.css";
+@import "./pixel-library.css";
+@import "./patterns.css";

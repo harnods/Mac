@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { MoreHorizontal } from "lucide-react";
-import { toast } from "@/lib/toast";
-import { Button } from "@/components/ui/button";
+import { toast } from "@/pixel";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -34,7 +34,7 @@ export function LocationRowActions({ id, name }: { id: string; name: string }) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="size-8">
+          <Button variant="ghost" iconOnly className="size-8">
             <MoreHorizontal className="size-4" />
             <span className="sr-only">Open menu</span>
           </Button>
@@ -67,9 +67,7 @@ export function LocationRowActions({ id, name }: { id: string; name: string }) {
             <DialogClose asChild>
               <Button variant="ghost">Cancel</Button>
             </DialogClose>
-            <Button
-              disabled={pending || !newName.trim()}
-              onClick={() =>
+            <Button isDisabled={pending || !newName.trim()} onClick={() =>
                 start(async () => {
                   const res = await updateLocation(id, { name: newName });
                   if (!res.ok) toast.error(res.error);
@@ -96,9 +94,7 @@ export function LocationRowActions({ id, name }: { id: string; name: string }) {
             <DialogClose asChild>
               <Button variant="ghost">Cancel</Button>
             </DialogClose>
-            <Button
-              disabled={pending}
-              onClick={() =>
+            <Button isDisabled={pending} onClick={() =>
                 start(async () => {
                   const res = await deleteLocation(id);
                   if (!res.ok) toast.error(res.error);

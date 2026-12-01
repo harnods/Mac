@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
 import { AccessDenied } from "@/components/access-denied";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { DailyCountsFilter } from "@/components/stock/daily-counts-filter";
 import { DailyCountsTable, type DailyCountRecord } from "@/components/stock/daily-counts-table";
 import { PaginationBar, parsePageSize, DEFAULT_PAGE_SIZE } from "@/components/ui/pagination-bar";
@@ -64,11 +64,9 @@ export default async function DailyStockCountsPage({
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">Daily stock count</h1>
         {canWrite && (
-          <Button asChild>
-            <Link href="/stock/daily-counts/new">
+          <Button href="/stock/daily-counts/new">
               <Plus className="size-4" /> New daily count
-            </Link>
-          </Button>
+            </Button>
         )}
       </div>
 

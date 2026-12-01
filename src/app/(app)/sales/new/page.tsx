@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { ArrowLeft } from "lucide-react";
 import { SalesForm } from "@/components/sales/sales-form";
 
@@ -31,11 +31,9 @@ export default async function NewSalesEntryPage() {
   return (
     <div className="flex flex-col flex-1 gap-6 max-w-4xl">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" asChild className="-ml-2">
-          <Link href="/sales">
+        <Button variant="ghost" iconOnly className="-ml-2" href="/sales">
             <ArrowLeft className="size-4" />
-          </Link>
-        </Button>
+          </Button>
         <h1 className="text-2xl font-semibold tracking-tight">New sales entry</h1>
       </div>
       <SalesForm products={products} paymentMethods={paymentMethods} />

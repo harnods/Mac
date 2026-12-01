@@ -1,0 +1,96 @@
+/*
+ * Styles for the app-level patterns in src/pixel/patterns that the Pixel
+ * library leaves to its host app (ported from ai-gateway-fe). Tokens only.
+ */
+
+/* ── EmptyState (common/EmptyState in ai-gateway-fe) ── */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--mp-spacing-10) var(--mp-spacing-4);
+}
+.empty-state--inline {
+  padding: var(--mp-spacing-6) var(--mp-spacing-4);
+}
+.empty-state__illustration {
+  width: 288px;
+  height: 240px;
+  max-width: 100%;
+  object-fit: contain;
+}
+.empty-state__title {
+  margin: 0;
+  font-family: var(--mp-fonts-body);
+  font-size: var(--pxl-type-h3-size);
+  line-height: var(--pxl-type-h3-leading);
+  font-weight: var(--mp-font-weights-semi-bold);
+  color: var(--mp-colors-text-default);
+}
+.empty-state__description {
+  margin: var(--mp-spacing-1) 0 0;
+  max-width: 360px;
+  font-family: var(--mp-fonts-body);
+  font-size: var(--pxl-type-body-size);
+  line-height: var(--pxl-type-body-leading);
+  color: var(--mp-colors-text-secondary);
+}
+.empty-state__action {
+  margin-top: var(--mp-spacing-4);
+}
+
+/* ── Font ──
+   Pixel's body font is Inter (--mp-fonts-body), loaded by next/font in the
+   root layout. While the back-office shell is on the page, the app's own
+   --font-sans (still used by pages not yet on Pixel) follows it, dialogs and
+   menus portalled to <body> included. Public pages keep Geist. */
+html:has(.pxl-layout) {
+  --font-sans: var(--font-inter);
+}
+
+/* ── Index-table pagination ──
+   Layout for the library's Pagination pattern (patterns/Pagination.tsx); its
+   rules live in the reference app's stylesheet, not pixel-library.css. */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mp-spacing-4);
+  padding: var(--mp-spacing-2) 0;
+  flex-wrap: wrap;
+}
+.pagination__left {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-6);
+}
+.pagination__perpage {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-3);
+}
+.pagination__perpage-label,
+.pagination__showing,
+.pagination__page {
+  font-family: var(--mp-fonts-body);
+  font-size: var(--pxl-type-body-size);
+  line-height: var(--pxl-type-body-leading);
+  color: var(--mp-colors-text-secondary);
+  white-space: nowrap;
+}
+.pagination__perpage .pxl-autocomplete {
+  width: 88px;
+}
+.pagination__nav {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-2);
+}
+
+/* Portal target for page-level actions in the PageTitle bar (as in the
+   reference AppShell): the buttons join the actions row's own flex layout. */
+.pxl-pagetitle__actions-host {
+  display: contents;
+}

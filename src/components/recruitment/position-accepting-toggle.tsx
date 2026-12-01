@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { Switch } from "@/components/ui/switch";
 import { setPositionAcceptingApplications } from "@/app/actions/recruitment";
 

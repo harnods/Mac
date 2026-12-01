@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, useEffect } from "react";
-import { toast } from "@/lib/toast";
+import { toast, ComboboxTrigger } from "@/pixel";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -126,17 +126,13 @@ export function QuickCreateItemDialog({
             <Label>Unit</Label>
             <Popover open={unitOpen} onOpenChange={setUnitOpen}>
               <PopoverTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  role="combobox"
-                  className="w-full justify-between font-normal"
+                <ComboboxTrigger type="button" className="w-full justify-between font-normal"
                 >
                   <span className={cn(!unit && "text-muted-foreground")}>
                     {unit || "Select unit"}
                   </span>
                   <ChevronsUpDown className="size-4 opacity-50" />
-                </Button>
+                </ComboboxTrigger>
               </PopoverTrigger>
               <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
                 <Command>
@@ -174,10 +170,10 @@ export function QuickCreateItemDialog({
           </p>
 
           <div className="flex justify-end gap-2 pt-1">
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={pending}>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} isDisabled={pending}>
               Cancel
             </Button>
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" isDisabled={pending}>
               {pending ? "Creating..." : "Create & select"}
             </Button>
           </div>

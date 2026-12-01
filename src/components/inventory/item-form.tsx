@@ -2,10 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { ImagePlus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button, buttonClassName } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DecimalInput } from "@/components/ui/decimal-input";
@@ -337,7 +337,7 @@ export function ItemForm({ categories, units: initialUnits, locations = [], item
             <Button type="button" variant="ghost" onClick={() => onCancel ? onCancel() : router.back()}>
               Cancel
             </Button>
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" isDisabled={pending}>
               {pending ? "Saving..." : isEdit ? "Save changes" : "Save"}
             </Button>
           </div>
@@ -358,7 +358,7 @@ export function ItemForm({ categories, units: initialUnits, locations = [], item
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="item-image" className="cursor-pointer">
-                  <span className={cn(buttonVariants({ variant: "outline", size: "sm" }), "cursor-pointer")}>
+                  <span className={cn(buttonClassName({ variant: "secondary" }), "cursor-pointer")}>
                     {uploadingImage ? "Uploading..." : imageUrl ? "Change photo" : "Upload photo"}
                   </span>
                   <input

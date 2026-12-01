@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { ArrowLeft } from "lucide-react";
 import { CountForm } from "@/components/stock/count-form";
 import { getStockCountOptions } from "@/app/actions/stock";
@@ -20,11 +20,9 @@ export default async function NewStockCountPage() {
   return (
     <div className="flex flex-col flex-1 gap-6">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" asChild className="-ml-2">
-          <Link href="/stock/counts">
+        <Button variant="ghost" iconOnly className="-ml-2" href="/stock/counts">
             <ArrowLeft className="size-4" />
-          </Link>
-        </Button>
+          </Button>
         <h1 className="text-2xl font-semibold tracking-tight">New cycle count</h1>
       </div>
       <CountForm items={options.items} categories={options.categories} />

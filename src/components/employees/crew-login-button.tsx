@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
-import { Button } from "@/components/ui/button";
+import { toast } from "@/pixel";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -40,7 +40,7 @@ export function CrewLoginButton({ employeeId, currentEmail }: { employeeId: stri
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" onClick={() => setEmail(currentEmail ?? "")}>
+        <Button variant="secondary" onClick={() => setEmail(currentEmail ?? "")}>
           {currentEmail ? "Change login" : "Set login"}
         </Button>
       </DialogTrigger>
@@ -66,7 +66,7 @@ export function CrewLoginButton({ employeeId, currentEmail }: { employeeId: stri
           <DialogClose asChild>
             <Button variant="ghost">Cancel</Button>
           </DialogClose>
-          <Button onClick={save} disabled={pending}>
+          <Button onClick={save} isDisabled={pending}>
             {pending ? "Saving..." : "Save"}
           </Button>
         </DialogFooter>

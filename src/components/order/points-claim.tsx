@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Star, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { claimOrderPoints, getLoyaltyTotal } from "@/app/actions/loyalty";
 
@@ -147,7 +147,7 @@ export function PointsClaim({
             onKeyDown={(e) => { if (e.key === "Enter" && igInput.trim()) handleClaim(); }}
           />
         </div>
-        <Button onClick={handleClaim} disabled={!igInput.trim()} className="h-10 shrink-0">
+        <Button onClick={handleClaim} isDisabled={!igInput.trim()} className="h-10 shrink-0">
           Claim
         </Button>
       </div>

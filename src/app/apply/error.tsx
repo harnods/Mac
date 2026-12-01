@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertTriangle } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 
 /** Keeps an unexpected client error on the apply page inside the page itself —
  *  applicants get a retry instead of a dead tab. */

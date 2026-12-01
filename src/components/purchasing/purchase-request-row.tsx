@@ -3,9 +3,9 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { MoreHorizontal, ChevronRight, Check, X } from "lucide-react";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Badge } from "@/components/ui/badge";
 import { DecimalInput } from "@/components/ui/decimal-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -149,7 +149,7 @@ export function PurchaseRequestRow({
           {hasMenu ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="size-8">
+                <Button variant="ghost" iconOnly className="size-8">
                   <MoreHorizontal className="size-4" />
                   <span className="sr-only">Open menu</span>
                 </Button>
@@ -295,21 +295,11 @@ function RequestItemRow({
           {item.status !== "pending" && statusBadge(item.status)}
           {canApprove && (
             <div className="flex gap-1.5">
-              <Button
-                type="button"
-                variant="outline"
-                className="text-green-600 hover:text-green-700"
-                disabled={pending || item.status === "approved"}
-                onClick={() => save({ status: "approved" }, "Item disetujui")}
+              <Button type="button" variant="secondary" className="text-green-600 hover:text-green-700" isDisabled={pending || item.status === "approved"} onClick={() => save({ status: "approved" }, "Item disetujui")}
               >
                 <Check className="size-4" /> Approve
               </Button>
-              <Button
-                type="button"
-                variant="outline"
-                className="text-destructive hover:text-destructive"
-                disabled={pending || item.status === "rejected"}
-                onClick={() => save({ status: "rejected" }, "Item ditolak")}
+              <Button type="button" variant="secondary" className="text-destructive hover:text-destructive" isDisabled={pending || item.status === "rejected"} onClick={() => save({ status: "rejected" }, "Item ditolak")}
               >
                 <X className="size-4" /> Reject
               </Button>

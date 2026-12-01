@@ -1,3 +1,4 @@
+import NextLink from 'next/link';
 import {
   type AnchorHTMLAttributes,
   type ButtonHTMLAttributes,
@@ -59,7 +60,48 @@ interface ButtonAsAnchor extends SharedProps, AnchorHTMLAttributes<HTMLAnchorEle
   ref?: Ref<HTMLAnchorElement>;
 }
 
-export type PixelButtonProps = ButtonAsButton | ButtonAsAnchor;
+/** In-app navigation: renders Next's `Link` (client-side routing, prefetch),
+ *  styled exactly like every other Button. Use this instead of wrapping a
+ *  Link in a button. */
+interface ButtonAsLink
+  extends SharedProps, Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> {
+  as?: undefined;
+  href: string;
+  prefetch?: boolean;
+  replace?: boolean;
+  scroll?: boolean;
+  ref?: Ref<HTMLAnchorElement>;
+}
+
+export type PixelButtonProps = ButtonAsButton | ButtonAsAnchor | ButtonAsLink;
+
+/**
+ * The Button's class list — the one definition of how a button looks. Use it
+ * only where the element cannot be a <Button> (a <label> wrapping a file
+ * input); everything else renders <Button>.
+ */
+export function buttonClassName({
+  variant = 'primary',
+  size = 'md',
+  isFullWidth = false,
+  isRounded = true,
+  iconOnly = false,
+  className,
+}: Pick<SharedProps, 'variant' | 'size' | 'isFullWidth' | 'isRounded' | 'iconOnly'> & {
+  className?: string;
+} = {}): string {
+  return variant === 'textLink'
+    ? cx('pxl-textlink', 'pxl-textlink--primary', className)
+    : cx(
+        'pxl-btn',
+        `pxl-btn--${variant}`,
+        `pxl-btn--${size}`,
+        isFullWidth && 'pxl-btn--full',
+        isRounded && 'pxl-btn--rounded',
+        iconOnly && 'pxl-btn--icon',
+        className,
+      );
+}
 
 /*
  * Button styling is entirely in `pixel-library.css` as plain unlayered CSS —
@@ -125,18 +167,7 @@ export function Button(props: PixelButtonProps) {
   // own separate, drifted styling (no gap/padding/line-height, and a
   // font-size that changed with `size` even though the real MpTextlink
   // recipe has no size variant at all). One real definition, not two.
-  const classes =
-    variant === 'textLink'
-      ? cx('pxl-textlink', 'pxl-textlink--primary', className)
-      : cx(
-          'pxl-btn',
-          `pxl-btn--${variant}`,
-          `pxl-btn--${size}`,
-          isFullWidth && 'pxl-btn--full',
-          isRounded && 'pxl-btn--rounded',
-          iconOnly && 'pxl-btn--icon',
-          className,
-        );
+  const classes = buttonClassName({ variant, size, isFullWidth, isRounded, iconOnly, className });
 
   const content = (
     <>
@@ -149,6 +180,26 @@ export function Button(props: PixelButtonProps) {
       {!isLoading && showRightIcon}
     </>
   );
+
+  if ('href' in props && props.as === undefined && typeof props.href === 'string') {
+    const { href, prefetch, replace, scroll, ...linkRest } = rest as Omit<ButtonAsLink, keyof SharedProps>;
+    return (
+      <NextLink
+        href={href}
+        prefetch={prefetch}
+        replace={replace}
+        scroll={scroll}
+        className={classes}
+        aria-disabled={isDisabled || isLoading || undefined}
+        data-has-label={hasLabel}
+        data-has-icon={hasIcon}
+        data-icon-position={iconPosition}
+        {...linkRest}
+      >
+        {content}
+      </NextLink>
+    );
+  }
 
   if (props.as === 'a') {
     const anchorRest = rest as AnchorHTMLAttributes<HTMLAnchorElement>;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { PayrollComponentDrawer, type ComponentPrefill } from "@/components/employees/payroll-component-drawer";
 
 /** "Edit" action for the Payroll component detail title bar. */

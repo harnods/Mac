@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P, allowedRecipeStations, canAccessRecipeStation } from "@/lib/permissions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Plus } from "lucide-react";
 import { PrepOrdersFilter } from "@/components/prep-orders/prep-orders-filter";
 import { PrepOrdersTable, type PrepOrderListItem } from "@/components/prep-orders/prep-orders-table";
@@ -66,11 +66,9 @@ export default async function PrepOrdersPage({
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">Prep orders</h1>
         {isAdmin && (
-          <Button asChild>
-            <Link href="/prep-orders/new">
+          <Button href="/prep-orders/new">
               <Plus className="size-4" /> New prep order
-            </Link>
-          </Button>
+            </Button>
         )}
       </div>
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { MoreHorizontal } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
@@ -75,7 +75,7 @@ export function PrepOrderTableRow({
       <TableCell className={`w-12 ${STICKY_ACTION_CELL}`}>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="size-8">
+            <Button variant="ghost" iconOnly className="size-8">
               <MoreHorizontal className="size-4" />
               <span className="sr-only">Open menu</span>
             </Button>

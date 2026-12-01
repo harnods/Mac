@@ -2,12 +2,12 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { ImagePlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button, buttonClassName } from "@/pixel";
 import { Textarea } from "@/components/ui/textarea";
 import { DecimalInput } from "@/components/ui/decimal-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -154,7 +154,7 @@ export function PrepItemSaleSection({
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-sm font-semibold">Menu details</h2>
             {!editing && (
-              <Button variant="outline" size="sm" onClick={() => setEditing(true)}>Edit</Button>
+              <Button variant="secondary" onClick={() => setEditing(true)}>Edit</Button>
             )}
           </div>
 
@@ -232,12 +232,12 @@ export function PrepItemSaleSection({
                       </div>
                     )}
                   </div>
-                  <label className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-full cursor-pointer")}>
+                  <label className={cn(buttonClassName({ variant: "secondary" }), "w-full cursor-pointer")}>
                     {uploading ? "Uploading…" : imageUrl ? "Change photo" : "Upload photo"}
                     <input type="file" accept="image/*" className="hidden" onChange={handleImage} disabled={uploading} />
                   </label>
                   {imageUrl && (
-                    <Button type="button" variant="ghost" size="sm" className="w-full text-destructive" onClick={() => setImageUrl(null)}>
+                    <Button type="button" variant="ghost" className="w-full text-destructive" onClick={() => setImageUrl(null)}>
                       Remove
                     </Button>
                   )}
@@ -245,8 +245,8 @@ export function PrepItemSaleSection({
               </div>
 
               <div className="flex justify-end gap-2">
-                <Button variant="ghost" onClick={() => { resetForm(); setEditing(false); }} disabled={pending}>Cancel</Button>
-                <Button onClick={saveMenu} disabled={pending || uploading}>Save changes</Button>
+                <Button variant="ghost" onClick={() => { resetForm(); setEditing(false); }} isDisabled={pending}>Cancel</Button>
+                <Button onClick={saveMenu} isDisabled={pending || uploading}>Save changes</Button>
               </div>
             </>
           )}
@@ -280,7 +280,7 @@ export function PrepItemSaleSection({
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setModalOpen(false)}>Cancel</Button>
-            <Button onClick={confirmSale} disabled={pending}>Save</Button>
+            <Button onClick={confirmSale} isDisabled={pending}>Save</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

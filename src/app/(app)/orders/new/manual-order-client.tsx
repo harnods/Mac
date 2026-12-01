@@ -3,8 +3,8 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Minus, Plus, Search, ShoppingCart, Trash2 } from "lucide-react";
-import { toast } from "@/lib/toast";
-import { Button } from "@/components/ui/button";
+import { toast } from "@/pixel";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
@@ -82,7 +82,7 @@ export function ManualOrderClient({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="ghost" size="sm" onClick={() => router.push("/orders")}>
+        <Button variant="ghost" onClick={() => router.push("/orders")}>
           <ArrowLeft className="size-4" /> POS
         </Button>
         <div>
@@ -180,11 +180,11 @@ export function ManualOrderClient({
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <Button size="icon" variant="outline" className="size-7" onClick={() => setQty(id, -1)}>
+                        <Button iconOnly variant="secondary" className="size-7" onClick={() => setQty(id, -1)}>
                           <Minus className="size-3.5" />
                         </Button>
                         <span className="w-5 text-center text-sm font-medium tabular-nums">{qty}</span>
-                        <Button size="icon" variant="outline" className="size-7" onClick={() => setQty(id, 1)}>
+                        <Button iconOnly variant="secondary" className="size-7" onClick={() => setQty(id, 1)}>
                           <Plus className="size-3.5" />
                         </Button>
                       </div>
@@ -228,10 +228,10 @@ export function ManualOrderClient({
                     rows={2}
                   />
                   <div className="flex gap-2">
-                    <Button variant="ghost" size="icon" onClick={() => setCart({})} title="Kosongkan">
+                    <Button variant="ghost" iconOnly onClick={() => setCart({})} title="Kosongkan">
                       <Trash2 className="size-4" />
                     </Button>
-                    <Button className="flex-1" onClick={placeOrder} disabled={submitting || totalQty === 0}>
+                    <Button className="flex-1" onClick={placeOrder} isDisabled={submitting || totalQty === 0}>
                       {submitting ? "Menyimpan..." : `Buat pesanan · ${formatRp(charges.total)}`}
                     </Button>
                   </div>

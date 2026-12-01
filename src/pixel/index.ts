@@ -223,3 +223,14 @@ export type {
   TableSortDir,
   TableSortType,
 } from './Table';
+
+// ── Machitori app-level patterns and helpers (single source with the library) ──
+export { buttonClassName } from './Button';
+export { Page, PageSkeleton } from './patterns/Page';
+export type { PageProps, PageCrumb } from './patterns/Page';
+export { EmptyState } from './patterns/EmptyState';
+export { ToastHost } from './patterns/ToastHost';
+export { toast } from './toast-store';
+export { badgeColor } from './status';
+export { ComboboxTrigger } from './ComboboxTrigger';
+export type { ComboboxTriggerProps } from './ComboboxTrigger';

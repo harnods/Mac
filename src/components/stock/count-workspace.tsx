@@ -2,12 +2,12 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { Check, Play, Plus, Printer, Save, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDateTime } from "@/lib/format";
 import { convert, convertToItemUnit, formatNum, parseDecimal, unitOptionsForItem } from "@/lib/units";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { QuantityCalculatorInput } from "@/components/stock/quantity-calculator-input";
@@ -297,26 +297,26 @@ export function CountWorkspace({ count, items, canEdit, viewOnly = false }: Coun
     <div className="space-y-4">
       <div className="no-print flex flex-wrap justify-end gap-2">
         {!readOnly && (
-          <Button type="button" variant="outline" onClick={() => window.print()}>
+          <Button type="button" variant="secondary" onClick={() => window.print()}>
             <Printer className="size-4" /> Print stock cards
           </Button>
         )}
         {canEdit && count.status === "draft" && (
-          <Button type="button" onClick={handleStart} disabled={pending}>
+          <Button type="button" onClick={handleStart} isDisabled={pending}>
             <Play className="size-4" /> {pending ? "Starting..." : "Start counting"}
           </Button>
         )}
         {canEdit && !readOnly && (
-          <Button type="button" variant="outline" onClick={() => setAddOpen(true)} disabled={pending}>
+          <Button type="button" variant="secondary" onClick={() => setAddOpen(true)} isDisabled={pending}>
             <Plus className="size-4" /> Add items
           </Button>
         )}
         {canInput && (
           <>
-            <Button type="button" variant="outline" onClick={handleSave} disabled={pending}>
+            <Button type="button" variant="secondary" onClick={handleSave} isDisabled={pending}>
               <Save className="size-4" /> {pending ? "Saving..." : "Save draft"}
             </Button>
-            <Button type="button" onClick={handleFinish} disabled={pending}>
+            <Button type="button" onClick={handleFinish} isDisabled={pending}>
               <Check className="size-4" /> {pending ? "Finishing..." : "Finish counting"}
             </Button>
           </>
@@ -701,10 +701,10 @@ function AddCountItemsDialog({
         </div>
 
         <DialogFooter>
-          <Button type="button" variant="ghost" onClick={close} disabled={saving}>
+          <Button type="button" variant="ghost" onClick={close} isDisabled={saving}>
             Cancel
           </Button>
-          <Button type="button" onClick={submit} disabled={saving || selected.size === 0}>
+          <Button type="button" onClick={submit} isDisabled={saving || selected.size === 0}>
             {saving ? "Adding..." : "Add items"}
           </Button>
         </DialogFooter>

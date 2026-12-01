@@ -1,10 +1,8 @@
-import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, canViewCost, itemWritePermission } from "@/lib/permissions";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
+import { Page } from "@/pixel";
 import { ItemForm } from "@/components/inventory/item-form";
 import { ProductForm } from "@/components/inventory/product-form";
 import { getProductFormData } from "@/app/actions/inventory";
@@ -44,13 +42,11 @@ export default async function NewItemPage({
       ]);
 
   return (
+    <Page
+      title={`New ${config.singular.toLowerCase()}`}
+      breadcrumb={[{ label: config.label, href: `/inventory/${itemType}` }]}
+    >
     <div className="flex flex-col flex-1 gap-6 max-w-4xl">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" asChild className="-ml-2">
-          <Link href={`/inventory/${itemType}`}><ArrowLeft className="size-4" /></Link>
-        </Button>
-        <h1 className="text-2xl font-semibold tracking-tight">Add {config.singular.toLowerCase()}</h1>
-      </div>
 
       {isProduct && productFormData ? (
         <ProductForm
@@ -69,5 +65,6 @@ export default async function NewItemPage({
         />
       )}
     </div>
+    </Page>
   );
 }

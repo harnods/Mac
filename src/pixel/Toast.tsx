@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react';
-import { PIXEL_ICON_BASE, PIXEL_ICON_VERSION } from '../../data/pixelIconBase';
+import { PIXEL_ICON_BASE, PIXEL_ICON_VERSION } from './data/pixelIconBase';
 
 export type ToastVariant = 'success' | 'error' | 'greeting';
 

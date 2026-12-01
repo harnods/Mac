@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { Plus, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { DecimalInput } from "@/components/ui/decimal-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -183,7 +183,7 @@ export function UnitConversionsPanel({
                   <DialogClose asChild>
                     <Button type="button" variant="ghost">Cancel</Button>
                   </DialogClose>
-                  <Button type="submit" disabled={pending}>
+                  <Button type="submit" isDisabled={pending}>
                     {pending ? "Adding..." : "Add"}
                   </Button>
                 </DialogFooter>
@@ -225,13 +225,7 @@ export function UnitConversionsPanel({
                   <TableCell />
                   <TableCell className={STICKY_ACTION_CELL}>
                     {canEdit && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        disabled={pending}
-                        onClick={() => handleDelete(conversion.id)}
-                        aria-label={`Delete ${conversion.from_unit} conversion`}
+                      <Button type="button" variant="ghost" iconOnly isDisabled={pending} onClick={() => handleDelete(conversion.id)} aria-label={`Delete ${conversion.from_unit} conversion`}
                       >
                         <Trash2 className="size-4" />
                       </Button>

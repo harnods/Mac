@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { ArrowLeft } from "lucide-react";
 import { PurchaseRequestForm } from "@/components/purchasing/purchase-request-form";
 
@@ -49,9 +49,7 @@ export default async function EditPurchaseRequestPage({
   return (
     <div className="flex flex-col flex-1 gap-6 max-w-4xl">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" asChild className="-ml-2">
-          <Link href={`/purchasing/requests/${id}`}><ArrowLeft className="size-4" /></Link>
-        </Button>
+        <Button variant="ghost" iconOnly className="-ml-2" href={`/purchasing/requests/${id}`}><ArrowLeft className="size-4" /></Button>
         <h1 className="text-2xl font-semibold tracking-tight">Edit draft request</h1>
       </div>
       <PurchaseRequestForm

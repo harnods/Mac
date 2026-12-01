@@ -2,10 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast, ComboboxTrigger } from "@/pixel";
 import { Check, ChevronsUpDown, ImagePlus, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button, buttonClassName } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DecimalInput } from "@/components/ui/decimal-input";
@@ -252,18 +252,13 @@ export function ProductForm({
                 ) : (
                   <Popover open={unitOpen} onOpenChange={setUnitOpen}>
             <PopoverTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                role="combobox"
-                disabled={unitLocked}
-                className="w-full justify-between font-normal"
+              <ComboboxTrigger type="button" isDisabled={unitLocked} className="w-full justify-between font-normal"
               >
                 <span className={cn(!unit && "text-muted-foreground")}>
                   {unit || "Select unit"}
                 </span>
                 <ChevronsUpDown className="size-4 opacity-50" />
-              </Button>
+              </ComboboxTrigger>
             </PopoverTrigger>
             <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
               <Command>
@@ -406,7 +401,7 @@ export function ProductForm({
 
                   <Popover open={productOpen} onOpenChange={setProductOpen}>
                     <PopoverTrigger asChild>
-                      <Button type="button" variant="outline" size="sm" className="gap-1.5">
+                      <Button type="button" variant="secondary" className="gap-1.5">
                         <Plus className="size-3.5" /> Add product
                       </Button>
                     </PopoverTrigger>
@@ -438,13 +433,13 @@ export function ProductForm({
 
           {/* Actions — directly below the form */}
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => onCancel ? onCancel() : router.back()} disabled={pending}>
+            <Button type="button" variant="ghost" onClick={() => onCancel ? onCancel() : router.back()} isDisabled={pending}>
               Cancel
             </Button>
-            <Button type="button" variant="outline" onClick={() => handleSubmit("draft")} disabled={pending}>
+            <Button type="button" variant="secondary" onClick={() => handleSubmit("draft")} isDisabled={pending}>
               {pending ? "Saving..." : "Save as draft"}
             </Button>
-            <Button type="button" onClick={() => handleSubmit("active")} disabled={pending}>
+            <Button type="button" onClick={() => handleSubmit("active")} isDisabled={pending}>
               {pending ? "Saving..." : isEdit ? "Save changes" : "Create product"}
             </Button>
           </div>
@@ -464,7 +459,7 @@ export function ProductForm({
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="product-image" className="cursor-pointer">
-                <span className={cn(buttonVariants({ variant: "outline", size: "sm" }), "cursor-pointer")}>
+                <span className={cn(buttonClassName({ variant: "secondary" }), "cursor-pointer")}>
                   {uploadingImage ? "Uploading..." : imageUrl ? "Change photo" : "Upload photo"}
                 </span>
                 <input

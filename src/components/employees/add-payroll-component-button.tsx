@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { PayrollComponentDrawer } from "@/components/employees/payroll-component-drawer";
 
 /** "Add component" action for the Payroll components page title bar. */

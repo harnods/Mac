@@ -2,10 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast, ComboboxTrigger } from "@/pixel";
 import { Trash2, Check, ChevronsUpDown, GripVertical } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { DecimalInput } from "@/components/ui/decimal-input";
 import { Label } from "@/components/ui/label";
@@ -292,7 +292,7 @@ export function AdjustmentForm({ items }: { items: Item[] }) {
       {/* Actions */}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={() => router.back()}>Cancel</Button>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" isDisabled={pending}>
           {pending ? "Saving..." : "Save"}
         </Button>
       </div>
@@ -391,8 +391,7 @@ function AdjustmentRowField({
       <TableCell>
         <Popover open={itemOpen} onOpenChange={handleOpenChange}>
           <PopoverTrigger asChild>
-            <Button type="button" variant="outline" role="combobox"
-              className="w-full justify-between font-normal">
+            <ComboboxTrigger type="button" className="w-full justify-between font-normal">
               <span className={cn("min-w-0 text-left", !selectedItem && "text-muted-foreground")}>
                 {selectedItem ? (
                   <>
@@ -404,7 +403,7 @@ function AdjustmentRowField({
                 ) : "Select item"}
               </span>
               <ChevronsUpDown className="size-4 opacity-50 shrink-0 ml-1" />
-            </Button>
+            </ComboboxTrigger>
           </PopoverTrigger>
           <PopoverContent className="w-72 p-0" align="start">
             <Command>
@@ -433,12 +432,7 @@ function AdjustmentRowField({
               </CommandList>
             </Command>
             <div className="border-t p-2">
-              <Button
-                type="button"
-                size="sm"
-                className="w-full"
-                disabled={pendingIds.length === 0}
-                onClick={confirmSelection}
+              <Button type="button" className="w-full" isDisabled={pendingIds.length === 0} onClick={confirmSelection}
               >
                 {pendingIds.length > 0
                   ? `Add ${pendingIds.length} item${pendingIds.length > 1 ? "s" : ""}`
@@ -461,12 +455,10 @@ function AdjustmentRowField({
       <TableCell>
         <Popover open={unitOpen} onOpenChange={setUnitOpen}>
           <PopoverTrigger asChild>
-            <Button type="button" variant="outline" role="combobox"
-              disabled={!selectedItem}
-              className="w-full justify-between font-normal px-2">
+            <ComboboxTrigger type="button" isDisabled={!selectedItem} className="w-full justify-between font-normal px-2">
               <span className={cn(!row.unit && "text-muted-foreground")}>{row.unit ?? "Unit"}</span>
               <ChevronsUpDown className="size-3.5 opacity-50 shrink-0" />
-            </Button>
+            </ComboboxTrigger>
           </PopoverTrigger>
           <PopoverContent className="w-36 p-0" align="start">
             <Command>
@@ -493,9 +485,7 @@ function AdjustmentRowField({
       </TableCell>
 
       <TableCell className="px-2">
-        <Button type="button" variant="ghost" size="icon"
-          onClick={onRemove} disabled={!onRemove}
-          className="text-muted-foreground">
+        <Button type="button" variant="ghost" iconOnly onClick={onRemove} isDisabled={!onRemove} className="text-muted-foreground">
           <Trash2 className="size-4" />
         </Button>
       </TableCell>

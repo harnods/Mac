@@ -3,7 +3,7 @@
 import { useRef, type ChangeEvent, type ReactNode } from 'react';
 import { X, Loader2 } from './icons';
 import { Tooltip } from './Tooltip';
-import { PIXEL_ICON_BASE, PIXEL_ICON_VERSION } from '../../data/pixelIconBase';
+import { PIXEL_ICON_BASE, PIXEL_ICON_VERSION } from './data/pixelIconBase';
 
 export interface UploadProps {
   onFilesSelected: (files: File[]) => void;

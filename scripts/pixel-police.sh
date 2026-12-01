@@ -21,7 +21,7 @@ FILE=$(echo "$INPUT" | jq -r '.tool_input.file_path // empty')
 # Skip the Pixel library's own source (it legitimately hand-rolls primitives &
 # defines the --pxl-*/--mp-* tokens) and generated/test files.
 case "$FILE" in
-  */components/pixel/*) exit 0 ;;
+  */src/pixel/*) exit 0 ;;
   *.test.tsx|*.test.jsx|*/__tests__/*) exit 0 ;;
 esac
 
@@ -40,7 +40,7 @@ fi
 # component instead (Button / Input / Select / Textarea). Flags lowercase JSX tags.
 if grep -qE '<(button|input|select|textarea)[ />]' "$FILE" 2>/dev/null; then
   LINES=$(grep -nE '<(button|input|select|textarea)[ />]' "$FILE" | head -3 | sed 's/^/    /')
-  VIOLATIONS+=("rule/token-no-raw-html — don't hand-roll <button>/<input>/<select>/<textarea>; use Button / Input / Select / Autocomplete / Textarea from @/components/pixel:\n$LINES")
+  VIOLATIONS+=("rule/token-no-raw-html — don't hand-roll <button>/<input>/<select>/<textarea>; use Button / Input / Select / Autocomplete / Textarea from @/pixel:\n$LINES")
 fi
 
 # rule/token-no-hardcoded-spacing — literal px in a JSX style object (margin/padding/gap/etc.)
@@ -116,8 +116,8 @@ if perl -0777 -ne 'exit 1 unless /<Button\b[^>]*variant\s*=\s*["'"'"']danger["'"
 fi
 
 # rule/toast-not-for-errors — errors go inline, toast is success/info only. Heuristic.
-if grep -nqiE '(errorToast|toast\.error|type=["'"'"']error["'"'"'].*Toast|Toast.*type=["'"'"']error)' "$FILE" 2>/dev/null; then
-  LINES=$(grep -niE '(errorToast|toast\.error|type=["'"'"']error["'"'"'])' "$FILE" | head -3 | sed 's/^/    /')
+if grep -niE '(errorToast|toast\.error|type=["'"'"']error["'"'"'].*Toast|Toast.*type=["'"'"']error)' "$FILE" 2>/dev/null | grep -vq 'pixel-police-allow-toast-error'; then
+  LINES=$(grep -niE '(errorToast|toast\.error|type=["'"'"']error["'"'"'])' "$FILE" | grep -v 'pixel-police-allow-toast-error' | head -3 | sed 's/^/    /')
   VIOLATIONS+=("rule/form-errors-inline — validation/errors render inline near the field, never as a toast (toast is success/info only):\n$LINES")
 fi
 

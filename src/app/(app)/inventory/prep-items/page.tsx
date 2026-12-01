@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P, allowedRecipeStations, canAccessRecipeStation } from "@/lib/permissions";
 import { AccessDenied } from "@/components/access-denied";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { ImportItemsButton } from "@/components/inventory/import-items-button";
 import { ItemsFilter } from "@/components/inventory/items-filter";
 import { PrepItemsTable } from "@/components/inventory/prep-items-table";
@@ -88,11 +88,9 @@ export default async function PrepItemsPage({
         {isAdmin && (
           <div className="flex items-center gap-2">
             <ImportItemsButton itemTypeSlug="prep-items" />
-            <Button asChild>
-              <Link href="/inventory/prep-items/new">
+            <Button href="/inventory/prep-items/new">
                 <Plus className="size-4" /> Add prep item
-              </Link>
-            </Button>
+              </Button>
           </div>
         )}
       </div>

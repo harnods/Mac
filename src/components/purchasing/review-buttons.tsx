@@ -1,8 +1,8 @@
 "use client";
 
 import { useTransition } from "react";
-import { toast } from "@/lib/toast";
-import { Button } from "@/components/ui/button";
+import { toast } from "@/pixel";
+import { Button } from "@/pixel";
 import { reviewPurchaseRequest } from "@/app/actions/purchasing";
 
 export function ReviewButtons({ id }: { id: string }) {
@@ -18,10 +18,10 @@ export function ReviewButtons({ id }: { id: string }) {
 
   return (
     <div className="flex gap-2">
-      <Button disabled={pending} onClick={() => review("approved")}>
+      <Button isDisabled={pending} onClick={() => review("approved")}>
         Approve
       </Button>
-      <Button variant="outline" disabled={pending} onClick={() => review("rejected")}>
+      <Button variant="secondary" isDisabled={pending} onClick={() => review("rejected")}>
         Reject
       </Button>
     </div>

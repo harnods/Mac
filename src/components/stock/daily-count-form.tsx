@@ -2,10 +2,10 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast, ComboboxTrigger } from "@/pixel";
 import { Bookmark, ChevronsUpDown, Search, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -339,7 +339,7 @@ export function DailyCountForm({
         <Button type="button" variant="ghost" onClick={() => router.back()}>
           Cancel
         </Button>
-        <Button type="button" disabled={pending || selectedCount === 0} onClick={submit}>
+        <Button type="button" isDisabled={pending || selectedCount === 0} onClick={submit}>
           {pending ? "Creating..." : "Create daily count"}
         </Button>
       </div>
@@ -361,12 +361,12 @@ function TemplatePicker({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="outline" role="combobox" className="w-56 justify-between font-normal">
+        <ComboboxTrigger type="button" className="w-56 justify-between font-normal">
           <span className={cn("truncate", templates.length === 0 && "text-muted-foreground")}>
             {templates.length === 0 ? "No templates yet" : "Load template"}
           </span>
           <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
-        </Button>
+        </ComboboxTrigger>
       </PopoverTrigger>
       <PopoverContent className="w-72 p-0" align="start">
         <Command>
@@ -389,13 +389,7 @@ function TemplatePicker({
                       {template.item_ids.length} item{template.item_ids.length !== 1 ? "s" : ""}
                     </span>
                   </span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-7 shrink-0 text-muted-foreground"
-                    aria-label={`Delete ${template.name}`}
-                    onClick={(e) => {
+                  <Button type="button" variant="ghost" iconOnly className="size-7 shrink-0 text-muted-foreground" aria-label={`Delete ${template.name}`} onClick={(e: React.MouseEvent) => {
                       e.stopPropagation();
                       onDelete(template);
                     }}
@@ -451,11 +445,7 @@ function SaveTemplateButton({
 
   return (
     <>
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() => setOpen(true)}
-        disabled={selectedIds.length === 0}
+      <Button type="button" variant="secondary" onClick={() => setOpen(true)} isDisabled={selectedIds.length === 0}
       >
         <Bookmark className="size-4" /> Save as template
       </Button>
@@ -487,10 +477,10 @@ function SaveTemplateButton({
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => setOpen(false)} disabled={saving}>
+            <Button type="button" variant="ghost" onClick={() => setOpen(false)} isDisabled={saving}>
               Cancel
             </Button>
-            <Button type="button" onClick={submit} disabled={saving || trimmed === ""}>
+            <Button type="button" onClick={submit} isDisabled={saving || trimmed === ""}>
               {saving ? "Saving..." : overwriting ? "Replace template" : "Save template"}
             </Button>
           </DialogFooter>

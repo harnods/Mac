@@ -3,14 +3,14 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Minus, Plus, Search, ShoppingBag, UtensilsCrossed } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { formatRp } from "@/lib/format";
 import { calculateOrderCharges, formatRate, PBJT_RATE, SERVICE_CHARGE_RATE } from "@/lib/order-charges";
 import { createCustomerOrder } from "@/app/actions/orders";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 
 export type MenuItem = { id: string; name: string; unit: string; price: number; imageUrl: string | null; description: string | null };
 export type MenuAddon = { id: string; name: string; price: number };
@@ -152,11 +152,11 @@ export function MenuClient({
                     )}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <Button size="icon" variant="outline" className="size-8 rounded-full" onClick={() => setQty(id, -1)}>
+                    <Button iconOnly variant="secondary" className="size-8 rounded-full" onClick={() => setQty(id, -1)}>
                       <Minus className="size-3.5" />
                     </Button>
                     <span className="w-5 text-center text-sm font-medium tabular-nums">{qty}</span>
-                    <Button size="icon" variant="outline" className="size-8 rounded-full" onClick={() => setQty(id, 1)}>
+                    <Button iconOnly variant="secondary" className="size-8 rounded-full" onClick={() => setQty(id, 1)}>
                       <Plus className="size-3.5" />
                     </Button>
                   </div>
@@ -186,7 +186,7 @@ export function MenuClient({
 
         <div className="fixed inset-x-0 bottom-0 z-20">
           <div className="mx-auto w-full max-w-md border-t bg-background px-5 py-3">
-            <Button className="h-12 w-full text-base" onClick={confirm} disabled={submitting || totalQty === 0}>
+            <Button className="h-12 w-full text-base" onClick={confirm} isDisabled={submitting || totalQty === 0}>
               {submitting ? "Sending order…" : `Confirm · ${formatRp(orderCharges.total)}`}
             </Button>
           </div>
@@ -443,16 +443,16 @@ function ItemSheet({
                           <div className="text-xs text-muted-foreground tabular-nums">+{formatRp(a.price)}</div>
                         </div>
                         {(addonQty[a.id] ?? 0) === 0 ? (
-                          <Button size="sm" variant="outline" className="h-8" onClick={() => bump(a.id, 1)}>
+                          <Button variant="secondary" className="h-8" onClick={() => bump(a.id, 1)}>
                             <Plus className="size-4" />
                           </Button>
                         ) : (
                           <div className="flex items-center gap-2">
-                            <Button size="icon" variant="outline" className="size-8 rounded-full" onClick={() => bump(a.id, -1)}>
+                            <Button iconOnly variant="secondary" className="size-8 rounded-full" onClick={() => bump(a.id, -1)}>
                               <Minus className="size-3.5" />
                             </Button>
                             <span className="w-5 text-center text-sm font-medium tabular-nums">{addonQty[a.id]}</span>
-                            <Button size="icon" variant="outline" className="size-8 rounded-full" onClick={() => bump(a.id, 1)}>
+                            <Button iconOnly variant="secondary" className="size-8 rounded-full" onClick={() => bump(a.id, 1)}>
                               <Plus className="size-3.5" />
                             </Button>
                           </div>
@@ -480,11 +480,11 @@ function ItemSheet({
 
             <div className="border-t px-5 py-3 flex items-center gap-3">
               <div className="flex items-center gap-2">
-                <Button size="icon" variant="outline" className="size-9 rounded-full" onClick={() => setQty((n) => Math.max(1, n - 1))}>
+                <Button iconOnly variant="secondary" className="size-9 rounded-full" onClick={() => setQty((n) => Math.max(1, n - 1))}>
                   <Minus className="size-4" />
                 </Button>
                 <span className="w-6 text-center text-base font-medium tabular-nums">{qty}</span>
-                <Button size="icon" variant="outline" className="size-9 rounded-full" onClick={() => setQty((n) => n + 1)}>
+                <Button iconOnly variant="secondary" className="size-9 rounded-full" onClick={() => setQty((n) => n + 1)}>
                   <Plus className="size-4" />
                 </Button>
               </div>

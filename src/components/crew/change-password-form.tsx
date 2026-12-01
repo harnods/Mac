@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
-import { Button } from "@/components/ui/button";
+import { toast } from "@/pixel";
+import { Button } from "@/pixel";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { changeMyPassword } from "@/app/actions/crew-self";
@@ -42,7 +42,7 @@ export function ChangePasswordForm({ forced }: { forced: boolean }) {
           <Label htmlFor="confirm">Confirm password</Label>
           <PasswordInput id="confirm" className="h-12" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
         </div>
-        <Button type="submit" className="h-12 w-full text-base" disabled={pending}>
+        <Button type="submit" className="h-12 w-full text-base" isDisabled={pending}>
           {pending ? "Saving..." : "Save password"}
         </Button>
       </form>

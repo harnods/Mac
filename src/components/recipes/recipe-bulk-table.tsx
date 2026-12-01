@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   Table, TableBody, TableHead, TableHeader, TableRow, STICKY_ACTION_HEAD,
 } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
@@ -13,7 +13,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tag, Trash2, X } from "lucide-react";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { RecipeTableRowClient } from "./recipe-table-row";
 import { useColumnVisibility, type ColumnDef } from "@/hooks/use-column-visibility";
 import { bulkDeleteRecipes, bulkUpdateRecipeStation } from "@/app/actions/recipes";
@@ -98,7 +98,7 @@ export function RecipeBulkTable({ recipes, isAdmin }: Props) {
           <div className="ml-auto flex items-center gap-2">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="outline" disabled={pending}>
+                <Button variant="secondary" isDisabled={pending}>
                   <Tag className="size-3.5" /> Set category
                 </Button>
               </DropdownMenuTrigger>
@@ -107,7 +107,7 @@ export function RecipeBulkTable({ recipes, isAdmin }: Props) {
                 <DropdownMenuItem onSelect={() => handleBulkSetCategory("kitchen")}>Kitchen</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button size="sm" variant="outline" onClick={() => setDeleteOpen(true)}>
+            <Button variant="secondary" onClick={() => setDeleteOpen(true)}>
               <Trash2 className="size-3.5" /> Delete
             </Button>
           </div>
@@ -174,7 +174,7 @@ export function RecipeBulkTable({ recipes, isAdmin }: Props) {
           </p>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setDeleteOpen(false)}>Cancel</Button>
-            <Button onClick={handleBulkDelete} disabled={pending}>
+            <Button onClick={handleBulkDelete} isDisabled={pending}>
               {pending ? "Deleting…" : "Delete"}
             </Button>
           </DialogFooter>

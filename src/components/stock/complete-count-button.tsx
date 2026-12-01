@@ -2,8 +2,8 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
-import { Button } from "@/components/ui/button";
+import { toast } from "@/pixel";
+import { Button } from "@/pixel";
 import { completeStockCount } from "@/app/actions/stock";
 
 export function CompleteCountButton({ countId }: { countId: string }) {
@@ -21,7 +21,7 @@ export function CompleteCountButton({ countId }: { countId: string }) {
 
   return (
     <div className="flex gap-2">
-      <Button onClick={handleComplete} disabled={pending}>
+      <Button onClick={handleComplete} isDisabled={pending}>
         {pending ? "Completing..." : "Complete count"}
       </Button>
     </div>

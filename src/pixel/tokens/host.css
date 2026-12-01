@@ -1,0 +1,21 @@
+/* ── Host aliases the Pixel library reads ──
+   pixel-library.css references a few names its reference app defines in its
+   own stylesheet (modal padding/radius, toast heading, tooltip text, …).
+   Without them those rules resolve to nothing (e.g. a modal with no padding).
+   Each points at the matching Pixel token; the two with no token keep the
+   reference app's value. Light mode only, like the rest of this app. */
+:root {
+  --space-5: var(--mp-spacing-5);
+  --radius-modal: 20px;
+  --text-heading-md: var(--pxl-type-h2-size);
+  --text-primary: var(--mp-colors-text-default);
+  --text-secondary: var(--mp-colors-text-secondary);
+  --text-on-accent: var(--mp-colors-text-inverse);
+  --weight-regular: var(--mp-font-weights-regular);
+  --weight-semibold: var(--mp-font-weights-semi-bold);
+  --mp-text-default: var(--mp-colors-text-default);
+  --mp-text-subtle: var(--mp-colors-text-secondary);
+  --mp-background-neutral-hovered: var(--mp-colors-background-neutral-hovered);
+  --mp-colors-background-warm-hovered: #f5f1ed;
+  --mp-spacing-0-5: 0.125rem;
+}

@@ -4,8 +4,8 @@ The single source of truth for UI in **ai-gateway-fe**. A React port of Mekari
 Pixel 3 (DT 2.4 Enterprise). Import everything from the barrel:
 
 ```ts
-import { Button, Modal, ModalContent /* … */ } from '@/components/pixel';
-// (path: src/components/pixel — see index.ts for the full export list)
+import { Button, Modal, ModalContent /* … */ } from '@/pixel';
+// (path: src/pixel — see index.ts for the full export list)
 ```
 
 ## Golden rules (read before writing any UI)
@@ -64,7 +64,7 @@ This is deliberate — see `Button.tsx` header. Do not move padding/colour into
 - **Navigation:** `Tabs`
 - **Typography:** `Text`, `TextLink`
 - **Feedback:** `Banner`, `Broadcast`
-- **Icons:** import every icon from `icons/` (`src/components/pixel/icons`, Lucide names, Pixel glyphs at 20/24px — rule/icon-pixel-library; never `lucide-react` directly), `Icon` (sizes any glyph sm 20 / md 24), `AireneBrandIcon`. Pixel design-system icons render from the CDN via `PIXEL_ICON_CDN` (`src/data/pixelIcons.ts`) — see `ModalCloseButton` for the mask technique.
+- **Icons:** import every icon from `icons/` (`src/pixel/icons`, Lucide names, Pixel glyphs at 20/24px — rule/icon-pixel-library; never `lucide-react` directly), `Icon` (sizes any glyph sm 20 / md 24), `AireneBrandIcon`. Pixel design-system icons render from the CDN via `PIXEL_ICON_CDN` (`src/data/pixelIcons.ts`) — see `ModalCloseButton` for the mask technique.
 - **Library-internal (not for FE pages):** `PixelDetailLayout`, `PixelAnatomy`, `PixelUsageRules`, `PixelSourceCode`, `PixelIconGallery`
 
 Props: see **[COMPONENTS.md](./COMPONENTS.md)** — an auto-generated manifest of

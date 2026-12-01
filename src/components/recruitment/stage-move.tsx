@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
-import { Button } from "@/components/ui/button";
+import { toast } from "@/pixel";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -95,7 +95,7 @@ export function useStageMove(hireComponents: HireComponent[]) {
           </div>
           <DialogFooter>
             <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
-            <Button disabled={pending} onClick={confirmReject}>Reject</Button>
+            <Button isDisabled={pending} onClick={confirmReject}>Reject</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -161,7 +161,7 @@ export function useStageMove(hireComponents: HireComponent[]) {
           </div>
           <DialogFooter>
             <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
-            <Button disabled={pending} onClick={confirmHire}>Hire &amp; add to crew</Button>
+            <Button isDisabled={pending} onClick={confirmHire}>Hire &amp; add to crew</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

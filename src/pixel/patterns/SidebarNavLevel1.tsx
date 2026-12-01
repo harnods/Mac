@@ -1,7 +1,7 @@
 'use client';
 
 import { type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import { PIXEL_ICON_BASE, PIXEL_ICON_VERSION } from '../../../data/pixelIconBase';
+import { PIXEL_ICON_BASE, PIXEL_ICON_VERSION } from '../data/pixelIconBase';
 
 export interface SidebarNavItem {
   id: string;

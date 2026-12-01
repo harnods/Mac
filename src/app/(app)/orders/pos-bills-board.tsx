@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Clock, Printer } from "lucide-react";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { settleOrderItems, settleTableBill } from "@/app/actions/orders";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
@@ -240,11 +240,11 @@ function BillCard({
       <div className="flex items-center justify-between border-t pt-2">
         <span className="text-sm font-bold tabular-nums">{formatRp(bill.total)}</span>
         <div className="flex gap-1">
-          <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => onView(bill)}>
+          <Button variant="secondary" className="h-8 text-xs" onClick={() => onView(bill)}>
             View details
           </Button>
           {!closed && (
-            <Button size="sm" className="h-8 text-xs" onClick={() => setSettleOpen(true)}>
+            <Button className="h-8 text-xs" onClick={() => setSettleOpen(true)}>
               Settle &amp; pay
             </Button>
           )}
@@ -281,7 +281,7 @@ function BillCard({
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setSettleOpen(false)}>Batal</Button>
-            <Button onClick={settle} disabled={settling || paymentMethods.length === 0 || !method}>
+            <Button onClick={settle} isDisabled={settling || paymentMethods.length === 0 || !method}>
               {settling ? "Memproses..." : "Settle & pay"}
             </Button>
           </DialogFooter>
@@ -523,14 +523,11 @@ export function PosBillsBoard({
               </Select>
             )}
             <div className="flex gap-2">
-              <Button variant="outline" className="flex-1" onClick={printBill} disabled={canSplit && selectedItemIds.size === 0}>
+              <Button variant="secondary" className="flex-1" onClick={printBill} isDisabled={canSplit && selectedItemIds.size === 0}>
                 <Printer className="size-4" /> {canSplit ? "Print selected" : "Print"}
               </Button>
               {canSplit && (
-                <Button
-                  className="flex-1"
-                  onClick={settleSelectedItems}
-                  disabled={selectedItemIds.size === 0 || closingSelected || paymentMethods.length === 0 || !splitMethod}
+                <Button className="flex-1" onClick={settleSelectedItems} isDisabled={selectedItemIds.size === 0 || closingSelected || paymentMethods.length === 0 || !splitMethod}
                 >
                   {closingSelected ? "Memproses..." : "Settle selected"}
                 </Button>

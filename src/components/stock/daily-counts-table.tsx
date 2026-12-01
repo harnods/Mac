@@ -3,9 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { MoreHorizontal } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
@@ -86,7 +86,7 @@ function RowActions({ count }: { count: DailyCountRecord }) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="size-8">
+          <Button variant="ghost" iconOnly className="size-8">
             <MoreHorizontal className="size-4" />
           </Button>
         </DropdownMenuTrigger>
@@ -125,7 +125,7 @@ function RowActions({ count }: { count: DailyCountRecord }) {
             <DialogClose asChild>
               <Button variant="ghost">Cancel</Button>
             </DialogClose>
-            <Button onClick={onDelete} disabled={pending}>
+            <Button onClick={onDelete} isDisabled={pending}>
               {pending ? "Deleting..." : "Delete"}
             </Button>
           </DialogFooter>

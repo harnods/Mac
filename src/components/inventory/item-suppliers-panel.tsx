@@ -3,10 +3,10 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { MessageCircle, MoreHorizontal, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -148,7 +148,7 @@ export function ItemSuppliersPanel({
                   <TableCell className={STICKY_ACTION_CELL}>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="size-8">
+                        <Button variant="ghost" iconOnly className="size-8">
                           <MoreHorizontal className="size-4" />
                           <span className="sr-only">Open menu</span>
                         </Button>
@@ -201,7 +201,7 @@ export function ItemSuppliersPanel({
           </DialogHeader>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setRemoving(null)}>Cancel</Button>
-            <Button onClick={remove} disabled={pending}>{pending ? "Removing…" : "Remove"}</Button>
+            <Button onClick={remove} isDisabled={pending}>{pending ? "Removing…" : "Remove"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

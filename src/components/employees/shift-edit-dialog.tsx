@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { toast } from "@/lib/toast";
-import { Button } from "@/components/ui/button";
+import { toast } from "@/pixel";
+import { Button } from "@/pixel";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -111,7 +111,7 @@ export function ShiftEditDialog({
           <DialogClose asChild>
             <Button variant="ghost">Cancel</Button>
           </DialogClose>
-          <Button onClick={handleSave} disabled={pending}>
+          <Button onClick={handleSave} isDisabled={pending}>
             {pending ? "Saving..." : "Save"}
           </Button>
         </DialogFooter>

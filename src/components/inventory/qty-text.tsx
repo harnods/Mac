@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Tooltip } from "@/components/pixel";
+import { Button, Tooltip } from "@/pixel";
 import { convert, downConversionTarget, formatNum } from "@/lib/units";
 import type { UnitCode } from "@/lib/supabase/types";
 
@@ -29,7 +29,7 @@ export function QtyText({
     <Button
       variant="textLink"
       aria-label={label}
-      onClick={(e) => {
+      onClick={(e: React.MouseEvent) => {
         e.stopPropagation();
         onClick();
       }}

@@ -8,7 +8,7 @@
  * info / warning → greeting (the neutral, icon-less pill).
  */
 
-import type { ToastVariant } from "@/components/pixel";
+import type { ToastVariant } from "./Toast";
 
 export type QueuedToast = { id: number; variant: ToastVariant; message: string };
 

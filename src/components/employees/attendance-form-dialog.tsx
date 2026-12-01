@@ -2,8 +2,8 @@
 
 import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
-import { Button } from "@/components/ui/button";
+import { toast } from "@/pixel";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -171,7 +171,7 @@ export function AttendanceFormDialog({ formData, record, trigger, open: controll
             <DialogClose asChild>
               <Button type="button" variant="ghost">Cancel</Button>
             </DialogClose>
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" isDisabled={pending}>
               {pending ? "Saving..." : isEdit ? "Save changes" : "Save"}
             </Button>
           </DialogFooter>

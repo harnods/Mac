@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Printer } from "lucide-react";
 import QRCode from "qrcode";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { tableOrderUrl } from "@/lib/order-url";
 
 export function QrPrintCard({ name, code }: { name: string; code: string }) {
@@ -42,10 +42,8 @@ export function QrPrintCard({ name, code }: { name: string; code: string }) {
       `}</style>
 
       <div className="qr-noprint flex items-center justify-between">
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/orders"><ArrowLeft className="size-4" /> Back to POS</Link>
-        </Button>
-        <Button size="sm" onClick={() => window.print()} disabled={!dataUrl}>
+        <Button variant="ghost" href="/orders"><ArrowLeft className="size-4" /> Back to POS</Button>
+        <Button onClick={() => window.print()} isDisabled={!dataUrl}>
           <Printer className="size-4" /> Print
         </Button>
       </div>

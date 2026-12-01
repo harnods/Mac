@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { Plus, MoreHorizontal } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -86,7 +86,7 @@ export function PaymentMethodsManager({ methods, canEdit }: { methods: Method[];
                     {canEdit && (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="size-8"><MoreHorizontal className="size-4" /></Button>
+                          <Button variant="ghost" iconOnly className="size-8"><MoreHorizontal className="size-4" /></Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onSelect={() => { setEdit(m); setEditName(m.name); }}>Edit</DropdownMenuItem>
@@ -114,7 +114,7 @@ export function PaymentMethodsManager({ methods, canEdit }: { methods: Method[];
             </div>
             <DialogFooter>
               <DialogClose asChild><Button type="button" variant="ghost">Cancel</Button></DialogClose>
-              <Button type="submit" disabled={pending || !name.trim()}>{pending ? "Adding..." : "Add"}</Button>
+              <Button type="submit" isDisabled={pending || !name.trim()}>{pending ? "Adding..." : "Add"}</Button>
             </DialogFooter>
           </form>
         </DialogContent>
@@ -130,7 +130,7 @@ export function PaymentMethodsManager({ methods, canEdit }: { methods: Method[];
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setEdit(null)}>Cancel</Button>
-            <Button onClick={save} disabled={pending || !editName.trim()}>{pending ? "Saving..." : "Save"}</Button>
+            <Button onClick={save} isDisabled={pending || !editName.trim()}>{pending ? "Saving..." : "Save"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -144,7 +144,7 @@ export function PaymentMethodsManager({ methods, canEdit }: { methods: Method[];
           </DialogHeader>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setDel(null)}>Cancel</Button>
-            <Button onClick={remove} disabled={pending}>{pending ? "Deleting..." : "Delete"}</Button>
+            <Button onClick={remove} isDisabled={pending}>{pending ? "Deleting..." : "Delete"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

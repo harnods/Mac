@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Plus } from "lucide-react";
 import { EmployeesFilter } from "@/components/employees/employees-filter";
 import { EmployeeTable } from "@/components/employees/employee-table";
@@ -78,11 +78,9 @@ export default async function EmployeesPage({
         </div>
         {canWrite && (
           <div className="flex items-center gap-2">
-            <Button asChild>
-              <Link href="/hr/crew/new">
+            <Button href="/hr/crew/new">
                 <Plus className="size-4" /> New crew
-              </Link>
-            </Button>
+              </Button>
           </div>
         )}
       </div>

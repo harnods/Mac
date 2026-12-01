@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -137,7 +137,7 @@ export function BillsClient({ initialOrders }: { initialOrders: OpenOrder[] }) {
             </div>
             <div className="flex items-center gap-3 shrink-0">
               <span className="text-lg font-bold tabular-nums">{formatRp(bill.total)}</span>
-              <Button size="sm" onClick={() => openBillDialog(bill)}>
+              <Button onClick={() => openBillDialog(bill)}>
                 Close Bill
               </Button>
             </div>
@@ -195,10 +195,10 @@ export function BillsClient({ initialOrders }: { initialOrders: OpenOrder[] }) {
           )}
 
           <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setSelectedBill(null)}>
+            <Button variant="secondary" onClick={() => setSelectedBill(null)}>
               Cancel
             </Button>
-            <Button onClick={confirmClose} disabled={closing || loadingDetails}>
+            <Button onClick={confirmClose} isDisabled={closing || loadingDetails}>
               {closing ? "Closing..." : "Confirm Close Bill"}
             </Button>
           </DialogFooter>

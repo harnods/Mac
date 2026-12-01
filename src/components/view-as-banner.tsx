@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Banner, Button } from "@/components/pixel";
+import { Banner, Button } from "@/pixel";
 import { roleLabel } from "@/lib/permissions";
 import { setViewAsRole } from "@/app/actions/view-as";
 

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P, allowedRecipeStations } from "@/lib/permissions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { ArrowLeft } from "lucide-react";
 import { RecipeForm } from "@/components/recipes/recipe-form";
 import type { Item } from "@/lib/supabase/types";
@@ -35,9 +35,7 @@ export default async function NewRecipePage({
   return (
     <div className="flex flex-col flex-1 gap-6 max-w-4xl">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" asChild className="-ml-2">
-          <Link href="/recipes"><ArrowLeft className="size-4" /></Link>
-        </Button>
+        <Button variant="ghost" iconOnly className="-ml-2" href="/recipes"><ArrowLeft className="size-4" /></Button>
         <h1 className="text-2xl font-semibold tracking-tight">Add recipe</h1>
       </div>
       <RecipeForm

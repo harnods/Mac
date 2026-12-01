@@ -3,8 +3,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useRef, useState } from "react";
 import { Bluetooth, BluetoothConnected, Plus, Printer, Trash2, AlertTriangle } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { toast } from "@/lib/toast";
+import { Button } from "@/pixel";
+import { toast } from "@/pixel";
 import {
   DEVICE_INFO_SERVICE,
   OPTIONAL_SERVICES,
@@ -253,14 +253,14 @@ export function PrinterPairing() {
                   </div>
                 </div>
                 {!connected && (
-                  <Button variant="outline" size="sm" onClick={() => connect(p)} disabled={busy}>
+                  <Button variant="secondary" onClick={() => connect(p)} isDisabled={busy}>
                     <Bluetooth className="size-4" /> {busy ? "Connecting…" : "Connect"}
                   </Button>
                 )}
-                <Button variant="outline" size="sm" onClick={() => testPrint(p)} disabled={busy}>
+                <Button variant="secondary" onClick={() => testPrint(p)} isDisabled={busy}>
                   <Printer className="size-4" /> {busy ? "Printing…" : "Test print"}
                 </Button>
-                <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => forget(p.deviceId)}>
+                <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => forget(p.deviceId)}>
                   <Trash2 className="size-4" /> Forget
                 </Button>
               </li>
@@ -269,7 +269,7 @@ export function PrinterPairing() {
         </ul>
       )}
 
-      <Button onClick={pair} disabled={pairing}>
+      <Button onClick={pair} isDisabled={pairing}>
         {pairing ? <Bluetooth className="size-4 animate-pulse" /> : <Plus className="size-4" />}
         {pairing ? "Pairing…" : "Pair printer"}
       </Button>

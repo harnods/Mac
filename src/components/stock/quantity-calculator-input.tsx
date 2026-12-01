@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Calculator } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { DecimalInput } from "@/components/ui/decimal-input";
 import {
   Dialog,
@@ -198,14 +198,7 @@ export function QuantityCalculatorInput({
           className={cn("pr-9", className)}
           {...props}
         />
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Open quantity calculator"
-          disabled={disabled}
-          onClick={openCalculator}
-          className="absolute right-1 top-1/2 size-6 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+        <Button type="button" variant="ghost" iconOnly aria-label="Open quantity calculator" isDisabled={disabled} onClick={openCalculator} className="absolute right-1 top-1/2 size-6 -translate-y-1/2 text-muted-foreground hover:text-foreground"
         >
           <Calculator className="size-3.5" />
         </Button>
@@ -236,7 +229,7 @@ export function QuantityCalculatorInput({
             />
             {error ? <p className="text-sm text-destructive">{error}</p> : null}
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+              <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit">Apply</Button>

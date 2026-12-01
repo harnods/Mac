@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { toast } from "@/lib/toast";
+import { toast } from "@/pixel";
 import { Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -58,7 +58,7 @@ export function AddUnitForm() {
               <DialogClose asChild>
                 <Button type="button" variant="ghost">Cancel</Button>
               </DialogClose>
-              <Button type="submit" disabled={pending || !code.trim()}>
+              <Button type="submit" isDisabled={pending || !code.trim()}>
                 {pending ? "Adding..." : "Add unit"}
               </Button>
             </DialogFooter>

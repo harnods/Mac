@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Trash2, Plus, ShieldCheck } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/pixel";
 import { cn } from "@/lib/utils";
 import type { RoleWithPermissions } from "@/app/actions/permissions";
 import type { PERMISSION_MODULES, PERMISSION_LABELS, PermissionKey } from "@/lib/permissions";
@@ -140,7 +140,7 @@ export function RolePermissionsEditor({ roles: initialRoles, users: initialUsers
                     if (e.key === "Escape") setShowNewRole(false);
                   }}
                 />
-                <Button size="sm" variant="default" onClick={handleCreateRole} disabled={isPending}>
+                <Button onClick={handleCreateRole} isDisabled={isPending}>
                   Add
                 </Button>
               </div>

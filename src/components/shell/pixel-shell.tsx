@@ -10,17 +10,15 @@ import {
   DrawerCloseButton,
   DrawerHeader,
   HeaderBar,
-  PageTitle,
   SidebarNavLevel1,
   SidebarNavLevel2,
   type SidebarNavItem,
-} from "@/components/pixel";
-import type { SidebarNavSection } from "@/components/pixel/patterns/SidebarNavLevel2";
+} from "@/pixel";
+import type { SidebarNavSection } from "@/pixel/patterns/SidebarNavLevel2";
 import { MENU, HR_MENU, ORDERS_MENU, filterMenu, type MenuNode } from "./nav-menu";
 import { OrderShiftSidebar } from "@/components/orders/order-shift-sidebar";
 import { APPS, ProductSwitcher, type AppKey } from "./product-switcher";
-import { PageTitleActionsHost } from "./page-title-actions";
-import { migratedTitle } from "./migrated-routes";
+import { isMigratedRoute } from "./migrated-routes";
 
 /*
  * The back-office shell: Pixel's BaseLayout with the ERP header (HeaderBar on
@@ -126,8 +124,7 @@ export function PixelShell({
   const [drawerNode, setDrawerNode] = useState<string | null>(null);
   const drawerMenu = menu.find((n) => n.label === drawerNode && n.children);
 
-  const [actionsHost, setActionsHost] = useState<HTMLElement | null>(null);
-  const title = migratedTitle(pathname);
+  const bare = isMigratedRoute(pathname);
 
   const items: SidebarNavItem[] = menu.map((node) => ({
     id: node.label,
@@ -207,19 +204,15 @@ export function PixelShell({
             />
           ) : undefined
         }
-        pageTitle={
-          title ? (
-            <PageTitle
-              title={title}
-              actions={<span className="pxl-pagetitle__actions-host" ref={setActionsHost} />}
-            />
-          ) : undefined
-        }
+        bare={bare}
       >
-        <PageTitleActionsHost value={actionsHost}>
-          {banner}
-          {children}
-        </PageTitleActionsHost>
+        {banner && bare ? (
+          // A Page owns its title bar and stage; the banner sits above both.
+          <div style={{ padding: "var(--mp-spacing-3) var(--mp-spacing-6) 0" }}>{banner}</div>
+        ) : (
+          banner
+        )}
+        {children}
       </BaseLayout>
 
       <Drawer
