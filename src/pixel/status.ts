@@ -45,7 +45,6 @@ const BADGE_COLOR: Record<string, BadgeColor> = {
   inactive: "announcement",
   resigned: "announcement",
   not_working: "announcement",
-  deleted: "announcement",
   // refused / failed
   rejected: "critical",
   // HR: payroll runs, hiring stages, locked master data
