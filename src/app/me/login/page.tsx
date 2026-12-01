@@ -1,13 +1,10 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useState, Suspense, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { PasswordInput } from "@/components/ui/password-input";
-import { Label } from "@/components/ui/label";
-import { toast } from "@/pixel";
+import { Banner, Button, ButtonGroup, FormControl, Input, Text } from "@/pixel";
+import { PasswordField } from "@/components/crew/password-field";
 
 function CrewLoginForm() {
   const router = useRouter();
@@ -16,16 +13,25 @@ function CrewLoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [serverError, setServerError] = useState<string | null>(null);
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    const next: typeof errors = {};
+    if (!email.trim()) next.email = "You must fill in email";
+    if (!password) next.password = "You must fill in password";
+    setErrors(next);
+    if (next.email || next.password) return;
+
     setLoading(true);
+    setServerError(null);
     const supabase = createClient();
     let dest = nextParam && nextParam.startsWith("/me") ? nextParam : "/me";
     try {
       const { data: signIn, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) {
-        toast.error(error.message);
+        setServerError(error.message);
         return;
       }
       const uid = signIn.user?.id;
@@ -38,7 +44,7 @@ function CrewLoginForm() {
         if (prof?.must_change_password) dest = "/me/change-password";
       }
     } catch {
-      toast.error("Couldn't sign in. Please try again.");
+      setServerError("Couldn't sign in. Please try again.");
       return;
     } finally {
       setLoading(false);
@@ -48,43 +54,78 @@ function CrewLoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="email">Email</Label>
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}
+    >
+      {serverError && <Banner variant="danger">{serverError}</Banner>}
+      <FormControl label="Email" htmlFor="email" isRequired isInvalid={!!errors.email} errorMessage={errors.email}>
         <Input
           id="email"
           type="email"
           inputMode="email"
           autoComplete="email"
-          required
+          isFullWidth
+          isInvalid={!!errors.email}
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setErrors((x) => ({ ...x, email: undefined }));
+          }}
         />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="password">Password</Label>
-        <PasswordInput
+      </FormControl>
+      <FormControl
+        label="Password"
+        htmlFor="password"
+        isRequired
+        isInvalid={!!errors.password}
+        errorMessage={errors.password}
+      >
+        <PasswordField
           id="password"
           autoComplete="current-password"
-          required
+          isFullWidth
+          isInvalid={!!errors.password}
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            setErrors((x) => ({ ...x, password: undefined }));
+          }}
         />
-      </div>
-      <Button type="submit" className="h-11 w-full text-base" isDisabled={loading}>
-        {loading ? "Signing in…" : "Sign in"}
-      </Button>
+      </FormControl>
+      <ButtonGroup footer>
+        <Button type="submit" variant="primary" isLoading={loading}>
+          Sign in
+        </Button>
+      </ButtonGroup>
     </form>
   );
 }
 
 export default function CrewLoginPage() {
   return (
-    <div className="min-h-dvh bg-muted/30">
-      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-6">
-        <div className="mb-8">
-          <h1 className="text-2xl font-bold tracking-tight">Machimoto</h1>
-          <p className="text-sm text-muted-foreground">Sign in to clock in and view your payslip.</p>
+    <div style={{ minHeight: "100dvh", background: "var(--mp-colors-background-neutral-subtle)" }}>
+      <div
+        style={{
+          margin: "0 auto",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+          gap: "var(--mp-spacing-8)",
+          minHeight: "100dvh",
+          width: "100%",
+          maxWidth: "calc(var(--mp-sizes-sm) + var(--mp-spacing-16))",
+          padding: "0 var(--mp-spacing-6)",
+        }}
+      >
+        <div>
+          <Text as="h1" size="h1" weight="semiBold">
+            Machimoto
+          </Text>
+          <Text as="p" size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
+            Sign in to clock in and view your payslip.
+          </Text>
         </div>
         <Suspense fallback={null}>
           <CrewLoginForm />

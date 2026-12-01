@@ -1,8 +1,33 @@
 "use client";
 
-import { Suspense, useState, useTransition } from "react";
+import { Suspense, useState, useTransition, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
+import { Banner, Button, ButtonGroup, FormControl, Input, Spinner, Text } from "@/pixel";
+import { PasswordField } from "@/components/crew/password-field";
 import { mcpAuthorize } from "./actions";
+
+const muted: CSSProperties = { color: "var(--mp-colors-text-secondary)", textAlign: "center" };
+
+/** The centred sign-in card on a subtle ground. */
+function Card({ children }: { children: ReactNode }) {
+  return (
+    <div
+      style={{
+        width: "100%",
+        maxWidth: "var(--mp-sizes-sm)",
+        padding: "var(--mp-spacing-10) var(--mp-spacing-8)",
+        display: "flex",
+        flexDirection: "column",
+        gap: "var(--mp-spacing-6)",
+        border: "var(--mp-border-widths-sm) solid var(--mp-colors-border-default)",
+        borderRadius: "var(--pxl-radius-md)",
+        background: "var(--mp-colors-background-surface)",
+      }}
+    >
+      {children}
+    </div>
+  );
+}
 
 function AuthorizeForm() {
   const params = useSearchParams();
@@ -13,7 +38,7 @@ function AuthorizeForm() {
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
     const form = new FormData(e.currentTarget);
@@ -35,54 +60,71 @@ function AuthorizeForm() {
 
   if (!redirectUri) {
     return (
-      <div style={styles.card}>
-        <h1 style={styles.title}>Machitori MCP</h1>
-        <p style={styles.error}>Missing redirect_uri parameter.</p>
-      </div>
+      <Card>
+        <Text as="h1" size="h1" weight="semiBold" style={{ textAlign: "center" }}>
+          Machitori MCP
+        </Text>
+        <Banner variant="danger">Missing redirect_uri parameter.</Banner>
+      </Card>
     );
   }
 
   return (
-    <div style={styles.card}>
-      <h1 style={styles.title}>Machitori</h1>
-      <p style={styles.subtitle}>Login untuk menghubungkan MCP</p>
+    <Card>
+      <div>
+        <Text as="h1" size="h1" weight="semiBold" style={{ textAlign: "center" }}>
+          Machitori
+        </Text>
+        <Text as="p" size="body" style={muted}>
+          Login untuk menghubungkan MCP
+        </Text>
+      </div>
 
-      <form onSubmit={handleSubmit} style={styles.form}>
-        <input
-          name="email"
-          type="email"
-          placeholder="Email"
-          required
-          autoComplete="email"
-          style={styles.input}
-        />
-        <input
-          name="password"
-          type="password"
-          placeholder="Password"
-          required
-          autoComplete="current-password"
-          style={styles.input}
-        />
-        {error && <p style={styles.error}>{error}</p>}
-        <button type="submit" disabled={isPending} style={styles.button}>
-          {isPending ? "Menghubungkan..." : "Login & Hubungkan"}
-        </button>
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}
+      >
+        {error && <Banner variant="danger">{error}</Banner>}
+        <FormControl label="Email" htmlFor="mcp-email" isRequired>
+          <Input id="mcp-email" name="email" type="email" autoComplete="email" isFullWidth />
+        </FormControl>
+        <FormControl label="Password" htmlFor="mcp-password" isRequired>
+          <PasswordField id="mcp-password" name="password" autoComplete="current-password" isFullWidth />
+        </FormControl>
+        <ButtonGroup footer>
+          <Button type="submit" variant="primary" isLoading={isPending}>
+            Login &amp; hubungkan
+          </Button>
+        </ButtonGroup>
       </form>
 
-      <p style={styles.hint}>Hanya akun admin yang dapat menghubungkan MCP.</p>
-    </div>
+      <Text as="p" size="body-small" style={muted}>
+        Hanya akun admin yang dapat menghubungkan MCP.
+      </Text>
+    </Card>
   );
 }
 
 export default function McpAuthorizePage() {
   return (
-    <div style={styles.container}>
+    <div
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "var(--mp-spacing-4)",
+        background: "var(--mp-colors-background-neutral-subtle)",
+      }}
+    >
       <Suspense
         fallback={
-          <div style={styles.card}>
-            <p style={styles.subtitle}>Loading...</p>
-          </div>
+          <Card>
+            <div style={{ display: "flex", justifyContent: "center" }}>
+              <Spinner label="Loading" />
+            </div>
+          </Card>
         }
       >
         <AuthorizeForm />
@@ -90,69 +132,3 @@ export default function McpAuthorizePage() {
     </div>
   );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  container: {
-    minHeight: "100vh",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    background: "#f5f5f5",
-    fontFamily: "system-ui, -apple-system, sans-serif",
-  },
-  card: {
-    background: "#fff",
-    borderRadius: 12,
-    padding: "40px 32px",
-    width: 380,
-    maxWidth: "90vw",
-    boxShadow: "0 2px 12px rgba(0,0,0,0.08)",
-  },
-  title: {
-    margin: 0,
-    fontSize: 24,
-    fontWeight: 700,
-    textAlign: "center" as const,
-  },
-  subtitle: {
-    margin: "8px 0 24px",
-    fontSize: 14,
-    color: "#666",
-    textAlign: "center" as const,
-  },
-  form: {
-    display: "flex",
-    flexDirection: "column" as const,
-    gap: 12,
-  },
-  input: {
-    padding: "10px 12px",
-    border: "1px solid #ddd",
-    borderRadius: 8,
-    fontSize: 14,
-    outline: "none",
-  },
-  button: {
-    padding: "10px 16px",
-    background: "#111",
-    color: "#fff",
-    border: "none",
-    borderRadius: 8,
-    fontSize: 14,
-    fontWeight: 600,
-    cursor: "pointer",
-    marginTop: 4,
-  },
-  error: {
-    color: "#dc2626",
-    fontSize: 13,
-    margin: 0,
-  },
-  hint: {
-    fontSize: 12,
-    color: "#999",
-    textAlign: "center" as const,
-    marginTop: 16,
-    marginBottom: 0,
-  },
-};

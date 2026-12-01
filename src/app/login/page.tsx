@@ -1,20 +1,23 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useState, Suspense, type CSSProperties, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { PasswordInput } from "@/components/ui/password-input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { toast } from "@/pixel";
+import { Banner, Button, ButtonGroup, FormControl, Input, Text } from "@/pixel";
+import { PasswordField } from "@/components/crew/password-field";
 
 const DEMO_ACCOUNTS = [
   { label: "Admin", email: "admin@machimoto.local", password: "admin-mac-2026" },
   { label: "Staff", email: "staff@machimoto.local", password: "mac-staff-2025" },
   { label: "Ian", email: "ian@machimoto.local", password: "ian-2026" },
 ];
+
+const muted: CSSProperties = { color: "var(--mp-colors-text-secondary)" };
+const surface: CSSProperties = {
+  border: "var(--mp-border-widths-sm) solid var(--mp-colors-border-default)",
+  borderRadius: "var(--pxl-radius-md)",
+  background: "var(--mp-colors-background-surface)",
+};
 
 function LoginForm() {
   const router = useRouter();
@@ -23,16 +26,25 @@ function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [serverError, setServerError] = useState<string | null>(null);
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    const fieldErrors: typeof errors = {};
+    if (!email.trim()) fieldErrors.email = "You must fill in email";
+    if (!password) fieldErrors.password = "You must fill in password";
+    setErrors(fieldErrors);
+    if (fieldErrors.email || fieldErrors.password) return;
+
     setLoading(true);
+    setServerError(null);
     const supabase = createClient();
     let dest = next;
     try {
       const { data: signIn, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) {
-        toast.error(error.message);
+        setServerError(error.message);
         return;
       }
       // Route by per-account app access (not role): anyone granted back-office
@@ -60,7 +72,7 @@ function LoginForm() {
         // no-access screen.
       }
     } catch {
-      toast.error("Could not reach Supabase. Check that local Supabase is running.");
+      setServerError("Could not reach Supabase. Check that local Supabase is running.");
       return;
     } finally {
       setLoading(false);
@@ -73,55 +85,97 @@ function LoginForm() {
   function fillDemoAccount(account: (typeof DEMO_ACCOUNTS)[number]) {
     setEmail(account.email);
     setPassword(account.password);
+    setErrors({});
   }
 
   return (
     <>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}
+      >
+        {serverError && <Banner variant="danger">{serverError}</Banner>}
+        <FormControl label="Email" htmlFor="email" isRequired isInvalid={!!errors.email} errorMessage={errors.email}>
           <Input
             id="email"
             type="email"
             autoComplete="email"
-            required
+            isFullWidth
+            isInvalid={!!errors.email}
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setErrors((x) => ({ ...x, email: undefined }));
+            }}
           />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="password">Password</Label>
-          <PasswordInput
+        </FormControl>
+        <FormControl
+          label="Password"
+          htmlFor="password"
+          isRequired
+          isInvalid={!!errors.password}
+          errorMessage={errors.password}
+        >
+          <PasswordField
             id="password"
             autoComplete="current-password"
-            required
+            isFullWidth
+            isInvalid={!!errors.password}
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setErrors((x) => ({ ...x, password: undefined }));
+            }}
           />
-        </div>
-        <Button type="submit" className="w-full" isDisabled={loading}>
-          {loading ? "Signing in..." : "Sign in"}
-        </Button>
+        </FormControl>
+        <ButtonGroup footer>
+          <Button type="submit" variant="primary" isLoading={loading}>
+            Sign in
+          </Button>
+        </ButtonGroup>
       </form>
 
       {process.env.NODE_ENV !== "production" && (
-        <div className="border rounded-md px-3 py-2.5 space-y-2 bg-muted/40">
-          <p className="text-xs font-medium text-muted-foreground">Demo accounts</p>
-          <div className="space-y-2">
-            {DEMO_ACCOUNTS.map((account) => (
-              <div key={account.email} className="flex items-center justify-between gap-2 text-xs">
-                <div className="min-w-0">
-                  <div className="font-medium">{account.label}</div>
-                  <div className="truncate font-mono select-all">{account.email}</div>
-                  <div className="truncate font-mono select-all text-muted-foreground">{account.password}</div>
-                </div>
-                <Button type="button" variant="secondary" className="h-8 shrink-0 text-xs" onClick={() => fillDemoAccount(account)}
-                >
-                  Use
-                </Button>
+        <div
+          style={{
+            ...surface,
+            background: "var(--mp-colors-background-neutral-subtle)",
+            padding: "var(--mp-spacing-3)",
+            display: "flex",
+            flexDirection: "column",
+            gap: "var(--mp-spacing-2)",
+          }}
+        >
+          <Text as="p" size="body-small" weight="semiBold" style={muted}>
+            Demo accounts
+          </Text>
+          {DEMO_ACCOUNTS.map((account) => (
+            <div
+              key={account.email}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "var(--mp-spacing-2)",
+              }}
+            >
+              <div style={{ minWidth: 0 }}>
+                <Text as="p" size="body-small" weight="semiBold">
+                  {account.label}
+                </Text>
+                <Text as="p" size="body-small" style={{ userSelect: "all" }}>
+                  {account.email}
+                </Text>
+                <Text as="p" size="body-small" style={{ ...muted, userSelect: "all" }}>
+                  {account.password}
+                </Text>
               </div>
-            ))}
-          </div>
+              <Button type="button" variant="secondary" onClick={() => fillDemoAccount(account)}>
+                Use
+              </Button>
+            </div>
+          ))}
         </div>
       )}
     </>
@@ -130,18 +184,39 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-muted/30">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle className="text-2xl">Mac</CardTitle>
-          <CardDescription>Welcome back</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <Suspense fallback={null}>
-            <LoginForm />
-          </Suspense>
-        </CardContent>
-      </Card>
+    <div
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "var(--mp-spacing-4)",
+        background: "var(--mp-colors-background-neutral-subtle)",
+      }}
+    >
+      <div
+        style={{
+          ...surface,
+          width: "100%",
+          maxWidth: "var(--mp-sizes-sm)",
+          padding: "var(--mp-spacing-6)",
+          display: "flex",
+          flexDirection: "column",
+          gap: "var(--mp-spacing-5)",
+        }}
+      >
+        <div>
+          <Text as="h1" size="h1" weight="semiBold">
+            Mac
+          </Text>
+          <Text as="p" size="body" style={muted}>
+            Welcome back
+          </Text>
+        </div>
+        <Suspense fallback={null}>
+          <LoginForm />
+        </Suspense>
+      </div>
     </div>
   );
 }

@@ -1,14 +1,30 @@
-import { Suspense } from "react";
-import Link from "next/link";
+import { Suspense, type CSSProperties, type ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth";
 import { getMySchedule, getAllSchedule } from "@/app/actions/crew-self";
 import { AttendanceDateBar } from "@/components/employees/attendance-date-bar";
+import { Tag, Text } from "@/pixel";
+import { CrewEmpty, CrewList, CrewListItem, CrewPage, CrewPageTitle, mutedText } from "@/components/crew/crew-ui";
+import { CrewTabs } from "@/components/crew/crew-tabs";
 
 export const dynamic = "force-dynamic";
 
 const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const TABS = [
+  { label: "My schedule", href: "/me/schedule" },
+  { label: "All schedule", href: "/me/schedule?tab=all" },
+];
+
+const row: CSSProperties = {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: "var(--mp-spacing-3)",
+  padding: "var(--mp-spacing-3)",
+};
+const tabular: CSSProperties = { fontVariantNumeric: "tabular-nums" };
 
 function pad(n: number) { return String(n).padStart(2, "0"); }
 function toISO(d: Date) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
@@ -24,33 +40,46 @@ export default async function MeSchedulePage({ searchParams }: { searchParams: P
   const [ty, tm, td] = today.split("-").map(Number);
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-lg font-semibold tracking-tight">Schedule</h1>
+    <CrewPage>
+      <CrewPageTitle>Schedule</CrewPageTitle>
 
-      <div className="flex border-b">
-        <TabLink href="/me/schedule" label="My schedule" active={!isAll} />
-        <TabLink href="/me/schedule?tab=all" label="All schedule" active={isAll} />
-      </div>
+      <CrewTabs items={TABS} value={isAll ? TABS[1].href : TABS[0].href} />
 
       {isAll ? (
         <AllSchedule today={today} date={date} />
       ) : (
         <MySchedule today={today} ty={ty} tm={tm} td={td} />
       )}
-    </div>
+    </CrewPage>
   );
 }
 
-function TabLink({ href, label, active }: { href: string; label: string; active: boolean }) {
+/** A shift's name over its hours, right-aligned; a day off shows only its name. */
+function ShiftCell({
+  shift,
+  fallback,
+}: {
+  shift: { name: string; start_time: string | null; end_time: string | null } | null | undefined;
+  fallback: ReactNode;
+}) {
+  const working = !!shift?.start_time && !!shift?.end_time;
   return (
-    <Link
-      href={href}
-      className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
-        active ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
-      }`}
-    >
-      {label}
-    </Link>
+    <div style={{ textAlign: "right" }}>
+      {working ? (
+        <>
+          <Text as="p" size="body" weight="semiBold">
+            {shift!.name}
+          </Text>
+          <Text as="p" size="body-small" style={{ ...mutedText, ...tabular }}>
+            {shift!.start_time!.slice(0, 5)}–{shift!.end_time!.slice(0, 5)}
+          </Text>
+        </>
+      ) : (
+        <Text as="p" size="body" style={mutedText}>
+          {shift?.name ?? fallback}
+        </Text>
+      )}
+    </div>
   );
 }
 
@@ -66,34 +95,32 @@ async function MySchedule({ today, ty, tm, td }: { today: string; ty: number; tm
   }
 
   return (
-    <div className="divide-y rounded-lg border">
+    <CrewList>
       {days.map(({ iso, d }) => {
         const shift = byDate.get(iso);
-        const working = !!shift?.start_time && !!shift?.end_time;
         const isToday = iso === today;
         return (
-          <div key={iso} className={`flex items-center justify-between gap-3 px-4 py-3 ${isToday ? "bg-muted/50" : ""}`}>
-            <div className="flex items-baseline gap-2">
-              <span className="w-10 text-sm text-muted-foreground">{WD[d.getDay()]}</span>
-              <span className="text-sm font-medium tabular-nums">{d.getDate()} {MONTH[d.getMonth()]}</span>
-              {isToday && <span className="text-[11px] font-medium text-primary">Today</span>}
+          <CrewListItem
+            key={iso}
+            style={{
+              ...row,
+              background: isToday ? "var(--mp-colors-background-neutral-subtle)" : undefined,
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+              <Text as="span" size="body" style={{ ...mutedText, width: "var(--mp-sizes-10)" }}>
+                {WD[d.getDay()]}
+              </Text>
+              <Text as="span" size="body" weight="semiBold" style={tabular}>
+                {d.getDate()} {MONTH[d.getMonth()]}
+              </Text>
+              {isToday && <Tag size="sm">Today</Tag>}
             </div>
-            <div className="text-right text-sm">
-              {working ? (
-                <>
-                  <div className="font-medium">{shift!.name}</div>
-                  <div className="text-xs text-muted-foreground tabular-nums">
-                    {shift!.start_time!.slice(0, 5)}–{shift!.end_time!.slice(0, 5)}
-                  </div>
-                </>
-              ) : (
-                <span className="text-muted-foreground">{shift?.name ?? "—"}</span>
-              )}
-            </div>
-          </div>
+            <ShiftCell shift={shift} fallback="—" />
+          </CrewListItem>
         );
       })}
-    </div>
+    </CrewList>
   );
 }
 
@@ -102,36 +129,24 @@ async function AllSchedule({ today, date }: { today: string; date?: string }) {
   const crew = await getAllSchedule(selected);
 
   return (
-    <div className="space-y-4">
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
       <Suspense fallback={null}>
         <AttendanceDateBar selectedDate={selected} today={today} />
       </Suspense>
 
       {crew.length === 0 ? (
-        <p className="rounded-lg border px-4 py-8 text-center text-sm text-muted-foreground">No crew scheduled for this date.</p>
+        <CrewEmpty title="No crew scheduled" description="No crew is scheduled for this date." />
       ) : (
-        <div className="divide-y rounded-lg border">
-          {crew.map((c) => {
-            const working = !!c.shift?.start_time && !!c.shift?.end_time;
-            return (
-              <div key={c.employee_id} className="flex items-center justify-between gap-3 px-4 py-3">
-                <span className="text-sm font-medium">{c.name}</span>
-                <div className="text-right text-sm">
-                  {working ? (
-                    <>
-                      <div className="font-medium">{c.shift!.name}</div>
-                      <div className="text-xs text-muted-foreground tabular-nums">
-                        {c.shift!.start_time!.slice(0, 5)}–{c.shift!.end_time!.slice(0, 5)}
-                      </div>
-                    </>
-                  ) : (
-                    <span className="text-muted-foreground">{c.shift?.name ?? "Off"}</span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <CrewList>
+          {crew.map((c) => (
+            <CrewListItem key={c.employee_id} style={row}>
+              <Text as="span" size="body" weight="semiBold">
+                {c.name}
+              </Text>
+              <ShiftCell shift={c.shift} fallback="Off" />
+            </CrewListItem>
+          ))}
+        </CrewList>
       )}
     </div>
   );

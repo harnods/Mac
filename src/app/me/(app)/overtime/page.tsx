@@ -3,13 +3,15 @@ import { getCurrentProfile } from "@/lib/auth";
 import { getMyOvertime, type MyOvertime } from "@/app/actions/crew-self";
 import { formatWeekdayDate } from "@/lib/format";
 import { formatMinutes, formatTime } from "@/lib/attendance";
+import { Badge, Text, badgeColor } from "@/pixel";
+import { CrewEmpty, CrewList, CrewListItem, CrewPage, CrewPageTitle, mutedText } from "@/components/crew/crew-ui";
 
 export const dynamic = "force-dynamic";
 
-const STATUS: Record<MyOvertime["status"], { label: string; className: string }> = {
-  pending: { label: "Pending", className: "text-amber-600 dark:text-amber-400" },
-  approved: { label: "Approved", className: "text-green-600 dark:text-green-400" },
-  rejected: { label: "Rejected", className: "text-red-600 dark:text-red-400" },
+const STATUS_LABEL: Record<MyOvertime["status"], string> = {
+  pending: "Pending",
+  approved: "Approved",
+  rejected: "Rejected",
 };
 
 export default async function MeOvertimePage() {
@@ -19,28 +21,45 @@ export default async function MeOvertimePage() {
   const rows = await getMyOvertime();
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-lg font-semibold tracking-tight">Overtime</h1>
+    <CrewPage>
+      <CrewPageTitle>Overtime</CrewPageTitle>
       {rows.length === 0 ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">No overtime yet.</p>
+        <CrewEmpty title="No overtime" description="Your overtime will appear here." />
       ) : (
-        <ul className="divide-y">
+        <CrewList>
           {rows.map((r) => (
-            <li key={r.id} className="py-3">
-              <div className="flex items-baseline justify-between gap-2">
-                <div className="text-sm font-medium">{formatWeekdayDate(r.work_date)}</div>
-                <div className={`text-sm ${STATUS[r.status].className}`}>{STATUS[r.status].label}</div>
+            <CrewListItem key={r.id}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "var(--mp-spacing-2)",
+                }}
+              >
+                <Text as="p" size="body" weight="semiBold">
+                  {formatWeekdayDate(r.work_date)}
+                </Text>
+                <Badge color={badgeColor(r.status)}>{STATUS_LABEL[r.status]}</Badge>
               </div>
-              <div className="text-sm tabular-nums text-muted-foreground">
+              <Text as="p" size="body" style={{ ...mutedText, fontVariantNumeric: "tabular-nums" }}>
                 {r.clock_in ? `${formatTime(r.clock_in)}–${r.clock_out ? formatTime(r.clock_out) : "…"}` : ""}
                 {r.hours ? ` · ${formatMinutes(Math.round(r.hours * 60))}` : ""}
-              </div>
-              {(r.reason_in || r.reason) && <div className="text-sm text-muted-foreground">In: {r.reason_in || r.reason}</div>}
-              {r.reason_out && <div className="text-sm text-muted-foreground">Out: {r.reason_out}</div>}
-            </li>
+              </Text>
+              {(r.reason_in || r.reason) && (
+                <Text as="p" size="body" style={mutedText}>
+                  In: {r.reason_in || r.reason}
+                </Text>
+              )}
+              {r.reason_out && (
+                <Text as="p" size="body" style={mutedText}>
+                  Out: {r.reason_out}
+                </Text>
+              )}
+            </CrewListItem>
           ))}
-        </ul>
+        </CrewList>
       )}
-    </div>
+    </CrewPage>
   );
 }

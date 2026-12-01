@@ -1,17 +1,31 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Crown, KeyRound } from "lucide-react";
-import { Button } from "@/pixel";
-import { Switch } from "@/components/ui/switch";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  Banner,
+  Button,
+  ButtonGroup,
+  Checkbox,
+  EmptyState,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  RowActions,
+  Select,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  Tag,
+  Text,
+  Toggle,
+  toast,
+} from "@/pixel";
 import type { RoleWithPermissions, UserWithRole } from "@/app/actions/permissions";
 import {
   setUserRole,
@@ -28,15 +42,20 @@ type Props = {
   currentUserId: string;
 };
 
+const userName = (u: UserWithRole | null) => u?.full_name || u?.email || "";
+
 export function UsersRoleTable({ roles, users: initialUsers, currentUserId }: Props) {
   const [users, setUsers] = useState<UserWithRole[]>(initialUsers);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  // Reset-password dialog state.
+  // Reset-password modal state.
   const [resetTarget, setResetTarget] = useState<UserWithRole | null>(null);
   const [forceChange, setForceChange] = useState(true);
   const [resetDone, setResetDone] = useState(false);
+
+  // Revoke-access confirm.
+  const [revokeTarget, setRevokeTarget] = useState<UserWithRole | null>(null);
 
   function openReset(user: UserWithRole) {
     setResetTarget(user);
@@ -89,210 +108,206 @@ export function UsersRoleTable({ roles, users: initialUsers, currentUserId }: Pr
     });
   }
 
-  function handleRevoke(user: UserWithRole) {
-    if (!confirm(`Revoke ${user.full_name || user.email}'s access? They will no longer be able to sign in. The employee record is kept.`)) {
-      return;
-    }
+  function handleRevoke() {
+    if (!revokeTarget) return;
+    const user = revokeTarget;
     startTransition(async () => {
       const result = await revokeUserAccess(user.id);
       if (!result.ok) {
         setError(result.error);
+        setRevokeTarget(null);
         return;
       }
       setUsers((prev) => prev.filter((u) => u.id !== user.id));
+      setRevokeTarget(null);
+      toast.success("Access revoked");
     });
   }
 
+  const roleOptions = roles.map((r) => ({ value: r.name, label: roleLabel(r.name) }));
+
   return (
-    <div className="space-y-4">
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
       {error && (
-        <div className="bg-destructive/10 text-destructive text-sm rounded-md px-4 py-2 flex items-center justify-between">
-          <span>{error}</span>
-          <button onClick={() => setError(null)} className="text-xs underline ml-4">Dismiss</button>
-        </div>
+        <Banner variant="danger" onClose={() => setError(null)}>
+          {error}
+        </Banner>
       )}
 
-      <div className="border rounded-lg overflow-x-auto">
-        <table className="w-auto min-w-full text-sm whitespace-nowrap">
-          <thead className="bg-muted/50 border-b">
-            <tr>
-              <th className="text-left px-4 py-2 font-medium w-[200px]">Name</th>
-              <th className="text-left px-4 py-2 font-medium w-[190px]">Email</th>
-              <th className="text-left px-4 py-2 font-medium w-[160px]">Last login</th>
-              <th className="text-left px-4 py-2 font-medium w-[200px]">App access</th>
-              <th className="text-left px-4 py-2 font-medium w-[150px]">Role</th>
-              <th className="text-right px-4 py-2 font-medium w-[130px]"></th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
+      {users.length === 0 ? (
+        <EmptyState title="No users" description="Users will appear here." />
+      ) : (
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>Name</TableHeaderCell>
+              <TableHeaderCell>Last login</TableHeaderCell>
+              <TableHeaderCell>App access</TableHeaderCell>
+              <TableHeaderCell>Role</TableHeaderCell>
+              <TableHeaderCell aria-label="Actions" />
+            </TableRow>
+          </TableHead>
+          <TableBody>
             {users.map((user) => {
               const lockBackoffice = user.is_owner || user.id === currentUserId;
+              const canRevoke = !user.is_owner && user.id !== currentUserId;
               return (
-                <tr key={user.id} className="hover:bg-muted/30">
-                  <td className="px-4 py-2">
-                    <div className="flex items-center gap-2">
-                      <span>{user.full_name ?? "—"}</span>
-                      {user.is_owner && (
-                        <span className="inline-flex items-center gap-1 text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-medium">
-                          <Crown className="size-3" />
-                          Account owner
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-4 py-2 text-muted-foreground">{user.email}</td>
-                  <td className="px-4 py-2 text-muted-foreground">
+                <TableRow key={user.id}>
+                  <TableCell>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                      <Text as="span" size="body">
+                        {user.full_name ?? "—"}
+                      </Text>
+                      {user.is_owner && <Tag size="sm">Account owner</Tag>}
+                    </span>
+                    <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+                      {user.email}
+                    </Text>
+                  </TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap">
                     {user.last_sign_in_at ? formatDateTime(user.last_sign_in_at) : "Never"}
-                  </td>
-
-                  {/* App access */}
-                  <td className="px-4 py-2">
-                    <div className="flex items-center gap-4">
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          className="rounded"
-                          checked={user.access_backoffice}
-                          disabled={isPending || lockBackoffice}
-                          onChange={(e) => handleAccessChange(user, { backoffice: e.target.checked, crew: user.access_crew })}
-                        />
-                        <span>Backoffice</span>
-                      </label>
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          className="rounded"
-                          checked={user.access_crew}
-                          disabled={isPending}
-                          onChange={(e) => handleAccessChange(user, { backoffice: user.access_backoffice, crew: e.target.checked })}
-                        />
-                        <span>Crew app</span>
-                      </label>
-                    </div>
-                  </td>
-
-                  {/* Role */}
-                  <td className="px-4 py-2">
-                    {user.is_owner ? (
-                      <span className="text-sm text-muted-foreground px-2 py-1 inline-block">{roleLabel(user.role)}</span>
-                    ) : (
-                      <select
-                        value={user.role}
-                        onChange={(e) => handleRoleChange(user.id, e.target.value)}
+                  </TableCell>
+                  <TableCell>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-4)" }}>
+                      <Checkbox
+                        label="Backoffice"
+                        checked={user.access_backoffice}
+                        disabled={isPending || lockBackoffice}
+                        onChange={(e) =>
+                          handleAccessChange(user, { backoffice: e.target.checked, crew: user.access_crew })
+                        }
+                      />
+                      <Checkbox
+                        label="Crew app"
+                        checked={user.access_crew}
                         disabled={isPending}
-                        className="border rounded px-2 py-1 text-sm bg-background w-full"
-                      >
-                        {roles.map((r) => (
-                          <option key={r.id} value={r.name}>{roleLabel(r.name)}</option>
-                        ))}
-                      </select>
+                        onChange={(e) =>
+                          handleAccessChange(user, { backoffice: user.access_backoffice, crew: e.target.checked })
+                        }
+                      />
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    {user.is_owner ? (
+                      roleLabel(user.role)
+                    ) : (
+                      <Select
+                        aria-label={`Role for ${userName(user)}`}
+                        value={user.role}
+                        disabled={isPending}
+                        onChange={(e) => handleRoleChange(user.id, e.target.value)}
+                        options={roleOptions}
+                      />
                     )}
-                  </td>
-
-                  {/* Actions */}
-                  <td className="px-4 py-2 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      {!user.is_owner && (
-                        <Button variant="ghost" onClick={() => openReset(user)} isDisabled={isPending}
-                        >
-                          <KeyRound className="size-3.5" />
-                          Reset password
-                        </Button>
-                      )}
-                      {!user.is_owner && user.id !== currentUserId && (
-                        <Button variant="ghost" onClick={() => handleRevoke(user)} isDisabled={isPending} className="text-destructive hover:text-destructive"
-                        >
-                          Revoke access
-                        </Button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                  <TableCell align="right">
+                    {!user.is_owner && (
+                      <RowActions
+                        label={`Actions for ${userName(user)}`}
+                        groups={[
+                          [{ label: "Reset password", onClick: () => openReset(user) }],
+                          [{ label: "Revoke access", onClick: () => setRevokeTarget(user), hidden: !canRevoke }],
+                        ]}
+                      />
+                    )}
+                  </TableCell>
+                </TableRow>
               );
             })}
-            {users.length === 0 && (
-              <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-muted-foreground">
-                  No users found.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      )}
 
-      <Dialog
-        open={resetTarget !== null}
-        onOpenChange={(open) => {
-          if (!open) setResetTarget(null);
-        }}
-      >
-        <DialogContent>
+      {/* Reset password: confirm, then show the temporary password. */}
+      <Modal isOpen={resetTarget !== null} onClose={() => setResetTarget(null)} size="md">
+        <ModalContent>
+          <ModalHeader>
+            {resetDone ? "Password reset" : "Reset password"}
+            <ModalCloseButton />
+          </ModalHeader>
           {resetDone ? (
             <>
-              <DialogHeader>
-                <DialogTitle>Password reset</DialogTitle>
-                <DialogDescription>
-                  {resetTarget?.full_name || resetTarget?.email}&rsquo;s password
-                  is now{" "}
-                  <span className="font-mono font-medium text-foreground">
+              <ModalBody>
+                <Text as="p" size="body">
+                  {userName(resetTarget)}&rsquo;s password is now{" "}
+                  <Text as="span" size="body" weight="semiBold">
                     {DEFAULT_CREW_PASSWORD}
-                  </span>
+                  </Text>
                   .
                   {forceChange
                     ? " They’ll be asked to set a new password on their next login."
                     : " They can sign in with this password right away."}
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter>
-                <Button onClick={() => setResetTarget(null)}>Done</Button>
-              </DialogFooter>
+                </Text>
+              </ModalBody>
+              <ModalFooter>
+                <ButtonGroup footer>
+                  <Button variant="primary" onClick={() => setResetTarget(null)}>
+                    Done
+                  </Button>
+                </ButtonGroup>
+              </ModalFooter>
             </>
           ) : (
             <>
-              <DialogHeader>
-                <DialogTitle>Reset password</DialogTitle>
-                <DialogDescription>
-                  {resetTarget?.full_name || resetTarget?.email}&rsquo;s password
-                  will be reset to{" "}
-                  <span className="font-mono font-medium text-foreground">
-                    {DEFAULT_CREW_PASSWORD}
-                  </span>
-                  .
-                </DialogDescription>
-              </DialogHeader>
-
-              <div className="flex items-start justify-between gap-4 rounded-lg border p-3">
-                <div className="space-y-0.5">
-                  <div className="text-sm font-medium">
-                    Require password change on login
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    {forceChange
-                      ? "The crew must set their own password on their next login."
-                      : `The crew keeps signing in with ${DEFAULT_CREW_PASSWORD} until they change it themselves.`}
-                  </div>
+              <ModalBody>
+                <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+                  <Text as="p" size="body">
+                    {userName(resetTarget)}&rsquo;s password will be reset to{" "}
+                    <Text as="span" size="body" weight="semiBold">
+                      {DEFAULT_CREW_PASSWORD}
+                    </Text>
+                    .
+                  </Text>
+                  <Toggle
+                    label="Require password change on login"
+                    description={
+                      forceChange
+                        ? "The crew must set their own password on their next login."
+                        : `The crew keeps signing in with ${DEFAULT_CREW_PASSWORD} until they change it themselves.`
+                    }
+                    checked={forceChange}
+                    onChange={(e) => setForceChange(e.target.checked)}
+                    disabled={isPending}
+                  />
                 </div>
-                <Switch
-                  checked={forceChange}
-                  onCheckedChange={setForceChange}
-                  disabled={isPending}
-                />
-              </div>
-
-              <DialogFooter>
-                <Button variant="secondary" onClick={() => setResetTarget(null)} isDisabled={isPending}
-                >
-                  Cancel
-                </Button>
-                <Button onClick={handleReset} isDisabled={isPending}>
-                  {isPending ? "Resetting…" : "Reset password"}
-                </Button>
-              </DialogFooter>
+              </ModalBody>
+              <ModalFooter>
+                <ButtonGroup footer>
+                  <Button variant="ghost" onClick={() => setResetTarget(null)}>
+                    Cancel
+                  </Button>
+                  <Button variant="primary" onClick={handleReset} isLoading={isPending}>
+                    Reset password
+                  </Button>
+                </ButtonGroup>
+              </ModalFooter>
             </>
           )}
-        </DialogContent>
-      </Dialog>
+        </ModalContent>
+      </Modal>
+
+      {/* Revoke access: destructive, so confirm first. */}
+      <Modal isOpen={revokeTarget !== null} onClose={() => setRevokeTarget(null)} size="sm">
+        <ModalContent>
+          <ModalHeader>
+            Revoke access?
+            <ModalCloseButton />
+          </ModalHeader>
+          <ModalBody>
+            {userName(revokeTarget)} will no longer be able to sign in. The employee record is kept.
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button variant="ghost" onClick={() => setRevokeTarget(null)}>
+                Cancel
+              </Button>
+              <Button variant="danger" onClick={handleRevoke} isLoading={isPending}>
+                Revoke access
+              </Button>
+            </ButtonGroup>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
 import { getRolesWithPermissions, getUsersWithRoles } from "@/app/actions/permissions";
+import { EmptyState, Page } from "@/pixel";
 import { UsersRoleTable } from "@/components/settings/users-role-table";
 import { SettingsRolesTabs } from "@/components/settings/settings-roles-tabs";
 
@@ -11,12 +12,9 @@ export default async function UsersPage() {
 
   if (!can(profile, P.SETTINGS_ROLES)) {
     return (
-      <div className="space-y-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Roles &amp; permissions</h1>
-        <div className="border rounded-lg p-10 text-center text-sm text-muted-foreground">
-          Access denied. You do not have permission to manage roles.
-        </div>
-      </div>
+      <Page title="Roles & permissions">
+        <EmptyState title="No access" description="Your role can't manage roles. Ask an admin for access." />
+      </Page>
     );
   }
 
@@ -26,15 +24,11 @@ export default async function UsersPage() {
   ]);
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Roles &amp; permissions</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Assign a role to each user. Changes take effect on the user&apos;s next action.
-        </p>
+    <Page title="Roles & permissions">
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-6)" }}>
+        <SettingsRolesTabs />
+        <UsersRoleTable roles={roles} users={users} currentUserId={profile!.id} />
       </div>
-      <SettingsRolesTabs />
-      <UsersRoleTable roles={roles} users={users} currentUserId={profile!.id} />
-    </div>
+    </Page>
   );
 }

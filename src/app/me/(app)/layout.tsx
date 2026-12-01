@@ -1,8 +1,9 @@
+import type { CSSProperties, ReactNode } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth";
 import { getMyIdentity } from "@/app/actions/crew-self";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, Text } from "@/pixel";
 import { CrewNav } from "@/components/crew/crew-nav";
 import { NoAccessScreen } from "@/components/no-access-screen";
 
@@ -11,7 +12,22 @@ export const dynamic = "force-dynamic";
 // Crew-app hosts where a back-office-only user should be bounced to the office.
 const CREW_HOSTS = ["me.machimoto.cafe"];
 
-export default async function MeLayout({ children }: { children: React.ReactNode }) {
+/* Mobile-first frame: a phone-width column centred on a subtle ground. */
+const ground: CSSProperties = {
+  minHeight: "100dvh",
+  background: "var(--mp-colors-background-neutral-subtle)",
+};
+const column: CSSProperties = {
+  margin: "0 auto",
+  display: "flex",
+  flexDirection: "column",
+  minHeight: "100dvh",
+  width: "100%",
+  maxWidth: "calc(var(--mp-sizes-sm) + var(--mp-spacing-16))",
+  background: "var(--mp-colors-background-surface)",
+};
+
+export default async function MeLayout({ children }: { children: ReactNode }) {
   const profile = await getCurrentProfile();
   if (!profile) redirect("/me/login");
 
@@ -28,8 +44,8 @@ export default async function MeLayout({ children }: { children: React.ReactNode
   // During the forced first-login password change, show a bare shell (no nav).
   if (profile.must_change_password) {
     return (
-      <div className="min-h-dvh bg-muted/30">
-        <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-background px-4 py-6">{children}</div>
+      <div style={ground}>
+        <div style={{ ...column, padding: "var(--mp-spacing-6) var(--mp-spacing-4)" }}>{children}</div>
       </div>
     );
   }
@@ -45,19 +61,38 @@ export default async function MeLayout({ children }: { children: React.ReactNode
       .toUpperCase() ?? "";
 
   return (
-    <div className="min-h-dvh bg-muted/30">
-      <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-background">
-        <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b bg-background/95 px-4 py-3 backdrop-blur">
-          <div className="min-w-0">
-            <p className="text-xs text-muted-foreground">Hi,</p>
-            <p className="truncate text-base font-semibold leading-tight tracking-tight">{name}</p>
+    <div style={ground}>
+      <div style={column}>
+        <header
+          style={{
+            position: "sticky",
+            top: 0,
+            zIndex: 10,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "var(--mp-spacing-3)",
+            padding: "var(--mp-spacing-3) var(--mp-spacing-4)",
+            background: "var(--mp-colors-background-surface)",
+            borderBottom: "var(--mp-border-widths-sm) solid var(--mp-colors-border-default)",
+          }}
+        >
+          <div style={{ minWidth: 0 }}>
+            <Text as="p" size="label-small" style={{ color: "var(--mp-colors-text-secondary)" }}>
+              Hi,
+            </Text>
+            <Text
+              as="p"
+              size="h3"
+              weight="semiBold"
+              style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+            >
+              {name}
+            </Text>
           </div>
-          <Avatar size="lg">
-            {me?.photo_url && <AvatarImage src={me.photo_url} alt={name} />}
-            <AvatarFallback>{initials}</AvatarFallback>
-          </Avatar>
+          <Avatar src={me?.photo_url ?? undefined} alt={name} fallback={initials} size="lg" />
         </header>
-        <main className="flex-1 px-4 py-5">{children}</main>
+        <main style={{ flex: 1, padding: "var(--mp-spacing-5) var(--mp-spacing-4)" }}>{children}</main>
         <CrewNav />
       </div>
     </div>

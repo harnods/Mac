@@ -1,9 +1,19 @@
 "use client";
 
-import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Button } from "@/pixel";
+import {
+  Button,
+  ButtonGroup,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Text,
+} from "@/pixel";
 import type { LateInfo } from "@/app/actions/crew-self";
 
+/** Shown right after a late clock-in: when they came in, the target, and this month's count. */
 export function LateClockInSheet({
   info,
   shiftName,
@@ -15,30 +25,38 @@ export function LateClockInSheet({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const close = () => onOpenChange(false);
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom">
-        <SheetHeader>
-          <SheetTitle>⏰ Kamu telat hari ini</SheetTitle>
-        </SheetHeader>
+    <Modal isOpen={open} onClose={close} size="sm">
+      <ModalContent>
+        <ModalHeader>
+          Kamu telat hari ini
+          <ModalCloseButton />
+        </ModalHeader>
         {info && (
-          <SheetBody className="space-y-4 text-sm">
-            <p>
-              Kamu clock in pukul {info.clockIn}, padahal shift{shiftName ? ` ${shiftName}` : ""} mulai pukul{" "}
-              {info.shiftStart}. Idealnya clock in 10 menit sebelum shift dimulai — paling lambat pukul {info.expectedBy}.
-            </p>
-
-            <p>Bulan ini kamu sudah telat {info.lateCount} kali.</p>
-
-            <p>Setiap menit berharga — datang lebih awal, mulai hari dengan tenang. Kamu pasti bisa lebih baik besok! 💪</p>
-          </SheetBody>
+          <ModalBody>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
+              <Text as="p" size="body">
+                Kamu clock in pukul {info.clockIn}, padahal shift{shiftName ? ` ${shiftName}` : ""} mulai pukul{" "}
+                {info.shiftStart}. Idealnya clock in 10 menit sebelum shift dimulai — paling lambat pukul {info.expectedBy}.
+              </Text>
+              <Text as="p" size="body">
+                Bulan ini kamu sudah telat {info.lateCount} kali.
+              </Text>
+              <Text as="p" size="body">
+                Setiap menit berharga — datang lebih awal, mulai hari dengan tenang. Kamu pasti bisa lebih baik besok!
+              </Text>
+            </div>
+          </ModalBody>
         )}
-        <SheetFooter>
-          <Button className="h-12 w-full text-base" onClick={() => onOpenChange(false)}>
-            Saya mengerti
-          </Button>
-        </SheetFooter>
-      </SheetContent>
-    </Sheet>
+        <ModalFooter>
+          <ButtonGroup footer>
+            <Button variant="primary" onClick={close}>
+              Saya mengerti
+            </Button>
+          </ButtonGroup>
+        </ModalFooter>
+      </ModalContent>
+    </Modal>
   );
 }

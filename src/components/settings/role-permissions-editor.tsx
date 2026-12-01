@@ -1,9 +1,26 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { Trash2, Plus, ShieldCheck } from "lucide-react";
-import { Button } from "@/pixel";
-import { cn } from "@/lib/utils";
+import { useState, useTransition, type FormEvent } from "react";
+import {
+  Banner,
+  Button,
+  ButtonGroup,
+  Checkbox,
+  DeleteConfirmModal,
+  DetailSection,
+  FormControl,
+  Input,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Select,
+  Tag,
+  Text,
+} from "@/pixel";
+import { Plus } from "@/pixel/icons";
 import type { RoleWithPermissions } from "@/app/actions/permissions";
 import type { PERMISSION_MODULES, PERMISSION_LABELS, PermissionKey } from "@/lib/permissions";
 import { isSuperRole, roleLabel } from "@/lib/permissions";
@@ -31,14 +48,107 @@ type Props = {
   permissionLabels: PermissionLabelsType;
 };
 
+const ROLE_NAME_MAX = 40;
+
+/** "New role" in the title bar: a one-field modal; the page reloads on save. */
+export function NewRoleButton() {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  function close() {
+    setName("");
+    setError(null);
+    setServerError(null);
+    setOpen(false);
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) {
+      setError("You must fill in role name");
+      return;
+    }
+    startTransition(async () => {
+      const result = await createRole({ name: name.trim() });
+      if (!result.ok) {
+        setServerError(result.error);
+        return;
+      }
+      // The editor keeps its own copy of the roles: reload to pick up the new one.
+      window.location.reload();
+    });
+  }
+
+  return (
+    <>
+      <Button leftIcon={<Plus size={20} aria-hidden="true" />} onClick={() => setOpen(true)}>
+        New role
+      </Button>
+      <Modal isOpen={open} onClose={close} size="md">
+        <ModalContent>
+          <ModalHeader>
+            New role
+            <ModalCloseButton />
+          </ModalHeader>
+          <form onSubmit={submit} noValidate>
+            <ModalBody>
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+                {serverError && <Banner variant="danger">{serverError}</Banner>}
+                <FormControl
+                  label="Role name"
+                  htmlFor="new-role-name"
+                  isRequired
+                  maxLength={ROLE_NAME_MAX}
+                  valueLength={name.length}
+                  isInvalid={!!error}
+                  errorMessage={error}
+                >
+                  <Input
+                    id="new-role-name"
+                    value={name}
+                    maxLength={ROLE_NAME_MAX}
+                    isInvalid={!!error}
+                    isFullWidth
+                    autoFocus
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      setError(null);
+                    }}
+                  />
+                </FormControl>
+              </div>
+            </ModalBody>
+            <ModalFooter>
+              <ButtonGroup footer>
+                <Button type="button" variant="ghost" onClick={close}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="primary" isLoading={isPending}>
+                  Save
+                </Button>
+              </ButtonGroup>
+            </ModalFooter>
+          </form>
+        </ModalContent>
+      </Modal>
+    </>
+  );
+}
+
+/**
+ * Pick a role, then tick its permissions. Each tick saves straight away
+ * (optimistic, reverted with an inline error if the server refuses).
+ */
 export function RolePermissionsEditor({ roles: initialRoles, users: initialUsers, permissionModules, permissionLabels }: Props) {
   const [roles, setRoles] = useState<RoleWithPermissions[]>(initialRoles);
   const users = initialUsers;
   const [selectedRoleId, setSelectedRoleId] = useState<string>(initialRoles[0]?.id ?? "");
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [newRoleName, setNewRoleName] = useState("");
-  const [showNewRole, setShowNewRole] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<RoleWithPermissions | null>(null);
 
   const selectedRole = roles.find((r) => r.id === selectedRoleId);
 
@@ -74,169 +184,113 @@ export function RolePermissionsEditor({ roles: initialRoles, users: initialUsers
     });
   }
 
-  function handleCreateRole() {
-    if (!newRoleName.trim()) return;
-    startTransition(async () => {
-      const result = await createRole({ name: newRoleName.trim() });
-      if (!result.ok) {
-        setError(result.error);
-        return;
-      }
-      setNewRoleName("");
-      setShowNewRole(false);
-      // Refresh from server via re-render
-      window.location.reload();
-    });
-  }
-
-  function handleDeleteRole(id: string) {
-    if (!confirm("Delete this role? This cannot be undone.")) return;
+  function handleDeleteRole() {
+    if (!deleteTarget) return;
+    const id = deleteTarget.id;
     startTransition(async () => {
       const result = await deleteRole(id);
       if (!result.ok) {
         setError(result.error);
+        setDeleteTarget(null);
         return;
       }
       setRoles((prev) => prev.filter((r) => r.id !== id));
       if (selectedRoleId === id) {
         setSelectedRoleId(roles.find((r) => r.id !== id)?.id ?? "");
       }
+      setDeleteTarget(null);
     });
   }
 
+  const roleOptions = roles.map((role) => {
+    const n = usersWithRole(role.id);
+    return { value: role.id, label: `${roleLabel(role.name)} · ${n} user${n !== 1 ? "s" : ""}` };
+  });
+
   return (
-    <div className="space-y-8">
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-6)" }}>
       {error && (
-        <div className="bg-destructive/10 text-destructive text-sm rounded-md px-4 py-2 flex items-center justify-between">
-          <span>{error}</span>
-          <button onClick={() => setError(null)} className="text-xs underline ml-4">Dismiss</button>
-        </div>
+        <Banner variant="danger" onClose={() => setError(null)}>
+          {error}
+        </Banner>
       )}
 
-      <div className="border rounded-lg overflow-hidden">
-        <div className="flex divide-x min-h-[400px]">
-          {/* Left: role list */}
-          <div className="w-56 shrink-0 flex flex-col">
-            <div className="px-4 py-3 border-b flex items-center justify-between">
-              <span className="text-sm font-medium">Roles</span>
-              <button
-                onClick={() => setShowNewRole(true)}
-                className="text-muted-foreground hover:text-foreground"
-                title="New role"
-              >
-                <Plus className="size-4" />
-              </button>
-            </div>
-
-            {showNewRole && (
-              <div className="px-3 py-2 border-b bg-muted/40 flex gap-2">
-                <input
-                  autoFocus
-                  className="flex-1 text-sm border rounded px-2 py-1 bg-background min-w-0"
-                  value={newRoleName}
-                  onChange={(e) => setNewRoleName(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") handleCreateRole();
-                    if (e.key === "Escape") setShowNewRole(false);
-                  }}
-                />
-                <Button onClick={handleCreateRole} isDisabled={isPending}>
-                  Add
-                </Button>
-              </div>
-            )}
-
-            <div className="flex-1 overflow-y-auto">
-              {roles.map((role) => (
-                <button
-                  key={role.id}
-                  onClick={() => setSelectedRoleId(role.id)}
-                  className={cn(
-                    "w-full text-left px-4 py-3 flex items-center justify-between gap-2 hover:bg-accent/50 transition-colors text-sm",
-                    selectedRoleId === role.id && "bg-accent"
-                  )}
-                >
-                  <div className="min-w-0">
-                    <div className="font-medium truncate">{roleLabel(role.name)}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {usersWithRole(role.id)} user{usersWithRole(role.id) !== 1 ? "s" : ""}
-                    </div>
-                  </div>
-                  {!role.is_system && (
-                    <button
-                      onClick={(e) => { e.stopPropagation(); handleDeleteRole(role.id); }}
-                      className="text-muted-foreground hover:text-destructive shrink-0"
-                      title="Delete role"
-                    >
-                      <Trash2 className="size-3.5" />
-                    </button>
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Right: permission matrix */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-5">
-            {selectedRole ? (
-              <>
-                <div className="flex items-center gap-2">
-                  <h2 className="font-semibold">{roleLabel(selectedRole.name)}</h2>
-                  {selectedRole.is_system && (
-                    <span className="text-xs bg-muted text-muted-foreground px-2 py-0.5 rounded-full flex items-center gap-1">
-                      <ShieldCheck className="size-3" />
-                      System role
-                    </span>
-                  )}
-                  {selectedRole.description && (
-                    <span className="text-sm text-muted-foreground">— {selectedRole.description}</span>
-                  )}
-                </div>
-
-                {selectedRoleLocked && (
-                  <div className="text-sm text-muted-foreground bg-muted/50 rounded-md px-3 py-2">
-                    The admin role always has full access. Its permissions can&apos;t be changed.
-                  </div>
-                )}
-
-                {permissionModules.map((mod) => (
-                  <div key={mod.module} className="space-y-1">
-                    <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                      {mod.label}
-                    </div>
-                    <div className="space-y-1">
-                      {mod.keys.map((key) => {
-                        const checked = selectedRole.permission_keys.includes(key);
-                        return (
-                          <label
-                            key={key}
-                            className={cn(
-                              "flex items-center gap-3 rounded-md px-3 py-2",
-                              selectedRoleLocked ? "cursor-default" : "hover:bg-accent/50 cursor-pointer",
-                            )}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={selectedRoleLocked ? true : checked}
-                              onChange={() => handlePermissionToggle(key as PermissionKey)}
-                              disabled={isPending || selectedRoleLocked}
-                              className="rounded"
-                            />
-                            <span className="text-sm">{permissionLabels[key as PermissionKey]}</span>
-                            <span className="text-xs text-muted-foreground font-mono ml-auto">{key}</span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </>
-            ) : (
-              <div className="text-sm text-muted-foreground">Select a role to edit permissions.</div>
-            )}
-          </div>
-        </div>
+      <div style={{ maxWidth: "var(--form-max-width)" }}>
+        <FormControl label="Role" htmlFor="role-select">
+          <Select
+            id="role-select"
+            isFullWidth
+            value={selectedRoleId}
+            onChange={(e) => setSelectedRoleId(e.target.value)}
+            options={roleOptions}
+          />
+        </FormControl>
       </div>
+
+      {selectedRole ? (
+        <DetailSection
+          title={roleLabel(selectedRole.name)}
+          actions={
+            selectedRole.is_system ? (
+              <Tag>System role</Tag>
+            ) : (
+              <Button variant="dangerOutline" onClick={() => setDeleteTarget(selectedRole)}>
+                Delete role
+              </Button>
+            )
+          }
+        >
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-6)" }}>
+            {selectedRole.description && (
+              <Text as="p" size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
+                {selectedRole.description}
+              </Text>
+            )}
+
+            {selectedRoleLocked && (
+              <Banner variant="info">
+                The admin role always has full access. Its permissions can&apos;t be changed.
+              </Banner>
+            )}
+
+            {permissionModules.map((mod) => (
+              <section
+                key={mod.module}
+                style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}
+              >
+                <Text as="h3" size="h3" weight="semiBold">
+                  {mod.label}
+                </Text>
+                {mod.keys.map((key) => {
+                  const checked = selectedRole.permission_keys.includes(key);
+                  return (
+                    <Checkbox
+                      key={key}
+                      label={permissionLabels[key as PermissionKey]}
+                      description={key}
+                      checked={selectedRoleLocked ? true : checked}
+                      onChange={() => handlePermissionToggle(key as PermissionKey)}
+                      disabled={isPending || selectedRoleLocked}
+                    />
+                  );
+                })}
+              </section>
+            ))}
+          </div>
+        </DetailSection>
+      ) : (
+        <Text as="p" size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
+          Select a role to edit permissions.
+        </Text>
+      )}
+
+      <DeleteConfirmModal
+        isOpen={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDeleteRole}
+        isLoading={isPending}
+        object="role"
+      />
     </div>
   );
 }

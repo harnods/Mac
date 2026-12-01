@@ -1,7 +1,8 @@
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P, PERMISSION_MODULES, PERMISSION_LABELS } from "@/lib/permissions";
 import { getRolesWithPermissions, getUsersWithRoles } from "@/app/actions/permissions";
-import { RolePermissionsEditor } from "@/components/settings/role-permissions-editor";
+import { EmptyState, Page } from "@/pixel";
+import { NewRoleButton, RolePermissionsEditor } from "@/components/settings/role-permissions-editor";
 import { SettingsRolesTabs } from "@/components/settings/settings-roles-tabs";
 
 export const dynamic = "force-dynamic";
@@ -11,12 +12,9 @@ export default async function RolesPage() {
 
   if (!can(profile, P.SETTINGS_ROLES)) {
     return (
-      <div className="space-y-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Roles &amp; permissions</h1>
-        <div className="border rounded-lg p-10 text-center text-sm text-muted-foreground">
-          Access denied. You do not have permission to manage roles.
-        </div>
-      </div>
+      <Page title="Roles & permissions">
+        <EmptyState title="No access" description="Your role can't manage roles. Ask an admin for access." />
+      </Page>
     );
   }
 
@@ -26,20 +24,16 @@ export default async function RolesPage() {
   ]);
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Roles &amp; permissions</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Manage what each role can do. Changes take effect on the user&apos;s next action.
-        </p>
+    <Page title="Roles & permissions" actions={<NewRoleButton />}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-6)" }}>
+        <SettingsRolesTabs />
+        <RolePermissionsEditor
+          roles={roles}
+          users={users}
+          permissionModules={PERMISSION_MODULES}
+          permissionLabels={PERMISSION_LABELS}
+        />
       </div>
-      <SettingsRolesTabs />
-      <RolePermissionsEditor
-        roles={roles}
-        users={users}
-        permissionModules={PERMISSION_MODULES}
-        permissionLabels={PERMISSION_LABELS}
-      />
-    </div>
+    </Page>
   );
 }

@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select } from "@/pixel";
 
+/** The attendance log's cutoff period; picking one reloads the page for it (?ym=). */
 export function PeriodSelect({
   value,
   options,
@@ -12,17 +13,12 @@ export function PeriodSelect({
 }) {
   const router = useRouter();
   return (
-    <Select value={value} onValueChange={(v) => router.push(`/me/attendance?ym=${v}`)}>
-      <SelectTrigger className="w-full">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((o) => (
-          <SelectItem key={o.key} value={o.key}>
-            {o.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <Select
+      aria-label="Period"
+      isFullWidth
+      value={value}
+      onChange={(e) => router.push(`/me/attendance?ym=${e.target.value}`)}
+      options={options.map((o) => ({ value: o.key, label: o.label }))}
+    />
   );
 }
