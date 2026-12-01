@@ -1,31 +1,38 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { Check, Play, Plus, RefreshCw, Save, Search } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { formatNum, parseDecimal } from "@/lib/units";
-import { expectedClosing, varianceOf } from "@/lib/daily-count";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { QuantityCalculatorInput } from "@/components/stock/quantity-calculator-input";
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
+  Banner,
+  Button,
+  ButtonGroup,
+  DetailSection,
+  FormControl,
+  Input,
   Table,
   TableBody,
   TableCell,
   TableHead,
-  TableHeader,
+  TableHeaderCell,
   TableRow,
-} from "@/components/ui/table";
+  Text,
+  Textarea,
+  toast,
+} from "@/pixel";
+import { formatNum, parseDecimal } from "@/lib/units";
+import { expectedClosing, varianceOf } from "@/lib/daily-count";
+import { QuantityCalculatorInput } from "@/components/stock/quantity-calculator-input";
+import { AddCountItemsModal } from "@/components/stock/add-count-items-modal";
+import {
+  ErrorCaption,
+  ITEM_TYPE_LABEL,
+  Muted,
+  SignedText,
+  SubLine,
+  SummaryField,
+  SummaryGrid,
+  type CountStatus,
+} from "@/components/stock/stock-ui";
 import {
   addDailyStockCountItems,
   finishDailyStockCount,
@@ -34,10 +41,7 @@ import {
   saveDailyStockCountDraft,
   startDailyStockCount,
   type AddedDailyCountItem,
-  type DailyCountItemOption,
 } from "@/app/actions/daily-stock";
-
-type CountStatus = "draft" | "counting" | "completed";
 
 export type DailyCountItem = {
   id: string;
@@ -51,11 +55,6 @@ export type DailyCountItem = {
   counted_qty: number | null;
   variance_note: string | null;
   item: { name: string; brand: string | null; type: string; unit: string } | null;
-};
-
-const TYPE_LABEL: Record<string, string> = {
-  ingredient: "Ingredient",
-  prep_item: "Prep item",
 };
 
 type RowState = DailyCountItem & {
@@ -108,45 +107,63 @@ function toPayload(id: string, note: string, rows: RowState[]) {
   };
 }
 
-function StatCard({ label, value }: { label: string; value: string }) {
+function needsReason(row: RowState) {
+  const variance = varianceOf(lineOf(row), numOrNull(row.counted_text));
+  return variance != null && Number(variance.toFixed(4)) !== 0 && row.note_text.trim() === "";
+}
+
+function VarianceValue({ value }: { value: number | null }) {
+  if (value == null) return <Muted>—</Muted>;
+  const rounded = Number(value.toFixed(4));
+  return <SignedText value={rounded}>{formatNum(rounded)}</SignedText>;
+}
+
+/** A quantity input cell; a fixed min width keeps the calculator beside the field. */
+function QtyCell({
+  label,
+  value,
+  onChange,
+  disabled,
+  isInvalid = false,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  disabled: boolean;
+  isInvalid?: boolean;
+}) {
   return (
-    <div className="rounded-lg border p-4">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
+    <div style={{ minWidth: "var(--mp-sizes-56)" }}>
+      <QuantityCalculatorInput
+        aria-label={label}
+        value={value}
+        onValueChange={onChange}
+        disabled={disabled}
+        isInvalid={isInvalid}
+      />
     </div>
   );
 }
 
-function VarianceValue({ value }: { value: number | null }) {
-  if (value == null) return <span className="text-muted-foreground">—</span>;
-  const rounded = Number(value.toFixed(4));
-  return (
-    <span
-      className={cn(
-        "font-medium",
-        rounded > 0
-          ? "text-green-600 dark:text-green-400"
-          : rounded < 0
-            ? "text-destructive"
-            : "text-muted-foreground",
-      )}
-    >
-      {rounded > 0 ? "+" : ""}
-      {formatNum(rounded)}
-    </span>
-  );
-}
-
+/**
+ * The working part of a daily stock count's detail page: the live summary,
+ * the per-item ledger (opening, received, sold, R&D, waste, counted,
+ * variance, reason), and the workflow actions in the footer — Refresh sold,
+ * Add items, Start counting, Save draft, Finish counting.
+ */
 export function DailyCountWorkspace({
   count,
   items,
   canEdit,
   viewOnly = false,
+  summary,
 }: {
   count: { id: string; status: CountStatus; count_date: string; note: string | null };
   items: DailyCountItem[];
   canEdit: boolean;
   viewOnly?: boolean;
+  /** The record's summary fields, drawn first in the summary grid. */
+  summary?: ReactNode;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -155,15 +172,16 @@ export function DailyCountWorkspace({
   const [q, setQ] = useState("");
   const [rows, setRows] = useState<RowState[]>(() => items.map(toRowState));
   const [addOpen, setAddOpen] = useState(false);
+  const [finishError, setFinishError] = useState<string | null>(null);
+  const [showInvalid, setShowInvalid] = useState(false);
 
   const isCompleted = count.status === "completed";
   const readOnly = isCompleted || viewOnly;
   const canInput = canEdit && count.status === "counting" && !readOnly;
+  const canStart = canEdit && count.status === "draft";
 
   const countedRows = rows.filter((row) => row.counted_text.trim() !== "").length;
-  const visibleRows = rows.filter((row) =>
-    (row.item?.name ?? "").toLowerCase().includes(q.toLowerCase()),
-  );
+  const visibleRows = rows.filter((row) => (row.item?.name ?? "").toLowerCase().includes(q.toLowerCase()));
 
   const totals = useMemo(() => {
     let positive = 0;
@@ -186,7 +204,8 @@ export function DailyCountWorkspace({
     startTransition(async () => {
       const res = await startDailyStockCount(count.id);
       if (!res.ok) {
-        toast.error(res.error);
+        // A workflow step failed on the server: no field to show it under.
+        toast.error(res.error); // pixel-police-allow-toast-error
         return;
       }
       toast.success("Counting started");
@@ -198,7 +217,7 @@ export function DailyCountWorkspace({
     startTransition(async () => {
       const res = await saveDailyStockCountDraft(toPayload(count.id, note, rows));
       if (!res.ok) {
-        toast.error(res.error);
+        toast.error(res.error); // pixel-police-allow-toast-error
         return;
       }
       toast.success("Draft saved");
@@ -210,7 +229,7 @@ export function DailyCountWorkspace({
     startRefresh(async () => {
       const res = await refreshDailySoldQty(count.id);
       if (!res.ok) {
-        toast.error(res.error);
+        toast.error(res.error); // pixel-police-allow-toast-error
         return;
       }
       setRows((prev) =>
@@ -226,23 +245,24 @@ export function DailyCountWorkspace({
 
   function handleFinish() {
     if (rows.some((row) => row.counted_text.trim() === "")) {
-      toast.error("Enter counted qty for every item before finishing");
+      setShowInvalid(true);
+      setFinishError("You must enter the counted qty for every item before finishing");
       return;
     }
 
-    const missingReason = rows.find((row) => {
-      const variance = varianceOf(lineOf(row), numOrNull(row.counted_text));
-      return variance != null && Number(variance.toFixed(4)) !== 0 && row.note_text.trim() === "";
-    });
+    const missingReason = rows.find(needsReason);
     if (missingReason) {
-      toast.error(`Enter a variance reason for ${missingReason.item?.name ?? "the item with a variance"}`);
+      setShowInvalid(true);
+      setFinishError(`You must enter a variance reason for ${missingReason.item?.name ?? "the item with a variance"}`);
       return;
     }
+    setShowInvalid(false);
+    setFinishError(null);
 
     startTransition(async () => {
       const res = await finishDailyStockCount(toPayload(count.id, note, rows));
       if (!res.ok) {
-        toast.error(res.error);
+        toast.error(res.error); // pixel-police-allow-toast-error
         return;
       }
       toast.success("Daily count finished — on hand updated");
@@ -255,349 +275,213 @@ export function DailyCountWorkspace({
     router.refresh();
   }
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap justify-end gap-2">
-        {canInput && (
-          <Button type="button" variant="secondary" onClick={handleRefreshSold} isDisabled={refreshing}>
-            <RefreshCw className={refreshing ? "size-4 animate-spin" : "size-4"} />
-            {refreshing ? "Refreshing..." : "Refresh sold"}
-          </Button>
-        )}
-        {canEdit && !readOnly && (
-          <Button type="button" variant="secondary" onClick={() => setAddOpen(true)} isDisabled={pending}>
-            <Plus className="size-4" /> Add items
-          </Button>
-        )}
-        {canEdit && count.status === "draft" && (
-          <Button type="button" onClick={handleStart} isDisabled={pending}>
-            <Play className="size-4" /> {pending ? "Starting..." : "Start counting"}
-          </Button>
-        )}
-        {canInput && (
-          <>
-            <Button type="button" variant="secondary" onClick={handleSave} isDisabled={pending}>
-              <Save className="size-4" /> {pending ? "Saving..." : "Save draft"}
-            </Button>
-            <Button type="button" onClick={handleFinish} isDisabled={pending}>
-              <Check className="size-4" /> {pending ? "Finishing..." : "Finish counting"}
-            </Button>
-          </>
-        )}
-      </div>
+  const hasActions = canEdit && !readOnly;
 
-      {canEdit && !readOnly && (
-        <AddDailyItemsDialog
+  return (
+    <>
+      <SummaryGrid>
+        {summary}
+        <SummaryField label="Progress">{`${countedRows}/${rows.length} items`}</SummaryField>
+        <SummaryField label="Positive variance">{`${totals.positive} items`}</SummaryField>
+        <SummaryField label="Negative variance">{`${totals.negative} items`}</SummaryField>
+      </SummaryGrid>
+
+      {!readOnly && count.status === "draft" && (
+        <Banner variant="info">Start counting to unlock the quantity inputs.</Banner>
+      )}
+
+      <Banner variant="info">
+        Expected closing = Opening + Received − Sold − R&amp;D − Waste. Variance = Counted − Expected closing, so a
+        negative variance is unexplained shrinkage. Opening is the item&rsquo;s on hand when this count was created, with
+        that day&rsquo;s sales added back.
+      </Banner>
+
+      {(canInput || note.trim() !== "") && !readOnly && (
+        <div style={{ maxWidth: "var(--form-max-width)" }}>
+          <FormControl label="Global note" htmlFor="daily-global-note" maxLength={500} valueLength={note.length}>
+            <Textarea
+              id="daily-global-note"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              disabled={!canInput}
+              maxLength={500}
+              rows={2}
+              isFullWidth
+            />
+          </FormControl>
+        </div>
+      )}
+
+      <DetailSection
+        title="Items"
+        actions={
+          <Input
+            variant="search"
+            aria-label="Search items"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onClear={() => setQ("")}
+          />
+        }
+      >
+        {visibleRows.length === 0 ? (
+          <Text as="p" size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
+            No matching items.
+          </Text>
+        ) : (
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell>Item</TableHeaderCell>
+                <TableHeaderCell align="right">Opening</TableHeaderCell>
+                <TableHeaderCell>Received</TableHeaderCell>
+                <TableHeaderCell align="right">Sold</TableHeaderCell>
+                <TableHeaderCell>R&amp;D</TableHeaderCell>
+                <TableHeaderCell>Waste</TableHeaderCell>
+                <TableHeaderCell align="right">Expected closing</TableHeaderCell>
+                <TableHeaderCell>Counted qty</TableHeaderCell>
+                <TableHeaderCell align="right">Variance</TableHeaderCell>
+                <TableHeaderCell>Variance reason</TableHeaderCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {visibleRows.map((row) => {
+                const line = lineOf(row);
+                const expected = expectedClosing(line);
+                const counted = numOrNull(row.counted_text);
+                const variance = varianceOf(line, counted);
+                const name = row.item?.name ?? "Deleted item";
+                const reasonMissing = needsReason(row) && canInput;
+
+                return (
+                  <TableRow key={row.id}>
+                    <TableCell>
+                      <span style={{ display: "block" }}>{name}</span>
+                      <SubLine>
+                        {ITEM_TYPE_LABEL[row.item?.type ?? ""] ?? row.item?.type} · {row.unit}
+                      </SubLine>
+                    </TableCell>
+
+                    <TableCell align="right" className="pxl-datatable__td--nowrap">
+                      {formatNum(Number(row.opening_qty))}
+                    </TableCell>
+
+                    <TableCell>
+                      <QtyCell
+                        label={`Received for ${name}`}
+                        value={row.received_text}
+                        onChange={(value) => updateRow(row.item_id, { received_text: value })}
+                        disabled={!canInput}
+                      />
+                    </TableCell>
+
+                    <TableCell align="right" className="pxl-datatable__td--nowrap">
+                      <Muted>{formatNum(Number(row.sold_qty))}</Muted>
+                    </TableCell>
+
+                    <TableCell>
+                      <QtyCell
+                        label={`R&D for ${name}`}
+                        value={row.rnd_text}
+                        onChange={(value) => updateRow(row.item_id, { rnd_text: value })}
+                        disabled={!canInput}
+                      />
+                    </TableCell>
+
+                    <TableCell>
+                      <QtyCell
+                        label={`Waste for ${name}`}
+                        value={row.waste_text}
+                        onChange={(value) => updateRow(row.item_id, { waste_text: value })}
+                        disabled={!canInput}
+                      />
+                    </TableCell>
+
+                    <TableCell align="right" className="pxl-datatable__td--nowrap">
+                      {formatNum(Number(expected.toFixed(4)))}
+                    </TableCell>
+
+                    <TableCell>
+                      <QtyCell
+                        label={`Counted qty for ${name}`}
+                        value={row.counted_text}
+                        onChange={(value) => updateRow(row.item_id, { counted_text: value })}
+                        disabled={!canInput}
+                        isInvalid={showInvalid && counted == null}
+                      />
+                    </TableCell>
+
+                    <TableCell align="right" className="pxl-datatable__td--nowrap">
+                      <VarianceValue value={variance} />
+                    </TableCell>
+
+                    <TableCell>
+                      <div style={{ minWidth: "var(--mp-sizes-56)" }}>
+                        <Textarea
+                          aria-label={`Variance reason for ${name}`}
+                          value={row.note_text}
+                          onChange={(e) => updateRow(row.item_id, { note_text: e.target.value })}
+                          disabled={!canInput}
+                          maxLength={300}
+                          rows={1}
+                          isInvalid={reasonMissing}
+                          isFullWidth
+                        />
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
+      </DetailSection>
+
+      {(hasActions || canStart) && (
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "var(--mp-spacing-2)" }}>
+          {finishError && <ErrorCaption>{finishError}</ErrorCaption>}
+          <ButtonGroup>
+            {canInput && (
+              <Button type="button" variant="secondary" onClick={handleRefreshSold} isLoading={refreshing}>
+                Refresh sold
+              </Button>
+            )}
+            {hasActions && (
+              <Button type="button" variant="secondary" onClick={() => setAddOpen(true)}>
+                Add items
+              </Button>
+            )}
+            {canInput && (
+              <Button type="button" variant="secondary" onClick={handleSave} isLoading={pending}>
+                Save draft
+              </Button>
+            )}
+            {canStart && (
+              <Button type="button" onClick={handleStart} isLoading={pending}>
+                Start counting
+              </Button>
+            )}
+            {canInput && (
+              <Button type="button" onClick={handleFinish} isLoading={pending}>
+                Finish counting
+              </Button>
+            )}
+          </ButtonGroup>
+        </div>
+      )}
+
+      {hasActions && (
+        <AddCountItemsModal
           open={addOpen}
           onOpenChange={setAddOpen}
-          countId={count.id}
           existingItemIds={rows.map((row) => row.item_id)}
+          load={getDailyCountOptions}
+          add={(itemIds) =>
+            addDailyStockCountItems({ id: count.id, items: itemIds.map((item_id) => ({ item_id })) })
+          }
           onAdded={handleItemsAdded}
         />
       )}
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <StatCard label="Progress" value={`${countedRows}/${rows.length} items`} />
-        <StatCard label="Positive variance" value={`${totals.positive} items`} />
-        <StatCard label="Negative variance" value={`${totals.negative} items`} />
-      </div>
-
-      {!readOnly && count.status === "draft" && (
-        <div className="rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">
-          Start counting to unlock the quantity inputs.
-        </div>
-      )}
-
-      <div className="rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">
-        Expected closing = Opening + Received − Sold − R&amp;D − Waste. Variance = Counted −
-        Expected closing, so a negative variance is unexplained shrinkage. Opening is the
-        item&rsquo;s on hand when this count was created, with that day&rsquo;s sales added back.
-      </div>
-
-      {(canInput || note.trim() !== "") && (
-        <div className="space-y-2">
-          <label htmlFor="daily-global-note" className="text-sm font-medium">
-            Global note
-          </label>
-          <Textarea
-            id="daily-global-note"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            disabled={!canInput}
-            maxLength={500}
-            rows={2}
-          />
-        </div>
-      )}
-
-      <div className="flex justify-end">
-        <Input
-          placeholder="Search items..."
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          className="w-full sm:w-56"
-        />
-      </div>
-
-      <div className="table-outer overflow-x-auto rounded-lg border">
-        <Table className="w-auto min-w-full table-fixed">
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[220px]">Item</TableHead>
-              <TableHead className="w-[120px] text-right">Opening</TableHead>
-              <TableHead className="w-[170px]">Received</TableHead>
-              <TableHead className="w-[120px] text-right">Sold</TableHead>
-              <TableHead className="w-[170px]">R&amp;D</TableHead>
-              <TableHead className="w-[170px]">Waste</TableHead>
-              <TableHead className="w-[140px] text-right">Expected closing</TableHead>
-              <TableHead className="w-[170px]">Counted qty</TableHead>
-              <TableHead className="w-[120px] text-right">Variance</TableHead>
-              <TableHead className="w-[240px]">Variance reason</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {visibleRows.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={10} className="py-8 text-center text-sm text-muted-foreground">
-                  No matching items.
-                </TableCell>
-              </TableRow>
-            )}
-            {visibleRows.map((row) => {
-              const line = lineOf(row);
-              const expected = expectedClosing(line);
-              const counted = numOrNull(row.counted_text);
-              const variance = varianceOf(line, counted);
-              const needsReason =
-                variance != null && Number(variance.toFixed(4)) !== 0 && row.note_text.trim() === "";
-
-              return (
-                <TableRow key={row.id}>
-                  <TableCell className="font-medium truncate">
-                    {row.item?.name ?? "Deleted item"}
-                    <span className="block text-xs font-normal text-muted-foreground truncate">
-                      {TYPE_LABEL[row.item?.type ?? ""] ?? row.item?.type} · {row.unit}
-                    </span>
-                  </TableCell>
-
-                  <TableCell className="text-right tabular-nums">
-                    {formatNum(Number(row.opening_qty))}
-                  </TableCell>
-
-                  <TableCell>
-                    <QuantityCalculatorInput
-                      min="0"
-                      step="any"
-                      value={row.received_text}
-                      onValueChange={(value) => updateRow(row.item_id, { received_text: value })}
-                      disabled={!canInput}
-                      className="text-right"
-                    />
-                  </TableCell>
-
-                  <TableCell className="text-right tabular-nums text-muted-foreground">
-                    {formatNum(Number(row.sold_qty))}
-                  </TableCell>
-
-                  <TableCell>
-                    <QuantityCalculatorInput
-                      min="0"
-                      step="any"
-                      value={row.rnd_text}
-                      onValueChange={(value) => updateRow(row.item_id, { rnd_text: value })}
-                      disabled={!canInput}
-                      className="text-right"
-                    />
-                  </TableCell>
-
-                  <TableCell>
-                    <QuantityCalculatorInput
-                      min="0"
-                      step="any"
-                      value={row.waste_text}
-                      onValueChange={(value) => updateRow(row.item_id, { waste_text: value })}
-                      disabled={!canInput}
-                      className="text-right"
-                    />
-                  </TableCell>
-
-                  <TableCell className="text-right tabular-nums">
-                    {formatNum(Number(expected.toFixed(4)))}
-                  </TableCell>
-
-                  <TableCell>
-                    <QuantityCalculatorInput
-                      min="0"
-                      step="any"
-                      value={row.counted_text}
-                      onValueChange={(value) => updateRow(row.item_id, { counted_text: value })}
-                      disabled={!canInput}
-                      className="text-right"
-                    />
-                  </TableCell>
-
-                  <TableCell className="text-right tabular-nums">
-                    <VarianceValue value={variance} />
-                  </TableCell>
-
-                  <TableCell>
-                    <Textarea
-                      value={row.note_text}
-                      onChange={(e) => updateRow(row.item_id, { note_text: e.target.value })}
-                      disabled={!canInput}
-                      maxLength={300}
-                      rows={1}
-                      className={cn("min-h-9 resize-none", needsReason && canInput && "border-destructive")}
-                    />
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
-      </div>
-    </div>
-  );
-}
-
-function AddDailyItemsDialog({
-  open,
-  onOpenChange,
-  countId,
-  existingItemIds,
-  onAdded,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  countId: string;
-  existingItemIds: string[];
-  onAdded: (items: AddedDailyCountItem[]) => void;
-}) {
-  const [loading, startLoad] = useTransition();
-  const [saving, startSave] = useTransition();
-  const [options, setOptions] = useState<DailyCountItemOption[] | null>(null);
-  const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<Set<string>>(() => new Set());
-
-  // Item options are fetched lazily the first time the dialog is opened.
-  useEffect(() => {
-    if (!open || options != null) return;
-    startLoad(async () => {
-      const res = await getDailyCountOptions();
-      if (!res.ok) {
-        toast.error(res.error);
-        return;
-      }
-      setOptions(res.items);
-    });
-  }, [open, options]);
-
-  function close() {
-    setQuery("");
-    setSelected(new Set());
-    onOpenChange(false);
-  }
-
-  const alreadyIn = new Set(existingItemIds);
-  const q = query.trim().toLowerCase();
-  const filtered = (options ?? [])
-    .filter((item) => !alreadyIn.has(item.id))
-    .filter((item) => !q || item.name.toLowerCase().includes(q));
-
-  function toggle(id: string) {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
-  function submit() {
-    if (selected.size === 0) {
-      toast.error("Select at least one item to add");
-      return;
-    }
-    startSave(async () => {
-      const res = await addDailyStockCountItems({
-        id: countId,
-        items: [...selected].map((item_id) => ({ item_id })),
-      });
-      if (!res.ok) {
-        toast.error(res.error);
-        return;
-      }
-      toast.success(`${res.items.length} item${res.items.length !== 1 ? "s" : ""} added to this count`);
-      onAdded(res.items);
-      close();
-    });
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Add items to this count</DialogTitle>
-        </DialogHeader>
-
-        <div className="space-y-3">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search items..."
-              className="pl-9"
-            />
-          </div>
-
-          <div className="max-h-80 overflow-y-auto rounded-lg border">
-            {loading && options == null ? (
-              <p className="p-6 text-center text-sm text-muted-foreground">Loading items...</p>
-            ) : filtered.length === 0 ? (
-              <p className="p-6 text-center text-sm text-muted-foreground">
-                No items available to add.
-              </p>
-            ) : (
-              filtered.map((item) => (
-                <label
-                  key={item.id}
-                  className="flex cursor-pointer items-center gap-3 border-b px-3 py-2 text-sm last:border-b-0 hover:bg-muted/50"
-                >
-                  <input
-                    type="checkbox"
-                    checked={selected.has(item.id)}
-                    onChange={() => toggle(item.id)}
-                    className="size-4 rounded border-border"
-                  />
-                  <span className="min-w-0 flex-1 truncate font-medium">
-                    {item.name}
-                    {item.brand && (
-                      <span className="block text-xs font-normal text-muted-foreground truncate">
-                        {item.brand}
-                      </span>
-                    )}
-                  </span>
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    {TYPE_LABEL[item.type] ?? item.type} · {item.unit}
-                  </span>
-                </label>
-              ))
-            )}
-          </div>
-
-          <p className="text-sm text-muted-foreground">{selected.size} selected</p>
-        </div>
-
-        <DialogFooter>
-          <Button type="button" variant="ghost" onClick={close} isDisabled={saving}>
-            Cancel
-          </Button>
-          <Button type="button" onClick={submit} isDisabled={saving || selected.size === 0}>
-            {saving ? "Adding..." : "Add items"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    </>
   );
 }

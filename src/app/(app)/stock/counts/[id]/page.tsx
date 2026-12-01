@@ -2,12 +2,11 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Badge } from "@/components/ui/badge";
-import { DetailBackButton } from "@/components/employees/detail-back-button";
+import { DetailBody, EmptyState, Page } from "@/pixel";
 import { formatId, formatDateTime, updaterName } from "@/lib/format";
 import type { Updater } from "@/lib/supabase/types";
 import { CountWorkspace } from "@/components/stock/count-workspace";
-import { DetailSection, DetailRow } from "@/components/ui/detail-list";
+import { CountStatusBadge, SummaryField, SummaryGrid, WhenWho, type CountStatus } from "@/components/stock/stock-ui";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +35,7 @@ type CountItemRecord = {
 type CountRecord = {
   id: string;
   count_date: string | null;
-  status: "draft" | "counting" | "completed";
+  status: CountStatus;
   note: string | null;
   started_at: string | null;
   completed_at: string | null;
@@ -46,12 +45,6 @@ type CountRecord = {
   completer: Updater | null;
   stock_count_items: CountItemRecord[];
 };
-
-function statusBadge(status: CountRecord["status"]) {
-  if (status === "completed") return <Badge variant="success">Completed</Badge>;
-  if (status === "counting") return <Badge>Counting</Badge>;
-  return <Badge variant="outline">Draft</Badge>;
-}
 
 export default async function StockCountDetailPage({
   params,
@@ -88,70 +81,41 @@ export default async function StockCountDetailPage({
   const count = data as unknown as CountRecord;
   const items = count.stock_count_items ?? [];
 
+  const summary = (
+    <>
+      <SummaryField label="Created">
+        <WhenWho when={formatDateTime(count.created_at)} who={updaterName(count.creator)} />
+      </SummaryField>
+      {count.started_at && (
+        <SummaryField label="Started">
+          <WhenWho when={formatDateTime(count.started_at)} who={updaterName(count.starter)} />
+        </SummaryField>
+      )}
+      {count.completed_at && (
+        <SummaryField label="Finished">
+          <WhenWho when={formatDateTime(count.completed_at)} who={updaterName(count.completer)} />
+        </SummaryField>
+      )}
+      {count.note && <SummaryField label="Global note">{count.note}</SummaryField>}
+    </>
+  );
+
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <DetailBackButton href="/stock/counts" />
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Stock count {formatId(count.id)}
-          </h1>
-          {statusBadge(count.status)}
-        </div>
-      </div>
-
-      {/* Metadata */}
-      <div className="grid grid-cols-12 gap-8">
-        <div className="col-span-12 space-y-8 lg:col-span-6">
-          <DetailSection title="Details">
-            <DetailRow
-              label="Created"
-              value={
-                <div>
-                  <div>{formatDateTime(count.created_at)}</div>
-                  <div className="text-muted-foreground">{updaterName(count.creator)}</div>
-                </div>
-              }
-            />
-            {count.started_at && (
-              <DetailRow
-                label="Started"
-                value={
-                  <div>
-                    <div>{formatDateTime(count.started_at)}</div>
-                    <div className="text-muted-foreground">{updaterName(count.starter)}</div>
-                  </div>
-                }
-              />
-            )}
-            {count.completed_at && (
-              <DetailRow
-                label="Finished"
-                value={
-                  <div>
-                    <div>{formatDateTime(count.completed_at)}</div>
-                    <div className="text-muted-foreground">{updaterName(count.completer)}</div>
-                  </div>
-                }
-              />
-            )}
-            {count.note && <DetailRow label="Global note" value={count.note} />}
-          </DetailSection>
-        </div>
-      </div>
-
-      {/* Items */}
-      <section className="space-y-2">
-        <h2 className="text-base font-semibold">Items</h2>
+    <Page
+      title={`Stock count ${formatId(count.id)}`}
+      breadcrumb={[{ label: "Stock counts", href: "/stock/counts" }]}
+      titleAdornment={<CountStatusBadge status={count.status} />}
+    >
+      <DetailBody>
         {items.length === 0 ? (
-          <div className="border rounded-lg p-10 text-center text-sm text-muted-foreground">
-            No items in this count.
-          </div>
+          <>
+            <SummaryGrid>{summary}</SummaryGrid>
+            <EmptyState inline title="No items in this count" />
+          </>
         ) : (
-          <CountWorkspace count={count} items={items} canEdit={isAdmin} viewOnly={viewOnly} />
+          <CountWorkspace count={count} items={items} canEdit={isAdmin} viewOnly={viewOnly} summary={summary} />
         )}
-      </section>
-    </div>
+      </DetailBody>
+    </Page>
   );
 }

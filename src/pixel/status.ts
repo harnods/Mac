@@ -21,6 +21,8 @@ const BADGE_COLOR: Record<string, BadgeColor> = {
   present: "completed",
   connected: "completed",
   printed: "completed",
+  sufficient: "completed",
+  stock_in: "completed",
   // in progress / waiting on someone
   new: "information",
   submitted: "information",
@@ -53,6 +55,8 @@ const BADGE_COLOR: Record<string, BadgeColor> = {
   preview: "warning",
   // a built-in record that can't be edited (e.g. the Day off shift)
   default: "announcement",
+  insufficient: "critical",
+  stock_out: "critical",
 };
 
 export function badgeColor(status: string): BadgeColor {

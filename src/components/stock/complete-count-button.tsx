@@ -2,8 +2,7 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { Button } from "@/pixel";
+import { Button, toast } from "@/pixel";
 import { completeStockCount } from "@/app/actions/stock";
 
 export function CompleteCountButton({ countId }: { countId: string }) {
@@ -13,17 +12,19 @@ export function CompleteCountButton({ countId }: { countId: string }) {
   function handleComplete() {
     start(async () => {
       const res = await completeStockCount(countId);
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        // A workflow step failed on the server: no field to show it under.
+        toast.error(res.error); // pixel-police-allow-toast-error
+        return;
+      }
       toast.success("Stock count completed — on_hand updated");
       router.refresh();
     });
   }
 
   return (
-    <div className="flex gap-2">
-      <Button onClick={handleComplete} isDisabled={pending}>
-        {pending ? "Completing..." : "Complete count"}
-      </Button>
-    </div>
+    <Button onClick={handleComplete} isLoading={pending}>
+      Complete count
+    </Button>
   );
 }

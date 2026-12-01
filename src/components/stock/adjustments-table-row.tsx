@@ -1,8 +1,8 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
-import { TableCell, TableRow, STICKY_ACTION_CELL } from "@/components/ui/table";
+import { Badge, TableCell, TableRow, badgeColor } from "@/pixel";
 import { Qty } from "@/components/shared/qty";
+import { SubLine } from "@/components/stock/stock-ui";
 import { formatDate, formatId, updaterName } from "@/lib/format";
 import type { Updater } from "@/lib/supabase/types";
 
@@ -35,36 +35,28 @@ export function AdjustmentTableRow({
 }) {
   return (
     <TableRow>
-      <TableCell>{formatDate(adj.adjustment_date)}</TableCell>
-      {showNumber && (
-        <TableCell className="font-medium tabular-nums">#{formatId(adj.id)}</TableCell>
-      )}
-      <TableCell className="font-medium truncate">{adj.item?.name ?? "—"}</TableCell>
+      <TableCell className="pxl-datatable__td--nowrap">{formatDate(adj.adjustment_date)}</TableCell>
+      {showNumber && <TableCell>#{formatId(adj.id)}</TableCell>}
+      <TableCell>{adj.item?.name ?? "—"}</TableCell>
       {showDirection && (
         <TableCell>
-          <Badge variant={adj.direction === "in" ? "success" : "destructive"}>
+          <Badge color={badgeColor(adj.direction === "in" ? "stock_in" : "stock_out")}>
             {adj.direction === "in" ? "In" : "Out"}
           </Badge>
         </TableCell>
       )}
       {showQty && (
-        <TableCell className="text-right tabular-nums">
+        <TableCell align="right" className="pxl-datatable__td--nowrap">
           <Qty value={adj.qty} unit={adj.unit} />
         </TableCell>
       )}
-      {showReason && (
-        <TableCell className="truncate text-sm">
-          {adj.reason ?? <span className="text-muted-foreground">—</span>}
-        </TableCell>
-      )}
+      {showReason && <TableCell>{adj.reason ?? "—"}</TableCell>}
       {showRecordedBy && (
-        <TableCell className="text-sm">
-          <div>{updaterName(adj.creator)}</div>
-          <div className="text-xs text-muted-foreground">{formatDate(adj.created_at)}</div>
+        <TableCell>
+          <span style={{ display: "block" }}>{updaterName(adj.creator)}</span>
+          <SubLine>{formatDate(adj.created_at)}</SubLine>
         </TableCell>
       )}
-      <TableCell className="p-0" />
-      <TableCell className={`w-12 ${STICKY_ACTION_CELL}`} />
     </TableRow>
   );
 }

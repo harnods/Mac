@@ -1,36 +1,40 @@
 "use client";
 
-import { useState, useTransition, useEffect } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast, ComboboxTrigger } from "@/pixel";
-import { Check, ChevronsUpDown, CheckCircle2, AlertTriangle, MoreHorizontal } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { DecimalInput } from "@/components/ui/decimal-input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {
+  Autocomplete,
+  Badge,
+  Banner,
+  Button,
+  FormActions,
+  FormControl,
+  FormLayout,
+  FormRow,
+  FormSection,
+  Input,
+  Radio,
+  RowActions,
+  Select,
   Table,
   TableBody,
   TableCell,
   TableHead,
-  TableHeader,
+  TableHeaderCell,
   TableRow,
-} from "@/components/ui/table";
+  Text,
+  Textarea,
+  badgeColor,
+  toast,
+} from "@/pixel";
+import { cleanDecimal } from "@/components/shared/decimal";
+import { Muted } from "@/components/stock/stock-ui";
 import { convert, formatNum, compatibleUnits, parseDecimal } from "@/lib/units";
 import { createPrepOrder } from "@/app/actions/prep-orders";
 import type { RecipeForPrep } from "@/app/(app)/prep-orders/new/page";
 import type { UnitCode } from "@/lib/supabase/types";
+
+const NOTES_MAX = 500;
 
 type PrepMode = "count" | "ingredient";
 
@@ -70,7 +74,6 @@ export function PrepOrderForm({ recipes }: { recipes: RecipeForPrep[] }) {
   const [pending, start] = useTransition();
 
   const [prepDate, setPrepDate] = useState(todayIso());
-  const [recipeOpen, setRecipeOpen] = useState(false);
   const [selectedRecipeId, setSelectedRecipeId] = useState<string | null>(null);
 
   // Mode
@@ -81,20 +84,22 @@ export function PrepOrderForm({ recipes }: { recipes: RecipeForPrep[] }) {
 
   // Ingredient mode
   const [calcIngredientId, setCalcIngredientId] = useState<string | null>(null);
-  const [calcIngredientOpen, setCalcIngredientOpen] = useState(false);
   const [calcQty, setCalcQty] = useState("");
   const [calcUnit, setCalcUnit] = useState<string | null>(null);
-  const [calcUnitOpen, setCalcUnitOpen] = useState(false);
 
   // Per-row display units (item_id → displayUnit)
   const [rowDisplayUnits, setRowDisplayUnits] = useState<Record<string, string>>({});
 
   const [notes, setNotes] = useState("");
+  const [errors, setErrors] = useState<{
+    recipe?: string;
+    batches?: string;
+    calcIngredient?: string;
+    calcQty?: string;
+  }>({});
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const selectedRecipe = recipes.find((r) => r.id === selectedRecipeId) ?? null;
-
-  const batches = parseDecimal(batchCount);
-  const validBatches = !isNaN(batches) && batches > 0;
 
   // Build ingredient rows
   const ingredientRows: IngredientRow[] = selectedRecipe
@@ -111,7 +116,8 @@ export function PrepOrderForm({ recipes }: { recipes: RecipeForPrep[] }) {
         }))
     : [];
 
-  const computedRows: ComputedRow[] = ingredientRows.map((row) => {
+  // The rows for a given prep count (needed / sufficient depend on it).
+  const buildRows = (batches: number, validBatches: boolean): ComputedRow[] => ingredientRows.map((row) => {
     const needed = validBatches ? row.qty_per_batch * batches : null;
     const toRecipeUnit = (val: number) => convert(val, row.item_base_unit, row.recipe_unit) ?? val;
     const on_hand_in_recipe_unit = toRecipeUnit(row.on_hand);
@@ -132,23 +138,20 @@ export function PrepOrderForm({ recipes }: { recipes: RecipeForPrep[] }) {
     };
   });
 
-  const insufficientCount = validBatches ? computedRows.filter((r) => !r.sufficient).length : 0;
+  // Rows without a prep count: what the ingredient-mode calculation reads.
+  const baseRows = buildRows(NaN, false);
 
   // ── Ingredient-mode calculation ─────────────────────────────────────────────
-  const calcIngredientRow = computedRows.find((r) => r.item_id === calcIngredientId) ?? null;
+  const calcIngredientRow = baseRows.find((r) => r.item_id === calcIngredientId) ?? null;
   const calcQtyNum = parseDecimal(calcQty);
   const validCalcQty = !isNaN(calcQtyNum) && calcQtyNum > 0;
 
-  // Reset calc unit when ingredient changes
-  useEffect(() => {
-    if (calcIngredientRow) {
-      setCalcUnit(calcIngredientRow.recipe_unit);
-    } else {
-      setCalcUnit(null);
-    }
+  // Picking an ingredient resets the qty and starts in the recipe's unit.
+  function pickCalcIngredient(id: string | null) {
+    setCalcIngredientId(id);
+    setCalcUnit(baseRows.find((r) => r.item_id === id)?.recipe_unit ?? null);
     setCalcQty("");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [calcIngredientId]);
+  }
 
   type IngredientLimit = { name: string; maxPreps: number };
 
@@ -164,7 +167,7 @@ export function PrepOrderForm({ recipes }: { recipes: RecipeForPrep[] }) {
       convert(calcQtyNum, calcUnit as UnitCode, calcIngredientRow.recipe_unit as UnitCode) ?? calcQtyNum;
     const prepsFromSelected = enteredInRecipeUnit / calcIngredientRow.qty_per_batch;
 
-    const limits: IngredientLimit[] = computedRows
+    const limits: IngredientLimit[] = baseRows
       .filter((r) => r.item_id !== calcIngredientId)
       .map((r) => ({
         name: r.item_name,
@@ -179,7 +182,7 @@ export function PrepOrderForm({ recipes }: { recipes: RecipeForPrep[] }) {
         : null;
 
     // How much of each OTHER ingredient is needed for maxPossible preps
-    const otherNeeded = computedRows
+    const otherNeeded = baseRows
       .filter((r) => r.item_id !== calcIngredientId)
       .map((r) => ({
         name: r.item_name,
@@ -190,13 +193,12 @@ export function PrepOrderForm({ recipes }: { recipes: RecipeForPrep[] }) {
     return { prepsFromSelected, maxPossible, limitingIngredient, otherNeeded };
   })();
 
-  // Auto-fill batch count when ingredient calc changes
-  useEffect(() => {
-    if (prepMode === "ingredient" && ingredientCalc !== null) {
-      setBatchCount(String(ingredientCalc.maxPossible));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ingredientCalc?.maxPossible, prepMode]);
+  // In ingredient mode the prep count follows the calculation.
+  const batches =
+    prepMode === "ingredient" && ingredientCalc !== null ? ingredientCalc.maxPossible : parseDecimal(batchCount);
+  const validBatches = !isNaN(batches) && batches > 0;
+  const computedRows = buildRows(batches, validBatches);
+  const insufficientCount = validBatches ? computedRows.filter((r) => !r.sufficient).length : 0;
 
   const yieldUnit = selectedRecipe?.unit ?? selectedRecipe?.product?.unit ?? "pcs";
 
@@ -212,7 +214,17 @@ export function PrepOrderForm({ recipes }: { recipes: RecipeForPrep[] }) {
     setRowDisplayUnits((prev) => ({ ...prev, [itemId]: unit }));
   }
 
-  function handleSubmit() {
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setServerError(null);
+    const next: typeof errors = {};
+    if (!selectedRecipe) next.recipe = "You must select recipe";
+    else if (!validBatches) {
+      if (prepMode === "count") next.batches = "You must fill in preps above 0";
+      else if (!calcIngredientRow) next.calcIngredient = "You must select ingredient";
+      else next.calcQty = "You must fill in a qty that makes at least one prep";
+    }
+    setErrors(next);
     if (!selectedRecipe || !validBatches) return;
 
     const payload = {
@@ -233,7 +245,7 @@ export function PrepOrderForm({ recipes }: { recipes: RecipeForPrep[] }) {
     start(async () => {
       const res = await createPrepOrder(payload);
       if (!res.ok) {
-        toast.error(res.error);
+        setServerError(res.error);
       } else {
         if (insufficientCount > 0) {
           toast.warning(
@@ -247,370 +259,287 @@ export function PrepOrderForm({ recipes }: { recipes: RecipeForPrep[] }) {
     });
   }
 
+  const recipeOptions = recipes.map((r) => ({
+    value: r.id,
+    label: r.product && r.product.name !== r.name ? `${r.name} · ${r.product.name}` : r.name,
+  }));
+
   return (
-    <div className="flex flex-col gap-8">
-      <section className="space-y-4">
-        <h2 className="text-sm font-semibold">Prep details</h2>
-        <div className="max-w-lg space-y-4">
-        {/* Date + Recipe */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="prep-date">Date</Label>
-            <Input
-              id="prep-date"
-              type="date"
-              value={prepDate}
-              onChange={(e) => setPrepDate(e.target.value)}
-            />
-          </div>
+    <FormLayout onSubmit={handleSubmit} isFullWidth>
+      {serverError && <Banner variant="danger">{serverError}</Banner>}
 
-          <div className="space-y-1.5">
-            <Label>Recipe</Label>
-            <Popover open={recipeOpen} onOpenChange={setRecipeOpen}>
-              <PopoverTrigger asChild>
-                <ComboboxTrigger className="w-full justify-between font-normal">
-                  {selectedRecipe ? selectedRecipe.name : "Select recipe"}
-                  <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
-                </ComboboxTrigger>
-              </PopoverTrigger>
-              <PopoverContent className="w-64 p-0" align="start">
-                <Command>
-                  <CommandInput placeholder="Search recipe..." />
-                  <CommandList>
-                    <CommandEmpty>No recipes found.</CommandEmpty>
-                    <CommandGroup>
-                      {recipes.map((r) => (
-                        <CommandItem
-                          key={r.id}
-                          value={r.name}
-                          onSelect={() => {
-                            setSelectedRecipeId(r.id);
-                            resetRecipe();
-                            setRecipeOpen(false);
-                          }}
-                        >
-                          <Check className={cn("mr-2 size-4", selectedRecipeId === r.id ? "opacity-100" : "opacity-0")} />
-                          <div>
-                            <div className="text-sm">{r.name}</div>
-                            {r.product && <div className="text-xs text-muted-foreground">{r.product.name}</div>}
-                          </div>
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
-          </div>
-        </div>
+      <div style={{ maxWidth: "var(--form-max-width)" }}>
+        <FormSection title="Prep details">
+          <FormRow>
+            <FormControl label="Date" htmlFor="prep-date" isRequired>
+              <Input id="prep-date" type="date" value={prepDate} onChange={(e) => setPrepDate(e.target.value)} isFullWidth />
+            </FormControl>
 
-        {/* Prep qty section */}
-        {selectedRecipe && (
-          <div className="space-y-3">
-            {/* Mode radio */}
-            <div className="flex gap-4">
-              {(["count", "ingredient"] as PrepMode[]).map((mode) => (
-                <label key={mode} className="flex items-center gap-2 cursor-pointer select-none">
-                  <input
-                    type="radio"
-                    name="prep-mode"
-                    value={mode}
-                    checked={prepMode === mode}
-                    onChange={() => { setPrepMode(mode); resetRecipe(); }}
-                    className="accent-primary"
-                  />
-                  <span className="text-sm font-medium">
-                    {mode === "count" ? "Set prep count" : "From ingredient"}
-                  </span>
-                </label>
-              ))}
-            </div>
+            <FormControl label="Recipe" isRequired isInvalid={!!errors.recipe} errorMessage={errors.recipe}>
+              <Autocomplete
+                aria-label="Recipe"
+                placeholder="Select recipe"
+                value={selectedRecipeId}
+                onChange={(id) => {
+                  setSelectedRecipeId(id);
+                  resetRecipe();
+                  setErrors({});
+                }}
+                isInvalid={!!errors.recipe}
+                emptyText="No recipes found"
+                options={recipeOptions}
+              />
+            </FormControl>
+          </FormRow>
 
-            {prepMode === "count" ? (
-              <div className="space-y-1.5">
-                <Label htmlFor="batch-count">Preps</Label>
-                <div className="flex items-center gap-2">
-                  <DecimalInput
+          {selectedRecipe && (
+            <>
+              <FormControl label="Prep by">
+                <div style={{ display: "flex", gap: "var(--mp-spacing-6)" }}>
+                  {(["count", "ingredient"] as PrepMode[]).map((mode) => (
+                    <Radio
+                      key={mode}
+                      name="prep-mode"
+                      value={mode}
+                      label={mode === "count" ? "Set prep count" : "From ingredient"}
+                      checked={prepMode === mode}
+                      onChange={() => {
+                        setPrepMode(mode);
+                        resetRecipe();
+                        setErrors({});
+                      }}
+                    />
+                  ))}
+                </div>
+              </FormControl>
+
+              {prepMode === "count" ? (
+                <FormControl
+                  label="Preps"
+                  htmlFor="batch-count"
+                  isRequired
+                  isInvalid={!!errors.batches}
+                  errorMessage={errors.batches}
+                  helpText={
+                    validBatches
+                      ? `Target ${formatNum(batches * (selectedRecipe.yield_qty ?? 1))} ${yieldUnit}`
+                      : undefined
+                  }
+                >
+                  <Input
                     id="batch-count"
-                    min="1"
-                    step="1"
+                    inputMode="decimal"
+                    autoComplete="off"
                     value={batchCount}
-                    onValueChange={(v) => setBatchCount(v)}
-                    className="w-32"
+                    onChange={(e) => {
+                      setBatchCount(cleanDecimal(e.target.value));
+                      setErrors((x) => ({ ...x, batches: undefined }));
+                    }}
+                    isInvalid={!!errors.batches}
+                    isFullWidth
                   />
-                  {validBatches && (
-                    <span className="text-sm text-muted-foreground">
-                      → target {formatNum(batches * (selectedRecipe.yield_qty ?? 1))} {yieldUnit}
-                    </span>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* Ingredient picker */}
-                  <div className="space-y-1.5">
-                    <Label>Ingredient</Label>
-                    <Popover open={calcIngredientOpen} onOpenChange={setCalcIngredientOpen}>
-                      <PopoverTrigger asChild>
-                        <ComboboxTrigger type="button" className="w-full justify-between font-normal">
-                          <span className={cn(!calcIngredientId && "text-muted-foreground")}>
-                            {calcIngredientRow?.item_name ?? "Select ingredient"}
-                          </span>
-                          <ChevronsUpDown className="size-4 opacity-50 shrink-0 ml-1" />
-                        </ComboboxTrigger>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-64 p-0" align="start">
-                        <Command>
-                          <CommandInput placeholder="Search..." />
-                          <CommandList>
-                            <CommandEmpty>No ingredients.</CommandEmpty>
-                            <CommandGroup>
-                              {ingredientRows.map((r) => (
-                                <CommandItem
-                                  key={r.item_id}
-                                  value={r.item_name}
-                                  onSelect={() => { setCalcIngredientId(r.item_id); setCalcIngredientOpen(false); }}
-                                >
-                                  <Check className={cn("size-4", calcIngredientId === r.item_id ? "opacity-100" : "opacity-0")} />
-                                  {r.item_name}
-                                </CommandItem>
-                              ))}
-                            </CommandGroup>
-                          </CommandList>
-                        </Command>
-                      </PopoverContent>
-                    </Popover>
-                  </div>
-
-                  {/* Qty + unit */}
-                  <div className="space-y-1.5">
-                    <Label>Qty</Label>
-                    <div className="flex items-center gap-2">
-                      <DecimalInput
-                        min="0"
-                        step="any"
-                        value={calcQty}
-                        onValueChange={(v) => setCalcQty(v)}
-                        disabled={!calcIngredientRow}
-                        className="w-24"
+                </FormControl>
+              ) : (
+                <>
+                  <FormRow>
+                    <FormControl
+                      label="Ingredient"
+                      isRequired
+                      isInvalid={!!errors.calcIngredient}
+                      errorMessage={errors.calcIngredient}
+                    >
+                      <Autocomplete
+                        aria-label="Ingredient"
+                        placeholder="Select ingredient"
+                        value={calcIngredientId}
+                        onChange={(id) => {
+                          pickCalcIngredient(id);
+                          setErrors((x) => ({ ...x, calcIngredient: undefined }));
+                        }}
+                        isInvalid={!!errors.calcIngredient}
+                        emptyText="No ingredients"
+                        options={ingredientRows.map((r) => ({ value: r.item_id, label: r.item_name }))}
                       />
-                      {calcIngredientRow && (
-                        <Popover open={calcUnitOpen} onOpenChange={setCalcUnitOpen}>
-                          <PopoverTrigger asChild>
-                            <ComboboxTrigger type="button" className="w-20 justify-between font-normal px-2">
-                              <span className={cn(!calcUnit && "text-muted-foreground")}>{calcUnit ?? "Unit"}</span>
-                              <ChevronsUpDown className="size-3.5 opacity-50 shrink-0" />
-                            </ComboboxTrigger>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-36 p-0" align="start">
-                            <Command>
-                              <CommandList>
-                                <CommandGroup>
-                                  {compatibleUnits(calcIngredientRow.item_base_unit as UnitCode).map((u) => (
-                                    <CommandItem key={u} value={u} onSelect={() => { setCalcUnit(u); setCalcUnitOpen(false); }}>
-                                      <Check className={cn("size-4", calcUnit === u ? "opacity-100" : "opacity-0")} />
-                                      {u}
-                                    </CommandItem>
-                                  ))}
-                                </CommandGroup>
-                              </CommandList>
-                            </Command>
-                          </PopoverContent>
-                        </Popover>
-                      )}
-                    </div>
-                  </div>
-                </div>
+                    </FormControl>
 
-                {/* Calculation result */}
-                {ingredientCalc !== null && (() => {
-                  const yieldQty = selectedRecipe.yield_qty ?? 1;
-                  const pcs = ingredientCalc.maxPossible * yieldQty;
-                  const otherNeeded = computedRows
-                    .filter((r) => r.item_id !== calcIngredientId)
-                    .map((r) => ({
-                      name: r.item_name,
-                      qty: toDisplay(r.qty_per_batch * ingredientCalc.maxPossible, r.recipe_unit, r.displayUnit),
-                      unit: r.displayUnit,
-                    }));
-                  return (
-                    <div className="rounded-md border bg-muted/40 px-4 py-3 space-y-2 text-sm">
-                      <div className="flex items-baseline gap-1.5">
-                        <span className="text-muted-foreground">
-                          {formatNum(calcQtyNum)} {calcUnit} {calcIngredientRow?.item_name} →
-                        </span>
-                        <span className="font-semibold tabular-nums text-base">
-                          {formatNum(pcs)} {yieldUnit}
-                        </span>
-                      </div>
-
-                      {/* Other ingredients needed */}
-                      {otherNeeded.length > 0 && pcs > 0 && (
-                        <div className="space-y-0.5">
-                          <p className="text-xs text-muted-foreground">
-                            For {formatNum(pcs)} {yieldUnit}, you need:
-                          </p>
-                          {otherNeeded.map((o) => (
-                            <div key={o.name} className="flex items-center gap-1 text-xs tabular-nums">
-                              <span className="text-muted-foreground">·</span>
-                              <span className="font-medium">{formatNum(o.qty)} {o.unit}</span>
-                              <span className="text-muted-foreground">{o.name}</span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {ingredientCalc.limitingIngredient ? (
-                        <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
-                          <AlertTriangle className="size-3.5 shrink-0" />
-                          <span className="text-xs">
-                            Limited by <strong>{ingredientCalc.limitingIngredient.name}</strong>
-                            {" — "}max {formatNum(ingredientCalc.limitingIngredient.maxPreps * yieldQty)} {yieldUnit} possible
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-1.5 text-green-700 dark:text-green-400">
-                          <CheckCircle2 className="size-3.5 shrink-0" />
-                          <span className="text-xs">All ingredients available</span>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
-
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Notes */}
-        <div className="space-y-1.5">
-          <Label htmlFor="notes">Notes</Label>
-          <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={500} />
-        </div>
-        </div>
-      </section>
-
-      {/* Ingredients table — shown as soon as recipe is selected */}
-      {selectedRecipe && computedRows.length > 0 && (
-        <section className="space-y-4">
-          <h2 className="text-sm font-semibold">Ingredients</h2>
-          <div className="border table-outer rounded-lg overflow-x-auto">
-            <Table className="w-auto min-w-full table-fixed">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-8">#</TableHead>
-                  <TableHead className="w-[240px]">Ingredient</TableHead>
-                  <TableHead className="w-[160px]">Per prep</TableHead>
-                  <TableHead className="w-[160px]">Needed</TableHead>
-                  <TableHead className="w-[160px]">Available</TableHead>
-                  <TableHead className="w-10 text-center">✓</TableHead>
-                  <TableHead className="w-10"></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {computedRows.map((row, idx) => {
-                  const du = row.displayUnit;
-                  const fmt = (val: number) => formatNum(toDisplay(val, row.recipe_unit, du));
-                  return (
-                    <TableRow key={row.item_id}>
-                      <TableCell className="text-muted-foreground text-sm tabular-nums">{idx + 1}</TableCell>
-                      <TableCell className="text-sm font-medium truncate">{row.item_name}</TableCell>
-                      <TableCell className="tabular-nums text-sm">
-                        {formatNum(toDisplay(row.qty_per_batch, row.recipe_unit, du))} {du}
-                      </TableCell>
-                      <TableCell className="tabular-nums text-sm">
-                        {row.needed !== null
-                          ? <>{fmt(row.needed)} {du}</>
-                          : <span className="text-muted-foreground">—</span>}
-                      </TableCell>
-                      <TableCell className="tabular-nums text-sm">
-                        {fmt(row.available_in_recipe_unit)} {du}
-                      </TableCell>
-                      <TableCell className="text-center">
-                        {validBatches && (
-                          row.sufficient
-                            ? <CheckCircle2 className="size-4 text-green-600 mx-auto" />
-                            : <AlertTriangle className="size-4 text-destructive mx-auto" />
-                        )}
-                      </TableCell>
-                      {/* Unit menu */}
-                      <TableCell className="text-right">
-                        {row.compatUnits.length > 1 && (
-                          <UnitMenu
-                            units={row.compatUnits}
-                            value={du}
-                            onChange={(u) => setRowDisplayUnit(row.item_id, u)}
+                    <FormControl label="Qty" htmlFor="calc-qty" isRequired isInvalid={!!errors.calcQty} errorMessage={errors.calcQty}>
+                      <div style={{ display: "flex", gap: "var(--mp-spacing-2)" }}>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <Input
+                            id="calc-qty"
+                            inputMode="decimal"
+                            autoComplete="off"
+                            value={calcQty}
+                            onChange={(e) => {
+                              setCalcQty(cleanDecimal(e.target.value));
+                              setErrors((x) => ({ ...x, calcQty: undefined }));
+                            }}
+                            disabled={!calcIngredientRow}
+                            isInvalid={!!errors.calcQty}
+                            isFullWidth
                           />
+                        </div>
+                        {calcIngredientRow && (
+                          <div style={{ width: "var(--mp-sizes-22)", flexShrink: 0 }}>
+                            <Select
+                              aria-label="Unit"
+                              value={calcUnit ?? ""}
+                              onChange={(e) => setCalcUnit(e.target.value)}
+                              options={compatibleUnits(calcIngredientRow.item_base_unit as UnitCode).map((u) => ({
+                                value: u,
+                                label: u,
+                              }))}
+                              isFullWidth
+                            />
+                          </div>
                         )}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
-          {validBatches && (
-            <p className="text-sm">
-              {insufficientCount === 0
-                ? <span className="text-green-700">All ingredients available</span>
-                : <span className="text-destructive">{insufficientCount} ingredient{insufficientCount > 1 ? "s" : ""} insufficient</span>}
-            </p>
+                      </div>
+                    </FormControl>
+                  </FormRow>
+
+                  {ingredientCalc !== null &&
+                    (() => {
+                      const yieldQty = selectedRecipe.yield_qty ?? 1;
+                      const pcs = ingredientCalc.maxPossible * yieldQty;
+                      const otherNeeded = computedRows
+                        .filter((r) => r.item_id !== calcIngredientId)
+                        .map((r) => ({
+                          name: r.item_name,
+                          qty: toDisplay(r.qty_per_batch * ingredientCalc.maxPossible, r.recipe_unit, r.displayUnit),
+                          unit: r.displayUnit,
+                        }));
+                      return (
+                        <Banner
+                          variant={ingredientCalc.limitingIngredient ? "warning" : "success"}
+                          title={`${formatNum(calcQtyNum)} ${calcUnit} ${calcIngredientRow?.item_name} → ${formatNum(pcs)} ${yieldUnit}`}
+                        >
+                          <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-1)" }}>
+                            {otherNeeded.length > 0 && pcs > 0 && (
+                              <>
+                                <Text as="p" size="body-small">
+                                  For {formatNum(pcs)} {yieldUnit}, you need:
+                                </Text>
+                                {otherNeeded.map((o) => (
+                                  <Text key={o.name} as="p" size="body-small">
+                                    · {formatNum(o.qty)} {o.unit} {o.name}
+                                  </Text>
+                                ))}
+                              </>
+                            )}
+                            <Text as="p" size="body-small">
+                              {ingredientCalc.limitingIngredient
+                                ? `Limited by ${ingredientCalc.limitingIngredient.name} — max ${formatNum(
+                                    ingredientCalc.limitingIngredient.maxPreps * yieldQty,
+                                  )} ${yieldUnit} possible`
+                                : "All ingredients available"}
+                            </Text>
+                          </div>
+                        </Banner>
+                      );
+                    })()}
+                </>
+              )}
+            </>
           )}
-        </section>
+
+          <FormControl label="Notes" htmlFor="notes" maxLength={NOTES_MAX} valueLength={notes.length}>
+            <Textarea
+              id="notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={2}
+              maxLength={NOTES_MAX}
+              isFullWidth
+            />
+          </FormControl>
+        </FormSection>
+      </div>
+
+      {/* Ingredients table — shown as soon as a recipe is selected */}
+      {selectedRecipe && computedRows.length > 0 && (
+        <FormSection title="Ingredients">
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell align="right">#</TableHeaderCell>
+                <TableHeaderCell>Ingredient</TableHeaderCell>
+                <TableHeaderCell align="right">Per prep</TableHeaderCell>
+                <TableHeaderCell align="right">Needed</TableHeaderCell>
+                <TableHeaderCell align="right">Available</TableHeaderCell>
+                <TableHeaderCell>Stock</TableHeaderCell>
+                <TableHeaderCell aria-label="Units" />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {computedRows.map((row, idx) => {
+                const du = row.displayUnit;
+                const fmt = (val: number) => formatNum(toDisplay(val, row.recipe_unit, du));
+                return (
+                  <TableRow key={row.item_id}>
+                    <TableCell align="right">
+                      <Muted>{idx + 1}</Muted>
+                    </TableCell>
+                    <TableCell>{row.item_name}</TableCell>
+                    <TableCell align="right" className="pxl-datatable__td--nowrap">
+                      {formatNum(toDisplay(row.qty_per_batch, row.recipe_unit, du))} {du}
+                    </TableCell>
+                    <TableCell align="right" className="pxl-datatable__td--nowrap">
+                      {row.needed !== null ? `${fmt(row.needed)} ${du}` : <Muted>—</Muted>}
+                    </TableCell>
+                    <TableCell align="right" className="pxl-datatable__td--nowrap">
+                      {fmt(row.available_in_recipe_unit)} {du}
+                    </TableCell>
+                    <TableCell>
+                      {validBatches ? (
+                        <Badge color={badgeColor(row.sufficient ? "sufficient" : "insufficient")}>
+                          {row.sufficient ? "Sufficient" : "Insufficient"}
+                        </Badge>
+                      ) : (
+                        <Muted>—</Muted>
+                      )}
+                    </TableCell>
+                    <TableCell align="right">
+                      {row.compatUnits.length > 1 && (
+                        <RowActions
+                          label={`Units for ${row.item_name}`}
+                          groups={[
+                            row.compatUnits.map((u) => ({
+                              label: u === du ? `View in ${u} (current)` : `View in ${u}`,
+                              onClick: () => setRowDisplayUnit(row.item_id, u),
+                            })),
+                          ]}
+                        />
+                      )}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+          {validBatches && (
+            <Text
+              as="p"
+              size="body"
+              style={{
+                color: insufficientCount === 0 ? "var(--mp-colors-text-success)" : "var(--mp-colors-text-danger)",
+              }}
+            >
+              {insufficientCount === 0
+                ? "All ingredients available"
+                : `${insufficientCount} ingredient${insufficientCount > 1 ? "s" : ""} insufficient`}
+            </Text>
+          )}
+        </FormSection>
       )}
 
-      {/* Actions */}
-      <div className="flex justify-end gap-2">
-        <Button variant="ghost" onClick={() => router.push("/prep-orders")} isDisabled={pending}>
+      <FormActions>
+        <Button type="button" variant="ghost" onClick={() => router.push("/prep-orders")}>
           Cancel
         </Button>
-        <Button onClick={handleSubmit} isDisabled={pending || !selectedRecipe || !validBatches}
-        >
-          {pending ? "Saving..." : "Save"}
+        <Button type="submit" isLoading={pending}>
+          Save
         </Button>
-      </div>
-    </div>
-  );
-}
-
-function UnitMenu({
-  units,
-  value,
-  onChange,
-}: {
-  units: string[];
-  value: string;
-  onChange: (u: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button type="button" variant="ghost" iconOnly className="h-7 w-7">
-          <MoreHorizontal className="size-4" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-36 p-1" align="end">
-        <div className="space-y-0.5">
-          {units.map((u) => (
-            <button
-              key={u}
-              type="button"
-              onClick={() => { onChange(u); setOpen(false); }}
-              className={cn(
-                "w-full text-left px-2 py-1.5 text-sm rounded hover:bg-accent flex items-center gap-2",
-                value === u && "font-medium bg-accent/50"
-              )}
-            >
-              {value === u && <Check className="size-3.5 shrink-0" />}
-              {value !== u && <span className="size-3.5 shrink-0" />}
-              View in {u}
-            </button>
-          ))}
-        </div>
-      </PopoverContent>
-    </Popover>
+      </FormActions>
+    </FormLayout>
   );
 }

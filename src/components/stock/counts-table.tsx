@@ -1,40 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { MoreHorizontal } from "lucide-react";
-import { Button } from "@/pixel";
-import { Badge } from "@/components/ui/badge";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { deleteStockCount } from "@/app/actions/stock";
-import {
+  DeleteConfirmModal,
+  RowActions,
   Table,
   TableBody,
   TableCell,
   TableHead,
-  TableHeader,
+  TableHeaderCell,
   TableRow,
-  STICKY_ACTION_HEAD,
-  STICKY_ACTION_CELL,
-} from "@/components/ui/table";
+  toast,
+} from "@/pixel";
+import { deleteStockCount } from "@/app/actions/stock";
 import { useColumnVisibility, type ColumnDef } from "@/hooks/use-column-visibility";
 import { formatDate, updaterName } from "@/lib/format";
+import { CountStatusBadge, Muted, SubLine, type CountStatus } from "@/components/stock/stock-ui";
 import type { Updater } from "@/lib/supabase/types";
 
 export const COUNT_COLUMNS: ColumnDef[] = [
@@ -48,7 +30,7 @@ export const COUNT_COLUMNS: ColumnDef[] = [
 export type CountRecord = {
   id: string;
   count_date: string | null;
-  status: "draft" | "counting" | "completed";
+  status: CountStatus;
   note: string | null;
   started_at: string | null;
   completed_at: string | null;
@@ -57,145 +39,154 @@ export type CountRecord = {
   stock_count_items: { id: string }[];
 };
 
-function statusBadge(status: CountRecord["status"]) {
-  if (status === "completed") return <Badge variant="success">Completed</Badge>;
-  if (status === "counting") return <Badge>Counting</Badge>;
-  return <Badge variant="outline">Draft</Badge>;
-}
+/** A row of either count list (stock counts, daily stock counts). */
+export type CountListRow = {
+  id: string;
+  count_date: string | null;
+  status: CountStatus;
+  note: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+  creator: Updater | null;
+  itemCount: number;
+};
 
-function RowActions({ count }: { count: CountRecord }) {
+type CountListConfig = {
+  /** Column-visibility storage key. */
+  tableId: string;
+  columns: ColumnDef[];
+  /** Detail path prefix, e.g. "/stock/counts". */
+  basePath: string;
+  dateLabel: string;
+  /** The record's name in copy, e.g. "stock count". */
+  noun: string;
+  remove: (id: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+};
+
+function CountRowActions({ row, config, canDelete }: { row: CountListRow; config: CountListConfig; canDelete: boolean }) {
   const router = useRouter();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, setPending] = useState(false);
-  const canDelete = count.status !== "completed"; // completed counts already adjusted stock
+  // Completed counts already adjusted stock, so they can't be deleted.
+  const deletable = canDelete && row.status !== "completed";
 
   async function onDelete() {
     setPending(true);
-    const res = await deleteStockCount(count.id);
+    const res = await config.remove(row.id);
     setPending(false);
     if (!res.ok) {
-      toast.error(res.error);
+      // A failed delete has no field to show it under: a system failure.
+      toast.error(res.error); // pixel-police-allow-toast-error
       return;
     }
-    toast.success("Stock count deleted");
+    toast.success(`${config.noun.charAt(0).toUpperCase()}${config.noun.slice(1)} deleted`);
     setConfirmOpen(false);
     router.refresh();
   }
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" iconOnly className="size-8">
-            <MoreHorizontal className="size-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem asChild>
-            <Link href={`/stock/counts/${count.id}?view=1`}>View details</Link>
-          </DropdownMenuItem>
-          {count.status !== "completed" && (
-            <DropdownMenuItem asChild>
-              <Link href={`/stock/counts/${count.id}`}>Continue</Link>
-            </DropdownMenuItem>
-          )}
-          {canDelete && (
-            <DropdownMenuItem
-              className="text-destructive focus:text-destructive"
-              onSelect={(e) => {
-                e.preventDefault();
-                setConfirmOpen(true);
-              }}
-            >
-              Delete
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete this stock count?</DialogTitle>
-            <DialogDescription>
-              This count is still {count.status === "draft" ? "a draft" : "in progress"} and hasn&rsquo;t adjusted
-              stock, so it&rsquo;s safe to delete. This can&rsquo;t be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="ghost">Cancel</Button>
-            </DialogClose>
-            <Button onClick={onDelete} isDisabled={pending}>
-              {pending ? "Deleting..." : "Delete"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <RowActions
+        label={`Actions for ${config.noun}`}
+        groups={[
+          [
+            { label: "View details", href: `${config.basePath}/${row.id}?view=1` },
+            { label: "Continue", href: `${config.basePath}/${row.id}`, hidden: row.status === "completed" },
+          ],
+          [{ label: "Delete", onClick: () => setConfirmOpen(true), hidden: !deletable }],
+        ]}
+      />
+      <DeleteConfirmModal
+        isOpen={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={onDelete}
+        isLoading={pending}
+        object={config.noun}
+        description={`This count is still ${row.status === "draft" ? "a draft" : "in progress"} and hasn't adjusted stock. Deleted ${config.noun} cannot be restored.`}
+      />
     </>
   );
 }
 
-export function CountsTable({ list }: { list: CountRecord[] }) {
-  const { isVisible } = useColumnVisibility("counts", COUNT_COLUMNS);
+/** A count list as a Pixel Table: static rows, a ⋯ menu per row (View details, Continue, Delete). */
+export function CountListTable({
+  rows,
+  config,
+  canDelete,
+}: {
+  rows: CountListRow[];
+  config: CountListConfig;
+  canDelete: boolean;
+}) {
+  const { isVisible } = useColumnVisibility(config.tableId, config.columns);
 
   return (
-    <div className="border table-outer rounded-lg overflow-x-auto">
-      <Table className="w-auto min-w-full table-fixed">
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-[160px]">Date</TableHead>
-            {isVisible("status") && <TableHead className="w-[160px]">Status</TableHead>}
-            {isVisible("items") && <TableHead className="w-[160px]"># Items</TableHead>}
-            {isVisible("note") && <TableHead className="w-[240px]">Note</TableHead>}
-            {isVisible("created") && <TableHead className="w-[160px]">Created</TableHead>}
-            {isVisible("timing") && <TableHead className="w-[160px]">Timing</TableHead>}
-            <TableHead className="p-0" />
-            <TableHead className={`w-12 ${STICKY_ACTION_HEAD}`} />
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {list.map((count) => (
-            <TableRow key={count.id}>
+    <Table>
+      <TableHead>
+        <TableRow>
+          <TableHeaderCell>{config.dateLabel}</TableHeaderCell>
+          {isVisible("status") && <TableHeaderCell>Status</TableHeaderCell>}
+          {isVisible("items") && <TableHeaderCell align="right"># Items</TableHeaderCell>}
+          {isVisible("note") && <TableHeaderCell>Note</TableHeaderCell>}
+          {isVisible("created") && <TableHeaderCell>Created</TableHeaderCell>}
+          {isVisible("timing") && <TableHeaderCell>Timing</TableHeaderCell>}
+          <TableHeaderCell aria-label="Actions" />
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {rows.map((row) => (
+          <TableRow key={row.id}>
+            <TableCell className="pxl-datatable__td--nowrap">
+              {row.count_date ? formatDate(row.count_date) : <Muted>Not started</Muted>}
+            </TableCell>
+            {isVisible("status") && (
               <TableCell>
-                {count.count_date ? (
-                  formatDate(count.count_date)
-                ) : (
-                  <span className="text-muted-foreground">Not started</span>
-                )}
+                <CountStatusBadge status={row.status} />
               </TableCell>
-              {isVisible("status") && <TableCell>{statusBadge(count.status)}</TableCell>}
-              {isVisible("items") && <TableCell>{count.stock_count_items.length}</TableCell>}
-              {isVisible("note") && (
-                <TableCell className="truncate text-sm">
-                  {count.note ?? <span className="text-muted-foreground">—</span>}
-                </TableCell>
-              )}
-              {isVisible("created") && (
-                <TableCell className="text-sm">
-                  <div>{updaterName(count.creator)}</div>
-                  <div className="text-muted-foreground">{formatDate(count.created_at)}</div>
-                </TableCell>
-              )}
-              {isVisible("timing") && (
-                <TableCell className="text-sm">
-                  {count.completed_at ? (
-                    <>Finished {formatDate(count.completed_at)}</>
-                  ) : count.started_at ? (
-                    <>Started {formatDate(count.started_at)}</>
-                  ) : (
-                    "Not started"
-                  )}
-                </TableCell>
-              )}
-              <TableCell className="p-0" />
-              <TableCell className={`w-12 ${STICKY_ACTION_CELL}`}>
-                <RowActions count={count} />
+            )}
+            {isVisible("items") && <TableCell align="right">{row.itemCount}</TableCell>}
+            {isVisible("note") && <TableCell>{row.note ?? "—"}</TableCell>}
+            {isVisible("created") && (
+              <TableCell>
+                <span style={{ display: "block" }}>{updaterName(row.creator)}</span>
+                <SubLine>{formatDate(row.created_at)}</SubLine>
               </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+            )}
+            {isVisible("timing") && (
+              <TableCell className="pxl-datatable__td--nowrap">
+                {row.completed_at
+                  ? `Finished ${formatDate(row.completed_at)}`
+                  : row.started_at
+                    ? `Started ${formatDate(row.started_at)}`
+                    : "Not started"}
+              </TableCell>
+            )}
+            <TableCell align="right">
+              <CountRowActions row={row} config={config} canDelete={canDelete} />
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+const STOCK_COUNT_CONFIG: CountListConfig = {
+  tableId: "counts",
+  columns: COUNT_COLUMNS,
+  basePath: "/stock/counts",
+  dateLabel: "Date",
+  noun: "stock count",
+  remove: deleteStockCount,
+};
+
+export function CountsTable({ list, canDelete }: { list: CountRecord[]; canDelete: boolean }) {
+  return (
+    <CountListTable
+      config={STOCK_COUNT_CONFIG}
+      canDelete={canDelete}
+      rows={list.map(({ stock_count_items, ...c }) => ({ ...c, itemCount: stock_count_items.length }))}
+    />
   );
 }

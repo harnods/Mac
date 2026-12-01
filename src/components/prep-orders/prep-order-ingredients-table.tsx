@@ -1,16 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { Input } from "@/components/ui/input";
 import {
+  DetailSection,
+  Input,
   Table,
   TableBody,
   TableCell,
   TableHead,
-  TableHeader,
+  TableHeaderCell,
   TableRow,
-} from "@/components/ui/table";
+  Text,
+} from "@/pixel";
 import { Qty } from "@/components/shared/qty";
+import { Muted } from "@/components/stock/stock-ui";
 
 type PrepOrderItem = {
   id: string;
@@ -20,6 +23,7 @@ type PrepOrderItem = {
   item: { id: string; name: string } | null;
 };
 
+/** A prep order's ingredients (the transaction's line items), with a right-aligned search. */
 export function PrepOrderIngredientsTable({
   items,
   columnLabel,
@@ -29,47 +33,55 @@ export function PrepOrderIngredientsTable({
 }) {
   const [q, setQ] = useState("");
   const filtered = items.filter((oi) => (oi.item?.name ?? "").toLowerCase().includes(q.toLowerCase()));
+  const empty = (text: string) => (
+    <Text as="p" size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
+      {text}
+    </Text>
+  );
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-end">
-        <Input
-          placeholder="Search ingredients..."
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          className="w-full sm:w-56"
-        />
-      </div>
-      {filtered.length === 0 ? (
-        <p className="text-sm text-muted-foreground py-2">No matching ingredients.</p>
+    <DetailSection
+      title="Ingredients"
+      actions={
+        items.length > 0 ? (
+          <Input
+            variant="search"
+            aria-label="Search ingredients"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onClear={() => setQ("")}
+          />
+        ) : undefined
+      }
+    >
+      {items.length === 0 ? (
+        empty("No ingredients.")
+      ) : filtered.length === 0 ? (
+        empty("No matching ingredients.")
       ) : (
-        <div className="border table-outer rounded-lg overflow-x-auto">
-          <Table className="w-auto min-w-full table-fixed">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-8">#</TableHead>
-                <TableHead className="w-[240px]">Ingredient</TableHead>
-                <TableHead className="w-[160px]">{columnLabel}</TableHead>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell align="right">#</TableHeaderCell>
+              <TableHeaderCell>Ingredient</TableHeaderCell>
+              <TableHeaderCell align="right">{columnLabel}</TableHeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {filtered.map((oi, idx) => (
+              <TableRow key={oi.id}>
+                <TableCell align="right">
+                  <Muted>{idx + 1}</Muted>
+                </TableCell>
+                <TableCell>{oi.item?.name ?? "—"}</TableCell>
+                <TableCell align="right" className="pxl-datatable__td--nowrap">
+                  <Qty value={oi.qty_needed} unit={oi.unit} />
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((oi, idx) => (
-                <TableRow key={oi.id}>
-                  <TableCell className="text-muted-foreground text-sm tabular-nums">
-                    {idx + 1}
-                  </TableCell>
-                  <TableCell className="text-sm font-medium truncate">
-                    {oi.item?.name ?? "—"}
-                  </TableCell>
-                  <TableCell className="tabular-nums text-sm">
-                    <Qty value={oi.qty_needed} unit={oi.unit} />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+            ))}
+          </TableBody>
+        </Table>
       )}
-    </div>
+    </DetailSection>
   );
 }

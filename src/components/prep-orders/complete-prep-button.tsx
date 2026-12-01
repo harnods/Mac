@@ -2,19 +2,23 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { CheckCircle2, AlertTriangle } from "lucide-react";
-import { Button } from "@/pixel";
-import { DecimalInput } from "@/components/ui/decimal-input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+  Banner,
+  Button,
+  ButtonGroup,
+  FormControl,
+  Input,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Text,
+  Textarea,
+  toast,
+} from "@/pixel";
+import { cleanDecimal } from "@/components/shared/decimal";
 import { parseDecimal } from "@/lib/units";
 import { Qty } from "@/components/shared/qty";
 import { completePrepOrder } from "@/app/actions/prep-orders";
@@ -25,31 +29,44 @@ type Props = {
   unit: string;
 };
 
+const REASON_MAX = 300;
+
+/** "Complete": records the actual yield (and a reason when it misses the target). */
 export function CompletePrepButton({ id, targetQty, unit }: Props) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [actualQty, setActualQty] = useState("");
   const [reason, setReason] = useState("");
+  const [errors, setErrors] = useState<{ actual?: string; reason?: string }>({});
+  const [serverError, setServerError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const actual = parseDecimal(actualQty);
   const validActual = !isNaN(actual) && actual > 0;
   const variance = validActual ? actual - targetQty : null;
   const hasVariance = variance !== null && variance !== 0;
-  const canSubmit = validActual && (!hasVariance || reason.trim().length > 0);
 
   function handleOpen() {
     setActualQty("");
     setReason("");
+    setErrors({});
+    setServerError(null);
     setOpen(true);
   }
 
-  function handleSubmit() {
-    if (!canSubmit) return;
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const next: typeof errors = {};
+    if (!validActual) next.actual = "You must fill in actual yield above 0";
+    else if (hasVariance && reason.trim().length === 0) next.reason = "You must fill in reason";
+    setErrors(next);
+    if (next.actual || next.reason) return;
+
+    setServerError(null);
     start(async () => {
       const res = await completePrepOrder(id, actual, hasVariance ? reason.trim() : undefined);
       if (!res.ok) {
-        toast.error(res.error);
+        setServerError(res.error);
       } else {
         toast.success("Prep order completed");
         setOpen(false);
@@ -60,96 +77,100 @@ export function CompletePrepButton({ id, targetQty, unit }: Props) {
 
   return (
     <>
-      <Button onClick={handleOpen}>
-        Complete
-      </Button>
+      <Button onClick={handleOpen}>Complete</Button>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Complete prep order</DialogTitle>
-          </DialogHeader>
+      <Modal isOpen={open} onClose={() => setOpen(false)} size="md" isCloseOnEsc={false} isCloseOnOverlayClick={false}>
+        <ModalContent>
+          <ModalHeader>
+            Complete prep order
+            <ModalCloseButton />
+          </ModalHeader>
+          <form onSubmit={handleSubmit} noValidate>
+            <ModalBody>
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+                {serverError && <Banner variant="danger">{serverError}</Banner>}
+                <Text as="p" size="body">
+                  Target: <Qty value={targetQty} unit={unit} />
+                </Text>
 
-          <div className="space-y-4 py-2">
-            <div className="text-sm text-muted-foreground">
-              Target: <span className="font-medium text-foreground"><Qty value={targetQty} unit={unit} /></span>
-            </div>
+                <FormControl
+                  label="Actual yield"
+                  htmlFor="actual-qty"
+                  isRequired
+                  isInvalid={!!errors.actual}
+                  errorMessage={errors.actual}
+                >
+                  <Input
+                    id="actual-qty"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    value={actualQty}
+                    onChange={(e) => {
+                      setActualQty(cleanDecimal(e.target.value));
+                      setErrors((x) => ({ ...x, actual: undefined }));
+                    }}
+                    suffix={unit}
+                    isInvalid={!!errors.actual}
+                    autoFocus
+                    isFullWidth
+                  />
+                </FormControl>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="actual-qty">Actual yield</Label>
-              <div className="flex items-center gap-2">
-                <DecimalInput
-                  id="actual-qty"
-                  min="0.001"
-                  step="any"
-                  value={actualQty}
-                  onValueChange={(v) => setActualQty(v)}
-                  className="w-32"
-                  autoFocus
-                />
-                <span className="text-sm text-muted-foreground">{unit}</span>
-              </div>
-            </div>
+                {variance !== null && (
+                  <Banner variant={variance === 0 ? "success" : variance < 0 ? "danger" : "warning"}>
+                    {variance === 0 ? (
+                      "On target"
+                    ) : variance < 0 ? (
+                      <>
+                        Waste: <Qty value={Math.abs(variance)} unit={unit} /> below target
+                      </>
+                    ) : (
+                      <>
+                        Non-standard: <Qty value={variance} unit={unit} /> above target
+                      </>
+                    )}
+                  </Banner>
+                )}
 
-            {/* Variance feedback */}
-            {variance !== null && (
-              <div className={`flex items-start gap-2 rounded-md px-3 py-2.5 text-sm ${
-                variance === 0
-                  ? "bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400"
-                  : variance < 0
-                  ? "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-400"
-                  : "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400"
-              }`}>
-                {variance === 0 ? (
-                  <>
-                    <CheckCircle2 className="size-4 shrink-0 mt-0.5" />
-                    <span>On target</span>
-                  </>
-                ) : variance < 0 ? (
-                  <>
-                    <AlertTriangle className="size-4 shrink-0 mt-0.5" />
-                    <span>
-                      Waste: <strong><Qty value={Math.abs(variance)} unit={unit} /></strong> below target
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <AlertTriangle className="size-4 shrink-0 mt-0.5" />
-                    <span>
-                      Non-standard: <strong><Qty value={variance} unit={unit} /></strong> above target
-                    </span>
-                  </>
+                {hasVariance && (
+                  <FormControl
+                    label="Reason"
+                    htmlFor="reason"
+                    isRequired
+                    maxLength={REASON_MAX}
+                    valueLength={reason.length}
+                    isInvalid={!!errors.reason}
+                    errorMessage={errors.reason}
+                  >
+                    <Textarea
+                      id="reason"
+                      value={reason}
+                      onChange={(e) => {
+                        setReason(e.target.value);
+                        setErrors((x) => ({ ...x, reason: undefined }));
+                      }}
+                      rows={2}
+                      maxLength={REASON_MAX}
+                      isInvalid={!!errors.reason}
+                      isFullWidth
+                    />
+                  </FormControl>
                 )}
               </div>
-            )}
-
-            {/* Reason — required when there's a variance */}
-            {hasVariance && (
-              <div className="space-y-1.5">
-                <Label htmlFor="reason">
-                  Reason <span className="text-destructive">*</span>
-                </Label>
-                <Textarea
-                  id="reason"
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  rows={2}
-                  maxLength={300}
-                />
-              </div>
-            )}
-          </div>
-
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setOpen(false)} isDisabled={pending}>
-              Cancel
-            </Button>
-            <Button onClick={handleSubmit} isDisabled={pending || !canSubmit}>
-              {pending ? "Completing..." : "Complete"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </ModalBody>
+            <ModalFooter>
+              <ButtonGroup footer>
+                <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" isLoading={pending}>
+                  Complete
+                </Button>
+              </ButtonGroup>
+            </ModalFooter>
+          </form>
+        </ModalContent>
+      </Modal>
     </>
   );
 }

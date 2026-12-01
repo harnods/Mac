@@ -1,9 +1,7 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Button } from "@/pixel";
+import { Page } from "@/pixel";
 import { DailyCountForm } from "@/components/stock/daily-count-form";
 import { getDailyCountOptions, getDailyCountTemplates } from "@/app/actions/daily-stock";
 
@@ -14,21 +12,12 @@ export default async function NewDailyStockCountPage() {
   if (!profile) redirect("/login");
   if (!can(profile, P.DAILY_STOCK_COUNTS_WRITE)) redirect("/stock/daily-counts");
 
-  const [options, templates] = await Promise.all([
-    getDailyCountOptions(),
-    getDailyCountTemplates(),
-  ]);
+  const [options, templates] = await Promise.all([getDailyCountOptions(), getDailyCountTemplates()]);
   if (!options.ok) redirect("/stock/daily-counts");
 
   return (
-    <div className="flex flex-col flex-1 gap-6">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" iconOnly className="-ml-2" href="/stock/daily-counts">
-            <ArrowLeft className="size-4" />
-          </Button>
-        <h1 className="text-2xl font-semibold tracking-tight">New daily stock count</h1>
-      </div>
+    <Page title="New daily stock count" breadcrumb={[{ label: "Daily stock count", href: "/stock/daily-counts" }]}>
       <DailyCountForm items={options.items} categories={options.categories} templates={templates} />
-    </div>
+    </Page>
   );
 }

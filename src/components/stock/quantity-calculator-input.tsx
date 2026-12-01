@@ -1,28 +1,31 @@
 "use client";
 
 import * as React from "react";
-import { Calculator } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Button } from "@/pixel";
-import { DecimalInput } from "@/components/ui/decimal-input";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+  Button,
+  ButtonGroup,
+  FormControl,
+  Icon,
+  Input,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Text,
+  Tooltip,
+} from "@/pixel";
+import { PencilRuler } from "@/pixel/icons";
+import { cleanDecimal } from "@/components/shared/decimal";
 
-type DecimalInputProps = React.ComponentProps<typeof DecimalInput>;
-
-type QuantityCalculatorInputProps = Omit<
-  DecimalInputProps,
-  "value" | "onValueChange"
-> & {
+type QuantityCalculatorInputProps = {
   value: string;
   onValueChange: (value: string) => void;
+  disabled?: boolean;
+  /** Accessible name of the field (it sits in a table cell with no visible label). */
+  "aria-label"?: string;
+  isInvalid?: boolean;
 };
 
 type Token =
@@ -150,23 +153,21 @@ function formatResult(value: number) {
   return String(Number(value.toFixed(4)));
 }
 
+/**
+ * A decimal quantity field with a calculator beside it: the icon button opens a
+ * Pixel Modal where a simple expression ("2*12+3") is evaluated into the field.
+ */
 export function QuantityCalculatorInput({
   value,
   onValueChange,
-  className,
   disabled,
-  ...props
+  "aria-label": ariaLabel,
+  isInvalid = false,
 }: QuantityCalculatorInputProps) {
   const [open, setOpen] = React.useState(false);
   const [expression, setExpression] = React.useState("");
   const [error, setError] = React.useState("");
-  const inputRef = React.useRef<HTMLInputElement>(null);
-
-  React.useEffect(() => {
-    if (!open) return;
-    const timer = window.setTimeout(() => inputRef.current?.focus(), 80);
-    return () => window.clearTimeout(timer);
-  }, [open]);
+  const fieldId = React.useId();
 
   function openCalculator() {
     setExpression(value);
@@ -190,53 +191,76 @@ export function QuantityCalculatorInput({
 
   return (
     <>
-      <div className="relative w-full">
-        <DecimalInput
-          value={value}
-          onValueChange={onValueChange}
-          disabled={disabled}
-          className={cn("pr-9", className)}
-          {...props}
-        />
-        <Button type="button" variant="ghost" iconOnly aria-label="Open quantity calculator" isDisabled={disabled} onClick={openCalculator} className="absolute right-1 top-1/2 size-6 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-        >
-          <Calculator className="size-3.5" />
-        </Button>
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-1)" }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <Input
+            aria-label={ariaLabel}
+            inputMode="decimal"
+            autoComplete="off"
+            value={value}
+            onChange={(e) => onValueChange(cleanDecimal(e.target.value))}
+            disabled={disabled}
+            isInvalid={isInvalid}
+            isFullWidth
+            style={{ textAlign: "right" }}
+          />
+        </div>
+        {!disabled && (
+          <Tooltip content="Calculate quantity">
+            <Button type="button" variant="ghost" iconOnly aria-label="Open quantity calculator" onClick={openCalculator}>
+              <Icon size="sm">
+                <PencilRuler />
+              </Icon>
+            </Button>
+          </Tooltip>
+        )}
       </div>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Calculate quantity</DialogTitle>
-            <DialogDescription>
-              Enter a simple calculation, then press Enter to use the result.
-            </DialogDescription>
-          </DialogHeader>
+      <Modal isOpen={open} onClose={() => setOpen(false)} size="md" isCloseOnEsc={false} isCloseOnOverlayClick={false}>
+        <ModalContent>
+          <ModalHeader>
+            Calculate quantity
+            <ModalCloseButton />
+          </ModalHeader>
           <form
-            className="space-y-3"
+            noValidate
             onSubmit={(event) => {
               event.preventDefault();
+              event.stopPropagation();
               applyCalculation();
             }}
           >
-            <Input
-              ref={inputRef}
-              value={expression}
-              onChange={(event) => {
-                setExpression(event.target.value);
-                setError("");
-              }}
-              aria-invalid={Boolean(error)}
-            />
-            {error ? <p className="text-sm text-destructive">{error}</p> : null}
-            <DialogFooter>
-              <Button type="button" variant="secondary" onClick={() => setOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit">Apply</Button>
-            </DialogFooter>
+            <ModalBody>
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+                <Text as="p" size="body">
+                  Enter a simple calculation, then press Enter to use the result.
+                </Text>
+                <FormControl label="Calculation" htmlFor={fieldId} isInvalid={Boolean(error)} errorMessage={error}>
+                  <Input
+                    id={fieldId}
+                    autoFocus
+                    autoComplete="off"
+                    value={expression}
+                    onChange={(event) => {
+                      setExpression(event.target.value);
+                      setError("");
+                    }}
+                    isInvalid={Boolean(error)}
+                    isFullWidth
+                  />
+                </FormControl>
+              </div>
+            </ModalBody>
+            <ModalFooter>
+              <ButtonGroup footer>
+                <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit">Apply</Button>
+              </ButtonGroup>
+            </ModalFooter>
           </form>
-        </DialogContent>
-      </Dialog>
+        </ModalContent>
+      </Modal>
     </>
   );
 }
