@@ -1,8 +1,29 @@
+"use client";
+
+import { usePathname } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
+import { isMigratedRoute } from "@/components/shell/migrated-routes";
 
 // Shown instantly on navigation to any (app) route while the server renders.
 // Turns a frozen "click and wait" into an immediate skeleton response.
+// Pixel pages own their title bar and stage, so the skeleton draws them too;
+// the shell wraps every other route in a stage itself.
 export default function Loading() {
+  const pathname = usePathname();
+  if (!isMigratedRoute(pathname)) return <ListSkeleton />;
+  return (
+    <>
+      <div className="pxl-pagetitle">
+        <Skeleton className="h-8 w-48" />
+      </div>
+      <div className="pxl-layout__stage">
+        <ListSkeleton />
+      </div>
+    </>
+  );
+}
+
+function ListSkeleton() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-4">

@@ -1,0 +1,410 @@
+'use client';
+
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
+import { createPortal } from 'react-dom';
+import { ChevronDown, X } from './icons';
+
+export interface AutocompleteOption {
+  label: string;
+  value: string;
+  isDisabled?: boolean;
+  /** Draw a divider under this row (e.g. after pinned choices); hidden while searching. */
+  dividerAfter?: boolean;
+}
+
+export interface AutocompleteProps {
+  options: AutocompleteOption[];
+  value: string | null;
+  onChange: (value: string | null) => void;
+  placeholder?: ReactNode;
+  isSearchable?: boolean;
+  isClearable?: boolean;
+  isDisabled?: boolean;
+  isInvalid?: boolean;
+  isFullWidth?: boolean;
+  emptyText?: string;
+  className?: string;
+  /** Optional leading icon rendered inside the field, before the value (e.g. a
+   *  model/vendor mark). Decorative — kept out of the accessible name. */
+  leftIcon?: ReactNode;
+  /** Accessible name for the combobox (there is no visible label of its own). */
+  'aria-label'?: string;
+}
+
+/**
+ * React port of Pixel 3's `MpAutocomplete`
+ * (docs.mekari.design/components/autocomplete.html) — the popover-drawn
+ * dropdown the Pixel design system uses for EVERY select-like field, per
+ * `rule/select-filter-combobox` (Pixel design rules):
+ * native `<select>`/`MpSelect` is banned outright, `ErpFilterSelect`
+ * (a thin wrapper over this) is mandatory instead. Covers the real
+ * component's core props (`data`→`options`, `is-searchable`,
+ * `is-clearable`, `placeholder`) — `is-loading`/`is-infinity-scroll`/
+ * suggestion-grouping/`use-portal` aren't ported, same trimming
+ * rationale as elsewhere in this library.
+ *
+ * Accessibility follows the ARIA combobox pattern
+ * (w3.org/WAI/ARIA/apg/patterns/combobox): the text `<input>` itself IS the
+ * combobox (`role="combobox"`, `aria-expanded`, `aria-controls`,
+ * `aria-activedescendant`, `aria-autocomplete="list"`) — it is NEVER nested
+ * inside a `<button>` (interactive-nesting is invalid and hides the input from
+ * assistive tech). When collapsed and not editing, a focusable value element
+ * takes the same combobox role so the control is reachable and operable by
+ * keyboard. The popup is a `role="listbox"` of `role="option"` rows, driven by
+ * ArrowUp/ArrowDown/Home/End/Enter/Escape.
+ */
+export function Autocomplete({
+  options,
+  value,
+  onChange,
+  placeholder = 'Select an option',
+  isSearchable = true,
+  isClearable = false,
+  isDisabled = false,
+  isInvalid = false,
+  isFullWidth = true,
+  emptyText = 'No results found',
+  className,
+  leftIcon,
+  'aria-label': ariaLabel,
+}: AutocompleteProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [dropUp, setDropUp] = useState(false);
+  const [query, setQuery] = useState('');
+  const [highlighted, setHighlighted] = useState(0);
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const valueRef = useRef<HTMLDivElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  // The menu is portaled to <body> so an overflow-clipping ancestor (a modal, a
+  // table's scroll box) cannot cut it off; its position tracks the control.
+  const [menuStyle, setMenuStyle] = useState<CSSProperties>({});
+
+  const positionMenu = useCallback(() => {
+    const rect = wrapperRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const up = spaceBelow < 300 && rect.top > spaceBelow;
+    setDropUp(up);
+    setMenuStyle({
+      position: 'fixed',
+      left: rect.left,
+      width: rect.width,
+      right: 'auto',
+      ...(up
+        ? { bottom: window.innerHeight - rect.top + 4, top: 'auto' }
+        : { top: rect.bottom + 4, bottom: 'auto' }),
+    });
+  }, []);
+
+  const baseId = useId();
+  const listboxId = `${baseId}-listbox`;
+  const optionId = (index: number) => `${baseId}-option-${index}`;
+
+  const selected = options.find((o) => o.value === value) ?? null;
+
+  const filtered =
+    isSearchable && query.trim()
+      ? options.filter((o) => o.label.toLowerCase().includes(query.trim().toLowerCase()))
+      : options;
+
+  const activeOptionId =
+    isOpen && filtered.length > 0 && highlighted < filtered.length
+      ? optionId(highlighted)
+      : undefined;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    function onPointerDown(e: MouseEvent) {
+      const target = e.target as Node;
+      // The menu lives in a portal (outside the wrapper), so it has to be checked
+      // too or clicking an option would read as an outside click and close first.
+      if (wrapperRef.current?.contains(target) || listRef.current?.contains(target)) return;
+      setIsOpen(false);
+      setQuery('');
+    }
+    document.addEventListener('mousedown', onPointerDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+    };
+  }, [isOpen]);
+
+  // Keep the portaled menu pinned to the control while scrolling/resizing.
+  useEffect(() => {
+    if (!isOpen) return;
+    const reposition = () => positionMenu();
+    window.addEventListener('scroll', reposition, true);
+    window.addEventListener('resize', reposition);
+    return () => {
+      window.removeEventListener('scroll', reposition, true);
+      window.removeEventListener('resize', reposition);
+    };
+  }, [isOpen, positionMenu]);
+
+  // Reset the active row whenever the visible list changes (open or a new
+  // filter): start on the selected option when it is still visible, else the
+  // first row.
+  useEffect(() => {
+    if (!isOpen) return;
+    const selectedIdx = filtered.findIndex((o) => o.value === value);
+    setHighlighted(selectedIdx >= 0 ? selectedIdx : 0);
+    // Re-run when the filtered set identity changes (query typing / open).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, query]);
+
+  // Keep the active row scrolled into view as the user arrows through.
+  useEffect(() => {
+    if (!isOpen) return;
+    const node = listRef.current?.querySelector<HTMLElement>(
+      `#${CSS.escape(optionId(highlighted))}`,
+    );
+    node?.scrollIntoView({ block: 'nearest' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [highlighted, isOpen]);
+
+  function open() {
+    if (isDisabled) return;
+    // Measure the control and pin the (portaled) menu to it, flipping up when the
+    // control sits near the viewport bottom. ~300px covers the menu's max height.
+    positionMenu();
+    setIsOpen(true);
+    requestAnimationFrame(() => {
+      if (isSearchable) inputRef.current?.focus();
+      else valueRef.current?.focus();
+    });
+  }
+
+  function close() {
+    setIsOpen(false);
+    setQuery('');
+  }
+
+  function select(option: AutocompleteOption) {
+    if (option.isDisabled) return;
+    onChange(option.value);
+    setIsOpen(false);
+    setQuery('');
+    // Return focus to the collapsed trigger for a keyboard-friendly close.
+    requestAnimationFrame(() => valueRef.current?.focus());
+  }
+
+  function moveHighlight(direction: 1 | -1) {
+    if (filtered.length === 0) return;
+    setHighlighted((current) => {
+      let next = current;
+      for (let i = 0; i < filtered.length; i += 1) {
+        next = (next + direction + filtered.length) % filtered.length;
+        if (!filtered[next].isDisabled) return next;
+      }
+      return current;
+    });
+  }
+
+  function handleKeyDown(e: KeyboardEvent) {
+    if (isDisabled) return;
+
+    if (!isOpen) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        open();
+      }
+      return;
+    }
+
+    switch (e.key) {
+      case 'ArrowDown':
+        e.preventDefault();
+        moveHighlight(1);
+        break;
+      case 'ArrowUp':
+        e.preventDefault();
+        moveHighlight(-1);
+        break;
+      case 'Home':
+        e.preventDefault();
+        setHighlighted(filtered.findIndex((o) => !o.isDisabled));
+        break;
+      case 'End':
+        e.preventDefault();
+        setHighlighted(filtered.length - 1);
+        break;
+      case 'Enter': {
+        e.preventDefault();
+        const option = filtered[highlighted];
+        if (option) select(option);
+        break;
+      }
+      case 'Escape':
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+        requestAnimationFrame(() => valueRef.current?.focus());
+        break;
+      case 'Tab':
+        close();
+        break;
+    }
+  }
+
+  const comboboxAria = {
+    role: 'combobox' as const,
+    'aria-label': ariaLabel,
+    'aria-expanded': isOpen,
+    'aria-controls': isOpen ? listboxId : undefined,
+    'aria-activedescendant': activeOptionId,
+    'aria-haspopup': 'listbox' as const,
+    'aria-invalid': isInvalid || undefined,
+    'aria-disabled': isDisabled || undefined,
+  };
+
+  return (
+    <div
+      ref={wrapperRef}
+      className={['pxl-autocomplete', isFullWidth && 'pxl-autocomplete--full', className]
+        .filter(Boolean)
+        .join(' ')}
+    >
+      <div
+        className="pxl-autocomplete__control"
+        data-invalid={isInvalid}
+        data-open={isOpen}
+        data-disabled={isDisabled}
+        onClick={() => {
+          if (!isOpen) open();
+        }}
+        onKeyDown={handleKeyDown}
+      >
+        {leftIcon && (
+          <span className="pxl-autocomplete__left-icon" aria-hidden="true">
+            {leftIcon}
+          </span>
+        )}
+        {isOpen && isSearchable ? (
+          <input
+            ref={inputRef}
+            {...comboboxAria}
+            aria-autocomplete="list"
+            className="pxl-autocomplete__search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={selected?.label ?? String(placeholder)}
+            disabled={isDisabled}
+          />
+        ) : (
+          <div
+            ref={valueRef}
+            {...comboboxAria}
+            tabIndex={isDisabled ? -1 : 0}
+            className="pxl-autocomplete__value"
+            data-placeholder={!selected}
+          >
+            {selected ? selected.label : placeholder}
+          </div>
+        )}
+        <span className="pxl-autocomplete__icons">
+          {isOpen && isSearchable ? (
+            /* Open = searching: the right slot is an `x` reset (clears the query
+               and refocuses the search input), NOT a search magnifier — the
+               field is already in search mode, so a search icon is redundant.
+               Same `x` glyph as Input's search-clear. */
+            <span
+              role="button"
+              tabIndex={-1}
+              className="pxl-autocomplete__clear"
+              onClick={(e) => {
+                e.stopPropagation();
+                setQuery('');
+                inputRef.current?.focus();
+              }}
+              aria-label="Reset search"
+            >
+              <X size={16} aria-hidden="true" />
+            </span>
+          ) : (
+            <>
+              {isClearable && selected && !isDisabled && (
+                <span
+                  role="button"
+                  tabIndex={-1}
+                  className="pxl-autocomplete__clear"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onChange(null);
+                  }}
+                  aria-label="Clear"
+                >
+                  <X size={14} aria-hidden="true" />
+                </span>
+              )}
+              <ChevronDown size={16} aria-hidden="true" className="pxl-autocomplete__icon" />
+            </>
+          )}
+        </span>
+      </div>
+
+      {isOpen &&
+        createPortal(
+          <div
+            ref={listRef}
+            id={listboxId}
+            role="listbox"
+            className="pxl-autocomplete__menu"
+            data-drop={dropUp ? 'up' : 'down'}
+            style={menuStyle}
+          >
+            {filtered.length === 0 ? (
+              <div className="pxl-autocomplete__empty">{emptyText}</div>
+            ) : (
+              filtered.map((option, index) => {
+                const isSelected = option.value === value;
+                const isActive = index === highlighted;
+                const row = (
+                  <button
+                    key={option.value}
+                    id={optionId(index)}
+                    type="button"
+                    role="option"
+                    tabIndex={-1}
+                    aria-selected={isSelected}
+                    className="pxl-autocomplete__option"
+                    data-active={isSelected}
+                    disabled={option.isDisabled}
+                    onMouseEnter={() => setHighlighted(index)}
+                    onClick={() => select(option)}
+                    /* Keyboard-highlighted row (the aria-activedescendant target)
+                     gets the same hover tint, unless it is already the selected
+                     row, which carries its own stronger selected fill. */
+                    style={
+                      isActive && !isSelected
+                        ? { background: 'var(--pxl-interactive-hover-bg)' }
+                        : undefined
+                    }
+                  >
+                    {option.label}
+                  </button>
+                );
+                if (!option.dividerAfter || query.trim()) return row;
+                return (
+                  <Fragment key={option.value}>
+                    {row}
+                    <div className="pxl-autocomplete__divider" aria-hidden="true" />
+                  </Fragment>
+                );
+              })
+            )}
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
+}

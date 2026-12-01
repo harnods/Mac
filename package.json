@@ -39,6 +39,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@mekari/pixel3-postcss": "^1.0.15",
+    "@mekari/pixel3-theme": "^0.7.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
@@ -46,6 +48,7 @@
     "@types/ws": "^8.18.2",
     "eslint": "^9",
     "eslint-config-next": "16.2.6",
+    "postcss": "^8.5.34",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^4.1.7"

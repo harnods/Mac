@@ -1,0 +1,6458 @@
+/**
+ * The Pixel 3 DT 2.4 Enterprise component library, React port, `/pixel`
+ * scope only.
+ *
+ * Every value below is `var(--mp-...)`, resolving against the REAL token
+ * layer `@mekari/pixel3-postcss` + `@mekari/pixel3-theme` generate at build
+ * time (postcss.config.cjs, `src/pixel-generated.css`,
+ * `[data-panda-theme='next'][data-product-theme='enterprise']` on <html> in
+ * index.html) — never a value copied out of this app's own `index.css`, and
+ * never one of this app's own aliases (`--accent`, `--bg-panel`,
+ * `--text-primary`, `.btn`, `.modal-content`, `.sidebar-panel`, ...). Those
+ * two token layers happen to share a `--mp-` prefix but are NOT the same
+ * names: the real generated color tokens are `--mp-colors-background-*` /
+ * `--mp-colors-text-*` / etc (with the `colors-` segment); this app's own
+ * hand-written approximation of them, elsewhere in index.css, dropped that
+ * segment (`--mp-background-*`). Importing this file is the fix for that —
+ * everything here reads the real names.
+ *
+ * `pxl-` prefix throughout, deliberately distinct from this app's own
+ * `.mp-*`/`.pixel-*` classes elsewhere, so nothing here can collide with or
+ * be mistaken for those.
+ */
+
+/* ── Design decisions (SINGLE SOURCE OF TRUTH) ─────────────────────────────
+ * Cross-cutting decisions live here as semantic aliases over the raw Pixel
+ * tokens. Change ONE line here and every component that references it updates
+ * across the whole FE — no per-component or per-call-site edits.
+ *
+ *   • "Buttons aren't pills anymore, use 6px" → set --pxl-control-radius: 6px.
+ *   • "Hover is brand-bold now, not neutral"  → repoint --pxl-btn-hover-bg-*.
+ */
+:root {
+  /* Shape — every component reads these, never a raw --mp-radii-* / literal.
+     Change one line → that radius decision updates across the whole FE. */
+  --pxl-control-radius: 999px; /* pills/controls (buttons, toggles). Set 6px to square all controls. */
+  --pxl-radius-xs: var(--mp-radii-xs);
+  --pxl-radius-sm: var(--mp-radii-sm);
+  --pxl-radius-md: var(--mp-radii-md); /* default surface (cards, menus, fields): 12px */
+  --pxl-radius-lg: var(--mp-radii-lg);
+  --pxl-radius-xl: var(--mp-radii-xl); /* floating drawer */
+
+  /* Focus ring colour (width stays per-component). */
+  --pxl-focus-ring-color: var(--mp-colors-border-focused);
+
+  /* ── Envoy / slate scheme (decision tokens, warm) ──────────────────────────
+     Named after the design-token paths (background.surface.envoy.bold,
+     background.slate.*, border.slate.default). Decision tokens, NOT --mp
+     palette tokens, so white panels keep their own neutral greys and only the
+     shell + sidebar pick up these warm tones. Dark mode re-points them below. */
+  /* Shell + header base = background.surface.bold (#3A022D), the same plum the
+     body paints, so the header, frame and page read as one colour. */
+  --pxl-background-surface-envoy-bold: var(--mp-colors-background-surface-bold);
+  --pxl-background-slate-selected: #efeae5; /* sidebar nav active */
+  --pxl-background-slate-pressed: #efeae5; /* sidebar nav pressed */
+  --pxl-background-slate-hovered: #f5f1ed; /* sidebar nav hover */
+  --pxl-background-slate-container: #faf7f4; /* container ground */
+  --pxl-border-slate-default: #efeae5; /* sidebar nav border + stage outline */
+
+  /* Base layout frame (Pixel Figma master): dark page behind a rounded container. */
+  --pxl-page-bg: var(--pxl-background-surface-envoy-bold);
+  /* Side + bottom border: 2px, 6px on mobile (index.css). */
+  --pxl-frame-border: var(--pxl-background-surface-envoy-bold);
+  /* Header search pill: the header base, lifted a touch (follows the palette). */
+  --pxl-header-search-bg: color-mix(in srgb, var(--pxl-background-surface-envoy-bold), #fff 8%);
+  /* Placeholder, search icon and ⌘K hint inside that pill: white at 50%. */
+  --pxl-header-search-fg: rgb(255 255 255 / 50%);
+  --pxl-segmented-selected-bg: #e2e8f0; /* selected segment fill (no semantic token equals it) */
+
+  /* Back-compat aliases → the slate tokens above, so every existing usage picks
+     up the named token in one place. */
+  --pxl-nav-selected-bg: var(--pxl-background-slate-selected);
+
+  /* Borders — the meaning of each border weight/intent, referenced everywhere.
+     The GENERIC border is the plain palette border (stage cards, tables, inputs
+     stay neutral); only the sidebar nav + stage outline opt into the warm
+     --pxl-border-slate-default explicitly. */
+  --pxl-border-default: var(--mp-colors-border-default);
+  --pxl-border-default-subtle: var(--mp-colors-border-default-subtle);
+  --pxl-border-bold: var(--mp-colors-border-bold);
+  --pxl-border-form: var(--mp-colors-border-form);
+  --pxl-border-danger: var(--mp-colors-border-danger);
+  --pxl-border-success: var(--mp-colors-border-success);
+  --pxl-border-brand: var(--mp-colors-border-brand);
+  --pxl-border-disabled: var(--mp-colors-border-disabled);
+  /* Scrollbar thumb (rule/scrollbar-overlay): a slim translucent pill like the
+     macOS overlay bar, over a clear track. Follows the theme via icon-default. */
+  --pxl-scrollbar-thumb: color-mix(in srgb, var(--mp-colors-icon-default) 32%, transparent);
+  --pxl-scrollbar-thumb-hover: color-mix(in srgb, var(--mp-colors-icon-default) 52%, transparent);
+
+  /* Popovers and dropdown menus float flat: the bold border, no shadow (owner,
+     2026-10-31). Repoint this one line to lift them again. */
+  --pxl-popover-shadow: none;
+
+  /* Generic interactive states — the DEFAULT meaning of hover/selected/pressed
+     shared across controls, list rows, menu items, tabs, etc. Repoint one line
+     to restyle that state everywhere. */
+  --pxl-interactive-hover-bg: var(--mp-colors-background-neutral-hovered);
+  --pxl-interactive-subtle-hover-bg: var(--mp-colors-background-warm-hovered);
+
+  /* Selected states (tabs, tags, options, segmented control, stepper). */
+  --pxl-selected-bg: var(--mp-colors-background-brand-selected);
+  --pxl-selected-bold-bg: var(--mp-colors-background-brand-bold-selected);
+  --pxl-selected-neutral-bg: var(--mp-colors-background-neutral-selected);
+  --pxl-selected-border: var(--mp-colors-border-selected);
+  --pxl-selected-border-hover: var(--mp-colors-border-selected-hovered);
+  --pxl-selected-text: var(--mp-colors-text-selected);
+  --pxl-selected-icon: var(--mp-colors-icon-selected);
+  --pxl-selected-control-hover-bg: var(
+    --mp-colors-background-brand-bold-hovered
+  ); /* checked checkbox/radio/toggle on hover */
+  --pxl-selected-disabled-bg: var(
+    --mp-colors-background-brand-bold-selected-disabled
+  ); /* checked-but-disabled control fill */
+  --pxl-selected-disabled-border: var(--mp-colors-border-selected-disabled);
+  --pxl-toggle-knob-on-disabled-bg: var(
+    --mp-colors-background-success-bold
+  ); /* toggle knob when on + disabled */
+
+  /* Pressed text (links / text actions). */
+  /* Type scale (rule/type-scale, owner 2026-11-09): the only five sizes, each with its
+     line height. h1 24/36 · h2 20/28 · h3 16/24 · body 14/20 · small 12/16. */
+  --pxl-type-h1-size: 24px;
+  --pxl-type-h1-leading: 36px;
+  --pxl-type-h2-size: 20px;
+  --pxl-type-h2-leading: 28px;
+  --pxl-type-h3-size: 16px;
+  --pxl-type-h3-leading: 24px;
+  --pxl-type-body-size: 14px;
+  --pxl-type-body-leading: 20px;
+  --pxl-type-small-size: 12px;
+  --pxl-type-small-leading: 16px;
+  /* Extra small: tiny badges and counts only (owner, 2026-11-09). */
+  --pxl-type-xs-size: 10px;
+  --pxl-type-xs-leading: 12px;
+  --pxl-text-link-pressed: var(--mp-colors-text-link-pressed);
+  --pxl-text-secondary-pressed: var(--mp-colors-text-secondary-pressed);
+  --pxl-text-danger-pressed: var(--mp-colors-text-danger-pressed);
+
+  /* Button intents (specific — override the generic hover per variant). */
+  --pxl-btn-primary-hover-bg: var(--mp-colors-background-brand-bold-hovered);
+  --pxl-btn-primary-active-bg: var(--mp-colors-background-brand-bold-pressed);
+  --pxl-btn-secondary-hover-bg: var(--mp-colors-background-neutral-hovered);
+  --pxl-btn-ghost-hover-bg: var(--mp-colors-background-neutral-hovered);
+  --pxl-btn-danger-hover-bg: var(--mp-colors-background-danger-bold-hovered);
+  /* Soft destructive (dangerSubtle): danger-tinted fill, deepened on hover. */
+  --pxl-btn-danger-subtle-bg: var(--mp-colors-background-danger);
+  --pxl-btn-danger-subtle-fg: var(--mp-colors-text-danger);
+  --pxl-btn-danger-subtle-hover-bg: color-mix(
+    in srgb,
+    var(--mp-colors-background-danger) 85%,
+    var(--mp-colors-background-danger-bold)
+  );
+  --pxl-btn-tertiary-hover-bg: var(--mp-colors-background-tertiary-hovered);
+
+  /* Unread-count indicator on the dark header (notifications). A product
+     decision (2026-10-19): #FFC801 has no Pixel primitive, so it lives here once. */
+  --pxl-header-count-bg: #ffc801;
+  --pxl-header-count-fg: var(--mp-colors-text-warning-inverse);
+}
+
+/* Squircles, everywhere (owner, 2026-10-28): every rounded corner is drawn as a
+   squircle where the browser can (Chromium's corner-shape); elsewhere the plain
+   round corner stands. Circles and pills keep true round ends: a rule that draws
+   one (radius 50%, 999px, `--pxl-control-radius`, `--radius-full`) sets
+   `corner-shape: round` beside its radius, and inline ones are caught here.
+   Unlayered and unspecific (`*`), so any rule that names a corner shape wins. */
+@supports (corner-shape: squircle) {
+  *,
+  ::before,
+  ::after {
+    corner-shape: squircle;
+  }
+
+  [style*='border-radius: 50%'],
+  [style*='radii-full'],
+  [style*='radius-full'],
+  [style*='999px'] {
+    corner-shape: round;
+  }
+}
+
+/* Dark mode keeps the original palette border and a dark selected fill — the
+   warm scheme values above are a light-mode choice. These declare only --pxl-*
+   tokens, so they are not palette blocks. */
+html[data-color-mode='dark'] {
+  /* Dark: the header is NOT the plum base — it matches the container ground so
+     it does not read as its own darker band. */
+  --pxl-background-surface-envoy-bold: var(--mp-colors-background-surface-bold);
+  --pxl-background-slate-selected: var(--mp-colors-background-neutral-pressed);
+  --pxl-background-slate-pressed: var(--mp-colors-background-neutral-pressed);
+  --pxl-background-slate-hovered: var(--mp-colors-background-neutral-hovered);
+  --pxl-background-slate-container: var(--mp-colors-background-neutral-subtle);
+  --pxl-border-slate-default: var(--mp-colors-border-default);
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-color-mode='light']) {
+    --pxl-background-surface-envoy-bold: var(--mp-colors-background-surface-bold);
+    --pxl-background-slate-selected: var(--mp-colors-background-neutral-pressed);
+    --pxl-background-slate-pressed: var(--mp-colors-background-neutral-pressed);
+    --pxl-background-slate-hovered: var(--mp-colors-background-neutral-hovered);
+    --pxl-background-slate-container: var(--mp-colors-background-neutral-subtle);
+    --pxl-border-slate-default: var(--mp-colors-border-default);
+  }
+}
+
+/* ── Layout shell ─────────────────────────────────────────────────────── */
+
+.pxl-shell {
+  display: flex;
+  /* #root (index.css) is itself a flex row with no flex-basis of its own —
+     without flex:1 here, .pxl-shell shrinks to its content width instead of
+     filling #root, leaving .pxl-content short of the right edge. */
+  flex: 1;
+  width: 100%;
+  height: 100vh;
+  background: var(--mp-colors-background-surface);
+  font-family: var(--mp-fonts-body);
+  color: var(--mp-colors-text-default);
+}
+
+.pxl-nav {
+  display: flex;
+  flex-direction: column;
+  width: 240px;
+  flex-shrink: 0;
+  height: 100%;
+  overflow-y: auto;
+  background: var(--mp-colors-background-neutral);
+  border-right: var(--mp-border-widths-sm) solid var(--pxl-border-slate-default);
+  padding: var(--mp-spacing-4) var(--mp-spacing-2);
+  box-sizing: border-box;
+}
+
+.pxl-nav__title {
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  font-weight: var(--mp-font-weights-semi-bold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--mp-colors-text-secondary);
+  padding: var(--mp-spacing-2);
+  margin-bottom: var(--mp-spacing-2);
+}
+
+.pxl-nav__back {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-2);
+  padding: var(--mp-spacing-2);
+  margin-bottom: var(--mp-spacing-4);
+  border: none;
+  background: transparent;
+  border-radius: var(--pxl-radius-md);
+  color: var(--mp-colors-text-secondary);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.pxl-nav__back:hover {
+  background: var(--pxl-interactive-subtle-hover-bg);
+}
+
+.pxl-nav__group {
+  margin-bottom: var(--mp-spacing-4);
+}
+
+.pxl-nav__group-label {
+  font-size: var(--mp-font-sizes-xs);
+  line-height: 12px;
+  font-weight: var(--mp-font-weights-semi-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mp-colors-text-placeholder);
+  padding: var(--mp-spacing-2);
+}
+
+.pxl-nav__link {
+  display: block;
+  padding: var(--mp-spacing-2) var(--mp-spacing-2);
+  border-radius: var(--pxl-radius-md);
+  color: var(--mp-colors-text-default);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  text-decoration: none;
+}
+
+.pxl-nav__link-tag {
+  margin-left: var(--mp-spacing-1);
+  font-size: var(--mp-font-sizes-xs);
+  line-height: 12px;
+  color: var(--mp-colors-text-secondary);
+}
+
+.pxl-nav__link--active .pxl-nav__link-tag {
+  color: inherit;
+}
+
+.pxl-nav__link:hover {
+  background: var(--pxl-interactive-subtle-hover-bg);
+}
+
+.pxl-nav__link--active {
+  background: var(--mp-colors-background-brand);
+  color: var(--pxl-selected-text);
+  font-weight: var(--mp-font-weights-semi-bold);
+}
+
+.pxl-content {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  overflow-y: auto;
+  background: var(--mp-colors-background-stage);
+  padding: var(--mp-spacing-8) var(--mp-spacing-6) var(--mp-spacing-20);
+  box-sizing: border-box;
+}
+
+/* ── Typography / structure ───────────────────────────────────────────── */
+
+.pxl-page-title {
+  margin: 0 0 var(--mp-spacing-2);
+  font-size: var(--mp-font-sizes-2xl);
+  line-height: 36px;
+  font-weight: var(--mp-font-weights-semi-bold);
+  color: var(--mp-colors-text-default);
+}
+
+.pxl-page-description {
+  margin: 0 0 var(--mp-spacing-6);
+  max-width: 720px;
+  color: var(--mp-colors-text-secondary);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+}
+
+.pxl-page-description code {
+  font-family: var(--mp-fonts-mono);
+  font-size: 0.9em;
+  background: var(--mp-colors-background-neutral-subtle);
+  padding: 1px 5px;
+  border-radius: var(--pxl-radius-xs);
+}
+
+.pxl-section {
+  margin-bottom: var(--mp-spacing-10);
+}
+
+.pxl-section__title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--mp-spacing-2);
+  margin: 0 0 var(--mp-spacing-4);
+  font-size: var(--mp-font-sizes-lg);
+  line-height: 24px;
+  font-weight: var(--mp-font-weights-semi-bold);
+  color: var(--mp-colors-text-default);
+}
+
+.pxl-section__count {
+  font-family: var(--mp-fonts-mono);
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  font-weight: var(--mp-font-weights-regular);
+  color: var(--mp-colors-text-placeholder);
+}
+
+.pxl-row {
+  display: flex;
+  /* Default flex `align-items` is `stretch` — without this, a shorter sibling
+     (e.g. a sm Button next to a md Button, "Size" section on
+     /pixel/components/button) gets stretched to match the tallest sibling's
+     height instead of keeping its own intrinsic size. */
+  align-items: center;
+  gap: var(--mp-spacing-2);
+  flex-wrap: wrap;
+}
+
+/* ── Tables (design token pages) ──────────────────────────────────────── */
+
+.pxl-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+}
+
+.pxl-table th {
+  box-sizing: border-box;
+  /* Fixed header height across every table: the row never changes height when
+     its content swaps (e.g. a bulk-selection bar replacing the column labels),
+     so nothing below it shifts. Inner controls are sized to fit within 28px. */
+  height: 28px;
+  text-align: left;
+  padding: 0 var(--mp-spacing-3);
+  color: var(--mp-colors-text-placeholder);
+  font-weight: var(--mp-font-weights-semi-bold);
+  border-bottom: var(--mp-border-widths-sm) solid var(--pxl-border-default);
+}
+
+.pxl-table__usage {
+  max-width: 320px;
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  color: var(--mp-colors-text-secondary);
+}
+
+.pxl-table td {
+  padding: var(--mp-spacing-2) var(--mp-spacing-3);
+  border-bottom: var(--mp-border-widths-sm) solid var(--pxl-border-default-subtle);
+  color: var(--mp-colors-text-default);
+}
+
+.pxl-table td code {
+  font-family: var(--mp-fonts-mono);
+  font-size: 0.9em;
+}
+
+.pxl-table__row {
+  cursor: pointer;
+}
+
+.pxl-table__row:hover td {
+  background: var(--mp-colors-background-neutral-subtle);
+}
+
+.pxl-table__preview-cell {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.pxl-swatch {
+  display: block;
+  width: 32px;
+  height: 20px;
+  border-radius: var(--pxl-radius-sm);
+  border: var(--mp-border-widths-sm) solid var(--pxl-border-default);
+}
+
+.pxl-bar {
+  display: block;
+  height: 10px;
+  min-width: 4px;
+  max-width: 160px;
+  background: var(--mp-colors-background-brand-bold);
+  border-radius: var(--pxl-control-radius);
+  corner-shape: round;
+}
+
+.pxl-box {
+  display: block;
+  width: 28px;
+  height: 28px;
+  background: var(--mp-colors-background-neutral-subtle);
+  border: 2px solid var(--pxl-selected-border);
+}
+
+.pxl-shadow-box {
+  display: block;
+  width: 48px;
+  height: 32px;
+  background: var(--mp-colors-background-neutral);
+  border-radius: var(--pxl-radius-md);
+}
+
+/* ── Button ────────────────────────────────────────────────────────────
+   Layout (display/gap/border-radius/transition/disabled-opacity/min-height)
+   is `css()` calls in Button.tsx — Panda-generated, framework-agnostic, same
+   as the real Vue components (docs.mekari.design/docs/guides/css-function.html).
+
+   background / border / color / font-family / font-size / padding are HERE
+   instead, as plain UNLAYERED rules — deliberately not `css()`. `css()`
+   always emits into `@layer pixel_utilities`, and this app's own `index.css`
+   has two global UNLAYERED resets that collide with it: `button { background:
+   none; border: none; color: inherit; font-family: inherit; font-size:
+   inherit; }` and `* { margin: 0; padding: 0; }`. Per the CSS cascade layers
+   spec an unlayered declaration always beats a layered one regardless of
+   specificity — so all six of these properties would silently lose to those
+   resets through `css()`. Verified live twice: `.mp-bg_background.brand.bold`
+   generated correctly into `@layer pixel_utilities` with the right token and
+   still rendered transparent; `.mp-px_4` likewise generated correctly and
+   still computed to 0px padding. Both times, moving the property to a plain
+   class selector here (which beats the unlayered `*`/`button` reset on
+   ordinary specificity, no layers involved) fixed it.
+
+   Padding values and the icon-position-aware asymmetry below are ported
+   directly from the real recipe, `@mekari/pixel3-theme`'s
+   `src/recipes/button.ts` (`_nextTheme` branch — Enterprise), not
+   guessed: md hasLabel-only = 8px 16px (spacing.xs spacing.md), matching
+   the Pixel design system's Button pattern spec ("8px 16px"
+   padding) independently.
+
+   Pixel Enterprise governance colors below, per
+   the Pixel design system (source of truth):
+     - rule/btn-secondary-black: secondary = text.default (near-black) +
+       border.bold (dark), not Pixel's default brand-blue secondary.
+     - rule/btn-ghost-regular:   ghost = text.secondary, regular weight,
+       transparent fill/border.
+     - rule/btn-danger-no-icon:  enforced in Button.tsx (drops left/rightIcon
+       for variant="danger"), not by this rule alone. */
+
+/* Every button is 36px tall — same as Input — with 8px/16px padding.
+   Height uses literal px (min-height + height both) to override the css()
+   `minHeight: 10/8` (40/32px) in the @layer utilities: a layered min-height of
+   40 would otherwise win the used-height even against an unlayered height:36.
+   line-height is set explicitly because this app's `body { line-height: 22px }`
+   is a flat px value (not a ratio) that any element without its own
+   line-height inherits, inflating button height past its padding. */
+.pxl-btn {
+  box-sizing: border-box;
+  /* Layout scaffolding, formerly the styled-system `css()` `base` recipe — now
+     plain unlayered CSS like the rest of the library (no @mekari/pixel3-styled-
+     system). */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mp-spacing-2);
+  white-space: nowrap;
+  transition: background 0.15s ease-out;
+  min-height: 36px;
+  height: 36px;
+  padding: 8px 16px;
+  border-width: var(--mp-border-widths-sm);
+  border-style: solid;
+  border-radius: var(--mp-radii-md);
+  font-family: var(--mp-fonts-body);
+  font-weight: var(--mp-font-weights-semi-bold);
+  line-height: var(--mp-line-heights-md);
+  cursor: pointer;
+}
+
+/* Disabled is a uniform grey across every variant (the MpButton disabled
+   recipe): a filled disabled background, a disabled border, and disabled text,
+   not a translucent copy of the enabled colors. `:disabled` outranks the
+   `.pxl-btn--{variant}` color rules, so it wins for every variant. */
+.pxl-btn:disabled,
+.pxl-btn[aria-disabled='true'] {
+  background: var(--mp-colors-background-disabled);
+  border-color: var(--mp-colors-border-disabled);
+  color: var(--mp-colors-text-disabled);
+  cursor: not-allowed;
+}
+
+/* Default pill radius (was the `rounded` css() call, applied when isRounded). */
+.pxl-btn--rounded {
+  border-radius: var(--pxl-control-radius);
+  corner-shape: round;
+}
+
+/* Was `css({ width: 'full' })` (isFullWidth). */
+.pxl-btn--full {
+  width: 100%;
+}
+
+/* rule/btn-icon-36: an icon-only button is a 36×36 square (the control floor),
+   no horizontal padding, holding a 20px icon (Icon size="sm"). */
+.pxl-btn--icon {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.pxl-btn--md {
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+}
+
+/* sm: 24px tall, 4px/12px padding, REGULAR weight (not semibold like md). */
+.pxl-btn--sm {
+  min-height: 24px;
+  height: 24px;
+  padding: 4px 12px;
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  font-weight: var(--mp-font-weights-regular);
+}
+
+/* ── md icon padding ── */
+/* Icon-only: 36×36 square, 8px all round. */
+.pxl-btn--md[data-has-icon='true']:not([data-has-label='true']) {
+  width: 36px;
+  padding: 8px;
+}
+/* Left icon (with label): tighter left padding (12px, not 16px). */
+.pxl-btn--md[data-has-label='true'][data-icon-position='left'] {
+  padding-left: 12px;
+  padding-right: 16px;
+}
+/* Right icon / dropdown chevron (with label): tighter right padding (12px). */
+.pxl-btn--md[data-has-label='true'][data-icon-position='right'] {
+  padding-left: 16px;
+  padding-right: 12px;
+}
+
+/* ── sm icon padding (scaled: base 4px/12px, icon side −4px) ── */
+.pxl-btn--sm[data-has-icon='true']:not([data-has-label='true']) {
+  width: 24px;
+  padding: 4px;
+}
+.pxl-btn--sm[data-has-label='true'][data-icon-position='left'] {
+  padding-left: 8px;
+  padding-right: 12px;
+}
+.pxl-btn--sm[data-has-label='true'][data-icon-position='right'] {
+  padding-left: 12px;
+  padding-right: 8px;
+}
+
+/* Icon size: md 20px, sm 16px (the spinner keeps its own size). CSS
+   width/height override any size attribute the caller's icon element set. */
+.pxl-btn--md svg:not(.pxl-btn__spinner) {
+  width: 20px;
+  height: 20px;
+}
+.pxl-btn--sm svg:not(.pxl-btn__spinner) {
+  width: 16px;
+  height: 16px;
+}
+
+.pxl-btn--primary {
+  background: var(--mp-colors-background-brand-bold);
+  border-color: transparent;
+  color: var(--mp-colors-text-inverse);
+}
+
+.pxl-btn--primary:hover:not(:disabled) {
+  background: var(--pxl-btn-primary-hover-bg);
+}
+
+.pxl-btn--primary:active:not(:disabled) {
+  background: var(--pxl-btn-primary-active-bg);
+}
+
+/* rule/btn-secondary-black */
+.pxl-btn--secondary {
+  background: var(--mp-colors-background-neutral);
+  border-color: var(--pxl-border-bold);
+  color: var(--mp-colors-text-default);
+}
+
+.pxl-btn--secondary:hover:not(:disabled) {
+  background: var(--pxl-btn-secondary-hover-bg);
+}
+
+/* rule/btn-ghost-regular */
+.pxl-btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--mp-colors-text-secondary);
+  font-weight: var(--mp-font-weights-regular);
+}
+
+.pxl-btn--ghost:hover:not(:disabled) {
+  background: var(--pxl-btn-ghost-hover-bg);
+}
+
+.pxl-btn--danger {
+  background: var(--mp-colors-background-danger-bold);
+  border-color: transparent;
+  color: var(--mp-colors-text-inverse);
+}
+
+.pxl-btn--danger:hover:not(:disabled) {
+  background: var(--pxl-btn-danger-hover-bg);
+}
+
+.pxl-btn--dangerSubtle {
+  background: var(--pxl-btn-danger-subtle-bg);
+  border-color: transparent;
+  color: var(--pxl-btn-danger-subtle-fg);
+}
+
+.pxl-btn--dangerSubtle:hover:not(:disabled) {
+  background: var(--pxl-btn-danger-subtle-hover-bg);
+}
+
+/* dangerOutline: secondary weight, destructive intent (white, danger text + border). */
+.pxl-btn--dangerOutline {
+  background: var(--mp-colors-background-neutral);
+  border-color: var(--pxl-border-danger);
+  color: var(--mp-colors-text-danger);
+}
+
+.pxl-btn--dangerOutline:hover:not(:disabled) {
+  background: var(--pxl-btn-danger-subtle-bg);
+}
+
+/* rule/btn-tertiary-dark: dark neutral fill (#282E33, token
+   `background-tertiary`) with inverse/white text. Design ships it at `md` only. */
+.pxl-btn--tertiary {
+  background: var(--mp-colors-background-tertiary);
+  border-color: transparent;
+  color: var(--mp-colors-text-inverse);
+}
+
+.pxl-btn--tertiary:hover:not(:disabled) {
+  background: var(--pxl-btn-tertiary-hover-bg);
+}
+
+.pxl-btn--textLink {
+  background: transparent;
+  border-width: 0;
+  border-color: transparent;
+  color: var(--mp-colors-text-link);
+  font-size: inherit;
+}
+
+.pxl-btn--textLink:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.pxl-btn__spinner {
+  /* @mekari/pixel3-theme/src/recipes/spinner.ts: '0.45s linear 0s infinite
+     normal none running spin' — was 1s (guessed) before this audit. */
+  animation: pxl-spin 0.45s linear infinite;
+}
+
+@keyframes pxl-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── ButtonGroup ───────────────────────────────────────────────────────
+   rule/btn-group-gap-8: 8px apart, always (default MpButtonGroup spacing="2").
+   rule/btn-dropdown-mppopover / split button: is-split visually joins two
+   controls (flush border between them) — the dropdown itself needs Popover,
+   not yet ported; is-split here only affects the join, not menu behavior.
+   rule/btn-responsive-footer: `.pxl-btn-group--footer` — right-aligned on
+   desktop, full-width stacked with primary on top under 640px. DOM order
+   keeps primary LAST; the mobile breakpoint reverses it visually. */
+
+.pxl-btn-group {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-2);
+}
+
+/* Split buttons are flush — no gap between the two segments (the -1px on the
+   second segment below collapses their shared border). */
+.pxl-btn-group--split {
+  gap: 0;
+}
+
+.pxl-btn-group--split > .pxl-btn:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.pxl-btn-group--split > .pxl-btn:last-child {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  /* Keep this segment's LEFT border and pull it 1px left so it lands exactly
+     on the first segment's right border — the two collapse into one crisp
+     divider. (Removing the border + overlapping instead hid the divider: the
+     second segment's background covered the first's right border.) */
+  margin-left: -1px;
+}
+
+.pxl-btn-group--footer {
+  justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  .pxl-btn-group--footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .pxl-btn-group--footer .pxl-btn {
+    width: 100%;
+  }
+}
+
+/* ── Modal ─────────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/modal.ts`, `_nextTheme` branch.
+   Audited against the real recipe and corrected several guesses from the
+   original (pre-Button-audit) version:
+     - background is `background.stage`, not `background.neutral`
+     - border-radius is `md`, not `lg`; there's a real 1px `border.bold`
+       border, which this version didn't have at all
+     - header/body/footer each carry their OWN padding per the recipe
+       (header px:4 py:3, body p:4, footer pt:2/px:4/pb:4) — the old
+       version put one uniform padding:6 on the outer box instead and
+       used margins on the slots, which doesn't match a real modal with a
+       distinct header band (background.neutral.subtle + border-bottom)
+     - header font-size is `md` (14px), not `xl` (20px) — a real modal
+       title is regular body-sized text at semibold weight, not a large
+       heading */
+
+/* Layout (position/inset/flex/overflow/z-index) is applied via css() in
+   Modal.tsx. These UNLAYERED rules keep only what the index.css resets would
+   otherwise clobber if set through css(): background, the 80px-top padding
+   (rule/modal-top-80), and the animation. */
+.pxl-modal-overlay {
+  /* Layout formerly from the `overlayLayout` css() call. */
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow-y: auto;
+  z-index: 1400;
+  background: var(--mp-colors-background-overlay);
+  padding: var(--mp-spacing-20) var(--mp-spacing-4) var(--mp-spacing-12);
+  animation: pxl-fade-in 0.15s ease-out;
+}
+
+/* A full-size modal fills the screen: no 80px offset, no side gutters. */
+.pxl-modal-overlay:has(.pxl-modal--full) {
+  padding: 0;
+}
+
+/* Layout (display/flex/width/max-height/overflow) is applied via css() in
+   Modal.tsx; these unlayered rules keep the visual surface only. */
+.pxl-modal {
+  /* Layout formerly from the `panelLayout` css() call. */
+  display: flex;
+  flex-direction: column;
+  width: 90%;
+  max-height: calc(100vh - var(--mp-spacing-20) - var(--mp-spacing-12));
+  overflow-y: auto;
+  background: var(--mp-colors-background-stage);
+  border-width: var(--mp-border-widths-sm);
+  border-style: solid;
+  border-color: var(--pxl-border-bold);
+  /* Modals round to 20px (EVO-395, owner), past the 12px surface radius. */
+  border-radius: var(--radius-modal);
+  box-shadow: var(--mp-shadows-lg);
+  font-family: var(--mp-fonts-body);
+  animation: pxl-pop-in 0.15s ease-out backwards;
+}
+
+/* Per-size max-width, formerly the `SIZE_MAXW` css() calls. `--full` below
+   overrides these (it fills the viewport). */
+.pxl-modal--sm {
+  max-width: 400px;
+}
+.pxl-modal--md {
+  max-width: 500px;
+}
+.pxl-modal--lg {
+  max-width: 680px;
+}
+.pxl-modal--xl {
+  max-width: 880px;
+}
+.pxl-modal--2xl {
+  max-width: 1100px;
+}
+
+.pxl-modal--full {
+  /* Fills the screen (Pixel `full` variant: top:0, no border/radius). */
+  width: 100vw;
+  max-width: 100vw;
+  min-height: 100vh;
+  max-height: 100vh;
+  border: none;
+  border-radius: 0;
+}
+
+/* MpModalHeader and MpDrawerHeader are identical (rule/modal-drawer-header-same):
+   a 44px title row, 12px padding on every side, header fill + bottom divider. */
+.pxl-modal-header,
+.pxl-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mp-spacing-1);
+  /* 12px on every side. With the 20px title/close row below, the header is
+     exactly 44px tall (12 + 20 + 12) — matching Pixel's MpModalHeader. */
+  padding: var(--mp-spacing-3);
+  background: var(--mp-colors-background-surface);
+  border-bottom: var(--mp-border-widths-sm) solid var(--pxl-border-default);
+  border-top-left-radius: var(--pxl-radius-md);
+  border-top-right-radius: var(--pxl-radius-md);
+  flex-shrink: 0;
+}
+
+.pxl-modal-title,
+.pxl-drawer-title {
+  margin: 0;
+  font-size: var(--mp-font-sizes-md);
+  /* Lock the title row to 20px so the header stays 44px regardless of glyph. */
+  line-height: 20px;
+  font-weight: var(--mp-font-weights-semi-bold);
+  color: var(--mp-colors-text-default);
+}
+
+/* The close button keeps a 36px click target (accessibility), but a negative
+   block margin trims its contribution to the 20px header row so the header is
+   44px, not 60px. It stays vertically centered within that 44px. */
+.pxl-modal-header .pxl-close-btn,
+.pxl-drawer-header .pxl-close-btn {
+  margin-block: calc(-1 * var(--mp-spacing-2));
+}
+
+.pxl-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: var(--pxl-radius-md);
+  background: transparent;
+  color: var(--mp-colors-icon-default);
+  cursor: pointer;
+}
+
+.pxl-close-btn:hover {
+  background: var(--pxl-interactive-subtle-hover-bg);
+}
+
+/* The Pixel `close` glyph (design-system CDN SVG), painted with the button's
+   currentColor via a mask so it inherits icon.default and themes correctly. */
+.pxl-close-btn__glyph {
+  display: block;
+  width: var(--mp-sizes-5);
+  height: var(--mp-sizes-5);
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+.pxl-modal-body {
+  flex: 1;
+  padding: var(--mp-spacing-3);
+  color: var(--mp-colors-text-default);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+}
+
+.pxl-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--mp-spacing-2);
+  padding: var(--mp-spacing-2) var(--mp-spacing-4) var(--mp-spacing-4);
+  flex-shrink: 0;
+}
+
+/* Every modal pads 20px inside (EVO-395, owner): header, body and footer share one 20px
+   inset, and the header's fill follows the modal's 20px corners. Drawers keep Pixel's 12px. */
+.pxl-modal .pxl-modal-header {
+  padding: var(--space-5);
+  border-top-left-radius: var(--radius-modal);
+  border-top-right-radius: var(--radius-modal);
+}
+
+.pxl-modal .pxl-modal-body {
+  padding: var(--space-5);
+}
+
+.pxl-modal .pxl-modal-footer {
+  padding: 0 var(--space-5) var(--space-5);
+}
+
+@keyframes pxl-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pxl-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ── Drawer ────────────────────────────────────────────────────────────
+   Shares Modal's real recipe (`@mekari/pixel3-theme/src/recipes/modal.ts`)
+   via its `data-modal-type="drawer"` branch — same `contentChild`/header/
+   body/footer slots, `_nextTheme`. Audited against the real recipe and
+   corrected: background is `background.stage` (was `background.neutral`);
+   header/footer padding is `px:4 py:3`/`pt:2 px:4 pb:4` (was `px:6 py:5`/
+   `px:6 py:4`, this file's own invented values); title font-size is `md`
+   (was `lg`). Edge-docked panel; placements left/right/top/bottom, sizes
+   sm..full, variant default/floating. */
+
+/* Position/inset/z-index applied via css() in Drawer.tsx; background +
+   animation stay unlayered here. */
+.pxl-drawer-overlay {
+  /* Layout formerly from the `overlayLayout` css() call. */
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  background: var(--mp-colors-background-overlay);
+  animation: pxl-fade-in 0.15s ease-out;
+}
+
+/* Floating: detached from the edges with a 12px gap on all sides and 12px
+   rounded corners — a card lifted off the page (box-shadow), not docked. Opens
+   from the right only. Position/flex/overflow/width/sizing are applied via
+   css() in Drawer.tsx; these unlayered rules keep the visual surface only. */
+.pxl-drawer {
+  /* Layout formerly from the `panelLayout` css() call: a floating panel inset
+     12px from the top/right/bottom edges. */
+  position: fixed;
+  top: var(--mp-spacing-3);
+  right: var(--mp-spacing-3);
+  bottom: var(--mp-spacing-3);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-width: calc(100vw - var(--mp-spacing-3) - var(--mp-spacing-3));
+  z-index: 1401;
+  background: var(--mp-colors-background-stage);
+  border: var(--mp-border-widths-sm) solid var(--pxl-border-default);
+  border-radius: var(--pxl-radius-xl);
+  box-shadow: var(--mp-shadows-lg);
+  animation: pxl-drawer-in-right 0.2s ease-out;
+}
+
+/* Push (isInline): in the page's flow beside its content, which narrows instead of being
+   covered: full height, a border on its left, no float gap, radius, shadow or overlay. */
+.pxl-drawer--inline {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  flex: none;
+  height: 100%;
+  max-width: 100%;
+  border: none;
+  border-left: var(--mp-border-widths-sm) solid var(--pxl-border-default);
+  border-radius: 0;
+  box-shadow: none;
+  animation: pxl-drawer-push-in 0.2s ease-out;
+}
+@keyframes pxl-drawer-push-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pxl-drawer--inline {
+    animation: none;
+  }
+}
+
+/* Per-size width, formerly the `SIZE_W` css() calls. */
+.pxl-drawer--sm {
+  width: 360px;
+}
+.pxl-drawer--md {
+  width: 480px;
+}
+.pxl-drawer--lg {
+  width: 640px;
+}
+.pxl-drawer--xl {
+  width: 800px;
+}
+.pxl-drawer--2xl {
+  width: 960px;
+}
+.pxl-drawer--full {
+  width: calc(100vw - var(--mp-spacing-3) - var(--mp-spacing-3));
+}
+
+.pxl-drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--mp-spacing-3);
+  color: var(--mp-colors-text-default);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+}
+
+.pxl-drawer-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--mp-spacing-2);
+  padding: var(--mp-spacing-3);
+  border-top: var(--mp-border-widths-sm) solid var(--pxl-border-default);
+  flex-shrink: 0;
+}
+
+@keyframes pxl-drawer-in-right {
+  from {
+    transform: translateX(calc(100% + var(--mp-spacing-3)));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* ── Banner ────────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/banner.ts` (root/body) +
+   `bannerTitleRecipe`/`bannerDescriptionRecipe`, `_nextTheme` branch.
+   Audited against the real recipe and corrected two guesses from the
+   original (pre-Button-audit) version: the real recipe has NO border at
+   all (background fill only), and title/description are ALWAYS
+   `text.default` — never colored per variant, unlike what was here
+   before. Icon color per variant is real too, but comes from the
+   `bannerIconSlotRecipe`'s consumer-supplied `--mp-banner-icon--color`,
+   not a `.pxl-banner--*` rule — set inline per variant in `Banner.tsx`. */
+
+.pxl-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mp-spacing-3);
+  padding: var(--mp-spacing-3) var(--mp-spacing-4);
+  border-radius: var(--pxl-radius-md);
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  color: var(--mp-colors-text-default);
+}
+
+.pxl-banner--info {
+  background: var(--mp-colors-background-information);
+}
+
+.pxl-banner--success {
+  background: var(--mp-colors-background-success);
+}
+
+.pxl-banner--danger {
+  background: var(--mp-colors-background-danger);
+}
+
+.pxl-banner--warning {
+  background: var(--mp-colors-background-warning);
+}
+
+.pxl-banner__title {
+  font-weight: var(--mp-font-weights-semi-bold);
+  color: var(--mp-colors-text-default);
+  margin-bottom: var(--mp-spacing-1);
+}
+
+.pxl-banner__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.pxl-banner__close {
+  flex-shrink: 0;
+  display: inline-flex;
+  background: transparent;
+  border: none;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+  padding: 0;
+}
+
+/* ── Stepper ───────────────────────────────────────────────────────────
+   Sourced from the Pixel design system's custom Stepper (not a core Pixel3 component). */
+
+.pxl-stepper {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+}
+
+.pxl-stepper__step {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 28px;
+  padding-bottom: var(--mp-spacing-8);
+}
+
+.pxl-stepper__step:last-child {
+  flex: 0 0 auto;
+}
+
+.pxl-stepper__row {
+  display: flex;
+  align-items: center;
+  column-gap: var(--mp-spacing-2);
+}
+
+.pxl-stepper__circle {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--pxl-control-radius);
+  corner-shape: round;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: var(--mp-font-sizes-sm);
+  font-weight: var(--mp-font-weights-semi-bold);
+  line-height: 1;
+}
+
+.pxl-stepper__circle--active {
+  color: var(--pxl-selected-text);
+  background: var(--pxl-selected-bg);
+}
+
+.pxl-stepper__circle--inactive {
+  color: var(--mp-colors-text-default);
+  background: var(--mp-colors-background-neutral-subtle);
+}
+
+.pxl-stepper__circle--completed {
+  color: var(--mp-colors-text-inverse);
+  background: var(--pxl-selected-bold-bg);
+}
+
+.pxl-stepper__connector {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 2px;
+  border-radius: var(--pxl-control-radius);
+  corner-shape: round;
+  background: var(--pxl-border-default);
+}
+
+.pxl-stepper__connector--completed {
+  background: var(--pxl-selected-border);
+}
+
+.pxl-stepper__title {
+  position: absolute;
+  top: 36px;
+  left: 0;
+  max-width: 100%;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  color: var(--mp-colors-text-secondary);
+}
+
+.pxl-stepper__title--active {
+  font-weight: var(--mp-font-weights-semi-bold);
+  color: var(--pxl-selected-text);
+}
+
+.pxl-stepper__title--completed {
+  color: var(--pxl-selected-text);
+}
+/* The last step is circle-width (flex: 0 0 auto), so a left-anchored label with
+   max-width:100% clips (e.g. "Review" -> "Re…"). Anchor it to the right and let
+   it size to its text instead. */
+.pxl-stepper__step:last-child .pxl-stepper__title {
+  left: auto;
+  right: 0;
+  max-width: none;
+  text-align: right;
+}
+
+/* rule/btn-responsive-footer: "Modal footers (MpModalFooter) also get the
+   responsive behavior automatically" — same stacking as .pxl-btn-group--footer,
+   applied directly to Modal/Drawer's own footer so callers don't have to
+   remember to wrap their footer buttons in a ButtonGroup there too. */
+@media (max-width: 640px) {
+  .pxl-modal-footer,
+  .pxl-drawer-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .pxl-modal-footer .pxl-btn,
+  .pxl-drawer-footer .pxl-btn {
+    width: 100%;
+  }
+}
+
+/* ── Text ──────────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/text.ts` + `src/text-styles.ts`. Each
+   `size` is a real textStyle combo (font-size + line-height pair), not a
+   guess — same font-size/line-height/color collision class as Button's, so
+   plain unlayered CSS rather than `css({ textStyle: ... })`. h1/h2/h3 force
+   semiBold regardless of `weight` (`fontWeight: 'semiBold !important'` in
+   the real recipe). */
+
+.pxl-text {
+  margin: 0;
+  font-family: var(--mp-fonts-body);
+  color: var(--mp-colors-text-default);
+}
+
+/* Heading scale (fixed px leading): H1 24/32, H2 20/32, H3 16/24. Font sizes keep
+   the --mp-font-sizes tokens (2xl/xl/lg = 24/20/16px exactly); line-heights are
+   explicit px because the design's targets (32/32/24) don't all land on a unitless
+   --mp-line-heights-* ratio. */
+.pxl-text--h1 {
+  font-size: var(--mp-font-sizes-2xl);
+  line-height: 36px;
+  font-weight: var(--mp-font-weights-semi-bold);
+}
+
+.pxl-text--h2 {
+  font-size: var(--mp-font-sizes-xl);
+  line-height: 28px;
+  font-weight: var(--mp-font-weights-semi-bold);
+}
+
+.pxl-text--h3 {
+  font-size: var(--mp-font-sizes-lg);
+  line-height: 24px;
+  font-weight: var(--mp-font-weights-semi-bold);
+}
+
+.pxl-text--body {
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+}
+
+.pxl-text--body-small {
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+}
+
+.pxl-text--label {
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+}
+
+.pxl-text--label-small {
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+}
+
+.pxl-text--overline {
+  font-size: var(--mp-font-sizes-xs);
+  line-height: 12px;
+}
+
+.pxl-text--weight-semiBold:not(.pxl-text--h1):not(.pxl-text--h2):not(.pxl-text--h3) {
+  font-weight: var(--mp-font-weights-semi-bold);
+}
+
+.pxl-text--strike {
+  text-decoration: line-through;
+}
+
+.pxl-text--link {
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ── TextLink ──────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/textlink.ts`, `_nextTheme` branch. */
+
+.pxl-textlink {
+  display: inline-flex;
+  gap: var(--mp-spacing-1);
+  padding: 0 2px;
+  background: transparent;
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  cursor: pointer;
+  border: none;
+  text-decoration: none;
+}
+
+.pxl-textlink:hover {
+  text-decoration: underline;
+}
+
+.pxl-textlink--primary {
+  color: var(--mp-colors-text-link);
+}
+
+.pxl-textlink--primary:active {
+  color: var(--pxl-text-link-pressed);
+}
+
+.pxl-textlink--secondary {
+  color: var(--mp-colors-text-secondary);
+}
+
+.pxl-textlink--secondary:active {
+  color: var(--pxl-text-secondary-pressed);
+}
+
+.pxl-textlink--danger {
+  color: var(--mp-colors-text-danger);
+}
+
+.pxl-textlink--danger:active {
+  color: var(--pxl-text-danger-pressed);
+}
+
+.pxl-textlink[aria-disabled='true'],
+.pxl-textlink:disabled {
+  cursor: not-allowed;
+  color: var(--mp-colors-text-disabled);
+  text-decoration: none;
+  pointer-events: none;
+}
+
+/* ── Divider ───────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/divider.ts`, `_nextTheme` branch. */
+
+.pxl-divider {
+  border: none;
+  border-top: var(--mp-border-widths-sm) solid var(--pxl-border-default);
+  margin: 0;
+}
+
+.pxl-divider--vertical {
+  border-top: none;
+  border-left: var(--mp-border-widths-sm) solid var(--pxl-border-default);
+  height: 100%;
+  width: 0;
+}
+
+.pxl-divider__label {
+  display: flex;
+  align-items: center;
+  color: var(--mp-colors-text-secondary);
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+}
+
+.pxl-divider__label::before,
+.pxl-divider__label::after {
+  content: '';
+  flex: 1;
+  border-top: var(--mp-border-widths-sm) solid var(--pxl-border-default);
+}
+
+.pxl-divider__label::before {
+  margin-right: var(--mp-spacing-2);
+}
+
+.pxl-divider__label::after {
+  margin-left: var(--mp-spacing-2);
+}
+
+/* ── Skeleton ──────────────────────────────────────────────────────────
+   Pixel 3's `MpSkeleton` (`@mekari/pixel3-theme/src/recipes/skeleton.ts`),
+   Enterprise-pared to a single static block. */
+
+/* rule/skeleton-no-animation: a solid, static fill only. The raw Pixel recipe's
+   animated shimmer gradient (and its gray/blue/purple variants) is removed
+   entirely — never used in product UI — so there is one class and no keyframes. */
+.pxl-skeleton {
+  flex-shrink: 0;
+  display: block;
+  width: 100%;
+  height: 1em;
+  border-radius: var(--pxl-radius-sm);
+  background-color: var(--pxl-border-default);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Card text placeholder: ≤3 stacked lines (rule/skeleton-max-3). */
+.pxl-skeleton-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mp-spacing-2);
+}
+
+/* ── Shared: hidden native input ──────────────────────────────────────
+   Checkbox/Radio/Toggle all wrap a REAL native `<input>` (visually hidden,
+   still focusable/keyboard-operable/screen-reader-visible), the same
+   `.mp-shared__hidden` pattern the real components use — `:checked`,
+   `:disabled`, `:indeterminate`, `:focus-visible` below key off the actual
+   input state via sibling selectors, not a JS-computed class. */
+
+.pxl-shared__hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Checkbox ──────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/checkbox.ts`, `_nextTheme` branch. */
+
+.pxl-checkbox {
+  position: relative;
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-3);
+  cursor: pointer;
+}
+
+.pxl-checkbox[data-has-description='true'] {
+  align-items: flex-start;
+}
+
+.pxl-checkbox[data-has-description='true'] .pxl-checkbox__control {
+  margin-top: 2px;
+}
+
+.pxl-checkbox__control {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--mp-sizes-4);
+  height: var(--mp-sizes-4);
+  border-width: var(--mp-border-widths-sm);
+  border-style: solid;
+  border-color: var(--pxl-border-form);
+  border-radius: var(--pxl-radius-sm);
+  background: var(--mp-colors-background-neutral);
+  color: transparent;
+  transition:
+    background 250ms linear,
+    border-color 250ms linear,
+    box-shadow 250ms linear;
+}
+
+.pxl-checkbox:hover .pxl-shared__hidden:not(:disabled) ~ .pxl-checkbox__control {
+  border-color: var(--pxl-border-form);
+  background: var(--pxl-interactive-hover-bg);
+}
+
+.pxl-checkbox .pxl-shared__hidden:focus-visible ~ .pxl-checkbox__control {
+  border-color: var(--pxl-focus-ring-color);
+  box-shadow: 0 0 0 1px var(--pxl-focus-ring-color);
+}
+
+.pxl-checkbox .pxl-shared__hidden:checked ~ .pxl-checkbox__control,
+.pxl-checkbox .pxl-shared__hidden:indeterminate ~ .pxl-checkbox__control {
+  border-color: var(--pxl-selected-border);
+  background: var(--pxl-selected-bold-bg);
+  color: var(--mp-colors-icon-inverse);
+}
+
+.pxl-checkbox:hover .pxl-shared__hidden:checked ~ .pxl-checkbox__control,
+.pxl-checkbox:hover .pxl-shared__hidden:indeterminate ~ .pxl-checkbox__control {
+  border-color: var(--pxl-selected-border-hover);
+  background: var(--pxl-selected-control-hover-bg);
+}
+
+.pxl-checkbox[data-invalid='true'] .pxl-shared__hidden:not(:checked) ~ .pxl-checkbox__control {
+  border-color: var(--pxl-border-danger);
+  background: var(--mp-colors-background-neutral);
+}
+
+.pxl-checkbox .pxl-shared__hidden:disabled ~ .pxl-checkbox__control {
+  border-color: var(--pxl-border-disabled);
+  background: var(--mp-colors-background-disabled);
+  color: var(--mp-colors-icon-disabled);
+  box-shadow: none;
+}
+
+.pxl-checkbox .pxl-shared__hidden:disabled {
+  cursor: not-allowed;
+}
+
+.pxl-checkbox:has(.pxl-shared__hidden:disabled) {
+  cursor: not-allowed;
+}
+
+.pxl-checkbox__control svg {
+  width: 12px;
+  height: 12px;
+}
+
+.pxl-checkbox .pxl-shared__hidden:not(:checked):not(:indeterminate) ~ .pxl-checkbox__control svg {
+  visibility: hidden;
+}
+
+.pxl-checkbox__label {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  color: var(--mp-colors-text-default);
+}
+
+.pxl-checkbox__description {
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  color: var(--mp-colors-text-secondary);
+}
+
+/* ── Radio ─────────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/radio.ts`, `_nextTheme` branch. */
+
+.pxl-radio {
+  position: relative;
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-3);
+  cursor: pointer;
+}
+
+.pxl-radio[data-has-description='true'] {
+  align-items: flex-start;
+}
+
+.pxl-radio[data-has-description='true'] .pxl-radio__control {
+  margin-top: 2px;
+}
+
+.pxl-radio__control {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--mp-sizes-4);
+  height: var(--mp-sizes-4);
+  border-width: var(--mp-border-widths-sm);
+  border-style: solid;
+  border-color: var(--pxl-border-form);
+  border-radius: var(--pxl-control-radius);
+  corner-shape: round;
+  background: var(--mp-colors-background-neutral);
+  transition:
+    background 250ms linear,
+    border-color 250ms linear,
+    box-shadow 250ms linear;
+}
+
+.pxl-radio__dot {
+  width: var(--mp-sizes-2);
+  height: var(--mp-sizes-2);
+  border-radius: var(--pxl-control-radius);
+  corner-shape: round;
+  background: var(--mp-colors-icon-inverse);
+  visibility: hidden;
+}
+
+.pxl-radio:hover .pxl-shared__hidden:not(:disabled) ~ .pxl-radio__control {
+  border-color: var(--pxl-border-form);
+  background: var(--pxl-interactive-hover-bg);
+}
+
+.pxl-radio .pxl-shared__hidden:focus-visible ~ .pxl-radio__control {
+  border-color: var(--pxl-focus-ring-color);
+  box-shadow: 0 0 0 1px var(--pxl-focus-ring-color);
+}
+
+.pxl-radio .pxl-shared__hidden:checked ~ .pxl-radio__control {
+  border-color: var(--pxl-selected-border);
+  background: var(--pxl-selected-bold-bg);
+}
+
+.pxl-radio .pxl-shared__hidden:checked ~ .pxl-radio__control .pxl-radio__dot {
+  visibility: visible;
+}
+
+.pxl-radio:hover .pxl-shared__hidden:checked ~ .pxl-radio__control {
+  border-color: var(--pxl-selected-border-hover);
+  background: var(--pxl-selected-control-hover-bg);
+}
+
+.pxl-radio[data-invalid='true'] .pxl-shared__hidden:not(:checked) ~ .pxl-radio__control {
+  border-color: var(--pxl-border-danger);
+  background: var(--mp-colors-background-neutral);
+}
+
+.pxl-radio .pxl-shared__hidden:disabled ~ .pxl-radio__control {
+  border-color: var(--pxl-border-disabled);
+  background: var(--mp-colors-background-disabled);
+  box-shadow: none;
+}
+
+.pxl-radio .pxl-shared__hidden:disabled {
+  cursor: not-allowed;
+}
+
+.pxl-radio:has(.pxl-shared__hidden:disabled) {
+  cursor: not-allowed;
+}
+
+.pxl-radio__label {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  color: var(--mp-colors-text-default);
+}
+
+.pxl-radio__description {
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  color: var(--mp-colors-text-secondary);
+}
+
+/* ── Toggle ────────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/toggle.ts`, `_nextTheme` branch. */
+
+.pxl-toggle {
+  position: relative;
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-3);
+  cursor: pointer;
+}
+
+.pxl-toggle[data-has-description='true'] {
+  align-items: flex-start;
+}
+
+.pxl-toggle__control {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 30px;
+  height: 18px;
+  border-width: var(--mp-border-widths-sm);
+  border-style: solid;
+  border-color: var(--pxl-border-form);
+  border-radius: var(--pxl-control-radius);
+  corner-shape: round;
+  background: var(--mp-colors-background-neutral);
+  box-sizing: border-box;
+  transition:
+    background 250ms linear,
+    border-color 250ms linear,
+    box-shadow 250ms linear;
+}
+
+.pxl-toggle__thumb {
+  width: var(--mp-sizes-3);
+  height: var(--mp-sizes-3);
+  border-radius: var(--pxl-control-radius);
+  corner-shape: round;
+  background: var(--mp-colors-icon-subtle);
+  transform: translateX(2px);
+  transition: transform 250ms linear;
+}
+
+.pxl-toggle:hover .pxl-shared__hidden:not(:disabled) ~ .pxl-toggle__control {
+  border-color: var(--pxl-border-form);
+  background: var(--pxl-interactive-hover-bg);
+}
+
+.pxl-toggle .pxl-shared__hidden:focus-visible ~ .pxl-toggle__control {
+  border-color: var(--pxl-focus-ring-color);
+  box-shadow: 0 0 0 1px var(--pxl-focus-ring-color);
+}
+
+.pxl-toggle .pxl-shared__hidden:checked ~ .pxl-toggle__control {
+  border-color: var(--pxl-selected-border);
+  background: var(--pxl-selected-bold-bg);
+}
+
+.pxl-toggle .pxl-shared__hidden:checked ~ .pxl-toggle__control .pxl-toggle__thumb {
+  transform: translateX(14px);
+  background: var(--mp-colors-icon-inverse);
+}
+
+.pxl-toggle:hover .pxl-shared__hidden:checked ~ .pxl-toggle__control {
+  border-color: var(--pxl-selected-border-hover);
+  background: var(--pxl-selected-control-hover-bg);
+}
+
+.pxl-toggle[data-invalid='true'] .pxl-shared__hidden:not(:checked) ~ .pxl-toggle__control {
+  border-color: var(--pxl-border-danger);
+  background: var(--mp-colors-background-neutral);
+}
+
+.pxl-toggle .pxl-shared__hidden:disabled ~ .pxl-toggle__control {
+  border-color: var(--pxl-border-disabled);
+  background: var(--mp-colors-background-disabled);
+  box-shadow: none;
+}
+
+.pxl-toggle .pxl-shared__hidden:disabled ~ .pxl-toggle__control .pxl-toggle__thumb {
+  background: var(--mp-colors-icon-disabled);
+}
+
+/* Disabled + ON: keep the "on" appearance (dimmed brand fill + selected border,
+   success knob) instead of falling back to the plain grey disabled look above.
+   `:checked:disabled` outranks the `:disabled` rule, so this wins. */
+.pxl-toggle .pxl-shared__hidden:checked:disabled ~ .pxl-toggle__control {
+  border-color: var(--pxl-selected-disabled-border);
+  background: var(--pxl-selected-disabled-bg);
+}
+
+.pxl-toggle .pxl-shared__hidden:checked:disabled ~ .pxl-toggle__control .pxl-toggle__thumb {
+  background: var(--pxl-toggle-knob-on-disabled-bg);
+}
+
+.pxl-toggle .pxl-shared__hidden:disabled {
+  cursor: not-allowed;
+}
+
+.pxl-toggle:has(.pxl-shared__hidden:disabled) {
+  cursor: not-allowed;
+}
+
+.pxl-toggle__label {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  color: var(--mp-colors-text-default);
+}
+
+.pxl-toggle__description {
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  color: var(--mp-colors-text-secondary);
+}
+
+/* ── Tag ───────────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/tag.ts`, `_nextTheme` branch. */
+
+.pxl-tag {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--pxl-radius-sm);
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-md);
+  font-weight: var(--mp-font-weights-regular);
+  line-height: 20px;
+  /* 6px, the Pixel recipe's spacing 1.5. `var(--mp-spacing-1.5)` is not a valid custom
+     property name (and no such token is defined), so it resolved to no padding at all. */
+  padding: 0 calc(var(--mp-spacing-1) * 1.5);
+  height: fit-content;
+}
+
+.pxl-tag--sm {
+  height: var(--mp-sizes-5);
+}
+
+.pxl-tag--md {
+  height: var(--mp-sizes-7);
+}
+
+.pxl-tag--gray {
+  color: var(--mp-colors-text-secondary);
+  background: var(--mp-colors-background-neutral-subtle);
+}
+
+.pxl-tag--red {
+  color: var(--mp-colors-text-danger);
+  background: var(--mp-colors-background-danger);
+}
+
+.pxl-tag__label {
+  overflow-wrap: anywhere;
+}
+
+.pxl-tag__close {
+  position: absolute;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  visibility: hidden;
+  opacity: 0;
+  border-top-right-radius: var(--pxl-radius-sm);
+  border-bottom-right-radius: var(--pxl-radius-sm);
+  transition: opacity 250ms;
+}
+
+.pxl-tag--sm .pxl-tag__close {
+  width: var(--mp-sizes-5);
+  height: var(--mp-sizes-5);
+}
+
+.pxl-tag--md .pxl-tag__close {
+  width: var(--mp-sizes-7);
+  height: var(--mp-sizes-7);
+}
+
+.pxl-tag:hover .pxl-tag__close,
+.pxl-tag:focus-within .pxl-tag__close {
+  visibility: visible;
+  opacity: 1;
+}
+
+.pxl-tag--gray .pxl-tag__close {
+  background: var(--mp-colors-background-neutral-subtle);
+  box-shadow: -7px 0px 15px -3px #0000001a;
+  color: var(--mp-colors-icon-default);
+}
+
+.pxl-tag--red .pxl-tag__close {
+  background: var(--mp-colors-background-danger);
+  box-shadow: -7px 0px 15px -3px #0000001a;
+  color: var(--mp-colors-icon-danger);
+}
+
+/* ── Badge ─────────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/badge.ts`, `_nextTheme` branch. Only
+   `solid`/`subtle`/`indicator` — see `Badge.tsx`'s comment on why
+   `additionalInformation`/`tableStatus` are collapsed into those two. */
+
+.pxl-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--pxl-control-radius);
+  corner-shape: round;
+  width: fit-content;
+  font-family: var(--mp-fonts-body);
+  letter-spacing: normal;
+  line-height: 0;
+  font-size: var(--mp-font-sizes-md);
+  font-weight: var(--mp-font-weights-regular);
+}
+
+/* One badge size only. `solid` shares `subtle`'s horizontal padding
+   (--mp-spacing-2) so both variants read with the same breathing room —
+   an intentional house deviation from the Pixel `MpBadge` recipe, whose
+   solid variant uses the tighter --mp-spacing-1.5. */
+.pxl-badge--solid,
+.pxl-badge--subtle {
+  padding: 0 var(--mp-spacing-2);
+  min-width: var(--mp-sizes-5);
+  height: var(--mp-sizes-5);
+}
+
+.pxl-badge--indicator {
+  width: var(--mp-sizes-3);
+  height: var(--mp-sizes-3);
+  min-width: 0;
+  padding: 0;
+}
+
+.pxl-badge--solid.pxl-badge--information {
+  background: var(--mp-colors-background-information-bold);
+  color: var(--mp-colors-text-inverse);
+}
+
+.pxl-badge--solid.pxl-badge--completed {
+  background: var(--mp-colors-background-success-bold);
+  color: var(--mp-colors-text-inverse);
+}
+
+.pxl-badge--solid.pxl-badge--warning {
+  background: var(--mp-colors-background-warning-bold);
+  color: var(--mp-colors-text-warning-inverse);
+}
+
+.pxl-badge--solid.pxl-badge--critical {
+  background: var(--mp-colors-background-danger-bold);
+  color: var(--mp-colors-text-inverse);
+}
+
+.pxl-badge--solid.pxl-badge--announcement {
+  background: var(--mp-colors-background-neutral-bold);
+  color: var(--mp-colors-text-inverse);
+}
+
+.pxl-badge--subtle.pxl-badge--information {
+  background: var(--mp-colors-background-information);
+  color: var(--mp-colors-text-information);
+}
+
+.pxl-badge--subtle.pxl-badge--completed {
+  background: var(--mp-colors-background-success);
+  color: var(--mp-colors-text-success);
+}
+
+.pxl-badge--subtle.pxl-badge--warning {
+  background: var(--mp-colors-background-warning);
+  color: var(--mp-colors-text-warning);
+}
+
+.pxl-badge--subtle.pxl-badge--critical {
+  background: var(--mp-colors-background-danger);
+  color: var(--mp-colors-text-danger);
+}
+
+.pxl-badge--subtle.pxl-badge--announcement {
+  background: var(--mp-colors-background-neutral-subtle);
+  color: var(--mp-colors-text-default);
+}
+
+.pxl-badge--indicator.pxl-badge--information {
+  background: var(--mp-colors-icon-information);
+}
+
+.pxl-badge--indicator.pxl-badge--completed {
+  background: var(--mp-colors-icon-success);
+}
+
+.pxl-badge--indicator.pxl-badge--warning {
+  background: var(--mp-colors-icon-warning);
+}
+
+.pxl-badge--indicator.pxl-badge--critical {
+  background: var(--mp-colors-icon-danger);
+}
+
+.pxl-badge--indicator.pxl-badge--announcement {
+  background: var(--mp-colors-icon-default);
+}
+
+/* ── Avatar ────────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/avatar.ts`, `_nextTheme` branch. */
+
+/* MpAvatarGroup (React port): a row of avatars, each over the one before by
+   Pixel's default spacing (-2 = 8px), ringed by the surface so the edge reads. */
+.pxl-avatar-group {
+  display: inline-flex;
+  align-items: center;
+}
+
+.pxl-avatar-group > * {
+  position: relative;
+  border-radius: 50%;
+  corner-shape: round;
+  box-shadow: 0 0 0 2px var(--mp-colors-background-surface);
+}
+
+.pxl-avatar-group > * + * {
+  margin-left: calc(var(--mp-spacing-2) * -1);
+}
+
+.pxl-avatar-group > *:hover,
+.pxl-avatar-group > *:focus-visible {
+  z-index: 1;
+}
+
+.pxl-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: top;
+  flex-shrink: 0;
+  font-family: var(--mp-fonts-body);
+  font-weight: var(--mp-font-weights-semi-bold);
+  text-transform: uppercase;
+  user-select: none;
+  color: var(--mp-colors-text-inverse);
+  overflow: hidden;
+}
+
+.pxl-avatar--circle {
+  border-radius: var(--pxl-control-radius);
+  corner-shape: round;
+}
+
+.pxl-avatar--square {
+  border-radius: var(--pxl-radius-md);
+}
+
+.pxl-avatar--square.pxl-avatar--sm {
+  border-radius: var(--pxl-radius-sm);
+}
+
+.pxl-avatar--square.pxl-avatar--lg {
+  border-radius: var(--pxl-radius-lg);
+}
+
+.pxl-avatar--square.pxl-avatar--xl {
+  border-radius: var(--pxl-radius-xl);
+}
+
+.pxl-avatar--sm {
+  width: var(--mp-sizes-5);
+  height: var(--mp-sizes-5);
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+}
+
+.pxl-avatar--md {
+  width: var(--mp-sizes-6);
+  height: var(--mp-sizes-6);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+}
+
+.pxl-avatar--lg {
+  width: var(--mp-sizes-9);
+  height: var(--mp-sizes-9);
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+}
+
+.pxl-avatar--xl {
+  width: 5rem;
+  height: 5rem;
+  font-size: 32px;
+}
+
+.pxl-avatar--gray {
+  background: var(--mp-colors-background-neutral-subtle);
+  color: var(--mp-colors-text-secondary);
+}
+
+/* Initials avatars (owner, 2026-10-30, replacing the EVO-376 pastels, which
+   did not read): the bold chart colour as the fill with one white initial.
+   Gray (also the "+N" overflow) stays the quiet neutral. */
+.pxl-avatar--sky {
+  --pxl-avatar-hue: var(--mp-colors-chart-cat01-bold);
+}
+.pxl-avatar--teal {
+  --pxl-avatar-hue: var(--mp-colors-chart-cat02-bold);
+}
+.pxl-avatar--violet {
+  --pxl-avatar-hue: var(--mp-colors-chart-cat03-bold);
+}
+.pxl-avatar--amber {
+  --pxl-avatar-hue: var(--mp-colors-chart-cat04-bold);
+}
+.pxl-avatar--stone {
+  --pxl-avatar-hue: var(--mp-colors-chart-cat05-bold);
+}
+.pxl-avatar--rose {
+  --pxl-avatar-hue: var(--mp-colors-chart-cat06-bold);
+}
+.pxl-avatar--lime {
+  --pxl-avatar-hue: var(--mp-colors-chart-cat07-bold);
+}
+.pxl-avatar--pink {
+  --pxl-avatar-hue: var(--mp-colors-chart-cat08-bold);
+}
+.pxl-avatar:not(.pxl-avatar--gray),
+.message-avatar--user {
+  background: var(--pxl-avatar-hue);
+  color: var(--text-on-accent);
+}
+
+.pxl-avatar__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pxl-avatar__fallback,
+.pxl-avatar__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+/* ── Input ─────────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/input.ts`, `outline` variant,
+   `_nextTheme` branch. `:focus` is styled AFTER `[data-invalid]` in source
+   order so it wins over invalid on equal specificity — matches the real
+   recipe, where a focused invalid field shows the focus ring, not the
+   danger border. */
+
+/* The bordered box lives on the `.pxl-input` WRAPPER (a flex row), not the
+   `<input>` — so prefix/suffix addons and the search icon dock flush inside
+   the one border, matching `MpInputGroup`'s docked-addon layout. The inner
+   `.pxl-input__control` is transparent/borderless. */
+/* rule/form-size-md-only: Pixel form fields are a single md height, there is no
+   `sm` size on this control. */
+.pxl-input {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  gap: var(--mp-spacing-2);
+  background: var(--mp-colors-background-neutral);
+  border-width: var(--mp-border-widths-sm);
+  border-style: solid;
+  border-color: var(--pxl-border-form);
+  border-radius: var(--pxl-radius-md);
+  padding: var(--mp-spacing-2) var(--mp-spacing-3);
+  transition:
+    border-color 250ms,
+    background-color 250ms;
+}
+
+.pxl-input--full {
+  display: flex;
+  width: 100%;
+}
+
+/* rule/filter-bar-search-pill: the search field is a 999px rounded pill.
+   Literal '999px', not `var(--mp-radii-full)` — this app's legacy index.css
+   redefines that token to 50% (see Button's `rounded` comment). */
+.pxl-input--search {
+  border-radius: var(--pxl-control-radius);
+  corner-shape: round;
+}
+
+.pxl-input__control {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  font-family: var(--mp-fonts-body);
+  font-weight: var(--mp-font-weights-regular);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  color: var(--mp-colors-text-default);
+  background: transparent;
+  border: none;
+  outline: none;
+  padding: 0;
+  caret-color: var(--pxl-selected-border);
+}
+
+.pxl-input__control::placeholder {
+  color: var(--mp-colors-text-placeholder);
+}
+
+.pxl-input:hover:not([data-disabled='true']) {
+  border-color: var(--pxl-border-form);
+  background: var(--pxl-interactive-hover-bg);
+}
+
+.pxl-input[data-invalid='true'] {
+  border-color: var(--pxl-border-danger);
+}
+
+/* rule/form-focus-border-bold (per the Pixel design system):
+   focus = neutral bold border + matching ring — NOT Pixel's default
+   brand-emerald focus ring (`border.focused`/`shadows.focus`).
+   `!important` on border-color: `:focus-within` has lower specificity
+   (0,2,0) than `:hover:not([data-disabled])` above (0,3,0) — and a real
+   mouse click into a field leaves the cursor hovering it, so both are
+   simultaneously true for the most common way to focus a field. Without
+   this, hover's border-form silently wins over focus's border-bold. */
+.pxl-input:focus-within {
+  border-color: var(--pxl-border-bold) !important;
+  box-shadow: 0 0 0 1px var(--pxl-border-bold);
+  background: var(--mp-colors-background-neutral);
+}
+
+.pxl-input[data-disabled='true'] {
+  cursor: not-allowed;
+  background: var(--mp-colors-background-disabled);
+  border-color: var(--pxl-border-disabled);
+}
+
+.pxl-input[data-disabled='true'] .pxl-input__control {
+  cursor: not-allowed;
+  color: var(--mp-colors-text-disabled);
+}
+
+/* ── No inner border/outline/fill on ANY nested form control ────────────
+   This app's global `index.css` resets EVERY native control with
+   `input, textarea, select { border: 1px solid; background; padding: 10px
+   14px }` — PLUS state rules `input:focus { box-shadow: focus-ring }`,
+   `input:disabled { background }`, `input:hover { border-color }`,
+   `input[aria-invalid] { border-color }`. Those state selectors are
+   specificity (0,1,1) and would BEAT a plain `.pxl-*__control` (0,1,0),
+   leaking a second border / green focus-halo / grey fill INSIDE the
+   field's real (wrapper) border — the double-border the user rejected.
+
+   For every pixel control that draws its border on an OUTER wrapper
+   (Input, InputTag, Autocomplete), the nested native element must stay
+   completely borderless/transparent in all states. The wrapper-prefixed
+   selectors below are (0,2,1) / (0,2,2) — high enough to win over the
+   global state rules no matter the source order or whether `--focus-ring`
+   is defined. Anything visual (border, ring, invalid colour, disabled
+   fill) lives on the wrapper only. */
+.pxl-input .pxl-input__control,
+.pxl-input .pxl-input__control:hover,
+.pxl-input .pxl-input__control:focus,
+.pxl-input .pxl-input__control:disabled,
+.pxl-input .pxl-input__control[aria-invalid='true'],
+.pxl-input-tag .pxl-input-tag__input,
+.pxl-input-tag .pxl-input-tag__input:hover,
+.pxl-input-tag .pxl-input-tag__input:focus,
+.pxl-input-tag .pxl-input-tag__input:disabled,
+.pxl-autocomplete .pxl-autocomplete__search,
+.pxl-autocomplete .pxl-autocomplete__search:hover,
+.pxl-autocomplete .pxl-autocomplete__search:focus,
+.pxl-autocomplete .pxl-autocomplete__search:disabled {
+  border: none;
+  /* border-radius: 0 — the visible radius lives on the WRAPPER; without this
+     the nested <input> keeps this app's global `input { border-radius }`
+     reset, and the browser clips the text-selection highlight to those
+     rounded corners (a stray rounded selection inside a square field). */
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 0;
+  outline: none;
+}
+
+/* Inline icon (search glyph / leadingIcon) — no background, just a colored slot. */
+.pxl-input__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--mp-colors-icon-default);
+  pointer-events: none;
+}
+
+/* Prefix/suffix addon segments — `MpInputLeftAddon`/`MpInputRightAddon`. */
+.pxl-input__addon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  font-weight: var(--mp-font-weights-semi-bold);
+  color: var(--mp-colors-text-default);
+}
+
+/* `has-background` filled addon (`_hasBackground` → background.neutral.subtle):
+   a gray segment flush to the field's edge, so it cancels the wrapper's inline
+   padding on its own side and repaints the border-radius corners. */
+.pxl-input__addon--filled {
+  align-self: stretch;
+  /* Cancel the wrapper's 8px vertical padding on this segment so the filled
+     addon fills the FULL field height (flush to the border top & bottom),
+     not just the padded content box — mirrors the negative horizontal
+     margins below that cancel the inline padding. */
+  margin-block: calc(-1 * var(--mp-spacing-2));
+  background: var(--mp-colors-background-neutral-subtle);
+  padding-inline: var(--mp-spacing-3);
+}
+
+.pxl-input__addon--prefix.pxl-input__addon--filled {
+  margin-left: calc(-1 * var(--mp-spacing-3));
+  border-top-left-radius: var(--pxl-radius-md);
+  border-bottom-left-radius: var(--pxl-radius-md);
+  border-right: var(--mp-border-widths-sm) solid var(--pxl-border-form);
+}
+
+.pxl-input__addon--suffix.pxl-input__addon--filled {
+  margin-right: calc(-1 * var(--mp-spacing-3));
+  border-top-right-radius: var(--pxl-radius-md);
+  border-bottom-right-radius: var(--pxl-radius-md);
+  border-left: var(--mp-border-widths-sm) solid var(--pxl-border-form);
+}
+
+.pxl-input__clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  color: var(--mp-colors-icon-default);
+}
+
+/* ── Textarea ──────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/textarea.ts` for min-height/resize;
+   colors reuse Input's real outline-variant recipe (see that section's
+   header comment). */
+
+/* rule/form-size-md-only: md font-size only — no sm variant. */
+.pxl-textarea {
+  min-height: var(--mp-sizes-20);
+  resize: both;
+  width: 100%;
+  font-family: var(--mp-fonts-body);
+  font-weight: var(--mp-font-weights-regular);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  color: var(--mp-colors-text-default);
+  background: var(--mp-colors-background-neutral);
+  border-width: var(--mp-border-widths-sm);
+  border-style: solid;
+  border-color: var(--pxl-border-form);
+  border-radius: var(--pxl-radius-md);
+  padding: var(--mp-spacing-2) var(--mp-spacing-3);
+  outline: none;
+  caret-color: var(--pxl-selected-border);
+  transition:
+    border-color 250ms,
+    background-color 250ms;
+}
+
+.pxl-textarea::placeholder {
+  color: var(--mp-colors-text-placeholder);
+}
+
+.pxl-textarea--full {
+  width: 100%;
+}
+
+.pxl-textarea:hover:not(:disabled) {
+  border-color: var(--pxl-border-form);
+  background: var(--pxl-interactive-hover-bg);
+}
+
+.pxl-textarea[aria-invalid='true'] {
+  border-color: var(--pxl-border-danger);
+}
+
+/* rule/form-focus-border-bold — see Input's identical comment above,
+   including why border-color needs !important (hover's higher specificity
+   otherwise wins on the real click-to-focus path). */
+.pxl-textarea:focus {
+  border-color: var(--pxl-border-bold) !important;
+  box-shadow: 0 0 0 1px var(--pxl-border-bold);
+}
+
+.pxl-textarea:disabled {
+  cursor: not-allowed;
+  color: var(--mp-colors-text-disabled);
+  background: var(--mp-colors-background-disabled);
+  border-color: var(--pxl-border-disabled);
+}
+
+/* Footer variant: the border/box lives on the WRAPPER so an action bar (e.g.
+   AI Optimize) sits flush inside the same box, below a divider. */
+.pxl-textarea-box {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background: var(--mp-colors-background-neutral);
+  border: var(--mp-border-widths-sm) solid var(--pxl-border-form);
+  border-radius: var(--pxl-radius-md);
+  overflow: hidden;
+  transition:
+    border-color 250ms,
+    background-color 250ms;
+}
+
+.pxl-textarea-box:hover:not([data-disabled='true']) {
+  border-color: var(--pxl-border-form);
+}
+
+.pxl-textarea-box:focus-within {
+  border-color: var(--pxl-border-bold) !important;
+  box-shadow: 0 0 0 1px var(--pxl-border-bold);
+}
+
+.pxl-textarea-box[data-invalid='true'] {
+  border-color: var(--pxl-border-danger);
+}
+
+.pxl-textarea-box[data-disabled='true'] {
+  background: var(--mp-colors-background-disabled);
+  border-color: var(--pxl-border-disabled);
+}
+
+/* The seamless textarea inside the box: no border/ring/radius of its own —
+   the wrapper carries them. Overrides beat the global `textarea {…}` reset. */
+.pxl-textarea-box .pxl-textarea--seamless,
+.pxl-textarea-box .pxl-textarea--seamless:hover,
+.pxl-textarea-box .pxl-textarea--seamless:focus,
+.pxl-textarea-box .pxl-textarea--seamless:disabled {
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  resize: vertical;
+}
+
+.pxl-textarea__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--mp-spacing-2);
+  padding: var(--mp-spacing-1) var(--mp-spacing-2);
+  border-top: var(--mp-border-widths-sm) solid var(--pxl-border-default-subtle);
+}
+
+/* ── FormControl ───────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/form-control.ts`, `_nextTheme` branch. */
+
+.pxl-form-control {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Label row: label on the left, character counter (rule/input-char-counter)
+   pinned to the right edge, aligned to the field's right edge. */
+.pxl-form-control__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--mp-spacing-2);
+  margin-bottom: var(--mp-spacing-1);
+}
+
+.pxl-form-control__label {
+  display: flex;
+  align-items: center;
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  font-weight: var(--mp-font-weights-semi-bold);
+  color: var(--mp-colors-text-default);
+}
+
+.pxl-form-control__counter {
+  margin-left: auto;
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  color: var(--mp-colors-text-secondary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.pxl-form-control__required {
+  color: var(--mp-colors-text-danger);
+}
+
+.pxl-form-control__label-icon {
+  display: inline-flex;
+  align-items: center;
+  margin-left: var(--mp-spacing-0-5);
+}
+
+.pxl-form-control__help {
+  margin-top: var(--mp-spacing-1);
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  color: var(--mp-colors-text-secondary);
+}
+
+.pxl-form-control__error {
+  display: flex;
+  margin-top: var(--mp-spacing-1);
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  color: var(--mp-colors-text-danger);
+}
+
+/* ── Progress ──────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/progress.ts`, `_nextTheme` branch.
+   `--pxl-progress-width`/`--pxl-progress-angle` are set inline by
+   `Progress.tsx` per the `value` prop, same as the real recipe's own
+   `--mp-progress-width` consumer-supplied var. */
+
+.pxl-progress {
+  position: relative;
+  width: 100%;
+  border-radius: 100px;
+  /* The border grey, not the near-white subtle fill, so the empty part reads on white (owner,
+     2026-11-23). */
+  background: var(--pxl-border-default);
+  transition: all 250ms linear;
+}
+
+.pxl-progress--sm {
+  height: var(--mp-sizes-2);
+}
+
+.pxl-progress--md {
+  height: var(--mp-sizes-3);
+}
+
+.pxl-progress__linear {
+  height: 100%;
+  border-radius: 100px;
+  width: var(--pxl-progress-width);
+  transition: all 250ms linear;
+}
+
+.pxl-progress__linear--brand {
+  background: var(--mp-colors-background-brand-bold);
+}
+
+.pxl-progress__linear--success {
+  background: var(--mp-colors-background-success-bold);
+}
+
+.pxl-progress__linear--warning {
+  background: var(--mp-colors-background-warning-bold);
+}
+
+.pxl-progress__linear--danger {
+  background: var(--mp-colors-background-danger-bold);
+}
+
+.pxl-progress--circular {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--pxl-control-radius);
+  corner-shape: round;
+  background: transparent;
+}
+
+.pxl-progress__circular-base {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--pxl-control-radius);
+  corner-shape: round;
+  background: conic-gradient(
+    var(--pxl-progress-color) var(--pxl-progress-angle),
+    var(--mp-colors-background-neutral-subtle) 0deg
+  );
+}
+
+.pxl-progress--brand .pxl-progress__circular-base {
+  --pxl-progress-color: var(--mp-colors-background-brand-bold);
+}
+
+.pxl-progress--success .pxl-progress__circular-base {
+  --pxl-progress-color: var(--mp-colors-background-success-bold);
+}
+
+.pxl-progress--warning .pxl-progress__circular-base {
+  --pxl-progress-color: var(--mp-colors-background-warning-bold);
+}
+
+.pxl-progress--danger .pxl-progress__circular-base {
+  --pxl-progress-color: var(--mp-colors-background-danger-bold);
+}
+
+.pxl-progress__circular-track {
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--mp-colors-background-neutral);
+  border-radius: var(--pxl-control-radius);
+  corner-shape: round;
+}
+
+/* ── Tooltip ───────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/tooltip.ts`, `_nextTheme` branch. */
+
+.pxl-tooltip-wrapper {
+  position: relative;
+  display: inline-flex;
+}
+
+.pxl-tooltip {
+  position: absolute;
+  pointer-events: none;
+  /* Sized to its content, so short text stays on ONE line and only wraps once
+     it would exceed max-width. Without an explicit width an absolutely-
+     positioned box shrink-to-fits against its containing block (the tiny
+     trigger), which collapsed the tooltip and forced almost every label onto
+     two lines. min/max keep it a readable band. */
+  width: max-content;
+  min-width: 3rem;
+  max-width: 300px;
+  /* Every tooltip is a pill (owner, 2026-10-29): the nav rail's shape, inverse
+     ground, semicircular end-caps (literal 999px — `--mp-radii-full` is 50%, an
+     ellipse) kept round under the squircle rule. A long label still wraps. */
+  padding: var(--mp-spacing-2) var(--mp-spacing-4);
+  border-radius: 999px;
+  corner-shape: round;
+  font-family: var(--mp-fonts-body);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: break-word;
+  z-index: var(--mp-z-index-tooltip, 1800);
+  box-shadow: var(--mp-shadows-sm, 0 2px 8px rgba(0, 0, 0, 0.16));
+  background: var(--mp-colors-background-inverse);
+  color: var(--mp-colors-text-inverse);
+}
+
+/* The nav rail's pill (.pxl-nav1__tooltip): the same pill, kept to one line. */
+.pxl-tooltip--pill {
+  white-space: nowrap;
+}
+
+.pxl-tooltip--top {
+  bottom: calc(100% + var(--mp-spacing-2));
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.pxl-tooltip--bottom {
+  top: calc(100% + var(--mp-spacing-2));
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.pxl-tooltip--left {
+  right: calc(100% + var(--mp-spacing-2));
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.pxl-tooltip--right {
+  left: calc(100% + var(--mp-spacing-2));
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* ── SegmentedControl ──────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/segmented-control.ts`, `_nextTheme`
+   branch. Same real-hidden-radio-input pattern as Radio/Toggle. */
+
+/* rule/segmented-control-pill (per the Pixel design system):
+   pill-shaped (not Pixel's default square `radii-md`), active segment
+   background `#E2E8F0` / text `#165082` semibold, a hard hex override in
+   the Pixel design system's own CSS, not a `--mp-colors-*` token, so it's a literal
+   here too rather than guessed at a token. */
+
+.pxl-segmented {
+  position: relative;
+  display: inline-flex;
+  gap: var(--mp-spacing-1);
+  align-items: center;
+  height: 38px;
+  border-width: var(--mp-border-widths-sm);
+  border-style: solid;
+  border-color: var(--pxl-border-form);
+  border-radius: var(--pxl-control-radius);
+  corner-shape: round;
+  padding: var(--mp-spacing-1);
+  box-sizing: border-box;
+}
+
+.pxl-segmented__item {
+  position: relative;
+  cursor: pointer;
+}
+
+.pxl-segmented__control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mp-spacing-1);
+  height: 28px;
+  padding: var(--mp-spacing-1) var(--mp-spacing-3);
+  border-radius: var(--pxl-control-radius);
+  corner-shape: round;
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  color: var(--mp-colors-text-secondary);
+  background: transparent;
+  user-select: none;
+  transition: all 250ms;
+}
+
+.pxl-segmented__control svg {
+  color: var(--mp-colors-icon-default);
+}
+
+.pxl-segmented__item:hover
+  .pxl-shared__hidden:not(:disabled):not(:checked)
+  ~ .pxl-segmented__control {
+  color: var(--mp-colors-text-secondary);
+  background: var(--pxl-interactive-hover-bg);
+}
+
+.pxl-segmented__item .pxl-shared__hidden:checked ~ .pxl-segmented__control {
+  color: var(--mp-colors-text-link);
+  font-weight: var(--mp-font-weights-semi-bold);
+  background: var(--pxl-segmented-selected-bg);
+}
+
+/* Selected icon = green `icon.selected` (and, for a Pixel icon, its FILL
+   variant — passed by the caller via `iconSelected`), distinct from the
+   #165082 selected LABEL color above. */
+.pxl-segmented__item .pxl-shared__hidden:checked ~ .pxl-segmented__control svg,
+.pxl-segmented__item .pxl-shared__hidden:checked ~ .pxl-segmented__control .pxl-segmented__icon {
+  color: var(--pxl-selected-icon);
+}
+
+.pxl-segmented__control--icon-only {
+  width: 28px;
+  padding: var(--mp-spacing-1);
+}
+
+.pxl-segmented__item .pxl-shared__hidden:focus-visible ~ .pxl-segmented__control {
+  box-shadow: 0 0 0 2px var(--pxl-focus-ring-color);
+}
+
+.pxl-segmented__item .pxl-shared__hidden:disabled ~ .pxl-segmented__control {
+  color: var(--mp-colors-text-disabled);
+  background: var(--mp-colors-background-disabled);
+  cursor: not-allowed;
+}
+
+.pxl-segmented__item .pxl-shared__hidden:disabled ~ .pxl-segmented__control svg {
+  color: var(--mp-colors-icon-disabled);
+}
+
+.pxl-segmented__item:has(.pxl-shared__hidden:disabled) {
+  cursor: not-allowed;
+}
+
+/* ── Tabs ──────────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/tabs.ts`, `_nextTheme` branch, `blue`
+   (the only Enterprise-real) variantColor — see `Tabs.tsx`'s comment. */
+
+/* The space under the tabs sits outside them, and the line is the list's own bottom edge, so
+   the selected tab's underline always sits right on the line, with no gap, in any layout (owner,
+   2026-11-23). `hasBorder={false}` drops the line; the underline stays. */
+.pxl-tabs {
+  position: relative;
+  margin-bottom: var(--mp-spacing-6);
+}
+
+/* With its line, a tab bar always takes the full width of its container (full bleed), even in
+   a flex row, so the grey line runs edge to edge (owner, 2026-11-23). */
+.pxl-tabs[data-border='true'] {
+  width: 100%;
+}
+
+.pxl-tabs[data-border='true'] .pxl-tabs__list {
+  box-shadow: inset 0 calc(-1 * var(--mp-border-widths-sm)) 0 var(--pxl-border-default);
+}
+
+.pxl-tabs__list {
+  display: flex;
+  overflow: auto;
+  gap: 1.5rem;
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  color: var(--mp-colors-text-secondary);
+  /* No bottom padding: the tabs, and their underline, end on the line. */
+  padding: 2px 2px 0;
+  align-items: center;
+  max-width: 100%;
+}
+
+.pxl-tab {
+  display: flex;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mp-spacing-2);
+  transition: all 0.2s;
+  position: relative;
+  /* 12px above and below the label (owner, 2026-11-09; was 12 / 16). */
+  padding: var(--mp-spacing-3) var(--mp-spacing-1);
+  border: none;
+  background: transparent;
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  color: var(--mp-colors-text-secondary);
+}
+
+.pxl-tab:hover:not(:disabled) {
+  color: var(--mp-colors-text-default);
+}
+
+.pxl-tab[aria-selected='true'] {
+  color: var(--pxl-selected-text);
+}
+
+.pxl-tab[aria-selected='true']:hover {
+  color: var(--pxl-selected-text);
+}
+
+.pxl-tab:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pxl-tab:focus-visible {
+  box-shadow: 0 0 0 2px var(--pxl-focus-ring-color);
+  border-radius: var(--pxl-radius-sm);
+}
+
+.pxl-tab__border {
+  position: absolute;
+  bottom: 0;
+  /* The recipe leaves `left` unset, so the line starts at the tab's 4px padding and is
+     centred under the label; `left: 0` pulled it 4px to the left. */
+  left: var(--mp-spacing-1);
+  width: calc(100% - 8px);
+  /* 2px brand underline for the active tab (matches the real MpTabs
+     `mp-tab-selected-border`). Must be the hyphenated token name — an
+     unescaped `.` in `--mp-spacing-0.5` is an invalid custom-property
+     identifier, so the browser drops the declaration and the border
+     collapses to 0 height (i.e. the active tab shows no underline at all). */
+  height: var(--mp-spacing-0-5);
+  background: transparent;
+}
+
+.pxl-tab:hover .pxl-tab__border {
+  background: var(--pxl-border-bold);
+}
+
+.pxl-tab__border[data-selected='true'] {
+  background: var(--pxl-selected-border);
+}
+
+.pxl-tab:hover .pxl-tab__border[data-selected='true'] {
+  background: var(--pxl-selected-border);
+}
+
+/* ── Accordion ─────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/accordion.ts`, `_nextTheme` branch,
+   `iconPosition: 'end'` (the real default). */
+
+.pxl-accordion {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pxl-accordion__item {
+  border-bottom: var(--mp-border-widths-sm) solid var(--pxl-border-default);
+  padding-bottom: var(--mp-spacing-6);
+}
+
+.pxl-accordion__item:last-child {
+  border-bottom-color: transparent;
+}
+
+.pxl-accordion__header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-top: var(--mp-spacing-6);
+}
+
+.pxl-accordion__header-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mp-spacing-3);
+  width: 100%;
+  border: none;
+  background: transparent;
+  outline: none;
+  cursor: pointer;
+  font-family: var(--mp-fonts-body);
+  font-weight: var(--mp-font-weights-semi-bold);
+  font-size: var(--mp-font-sizes-xl);
+  line-height: 28px;
+  color: var(--mp-colors-text-default);
+  transition: all 0.2s;
+  text-align: left;
+}
+
+.pxl-accordion__header-title:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pxl-accordion__header-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* `headingLevel`: the heading only carries the outline; the trigger inside it
+   keeps the accordion's own typography and layout. */
+.pxl-accordion__heading {
+  margin: 0;
+  width: 100%;
+  font: inherit;
+}
+
+.pxl-accordion__chevron {
+  flex-shrink: 0;
+  color: var(--mp-colors-icon-default);
+  transition: transform 0.2s;
+}
+
+.pxl-accordion__chevron[data-open='true'] {
+  transform: rotate(180deg);
+}
+
+.pxl-accordion__header-description {
+  margin-top: var(--mp-spacing-1);
+  color: var(--mp-colors-text-secondary);
+  line-height: var(--mp-line-heights-md);
+}
+
+/* ── Leading-chevron variant ──────────────────────────────────────────────
+   Chevron in front of the title, pointing right when closed and rotating down
+   as the panel opens. The subline indents to align under the title text, not
+   the chevron. */
+.pxl-accordion[data-icon-position='start'] .pxl-accordion__header-title {
+  justify-content: flex-start;
+}
+
+.pxl-accordion[data-icon-position='start'] .pxl-accordion__header-label {
+  flex: 0 1 auto;
+}
+
+.pxl-accordion[data-icon-position='start'] .pxl-accordion__chevron {
+  transform: rotate(-90deg);
+}
+
+.pxl-accordion[data-icon-position='start'] .pxl-accordion__chevron[data-open='true'] {
+  transform: rotate(0deg);
+}
+
+.pxl-accordion[data-icon-position='start'] .pxl-accordion__header-description,
+.pxl-accordion[data-icon-position='start'] .pxl-accordion__panel {
+  padding-left: calc(18px + var(--mp-spacing-3));
+}
+
+.pxl-accordion__panel {
+  padding-top: var(--mp-spacing-2);
+  color: var(--mp-colors-text-secondary);
+}
+
+/* ── Popover ───────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/popover.ts`, `isDark=false` variant,
+   `_nextTheme` branch. */
+
+.pxl-popover-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+/* rule/btn-dropdown-min-width (per the Pixel design system):
+   dropdown/split-button popover content has a fixed 160px min-width. */
+.pxl-popover {
+  position: absolute;
+  top: calc(100% + var(--mp-spacing-1));
+  min-width: 160px;
+  background: var(--mp-colors-background-stage);
+  border-width: var(--mp-border-widths-sm);
+  border-style: solid;
+  border-color: var(--pxl-border-bold);
+  border-radius: var(--pxl-radius-md);
+  box-shadow: var(--pxl-popover-shadow);
+  z-index: var(--mp-z-index-popover, 1500);
+}
+
+.pxl-popover--bottom-start {
+  left: 0;
+}
+
+.pxl-popover--bottom-end {
+  right: 0;
+}
+
+.pxl-popover-list {
+  padding-top: var(--mp-spacing-3);
+  padding-bottom: var(--mp-spacing-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pxl-popover-list-item {
+  padding: var(--mp-spacing-2) var(--mp-spacing-3);
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+  outline: none;
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  user-select: none;
+  cursor: pointer;
+  color: var(--mp-colors-text-default);
+}
+
+.pxl-popover-list-item:hover:not(:disabled) {
+  background: var(--pxl-interactive-hover-bg);
+}
+
+/* Selected item: neutral (not brand) selected fill + semibold text, per the
+   Pixel menu convention, token `background.neutral.selected` — matches the
+   Autocomplete option. Brand-green (`--pxl-selected-bg`) is for tabs/tags/
+   segmented control, not menu items. */
+.pxl-popover-list-item[data-active='true'] {
+  background: var(--pxl-selected-neutral-bg);
+  color: var(--mp-colors-text-default);
+  font-weight: var(--mp-font-weights-semi-bold);
+}
+
+.pxl-popover-list-item:disabled {
+  color: var(--mp-colors-text-disabled);
+  background: var(--mp-colors-background-disabled);
+  cursor: not-allowed;
+}
+
+/* A menu item with a leading 20px icon (rule/popover-no-icons exceptions). */
+.pxl-popover-list-item--icon {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-2);
+}
+
+.pxl-popover-list-item__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--mp-colors-icon-default, currentColor);
+}
+
+.pxl-popover-list-item__label {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.pxl-popover-divider {
+  width: 100%;
+  height: 0;
+  margin: var(--mp-spacing-2) 0;
+  border-top: var(--mp-border-widths-sm) solid var(--mp-colors-border-default);
+}
+
+/* A submenu opened beside its item; drawn inside the first menu, placed by JS. */
+.pxl-popover-submenu {
+  width: 100%;
+}
+
+.pxl-popover-submenu__label {
+  flex: 1;
+}
+
+/* An open submenu's row keeps its weight: going semibold widened the text, and with
+   it a content-sized menu, so the menu and the panel beside it shifted on hover. */
+.pxl-popover-submenu__trigger[data-active='true'] {
+  font-weight: inherit;
+}
+
+.pxl-popover--sub {
+  /* As wide as the menu it opens from. */
+  min-width: var(--pxl-popover-min-width, 160px);
+  animation: pxl-popover-sub-in 150ms ease-out;
+}
+
+@keyframes pxl-popover-sub-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pxl-popover--sub {
+    animation: none;
+  }
+}
+
+/* ── Agent picker (CHATS panel "+" popover: search + scrollable agent list) ── */
+.pxl-agent-picker {
+  width: 260px;
+  display: flex;
+  flex-direction: column;
+}
+
+.pxl-agent-picker__search {
+  padding: var(--mp-spacing-1) var(--mp-spacing-3) var(--mp-spacing-2);
+}
+
+.pxl-agent-picker__list {
+  display: flex;
+  flex-direction: column;
+  /* ~6 rows before it scrolls, so a long catalogue stays reachable without the
+     popover growing past the viewport. */
+  max-height: 264px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.pxl-agent-picker__empty {
+  padding: var(--mp-spacing-3);
+  text-align: center;
+  color: var(--mp-colors-text-subtle, var(--mp-colors-text-default));
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+}
+
+/* ── Toast ─────────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/toast.ts`, `_nextTheme` branch. */
+
+.pxl-toast {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-2);
+  border-width: 1.5px;
+  border-style: solid;
+  /* Toasts are always pill/fully rounded (the house shape, same as controls). */
+  border-radius: var(--pxl-control-radius);
+  corner-shape: round;
+  background: var(--mp-colors-background-neutral);
+  padding: var(--mp-spacing-3) var(--mp-spacing-4);
+  box-shadow: var(--mp-shadows-lg);
+  font-family: var(--mp-fonts-body);
+  max-width: 100%;
+  pointer-events: auto;
+}
+
+/* Masked Pixel glyph — painted with `currentColor`, so each variant just sets
+   `color` below (same approach as .pxl-close-btn__glyph). */
+.pxl-toast__icon {
+  flex-shrink: 0;
+  display: block;
+  width: 18px;
+  height: 18px;
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+.pxl-toast--success {
+  border-color: var(--pxl-border-success);
+}
+
+.pxl-toast--success .pxl-toast__icon {
+  color: var(--mp-colors-icon-success);
+}
+
+.pxl-toast--error {
+  border-color: var(--pxl-border-danger);
+}
+
+.pxl-toast--error .pxl-toast__icon {
+  color: var(--mp-colors-icon-danger);
+}
+
+.pxl-toast--greeting {
+  border: none;
+  border-radius: var(--pxl-control-radius);
+  corner-shape: round;
+  background: var(--mp-colors-background-overlay);
+}
+
+.pxl-toast--greeting .pxl-toast__label {
+  color: var(--mp-colors-text-inverse-static);
+}
+
+/* One line, always (owner rule, EVO-359): copy is kept short, and anything
+   longer — a server message, a long name — ends in an ellipsis. */
+.pxl-toast__label {
+  color: var(--mp-colors-text-default);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ── Header list ───────────────────────────────────────────────────────────
+   An H2 section title with an optional description directly beneath it — no gap
+   between the two. The 12px gap to the content below is owned by the container. */
+.pxl-header-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.pxl-header-list__row {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-3);
+  flex-wrap: wrap;
+}
+
+.pxl-header-list__title {
+  margin: 0;
+  font-size: var(--text-heading-md);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  line-height: 28px;
+}
+
+.pxl-header-list__desc {
+  margin: 0;
+  font-size: var(--text-body-md, 14px);
+  line-height: 20px;
+  font-weight: var(--weight-regular);
+  color: var(--text-secondary);
+}
+
+/* ── Content list ──────────────────────────────────────────────────────────
+   A label/value unit for detail surfaces. Vertical (default): a 12px label
+   above its 14px value. Horizontal: label left in a 184px column, value right.
+   No row rule — group them however the surface needs. */
+.pxl-content-list {
+  display: flex;
+  flex-direction: column;
+  padding: var(--mp-spacing-2) 0;
+  min-width: 0;
+}
+
+.pxl-content-list__label {
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  font-weight: var(--mp-font-weights-regular);
+  color: var(--mp-colors-text-default);
+}
+
+.pxl-content-list__value {
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  color: var(--mp-colors-text-default);
+  min-width: 0;
+}
+
+.pxl-content-list--horizontal {
+  flex-direction: row;
+  gap: var(--mp-spacing-6);
+  align-items: baseline;
+}
+
+.pxl-content-list--horizontal .pxl-content-list__label {
+  width: 184px;
+  flex-shrink: 0;
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+}
+
+/* Toasts are always anchored top-centre, 40px down from the top of the
+   viewport. Presentational host: the caller controls mount/auto-dismiss. */
+/* Spans the window less a 16px gutter, so a toast may use the full width of a
+   phone (left: 50% + translate capped it at 50vw and wrapped it). Click-through:
+   only the toasts take clicks (EVO-359). */
+.pxl-toast-viewport {
+  position: fixed;
+  top: 40px;
+  left: var(--mp-spacing-4);
+  right: var(--mp-spacing-4);
+  pointer-events: none;
+  z-index: var(--mp-z-index-toast, 1700);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--mp-spacing-2);
+}
+
+/* ── Select ────────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/select.ts`, `outline` variant,
+   `_nextTheme` branch — same colors/sizes as `Input`'s real recipe. */
+
+.pxl-select {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pxl-select--full {
+  width: 100%;
+}
+
+.pxl-select__control {
+  width: 100%;
+  min-width: 0;
+  font-family: var(--mp-fonts-body);
+  font-weight: var(--mp-font-weights-regular);
+  line-height: var(--mp-line-heights-md);
+  color: var(--mp-colors-text-default);
+  background: var(--mp-colors-background-neutral);
+  border-width: var(--mp-border-widths-sm);
+  border-style: solid;
+  border-color: var(--pxl-border-form);
+  border-radius: var(--pxl-radius-md);
+  padding-block: 0;
+  padding-left: var(--mp-spacing-3);
+  padding-right: 36px;
+  outline: none;
+  appearance: none;
+  cursor: pointer;
+  transition:
+    border-color 250ms,
+    background-color 250ms;
+}
+
+.pxl-select--sm .pxl-select__control {
+  height: 30px;
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+}
+
+.pxl-select--md .pxl-select__control {
+  height: 36px;
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+}
+
+.pxl-select__control:hover:not(:disabled) {
+  border-color: var(--pxl-border-form);
+  background: var(--pxl-interactive-hover-bg);
+}
+
+.pxl-select[data-invalid='true'] .pxl-select__control {
+  border-color: var(--pxl-border-danger);
+}
+
+/* rule/form-focus-border-bold — see Input's identical comment, including
+   why border-color needs !important. Also rule/select-active-neutral:
+   focus/active is neutral, never brand/green. */
+.pxl-select__control:focus {
+  border-color: var(--pxl-border-bold) !important;
+  box-shadow: 0 0 0 1px var(--pxl-border-bold);
+}
+
+.pxl-select__control:disabled {
+  cursor: not-allowed;
+  color: var(--mp-colors-text-disabled);
+  background: var(--mp-colors-background-disabled);
+  border-color: var(--pxl-border-disabled);
+}
+
+.pxl-select__arrow {
+  position: absolute;
+  right: var(--mp-spacing-2);
+  pointer-events: none;
+  color: var(--mp-colors-icon-default);
+}
+
+/* ── Icon ──────────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/icon.ts` — see `Icon.tsx`'s comment on
+   wrapping arbitrary icon elements instead of a named Pixel icon set. */
+
+.pxl-icon {
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+  color: currentColor;
+}
+
+/* Icons (rule/icon-pixel-library): every icon is imported from
+   src/components/pixel/icons. A Pixel icon renders as `svg.pxl-svg-icon` drawing
+   its vendored symbol; a name Pixel has no icon for yet stays a Lucide glyph,
+   drawn here in Pixel's line weight (rule/icon-pixel-stroke): Pixel draws a 1.5
+   stroke on the 24px artboard where Lucide draws 2. The CSS property beats the
+   SVG attribute, so every Lucide glyph follows. */
+svg.lucide {
+  stroke-width: 1.5;
+}
+
+svg.pxl-svg-icon {
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+/* ── Timeline ──────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/timeline.ts` +
+   `.../timeline.ts`'s `MpTimelineSeparator` recipe, `_nextTheme` branch —
+   see `Timeline.tsx`'s comment on the Document/Log/Accordion variants not
+   being ported. */
+
+.pxl-timeline {
+  max-width: 384px;
+}
+
+.pxl-timeline__item {
+  display: flex;
+}
+
+.pxl-timeline__separator {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pxl-timeline__connector {
+  width: 2px;
+  background: var(--pxl-border-default);
+}
+
+.pxl-timeline__connector--top {
+  height: 6px;
+  border-bottom-left-radius: 2px;
+  border-bottom-right-radius: 2px;
+}
+
+.pxl-timeline__connector--bottom {
+  flex-grow: 1;
+  border-top-left-radius: 2px;
+  border-top-right-radius: 2px;
+}
+
+.pxl-timeline__connector[data-position='first'],
+.pxl-timeline__connector[data-position='last'] {
+  background: transparent;
+}
+
+.pxl-timeline__icon {
+  margin: var(--mp-spacing-1) 0;
+  color: var(--mp-colors-icon-default);
+}
+
+.pxl-timeline__body {
+  margin-left: var(--mp-spacing-3);
+  padding-top: 6px;
+  padding-bottom: var(--mp-spacing-3);
+  width: 100%;
+}
+
+.pxl-timeline__content {
+  padding-top: var(--mp-spacing-3);
+  color: var(--mp-colors-text-default);
+  font-family: var(--mp-fonts-body);
+}
+
+.pxl-timeline__caption {
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  color: var(--mp-colors-text-secondary);
+  margin-top: var(--mp-spacing-0-5);
+}
+
+/* ── InputTag ──────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/input-tag.ts`, `_nextTheme` branch,
+   free-text entry only — see `InputTag.tsx`'s comment on the autocomplete
+   suggestion dropdown not being ported. */
+
+.pxl-input-tag {
+  position: relative;
+  width: 100%;
+  /* min-height: 38px — same real control height as `.pxl-input__control`
+     (MpInputTag's `height-trigger` prop defaults to `auto`, but a
+     single-line tag input should still read as the same row height as a
+     plain Input in the same form — this was missing before, and made an
+     empty/lightly-filled InputTag look visibly shorter). Real height
+     still grows past this via flex-wrap once tags reach `max-row`. */
+  min-height: 36px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--mp-spacing-2);
+  border-width: var(--mp-border-widths-sm);
+  border-style: solid;
+  border-color: var(--pxl-border-form);
+  border-radius: var(--pxl-radius-md);
+  background: var(--mp-colors-background-neutral);
+  padding: var(--mp-spacing-2) var(--mp-spacing-3);
+  transition:
+    border-color 250ms,
+    background-color 250ms,
+    box-shadow 250ms;
+}
+
+/* Normal-size Tags (28px) keep the field near the 36px row height of a plain Input. */
+.pxl-input-tag[data-tag-size='md'] {
+  padding-block: var(--mp-spacing-1);
+}
+
+.pxl-input-tag:hover:not([data-disabled='true']) {
+  border-color: var(--pxl-border-form);
+  background: var(--pxl-interactive-hover-bg);
+}
+
+/* rule/form-focus-border-bold — see Input's identical comment, including
+   why border-color needs !important. */
+.pxl-input-tag:focus-within {
+  box-shadow: 0 0 0 1px var(--pxl-border-bold);
+  border-color: var(--pxl-border-bold) !important;
+}
+
+.pxl-input-tag[data-invalid='true'] {
+  border-color: var(--pxl-border-danger);
+}
+
+.pxl-input-tag[data-disabled='true'] {
+  cursor: not-allowed;
+  background: var(--mp-colors-background-disabled);
+  border-color: var(--pxl-border-disabled);
+}
+
+.pxl-input-tag__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mp-spacing-1);
+  padding: var(--mp-spacing-0-5) var(--mp-spacing-2);
+  border-radius: var(--pxl-radius-sm);
+  background: var(--mp-colors-background-neutral-subtle);
+  color: var(--mp-colors-text-secondary);
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+}
+
+.pxl-input-tag__chip-remove {
+  display: flex;
+  align-items: center;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  color: var(--mp-colors-icon-default);
+}
+
+.pxl-input-tag__input {
+  flex: 1;
+  min-width: 80px;
+  /* padding/height:auto override this app's own global `input { padding:
+     10px 14px }` reset (src/index.css) — without this, the nested plain
+     <input> inherits that 20px of vertical padding and renders ~39.6px
+     tall, way past the chips' own height, and bloats the whole
+     `.pxl-input-tag` well past its intended 38px min-height. */
+  padding: 0;
+  height: auto;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-md);
+  line-height: var(--mp-line-heights-md);
+  color: var(--mp-colors-text-default);
+}
+
+.pxl-input-tag__input::placeholder {
+  color: var(--mp-colors-text-placeholder);
+}
+
+.pxl-input-tag__input:disabled {
+  cursor: not-allowed;
+  color: var(--mp-colors-text-disabled);
+}
+
+/* ── Upload ────────────────────────────────────────────────────────────
+   `MpUpload` (@mekari/pixel3-theme/src/recipes/upload.ts, `_nextTheme`).
+   The root IS the bordered input-like box (1px border, radius md, bg
+   background.neutral, ~36px). A compact "Choose file" button sits inside it
+   on the left; the filename/placeholder text fills the rest; a resetButton
+   (×) is absolutely pinned right and revealed on hover once a file is
+   chosen. (Real recipe: root `height 9.5` = 38px; we use 36px to match the
+   rest of the form fields per rule/form-size-md-only.) */
+
+.pxl-upload {
+  position: relative;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mp-spacing-3);
+  height: 36px;
+  /* recipe: py 1 / pl 1 / pr 3 → 4px 12px 4px 4px */
+  padding: 4px 12px 4px 4px;
+  border-width: var(--mp-border-widths-sm);
+  border-style: solid;
+  border-color: var(--pxl-border-default);
+  border-radius: var(--pxl-radius-md);
+  background: var(--mp-colors-background-neutral);
+  transition:
+    border-color 250ms,
+    background-color 250ms;
+}
+
+.pxl-upload--full {
+  display: flex;
+}
+
+.pxl-upload:hover:not([data-disabled='true']) {
+  border-color: var(--pxl-border-form);
+  background: var(--pxl-interactive-hover-bg);
+}
+
+/* rule/form-focus-border-bold: neutral bold focus, not the brand ring. */
+.pxl-upload:focus-within {
+  border-color: var(--pxl-border-bold) !important;
+  box-shadow: 0 0 0 1px var(--pxl-border-bold);
+  background: var(--mp-colors-background-neutral);
+}
+
+.pxl-upload[data-invalid='true'] {
+  border-color: var(--pxl-border-danger);
+}
+
+.pxl-upload[data-disabled='true'] {
+  background: var(--mp-colors-background-disabled);
+  border-color: var(--pxl-border-disabled);
+}
+
+/* Make room for the reset × when it appears on hover (recipe: pr → 44px). */
+.pxl-upload[data-has-reset='true']:hover {
+  padding-right: 44px;
+}
+
+/* Compact "Choose file" button (secondary/black, pill) that fits the box. */
+.pxl-upload__button {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mp-spacing-2);
+  height: 28px;
+  padding: 0 var(--mp-spacing-3);
+  border-width: var(--mp-border-widths-sm);
+  border-style: solid;
+  border-color: var(--pxl-border-bold);
+  border-radius: var(--pxl-control-radius);
+  corner-shape: round;
+  background: var(--mp-colors-background-neutral);
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  font-weight: var(--mp-font-weights-semi-bold);
+  color: var(--mp-colors-text-default);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 250ms;
+}
+
+.pxl-upload__button:hover:not(:disabled) {
+  background: var(--pxl-interactive-hover-bg);
+}
+
+.pxl-upload__button:disabled {
+  cursor: not-allowed;
+  color: var(--mp-colors-text-disabled);
+  background: transparent;
+  border-color: var(--pxl-border-disabled);
+}
+
+.pxl-upload__text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  color: var(--mp-colors-text-default);
+}
+
+.pxl-upload__text[data-empty='true'] {
+  color: var(--mp-colors-text-placeholder);
+}
+
+.pxl-upload[data-disabled='true'] .pxl-upload__text {
+  color: var(--mp-colors-text-disabled);
+}
+
+/* resetButton: absolute right, hidden until the box is hovered (recipe). */
+.pxl-upload__reset {
+  display: none;
+  position: absolute;
+  top: 50%;
+  right: var(--mp-spacing-3);
+  transform: translateY(-50%);
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  color: var(--mp-colors-icon-default);
+}
+
+.pxl-upload[data-has-reset='true']:hover .pxl-upload__reset {
+  display: flex;
+}
+
+/* ── UploadList ────────────────────────────────────────────────────────
+   `MpUploadList` (docs.mekari.design/components/upload.html) — a
+   status-driven row (success/error/loading), with download/remove/cancel
+   actions gated by status, not the plain 3-field row this port
+   originally had. */
+
+/* No hover background on the row (per Pixel). The leading file icon is
+   top-aligned (align-items: flex-start), not vertically centred. */
+.pxl-upload-list {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mp-spacing-3);
+  padding: var(--mp-spacing-2) var(--mp-spacing-1);
+  background: transparent;
+}
+
+.pxl-upload-list__icon {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+}
+
+.pxl-upload-list__title-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 1px;
+  font-family: var(--mp-fonts-body);
+}
+
+/* The filename IS the download link — a clickable text button, underlined on
+   hover, no download icon button. */
+.pxl-upload-list__name {
+  align-self: flex-start;
+  max-width: 100%;
+  border: none;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  color: var(--mp-colors-text-default);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.pxl-upload-list__name {
+  cursor: pointer;
+}
+
+button.pxl-upload-list__name:hover {
+  text-decoration: underline;
+}
+
+.pxl-upload-list__meta {
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  color: var(--mp-colors-text-secondary);
+}
+
+.pxl-upload-list[data-status='error'] .pxl-upload-list__meta {
+  color: var(--mp-colors-text-danger);
+}
+
+.pxl-upload-list__actions {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+
+/* Trailing control is an ICON button (the `−` remove / cancel glyph). */
+.pxl-upload-list__action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  padding: var(--mp-spacing-1);
+  cursor: pointer;
+  border-radius: var(--pxl-radius-sm);
+}
+
+.pxl-upload-list__action:hover {
+  background: var(--mp-colors-background-neutral-subtle);
+}
+
+.pxl-upload-list__action-icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* ── ErpDropzone + Import modal (patterns) ─────────────────────────────
+   The ONE standard import dropzone for the ERP (Pixel DT 2.4 Enterprise),
+   ported from envoy's `ErpDropzone.vue`, plus the `ImportModal` body layout. */
+
+.erp-dropzone-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mp-spacing-4);
+}
+
+.erp-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mp-spacing-3);
+  text-align: center;
+  /* Dashed outline drawn as an SVG stroke (not CSS `dashed`, which renders as
+     tiny dots): long 8px dashes / 6px gaps, in a mid-dark gray. The stroke
+     colours are baked into the data-URI (SVG paint can't read CSS vars), so
+     they stay as literal hexes here — matching the source pattern. */
+  border-radius: var(--mp-radii-md, 6px);
+  background-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25' fill='none'%3E%3Crect width='100%25' height='100%25' rx='6' ry='6' stroke='%239AA4AC' stroke-width='1.5' stroke-dasharray='8 6'/%3E%3C/svg%3E");
+  /* Inset the SVG paint box by half the 1.5px stroke on every side, so the
+     stroke sits FULLY inside the element — otherwise the outer half of the
+     bottom/right edge is clipped and vanishes at DPR ≥ 2 (Retina). */
+  background-repeat: no-repeat;
+  background-position: 0.75px 0.75px;
+  background-size: calc(100% - 1.5px) calc(100% - 1.5px);
+  padding: var(--mp-spacing-8) var(--mp-spacing-4);
+  cursor: pointer;
+  transition: background-color 0.1s;
+}
+
+.erp-dropzone:hover,
+.erp-dropzone:focus,
+.erp-dropzone:focus-within,
+.erp-dropzone--over {
+  background-color: var(--mp-colors-background-neutral-hovered);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25' fill='none'%3E%3Crect width='100%25' height='100%25' rx='6' ry='6' stroke='%23029861' stroke-width='1.5' stroke-dasharray='8 6'/%3E%3C/svg%3E");
+  outline: none;
+}
+
+.erp-dropzone--invalid {
+  background-color: var(--mp-colors-background-neutral);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25' fill='none'%3E%3Crect width='100%25' height='100%25' rx='6' ry='6' stroke='%23e2483d' stroke-width='1.5' stroke-dasharray='8 6'/%3E%3C/svg%3E");
+}
+
+.erp-dropzone--processing {
+  cursor: default;
+}
+
+.erp-dropzone__input {
+  display: none;
+}
+
+/* 48px icon + 16px padding all round = 80px oval, neutral-subtle fill. */
+.erp-dropzone-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  padding: 16px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--mp-colors-background-neutral-subtle);
+  box-sizing: border-box;
+}
+.erp-dropzone-icon svg {
+  display: block;
+  width: 48px;
+  height: 48px;
+}
+
+.erp-dz-cta {
+  margin: 0;
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  color: var(--mp-colors-text-default);
+  text-align: center;
+}
+/* "choose" reads as the bold action within the sentence. */
+.erp-dz-choose {
+  font-weight: var(--mp-font-weights-semi-bold);
+}
+
+.erp-dz-hints {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.erp-dz-hint {
+  margin: 0;
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  color: var(--mp-colors-text-secondary);
+  text-align: center;
+}
+
+.erp-dz-files {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mp-spacing-2);
+}
+
+/* ImportModal body — the description sits above the dropzone. */
+.erp-import-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mp-spacing-5);
+}
+.erp-import-modal-desc {
+  margin: 0;
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  color: var(--mp-colors-text-default);
+}
+
+/* ── Broadcast ─────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/broadcast.ts`, `_nextTheme` branch —
+   a full-width, page-level announcement bar (distinct from `Banner`,
+   which is inline/contained). */
+
+.pxl-broadcast {
+  width: 100%;
+  position: relative;
+}
+
+.pxl-broadcast__container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--mp-spacing-2) var(--mp-spacing-6);
+  font-family: var(--mp-fonts-body);
+}
+
+.pxl-broadcast__wrapper {
+  display: flex;
+  align-items: center;
+}
+
+.pxl-broadcast__icon {
+  margin-right: var(--mp-spacing-3);
+  flex-shrink: 0;
+}
+
+.pxl-broadcast__label {
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+}
+
+.pxl-broadcast__link {
+  flex: none;
+  margin-left: var(--mp-spacing-3);
+  text-decoration: underline;
+  border: none;
+  background: transparent;
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  cursor: pointer;
+  color: inherit;
+}
+
+.pxl-broadcast__close {
+  margin-left: var(--mp-spacing-3);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  flex-shrink: 0;
+}
+
+.pxl-broadcast--announcement .pxl-broadcast__container {
+  background: var(--mp-colors-background-neutral-bold);
+}
+
+.pxl-broadcast--announcement .pxl-broadcast__icon,
+.pxl-broadcast--announcement .pxl-broadcast__close {
+  color: var(--mp-colors-icon-inverse);
+}
+
+.pxl-broadcast--announcement .pxl-broadcast__label,
+.pxl-broadcast--announcement .pxl-broadcast__link {
+  color: var(--mp-colors-text-inverse);
+}
+
+.pxl-broadcast--information .pxl-broadcast__container {
+  background: var(--mp-colors-background-highlight-bold);
+}
+
+.pxl-broadcast--information .pxl-broadcast__icon {
+  color: var(--mp-colors-icon-inverse-static);
+}
+
+.pxl-broadcast--information .pxl-broadcast__close {
+  color: var(--mp-colors-icon-inverse);
+}
+
+.pxl-broadcast--information .pxl-broadcast__label,
+.pxl-broadcast--information .pxl-broadcast__link {
+  color: var(--mp-colors-text-inverse);
+}
+
+.pxl-broadcast--important .pxl-broadcast__container {
+  background: var(--mp-colors-background-warning-bold);
+}
+
+.pxl-broadcast--important .pxl-broadcast__icon {
+  color: var(--mp-colors-icon-warning-inverse);
+}
+
+.pxl-broadcast--important .pxl-broadcast__close {
+  color: var(--mp-colors-icon-inverse);
+}
+
+.pxl-broadcast--important .pxl-broadcast__label,
+.pxl-broadcast--important .pxl-broadcast__link {
+  color: var(--mp-colors-text-warning-inverse);
+}
+
+.pxl-broadcast--critical .pxl-broadcast__container {
+  background: var(--mp-colors-background-danger-bold);
+}
+
+.pxl-broadcast--critical .pxl-broadcast__icon,
+.pxl-broadcast--critical .pxl-broadcast__close {
+  color: var(--mp-colors-icon-inverse);
+}
+
+.pxl-broadcast--critical .pxl-broadcast__label,
+.pxl-broadcast--critical .pxl-broadcast__link {
+  color: var(--mp-colors-text-inverse);
+}
+
+/* ── Dropzone ──────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/dropzone.ts`, `data-variant=default`,
+   `_nextTheme` branch — see `Dropzone.tsx`'s comment on the avatar/logo/
+   product variants not being ported, and on using the base
+   `background.overlay` token in place of the (non-generated)
+   `background.overlay.dark`/`.light` split. */
+
+.pxl-dropzone {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.pxl-dropzone__wrapper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: 160px;
+  height: 100%;
+  border-width: var(--mp-border-widths-sm);
+  border-style: dashed;
+  border-color: var(--pxl-border-default);
+  border-radius: var(--pxl-radius-md);
+  background: var(--mp-colors-background-neutral);
+  outline: none;
+  cursor: pointer;
+  transition: all 250ms;
+  overflow: hidden;
+}
+
+.pxl-dropzone__wrapper:hover,
+.pxl-dropzone__wrapper[data-drag-over='true'] {
+  border-color: var(--pxl-border-default);
+  background: var(--pxl-interactive-hover-bg);
+}
+
+.pxl-dropzone__wrapper[data-drag-over='true'] {
+  border-color: var(--pxl-border-brand);
+  background: var(--mp-colors-background-overlay);
+}
+
+.pxl-dropzone__wrapper:focus-visible {
+  border-color: var(--pxl-focus-ring-color);
+}
+
+.pxl-dropzone__wrapper[data-disabled='true'] {
+  cursor: not-allowed;
+  background: var(--mp-colors-background-disabled);
+  border-color: var(--pxl-border-disabled);
+}
+
+.pxl-dropzone__wrapper[data-invalid='true'] {
+  border-color: var(--pxl-border-danger);
+  background: var(--mp-colors-background-danger);
+}
+
+.pxl-dropzone__box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mp-spacing-2);
+  font-family: var(--mp-fonts-body);
+}
+
+.pxl-dropzone__box-icon {
+  color: var(--mp-colors-icon-default);
+}
+
+.pxl-dropzone__box-label {
+  color: var(--mp-colors-text-secondary);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  text-align: center;
+  padding: 0 var(--mp-spacing-3);
+}
+
+.pxl-dropzone__preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  width: 100%;
+}
+
+.pxl-dropzone__preview-image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.pxl-dropzone__clear {
+  cursor: pointer;
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background: var(--mp-colors-background-neutral);
+  border-width: 2px;
+  border-style: solid;
+  border-color: var(--mp-colors-background-neutral);
+  border-radius: var(--pxl-control-radius);
+  corner-shape: round;
+  top: -10px;
+  right: -10px;
+  box-shadow: var(--mp-shadows-sm);
+  color: var(--mp-colors-icon-default);
+}
+
+/* ── Carousel ──────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/carousel.ts`, `_nextTheme` branch —
+   see `Carousel.tsx`'s comment on the dot indicators not being in the
+   real recipe's own slots. */
+
+.pxl-carousel {
+  display: block;
+  position: relative;
+  width: 100%;
+  background: var(--mp-colors-background-neutral-subtle);
+  border-radius: var(--pxl-radius-md);
+  border-width: var(--mp-border-widths-sm);
+  border-style: solid;
+  border-color: var(--pxl-border-default);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.pxl-carousel__track {
+  display: flex;
+  transition: transform 300ms ease;
+}
+
+.pxl-carousel__slide {
+  flex: 0 0 100%;
+  width: 100%;
+}
+
+.pxl-carousel__button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: absolute;
+  width: var(--mp-sizes-9);
+  height: var(--mp-sizes-9);
+  top: 50%;
+  transform: translateY(-50%);
+  border-radius: var(--pxl-control-radius);
+  corner-shape: round;
+  border: none;
+  background: var(--mp-colors-background-neutral);
+  box-shadow: var(--mp-shadows-sm);
+  cursor: pointer;
+  color: var(--mp-colors-icon-default);
+}
+
+.pxl-carousel__button:hover {
+  background: var(--pxl-interactive-hover-bg);
+}
+
+.pxl-carousel__button--left {
+  left: var(--mp-spacing-6);
+}
+
+.pxl-carousel__button--right {
+  right: var(--mp-spacing-6);
+}
+
+.pxl-carousel__dots {
+  position: absolute;
+  bottom: var(--mp-spacing-3);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: var(--mp-spacing-2);
+}
+
+.pxl-carousel__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--pxl-control-radius);
+  corner-shape: round;
+  border: none;
+  background: var(--mp-colors-background-neutral-bold);
+  opacity: 0.4;
+  cursor: pointer;
+  padding: 0;
+}
+
+.pxl-carousel__dot[data-active='true'] {
+  background: var(--mp-colors-background-brand-bold);
+  opacity: 1;
+}
+
+/* ── Tour ──────────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/tour.ts`, `_nextTheme` branch —
+   overlay/panel z-index (9998/9999) are the recipe's own literal values,
+   not tokens. Spotlight-ring + panel placement are this port's own
+   implementation — see `Tour.tsx`'s comment on why. */
+
+.pxl-tour__overlay {
+  z-index: 9998;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.pxl-tour__spotlight {
+  position: fixed;
+  z-index: 9998;
+  border-radius: var(--pxl-radius-md);
+  box-shadow: 0 0 0 9999px var(--mp-colors-background-overlay);
+  pointer-events: none;
+}
+
+.pxl-tour__panel {
+  position: fixed;
+  z-index: 9999;
+  max-width: 320px;
+  background: var(--mp-colors-background-neutral);
+  border-radius: var(--pxl-radius-md);
+  box-shadow: var(--mp-shadows-lg);
+  padding: var(--mp-spacing-4);
+  font-family: var(--mp-fonts-body);
+}
+
+.pxl-tour__panel-title {
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  font-weight: var(--mp-font-weights-semi-bold);
+  color: var(--mp-colors-text-default);
+  margin-bottom: var(--mp-spacing-2);
+}
+
+.pxl-tour__panel-content {
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  color: var(--mp-colors-text-secondary);
+  margin-bottom: var(--mp-spacing-4);
+}
+
+.pxl-tour__panel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mp-spacing-3);
+}
+
+.pxl-tour__panel-step {
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  color: var(--mp-colors-text-secondary);
+  flex-shrink: 0;
+}
+
+.pxl-tour__panel-actions {
+  display: flex;
+  gap: var(--mp-spacing-2);
+}
+
+/* ── Coachmark ─────────────────────────────────────────────────────────
+   The one-step member of the Tour family: same panel surface, radius, shadow
+   and type as `.pxl-tour__panel`, plus an arrow to its anchor. No overlay —
+   the page stays usable. Sits below modals (1400) so it never covers one. */
+
+.pxl-coachmark {
+  z-index: 1300;
+  max-width: calc(100vw - 2 * var(--mp-spacing-2));
+  background: var(--mp-colors-background-neutral);
+  border: 1px solid var(--pxl-border-default-subtle);
+  border-radius: var(--pxl-radius-md);
+  box-shadow: var(--mp-shadows-lg);
+  padding: var(--mp-spacing-3) var(--mp-spacing-4) var(--mp-spacing-4);
+  font-family: var(--mp-fonts-body);
+}
+
+.pxl-coachmark--sheet {
+  left: var(--mp-spacing-2);
+  right: var(--mp-spacing-2);
+  bottom: var(--mp-spacing-2);
+}
+
+.pxl-coachmark__arrow {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  background: var(--mp-colors-background-neutral);
+  border: 1px solid var(--pxl-border-default-subtle);
+  transform: rotate(45deg);
+}
+
+.pxl-coachmark--bottom .pxl-coachmark__arrow {
+  top: -7px;
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.pxl-coachmark--top .pxl-coachmark__arrow {
+  bottom: -7px;
+  border-left: 0;
+  border-top: 0;
+}
+
+.pxl-coachmark__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--mp-spacing-2);
+}
+
+.pxl-coachmark__title {
+  padding-top: var(--mp-spacing-1);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  font-weight: var(--mp-font-weights-semi-bold);
+  color: var(--mp-colors-text-default);
+}
+
+.pxl-coachmark__close {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.pxl-coachmark__content {
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  color: var(--mp-colors-text-secondary);
+  margin-bottom: var(--mp-spacing-3);
+}
+
+.pxl-coachmark__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mp-spacing-2);
+}
+
+/* A tour's place ("1 of 3"), right of the title, before the X (owner, 2026-11-23). */
+.pxl-coachmark__title {
+  flex: 1;
+}
+
+.pxl-coachmark__step {
+  flex: none;
+  padding-top: var(--mp-spacing-1);
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 20px;
+  color: var(--mp-colors-text-secondary);
+}
+
+.pxl-coachmark__actions {
+  display: flex;
+  gap: var(--mp-spacing-2);
+}
+
+/* Dark, for an onboarding tour (owner, 2026-11-23): the tooltip's inverse surface, so it
+   stands out from a busy page. Text, the X and the quiet links turn light. */
+.pxl-coachmark--dark,
+.pxl-coachmark--dark .pxl-coachmark__arrow {
+  background: var(--mp-colors-background-inverse);
+  border-color: var(--mp-colors-background-inverse);
+}
+
+.pxl-coachmark--dark .pxl-coachmark__title {
+  color: var(--mp-colors-text-inverse);
+}
+
+.pxl-coachmark--dark .pxl-coachmark__content,
+.pxl-coachmark--dark .pxl-coachmark__step {
+  color: color-mix(in srgb, var(--mp-colors-text-inverse) 80%, transparent);
+}
+
+.pxl-coachmark--dark .pxl-coachmark__close,
+.pxl-coachmark--dark .pxl-coachmark__footer .pxl-btn--ghost {
+  color: var(--mp-colors-text-inverse);
+}
+
+.pxl-coachmark--dark .pxl-coachmark__close:hover,
+.pxl-coachmark--dark .pxl-coachmark__footer .pxl-btn--ghost:hover {
+  background: color-mix(in srgb, var(--mp-colors-text-inverse) 14%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pxl-coachmark--top,
+  .pxl-coachmark--bottom,
+  .pxl-coachmark--sheet {
+    animation: pxl-coachmark-in 160ms ease-out;
+  }
+}
+
+@keyframes pxl-coachmark-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── Chart ─────────────────────────────────────────────────────────────
+   `@mekari/pixel3-theme/src/recipes/chart.ts`, `_nextTheme` branch — chrome
+   only (header/legend/tooltip). See `Chart.tsx`'s comment on why chart
+   rendering itself (the bars, in this scoped port) isn't from the recipe —
+   there's no rendering recipe, that's a separate charting engine. */
+
+.pxl-chart {
+  position: relative;
+}
+
+.pxl-chart__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  margin-bottom: var(--mp-spacing-4);
+}
+
+.pxl-chart__title {
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  font-weight: var(--mp-font-weights-semi-bold);
+  color: var(--mp-colors-text-default);
+}
+
+.pxl-chart__container {
+  position: relative;
+  overflow: auto;
+  display: flex;
+}
+
+.pxl-chart__bars {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 100%;
+}
+
+.pxl-chart__bar-track {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+}
+
+.pxl-chart__bar {
+  width: 70%;
+  border-radius: var(--pxl-radius-xs) var(--pxl-radius-xs) 0 0;
+  cursor: pointer;
+  transition: opacity 150ms;
+}
+
+.pxl-chart__bar:hover {
+  opacity: 0.85;
+}
+
+.pxl-chart__legend {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+  gap: var(--mp-spacing-4);
+  padding: var(--mp-spacing-2) var(--mp-spacing-1);
+}
+
+.pxl-chart__legend-item {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  gap: var(--mp-spacing-2);
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  color: var(--mp-colors-text-secondary);
+}
+
+.pxl-chart__legend-box {
+  display: block;
+  width: var(--mp-sizes-2);
+  height: var(--mp-sizes-2);
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.pxl-chart__tooltip {
+  position: absolute;
+  top: var(--mp-spacing-2);
+  left: var(--mp-spacing-2);
+  border-radius: var(--pxl-radius-xl);
+  border-width: var(--mp-border-widths-sm);
+  border-style: solid;
+  border-color: var(--pxl-border-default);
+  background: var(--mp-colors-background-stage);
+  box-shadow: var(--mp-shadows-sm);
+  z-index: var(--mp-z-index-popover, 1500);
+  pointer-events: none;
+  transition: all 0.1s ease;
+}
+
+.pxl-chart__tooltip-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mp-spacing-2);
+  width: 200px;
+  padding: var(--mp-spacing-4);
+}
+
+.pxl-chart__tooltip-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  color: var(--mp-colors-text-default);
+}
+
+.pxl-chart__tooltip-item {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-2);
+}
+
+.pxl-chart__tooltip-box {
+  width: var(--mp-sizes-2);
+  height: var(--mp-sizes-2);
+  border-radius: var(--pxl-radius-xs);
+  flex-shrink: 0;
+}
+
+/* LineChart / HeatmapChart (EVO-354): the same chrome, two more plot types. */
+.pxl-line-chart__plot,
+.pxl-heatmap__plot {
+  overflow: visible;
+  display: block;
+}
+
+.pxl-line-chart__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.pxl-line-chart__tick {
+  font-family: var(--mp-fonts-body);
+  font-size: 12px;
+  line-height: 16px;
+  fill: var(--mp-colors-text-secondary);
+}
+
+.pxl-line-chart__svg:focus-visible,
+.pxl-heatmap__grid:focus-visible {
+  outline: 2px solid var(--pxl-focus-ring-color);
+  outline-offset: 2px;
+}
+
+.pxl-line-chart__tooltip {
+  transform: translateX(8px);
+}
+
+.pxl-line-chart__tooltip[data-flip='left'] {
+  transform: translateX(calc(-100% - 8px));
+}
+
+.pxl-heatmap__grid {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pxl-heatmap__row {
+  display: contents;
+}
+
+.pxl-heatmap__label {
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-xs);
+  line-height: 12px;
+  color: var(--mp-colors-text-secondary);
+  padding-right: var(--mp-spacing-2);
+  white-space: nowrap;
+  align-self: center;
+}
+
+.pxl-heatmap__label--column {
+  padding: 0;
+  text-align: center;
+}
+
+.pxl-heatmap__cell {
+  min-height: 20px;
+  border-radius: var(--pxl-radius-xs);
+}
+
+.pxl-heatmap__cell.is-active {
+  outline: 2px solid var(--mp-colors-text-default);
+  outline-offset: -2px;
+}
+
+.pxl-heatmap__tooltip {
+  top: auto;
+  bottom: 100%;
+}
+
+.pxl-heatmap__legend {
+  gap: var(--mp-spacing-1);
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-xs);
+  line-height: 12px;
+  color: var(--mp-colors-text-secondary);
+}
+
+/* ── Usage rules ───────────────────────────────────────────────────────
+   Per-component Pixel governance rules from
+   the Pixel design system, the same `rule/xxx-yyy` IDs cited
+   throughout this library's component source comments, surfaced here on
+   each preview page instead of only in code comments. */
+
+/* Plain list — no card background (per the detail-page redesign). */
+.pxl-usage-rules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mp-spacing-4);
+}
+
+.pxl-usage-rule {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mp-spacing-1);
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  color: var(--mp-colors-text-default);
+}
+
+.pxl-usage-rule__id {
+  align-self: flex-start;
+  font-family: var(--mp-fonts-mono);
+  font-size: var(--mp-font-sizes-xs);
+  line-height: 12px;
+  color: var(--mp-colors-text-secondary);
+}
+
+.pxl-usage-rule__label {
+  font-weight: var(--mp-font-weights-semi-bold);
+  color: var(--mp-colors-text-secondary);
+}
+
+.pxl-usage-rule__dont {
+  color: var(--mp-colors-text-secondary);
+}
+
+/* ── Detail-page layout (8/4 grid) ─────────────────────────────────────── */
+
+.pxl-detail__grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--mp-spacing-10);
+  align-items: start;
+}
+
+.pxl-detail__main {
+  grid-column: span 8;
+  min-width: 0;
+}
+
+.pxl-detail__aside {
+  grid-column: span 4;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mp-spacing-8);
+  position: sticky;
+  top: 0;
+}
+
+/* Stack the two columns once the 4-col aside would get too narrow. */
+@media (max-width: 1080px) {
+  .pxl-detail__main,
+  .pxl-detail__aside {
+    grid-column: span 12;
+  }
+  .pxl-detail__aside {
+    position: static;
+  }
+}
+
+.pxl-aside-section__title {
+  margin: 0 0 var(--mp-spacing-4);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  font-weight: var(--mp-font-weights-semi-bold);
+  color: var(--mp-colors-text-default);
+}
+
+/* ── Anatomy (design-system dimensions) ────────────────────────────────── */
+
+.pxl-anatomy {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pxl-anatomy__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--mp-spacing-4);
+  padding: var(--mp-spacing-2) 0;
+  border-top: var(--mp-border-widths-sm) solid var(--pxl-border-default-subtle);
+}
+
+.pxl-anatomy__row:first-child {
+  border-top: none;
+}
+
+.pxl-anatomy__label {
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  color: var(--mp-colors-text-secondary);
+}
+
+.pxl-anatomy__value {
+  margin: 0;
+  text-align: right;
+  font-family: var(--mp-fonts-mono);
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  color: var(--mp-colors-text-default);
+}
+
+/* Color-token rows: swatch + token name + resolved hex. */
+.pxl-anatomy__color {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mp-spacing-2);
+}
+
+.pxl-anatomy__swatch {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--pxl-radius-xs);
+  border: var(--mp-border-widths-sm) solid var(--pxl-border-default);
+}
+
+.pxl-anatomy__token {
+  color: var(--mp-colors-text-secondary);
+}
+
+.pxl-anatomy__hex {
+  color: var(--mp-colors-text-default);
+  text-transform: uppercase;
+}
+
+/* ── Autocomplete ──────────────────────────────────────────────────────
+   `MpAutocomplete` (docs.mekari.design/components/autocomplete.html) —
+   the popover-drawn dropdown the Pixel filter-select pattern mandates in
+   place of MpSelect. Trigger reuses Input's real control metrics (38px,
+   border.form, focus border.bold) for visual/height parity with the rest
+   of a form. */
+
+.pxl-autocomplete {
+  position: relative;
+  display: inline-block;
+}
+
+.pxl-autocomplete--full {
+  display: block;
+  width: 100%;
+}
+
+.pxl-autocomplete__control {
+  width: 100%;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-2);
+  padding: 0 var(--mp-spacing-3);
+  border-width: var(--mp-border-widths-sm);
+  border-style: solid;
+  border-color: var(--pxl-border-form);
+  border-radius: var(--pxl-radius-md);
+  background: var(--mp-colors-background-neutral);
+  cursor: pointer;
+  font-family: var(--mp-fonts-body);
+  transition:
+    border-color 250ms,
+    background-color 250ms;
+}
+
+.pxl-autocomplete__control:not([data-disabled='true']):hover {
+  border-color: var(--pxl-border-form);
+  background: var(--pxl-interactive-hover-bg);
+}
+
+.pxl-autocomplete__control[data-open='true'] {
+  border-color: var(--pxl-border-bold);
+  box-shadow: 0 0 0 1px var(--pxl-border-bold);
+}
+
+.pxl-autocomplete__control[data-invalid='true'] {
+  border-color: var(--pxl-border-danger);
+}
+
+.pxl-autocomplete__control[data-disabled='true'] {
+  cursor: not-allowed;
+  background: var(--mp-colors-background-disabled);
+  border-color: var(--pxl-border-disabled);
+}
+
+.pxl-autocomplete__left-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.pxl-autocomplete__value {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  color: var(--mp-colors-text-default);
+}
+
+.pxl-autocomplete__value[data-placeholder='true'] {
+  color: var(--mp-colors-text-placeholder);
+}
+
+.pxl-autocomplete__search {
+  flex: 1;
+  min-width: 0;
+  /* padding/height:auto override this app's own global `input { padding:
+     10px 14px }` reset (src/index.css) — see the identical comment on
+     `.pxl-input-tag__input`. */
+  padding: 0;
+  height: auto;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-md);
+  color: var(--mp-colors-text-default);
+}
+
+.pxl-autocomplete__search::placeholder {
+  color: var(--mp-colors-text-default);
+}
+
+.pxl-autocomplete__icons {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-1);
+  flex-shrink: 0;
+}
+
+.pxl-autocomplete__clear {
+  display: flex;
+  cursor: pointer;
+  color: var(--mp-colors-icon-default);
+}
+
+.pxl-autocomplete__icon {
+  color: var(--mp-colors-icon-default);
+  flex-shrink: 0;
+}
+
+.pxl-autocomplete:has(.pxl-autocomplete__control[data-disabled='true']) .pxl-autocomplete__icon {
+  color: var(--mp-colors-icon-disabled);
+}
+
+.pxl-autocomplete__menu {
+  position: absolute;
+  top: calc(100% + var(--mp-spacing-1));
+  left: 0;
+  right: 0;
+  max-height: 280px;
+  overflow-y: auto;
+  background: var(--mp-colors-background-stage);
+  border-width: var(--mp-border-widths-sm);
+  border-style: solid;
+  border-color: var(--pxl-border-bold);
+  border-radius: var(--pxl-radius-md);
+  box-shadow: var(--pxl-popover-shadow);
+  z-index: var(--mp-z-index-popover, 1500);
+  padding: var(--mp-spacing-2) 0;
+}
+
+/* Flip above the control when there is no room below (near a surface's bottom). */
+.pxl-autocomplete__menu[data-drop='up'] {
+  top: auto;
+  bottom: calc(100% + var(--mp-spacing-1));
+}
+
+.pxl-autocomplete__option {
+  display: block;
+  width: 100%;
+  padding: var(--mp-spacing-2) var(--mp-spacing-3);
+  border: none;
+  background: transparent;
+  text-align: left;
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  color: var(--mp-colors-text-default);
+  cursor: pointer;
+}
+
+/* Divider under pinned rows (dividerAfter), the same rule as .pxl-divider. */
+.pxl-autocomplete__divider {
+  margin: var(--mp-spacing-1) 0;
+  border-top: var(--mp-border-widths-sm) solid var(--pxl-border-default);
+}
+
+.pxl-autocomplete__option:hover:not(:disabled) {
+  background: var(--pxl-interactive-hover-bg);
+}
+
+/* Selected option: neutral (not brand) selected fill + semibold text, per the
+   Pixel menu convention, token `background.neutral.selected`. */
+.pxl-autocomplete__option[data-active='true'] {
+  background: var(--pxl-selected-neutral-bg);
+  color: var(--mp-colors-text-default);
+  font-weight: var(--mp-font-weights-semi-bold);
+}
+
+.pxl-autocomplete__option:disabled {
+  color: var(--mp-colors-text-disabled);
+  cursor: not-allowed;
+}
+
+.pxl-autocomplete__empty {
+  padding: var(--mp-spacing-3);
+  text-align: center;
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  color: var(--mp-colors-text-secondary);
+}
+
+/* ── Icon gallery (full Pixel icon library) ────────────────────────────── */
+
+.pxl-icon-gallery__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mp-spacing-3);
+  margin-bottom: var(--mp-spacing-4);
+}
+
+.pxl-icon-gallery__count {
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  color: var(--mp-colors-text-secondary);
+  white-space: nowrap;
+}
+
+.pxl-icon-gallery__group {
+  margin-bottom: var(--mp-spacing-6);
+}
+
+.pxl-icon-gallery__group-title {
+  margin: 0 0 var(--mp-spacing-3);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  font-weight: var(--mp-font-weights-semi-bold);
+  color: var(--mp-colors-text-default);
+}
+
+.pxl-icon-gallery__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: var(--mp-spacing-2);
+}
+
+.pxl-icon-gallery__tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--mp-spacing-2);
+  padding: var(--mp-spacing-3) var(--mp-spacing-2);
+  border: var(--mp-border-widths-sm) solid var(--pxl-border-default-subtle);
+  border-radius: var(--pxl-radius-md);
+  background: var(--mp-colors-background-neutral);
+  cursor: pointer;
+  transition:
+    border-color 150ms,
+    background-color 150ms;
+}
+
+.pxl-icon-gallery__tile:hover {
+  border-color: var(--pxl-border-bold);
+  background: var(--mp-colors-background-neutral-subtle);
+}
+
+.pxl-icon-gallery__img {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.pxl-icon-gallery__name {
+  width: 100%;
+  font-family: var(--mp-fonts-mono);
+  font-size: var(--mp-font-sizes-xs);
+  line-height: 12px;
+  color: var(--mp-colors-text-secondary);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Layout & Patterns ─────────────────────────────────────────────────────
+   Base page shell per the Pixel Figma master (node 3353:3644): a dark page
+   (--pxl-page-bg) framing a rounded, side-bordered container that holds the
+   sidebar and the content (page title + white rounded stage). Header on top is
+   dark with logo · search · actions · user. Dimensions from Figma + the
+   mekari-sidebar-nav spec (header 56, sidebar 216 expand / 52 rail, page title
+   72, radii-xl 12). Colours via pxl/mp tokens. */
+
+.pxl-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--pxl-page-bg);
+  font-family: var(--mp-fonts-body);
+  color: var(--mp-colors-text-default);
+  container-type: inline-size;
+  container-name: pxl-layout;
+}
+
+/* Rounded, side-bordered container floating on the dark page. */
+.pxl-layout__container {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  /* Positioning anchor for the level-2 panel's off-canvas drawer state (≤640px),
+     which is absolutely positioned against this frame. */
+  position: relative;
+  background: var(--mp-colors-background-surface);
+  border-left: 2px solid var(--pxl-frame-border);
+  border-right: 2px solid var(--pxl-frame-border);
+  border-bottom: 2px solid var(--pxl-frame-border);
+  border-radius: var(--pxl-radius-xl);
+  overflow: hidden;
+}
+
+.pxl-layout__content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* White stage, rounded top, sits inside the neutral content column. */
+.pxl-layout__stage {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--mp-colors-background-stage);
+  /* Left + top border frame the main area off the sidebar and the title bar —
+     the stage outline, which takes the warm slate border. */
+  border-top: 1px solid var(--pxl-border-slate-default);
+  border-left: 1px solid var(--pxl-border-slate-default);
+  border-top-left-radius: var(--pxl-radius-xl);
+  border-top-right-radius: var(--pxl-radius-xl);
+  padding: var(--mp-spacing-6);
+}
+
+/* Full-bleed stage: no card, no padding, no rounding — the page body fills the
+   content area and owns its own scroll (e.g. the Chat route). */
+.pxl-layout__stage--bleed {
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Header bar (dark: logo · search · actions · user) ── */
+.pxl-headerbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mp-spacing-4);
+  height: 56px;
+  flex-shrink: 0;
+  padding: 0 var(--mp-spacing-6);
+  /* The shell/header base — background.surface.bold (#3A022D). */
+  background: var(--pxl-background-surface-envoy-bold);
+  color: var(--mp-colors-text-inverse);
+}
+
+.pxl-headerbar__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-2);
+  flex-shrink: 0;
+}
+
+/* Clickable logo (HeaderBar `onLogoClick`): a bare button wrapping the mark, so
+   it keeps the logo's layout while gaining a pointer and a keyboard focus ring. */
+.pxl-headerbar__brand-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: var(--pxl-radius-sm, 4px);
+}
+
+.pxl-headerbar__brand-btn:focus-visible {
+  outline: 2px solid var(--pxl-focus-ring-color, currentColor);
+  outline-offset: 2px;
+}
+
+.pxl-headerbar__logo-img {
+  display: block;
+  height: var(--mp-sizes-6); /* 24px, matching the Figma logo lockup */
+  width: auto;
+}
+
+.pxl-headerbar__logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--mp-sizes-6);
+  height: var(--mp-sizes-6);
+  border-radius: var(--pxl-radius-sm);
+  background: var(--mp-colors-background-brand-bold);
+  color: var(--mp-colors-text-inverse);
+  font-weight: var(--mp-font-weights-bold);
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+}
+
+.pxl-headerbar__wordmark {
+  font-weight: var(--mp-font-weights-semi-bold);
+  color: var(--mp-colors-text-inverse);
+}
+
+.pxl-headerbar__sep {
+  width: var(--mp-border-widths-sm);
+  height: var(--mp-sizes-5);
+  background: var(--mp-colors-text-inverse);
+  opacity: 0.3;
+}
+
+.pxl-headerbar__product {
+  color: var(--mp-colors-text-inverse);
+  opacity: 0.75;
+}
+
+/* Search pill (center) */
+.pxl-headerbar__search {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-2);
+  flex: 1;
+  max-width: 400px;
+  margin: 0 auto;
+  padding: var(--mp-spacing-2) var(--mp-spacing-3);
+  border-radius: var(--pxl-control-radius);
+  corner-shape: round;
+  background: var(--pxl-header-search-bg);
+  color: var(--pxl-header-search-fg);
+}
+
+/* On the dark header the brand-green focus ring reads as an error; keyboard focus
+   (and focus returned after the search palette closes) shows a soft white ring. */
+.pxl-headerbar__search:focus-visible {
+  outline: 1px solid rgb(255 255 255 / 35%);
+  outline-offset: 0;
+}
+
+.pxl-headerbar__search-icon {
+  flex-shrink: 0;
+  width: var(--mp-sizes-5);
+  height: var(--mp-sizes-5);
+  background-color: currentColor;
+  -webkit-mask: url('/pixel-icons/search-outline.svg') center / contain no-repeat;
+  mask: url('/pixel-icons/search-outline.svg') center / contain no-repeat;
+}
+
+.pxl-headerbar__search-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+}
+
+.pxl-headerbar__search-kbd {
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+}
+
+.pxl-headerbar__right {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-2);
+  flex-shrink: 0;
+}
+
+.pxl-headerbar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-2);
+}
+
+/* Icon button on the dark header */
+.pxl-headerbar__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--pxl-radius-md);
+  background: transparent;
+  color: var(--mp-colors-text-inverse);
+  cursor: pointer;
+}
+
+.pxl-headerbar__icon-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.pxl-headerbar__icon-btn > span {
+  width: var(--mp-sizes-5);
+  height: var(--mp-sizes-5);
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+/* Relative anchor so the user dropdown (`.account-usermenu`) hangs off the
+   trigger, right-aligned, instead of the header bar. */
+.pxl-headerbar__usermenu {
+  position: relative;
+}
+
+/* User snapshot: avatar + name/company */
+.pxl-headerbar__user {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-3);
+  padding: var(--mp-spacing-1) var(--mp-spacing-2);
+  border-radius: var(--pxl-radius-md);
+  cursor: pointer;
+}
+
+.pxl-headerbar__user:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.pxl-headerbar__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: var(--pxl-control-radius);
+  corner-shape: round;
+  background: var(--pxl-selected-bg);
+  color: var(--mp-colors-text-default);
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  font-weight: var(--mp-font-weights-semi-bold);
+  /* Clip a profile image (Google avatar) to the avatar's rounded shape. */
+  overflow: hidden;
+}
+
+/* The person's own avatar image, when the session carries one; fills and is
+   clipped by the rounded box above. */
+.pxl-headerbar__avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pxl-headerbar__user-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.pxl-headerbar__user-name {
+  font-size: var(--mp-font-sizes-md);
+  font-weight: var(--mp-font-weights-semi-bold);
+  line-height: 20px;
+  color: var(--mp-colors-text-inverse);
+}
+
+.pxl-headerbar__user-company {
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  color: var(--mp-colors-text-inverse);
+  opacity: 0.75;
+}
+
+/* ── Sidebar nav level 1 (Main Menu — light, grouped) ── */
+.pxl-nav1 {
+  display: flex;
+  flex-direction: column;
+  width: 216px;
+  flex-shrink: 0;
+  padding: var(--mp-spacing-2);
+  gap: var(--mp-spacing-2);
+}
+
+.pxl-nav1--rail {
+  width: 52px;
+  align-items: center;
+}
+
+/* Collapse-toggle header row. Its height is sized so the FIRST nav item lands
+   flush with the top of the stage's main area: nav padding-top (8px) + this row
+   + the nav's row gap (8px) === the page-title bar's 72px height. The 36px
+   toggle button is centred in the band, so it lines up with the page title. */
+.pxl-nav1__toggle-row {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  flex-shrink: 0;
+}
+
+.pxl-nav1__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--pxl-radius-md);
+  background: transparent;
+  color: var(--mp-colors-icon-default);
+  cursor: pointer;
+}
+
+.pxl-nav1__toggle:hover {
+  background: var(--pxl-interactive-hover-bg);
+}
+
+.pxl-nav1__toggle > span {
+  width: var(--mp-sizes-6);
+  height: var(--mp-sizes-6);
+  background-color: currentColor;
+  -webkit-mask: url('/icons/sidebar-toggle.svg') center / contain no-repeat;
+  mask: url('/icons/sidebar-toggle.svg') center / contain no-repeat;
+  transition: transform 0.15s ease-out;
+}
+
+/* Collapsed (rail): flip the sidebar-toggle icon horizontally so it points at
+   the expand action. */
+.pxl-nav1--rail .pxl-nav1__toggle > span {
+  transform: scaleX(-1);
+}
+
+/* When the toggle controls an open region (an expanded rail, or a shown level-2
+   panel in submenu mode), it points at the collapse/hide action instead. This
+   wins over the rail flip above by source order at equal specificity, so a rail
+   whose panel is showing points the right way. */
+.pxl-nav1__toggle[aria-expanded='true'] > span {
+  transform: none;
+}
+
+/* A group of items, separated by a bottom divider (last group has none). */
+.pxl-nav1__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mp-spacing-0-5);
+  padding-bottom: var(--mp-spacing-2);
+  border-bottom: var(--mp-border-widths-sm) solid var(--pxl-border-slate-default);
+}
+
+.pxl-nav1__group:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+/* Items of a group. Normally grows with its content; a group given a row cap
+   (e.g. a long Agents list) scrolls after N rows instead of pushing the rest
+   of the rail off-screen. */
+.pxl-nav1__items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mp-spacing-0-5);
+}
+
+.pxl-nav1__items--scroll {
+  /* One row ≈ 24px avatar + 2×spacing-2 padding + the inter-row gap. Capping
+     the height at N of those leaves a sliver of the next row visible, which
+     reads as "scroll for more". */
+  --pxl-nav1-row-height: 44px;
+  max-height: calc(var(--pxl-nav1-max-rows, 8) * var(--pxl-nav1-row-height));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.pxl-nav1__item {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-3);
+  width: 200px;
+  padding: var(--mp-spacing-2);
+  border: 0;
+  border-radius: var(--pxl-radius-md);
+  background: transparent;
+  color: var(--mp-colors-text-default);
+  /* The item can render as an <a> for router destinations — keep it looking
+     like the button variant. */
+  text-align: left;
+  text-decoration: none;
+  font: inherit;
+  cursor: pointer;
+  transition: color 0.12s ease-out;
+}
+
+.pxl-nav1--rail .pxl-nav1__item {
+  width: 36px;
+  justify-content: center;
+  padding: var(--mp-spacing-2) 0;
+}
+
+.pxl-nav1__item:hover:not(.pxl-nav1__item--active) {
+  background: var(--pxl-background-slate-hovered);
+  color: var(--mp-colors-text-default, var(--mp-text-default));
+}
+
+/* Active: slate fill, default text (no brand/link colour). */
+.pxl-nav1__item--active {
+  background: var(--pxl-nav-selected-bg);
+  color: var(--mp-colors-text-default, var(--mp-text-default));
+}
+
+.pxl-nav1__item--active .pxl-nav1__label {
+  font-weight: var(--mp-font-weights-semi-bold);
+}
+
+/* The active item's icon is the `-fill` variant tinted with `icon.selected`
+   (green) — distinct from the item's `text.link` LABEL colour, so the mask must
+   not inherit `currentColor` here. */
+/* Active level-1 icon uses the logo plum (icon.logo, #3A022D) — matching the
+   brand shell frame — rather than the generic selected-icon green. */
+.pxl-nav1__item--active .pxl-nav1__icon {
+  background-color: var(--mp-colors-icon-logo);
+}
+
+.pxl-nav1__icon {
+  flex-shrink: 0;
+  width: var(--mp-sizes-5);
+  height: var(--mp-sizes-5);
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+/* An agent/assistant avatar in place of the mask icon — 32×32, rounded. The
+   2px top nudge optically centres the mascot art (which carries bottom space)
+   against the label. */
+.pxl-nav1__avatar {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin-top: 2px;
+  border-radius: var(--pxl-radius-sm);
+  /* contain, never cover — the mascot must show whole, nothing clipped. */
+  object-fit: contain;
+}
+
+/* Section header above a group (e.g. ASSISTANT, AGENTS). */
+.pxl-nav1__section-title {
+  padding: var(--mp-spacing-2) var(--mp-spacing-3) var(--mp-spacing-1);
+  font-size: var(--mp-font-sizes-xs);
+  line-height: 12px;
+  font-weight: var(--mp-font-weights-semi-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mp-text-subtle);
+}
+
+.pxl-nav1__label {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pxl-nav1--rail .pxl-nav1__label {
+  display: none;
+}
+
+/* Collapsed-rail hover tooltip: a rounded pill to the right of the icon naming
+   the item. Rendered only in rail mode; hidden until the item is hovered or
+   keyboard-focused. 16px/regular per spec. */
+.pxl-nav1__tooltip {
+  position: absolute;
+  left: calc(100% + var(--mp-spacing-2));
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 50;
+  padding: var(--mp-spacing-2) var(--mp-spacing-4);
+  /* Literal 999px, not `--mp-radii-full` (which is 50% here → an ellipse): a
+     pill needs semicircular end-caps with straight top/bottom edges. */
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--mp-colors-background-inverse);
+  color: var(--mp-colors-text-inverse);
+  font-size: 14px;
+  font-weight: var(--mp-font-weights-regular);
+  line-height: 20px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  box-shadow: var(--mp-shadows-sm, 0 2px 8px rgba(0, 0, 0, 0.16));
+  transition: opacity 0.12s ease-out;
+}
+
+.pxl-nav1--rail .pxl-nav1__item {
+  position: relative;
+}
+
+.pxl-nav1--rail .pxl-nav1__item:hover .pxl-nav1__tooltip,
+.pxl-nav1--rail .pxl-nav1__item:focus-visible .pxl-nav1__tooltip {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* ── Sidebar nav level 2 (submenu panel) ── */
+.pxl-nav2 {
+  display: flex;
+  flex-direction: column;
+  /* One width for every level-2 column — Settings, Chats, the portal — so the
+     stage starts at the same x on every section (owner, 2026-10-25). It is the
+     CHATS panel's: agent names (avatar + label rows) need the room. */
+  width: 216px;
+  flex-shrink: 0;
+  /* Padding + gap mirror the level-1 rail (8px pad, 56px header row, 8px gap)
+     so the SETTINGS title centers on the toggle icon and the first item (Overview)
+     lands flush with the top of the stage's main area — exactly like the first
+     level-1 item. */
+  padding: var(--mp-spacing-2);
+  gap: var(--mp-spacing-2);
+}
+
+.pxl-nav2__title {
+  /* Matches `.pxl-nav1__toggle-row` height so the SETTINGS label centers on the
+     rail toggle icon (both at 36px from the container top) and Overview aligns
+     with the stage. */
+  height: 56px;
+  display: flex;
+  align-items: center;
+  /* space-between so an optional header action (the CHATS "+" button) pushes to
+     the far right; a title with no action still sits left. */
+  justify-content: space-between;
+  gap: var(--mp-spacing-2);
+  padding: 0 var(--mp-spacing-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  font-weight: var(--mp-font-weights-semi-bold);
+  color: var(--mp-colors-text-default, var(--mp-text-default));
+}
+
+/* A titled group under the panel title (CHATS: Direct messages, Channels, Agents). */
+.pxl-nav2__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mp-spacing-0-5);
+}
+
+.pxl-nav2__section + .pxl-nav2__section {
+  margin-top: var(--mp-spacing-3);
+}
+
+/* Smaller than the panel title and in the secondary text colour, so it reads as a
+   group label under it; the same row layout keeps a section's "+" at the right. */
+.pxl-nav2__section-title {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mp-spacing-2);
+  padding: 0 var(--mp-spacing-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: var(--mp-font-sizes-xs);
+  line-height: 12px;
+  font-weight: var(--mp-font-weights-semi-bold);
+  color: var(--mp-colors-text-secondary);
+}
+
+/* Header action in the title row (e.g. CHATS "+" → new chat with agent). */
+.pxl-nav2__add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--mp-sizes-5);
+  height: var(--mp-sizes-5);
+  border-radius: var(--pxl-radius-sm);
+  background: transparent;
+  color: var(--mp-colors-icon-default);
+  cursor: pointer;
+}
+
+.pxl-nav2__add:hover {
+  background: var(--pxl-interactive-hover-bg);
+}
+
+.pxl-nav2__add-icon {
+  width: var(--mp-sizes-5);
+  height: var(--mp-sizes-5);
+  background-color: currentColor;
+  -webkit-mask: url('/pixel-icons/add.svg') center / contain no-repeat;
+  mask: url('/pixel-icons/add.svg') center / contain no-repeat;
+}
+
+/* An avatar + label pair inside a nav2 item (the CHATS agent/assistant rows). */
+.pxl-nav2__label-group {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-3);
+  min-width: 0;
+}
+
+.pxl-nav2__avatar {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--pxl-radius-sm);
+  /* contain, never cover — the mascot must show whole, nothing clipped. */
+  object-fit: contain;
+}
+
+.pxl-nav2__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pxl-nav2__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mp-spacing-0-5);
+}
+
+/* A flex column so the accordion header button and its child rows stretch to
+   full width (a bare <button> is content-width even with display:flex) — that's
+   what lets `justify-content: space-between` push the chevron to the far right. */
+.pxl-nav2__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mp-spacing-0-5);
+}
+
+.pxl-nav2__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--mp-spacing-2);
+  border-radius: var(--pxl-radius-md);
+  background: transparent;
+  color: var(--mp-colors-text-default);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.12s ease-out;
+}
+
+.pxl-nav2__item:hover:not(.pxl-nav2__item--active) {
+  background: var(--pxl-background-slate-hovered);
+  color: var(--mp-colors-text-default, var(--mp-text-default));
+}
+
+.pxl-nav2__item--child {
+  padding-left: var(--mp-spacing-5);
+}
+
+/* Active: slate fill + default text, matching level-1 (no brand/link blue). */
+.pxl-nav2__item--active {
+  background: var(--pxl-nav-selected-bg);
+  color: var(--mp-colors-text-default, var(--mp-text-default));
+  font-weight: var(--mp-font-weights-semi-bold);
+}
+
+.pxl-nav2__chevron {
+  width: var(--mp-sizes-4);
+  height: var(--mp-sizes-4);
+  background-color: currentColor;
+  /* A real chevron from the icon library (`chevrons-right`, a single ›), not the
+     old `dropdown-outline` field glyph. Points right when collapsed. */
+  -webkit-mask: url('/pixel-icons/chevrons-right.svg') center / contain no-repeat;
+  mask: url('/pixel-icons/chevrons-right.svg') center / contain no-repeat;
+  transition: transform 0.15s ease-out;
+}
+
+/* Open: rotate the › a quarter turn to point down (⌄), the disclosure convention
+   the collapsed ▸ / open ▾ preview follows. */
+.pxl-nav2__item--accordion.is-open .pxl-nav2__chevron {
+  transform: rotate(90deg);
+}
+
+/* ── Page title (72px, neutral-subtle, H1 24px) ── */
+/* A page's tabs row (<PageTitleTabs>): under the title bar, outside the stage, inset 24px
+   like the title, sitting right on the stage (no gap). Collapses when no page portals tabs in. */
+.pxl-pagetitle__tabs {
+  flex-shrink: 0;
+  padding: 0 var(--mp-spacing-6);
+}
+
+.pxl-pagetitle__tabs:empty {
+  display: none;
+}
+
+.pxl-pagetitle__tabs .pxl-tabs__list {
+  margin-bottom: 0;
+  padding: 2px 0 0;
+}
+
+.pxl-pagetitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mp-spacing-6);
+  /* Fixed 72px for both the parent (H1 only) and child (breadcrumb + H1)
+     variants — the bar never grows a row taller when a breadcrumb is present. */
+  height: 72px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  padding: var(--mp-spacing-3) var(--mp-spacing-6);
+  /* No background: the page-title bar sits transparently on the layout
+     container's `background.surface` (#FAF7F4), matching nav level-1/level-2
+     which also carry no ground of their own. */
+}
+
+/* A page's tabs row, under the title and outside the stage (PageTitleTabs): 24px in from
+   the sides like the title, sitting right on the stage with no gap, and no rule under it;
+   only the active tab is underlined (owner, 2026-11-09). */
+.pxl-pagetitle__tabs {
+  flex-shrink: 0;
+  padding: 0 var(--mp-spacing-6);
+}
+
+.pxl-pagetitle__tabs .pxl-tabs__list {
+  margin-bottom: 0;
+  padding-inline: 0;
+}
+
+.pxl-pagetitle__main {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  /* No row gap between the breadcrumb and the H1. */
+  gap: 0;
+  min-width: 0;
+}
+
+/* Breadcrumb (child variant) — text links separated by a "/", all text.link,
+   font-size md (matches Figma page-title breadcrumb). */
+.pxl-pagetitle__breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-1);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+}
+
+.pxl-pagetitle__crumb {
+  padding: 0 var(--mp-spacing-0-5);
+  background: transparent;
+  color: var(--mp-colors-text-link);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pxl-pagetitle__crumb:hover {
+  text-decoration: underline;
+}
+
+.pxl-pagetitle__crumb--current {
+  cursor: default;
+}
+
+.pxl-pagetitle__crumb--current:hover {
+  text-decoration: none;
+}
+
+.pxl-pagetitle__crumb-sep {
+  color: var(--mp-colors-text-link);
+  user-select: none;
+}
+
+/* Reusable masked Pixel-icon glyph (e.g. inside a Button leftIcon). Inherits
+   the parent's currentColor. 20px to match Button's icon size. */
+.pxl-glyph {
+  display: block;
+  width: var(--mp-sizes-5);
+  height: var(--mp-sizes-5);
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+.pxl-pagetitle__back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: var(--pxl-radius-md);
+  background: transparent;
+  color: var(--mp-colors-icon-default);
+  cursor: pointer;
+}
+
+.pxl-pagetitle__back:hover {
+  background: var(--pxl-interactive-hover-bg);
+}
+
+.pxl-pagetitle__back-glyph {
+  width: var(--mp-sizes-5);
+  height: var(--mp-sizes-5);
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+/* H1 and its inline adornment (e.g. a status Badge) share a baseline row. */
+.pxl-pagetitle__title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-3);
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.pxl-pagetitle__heading {
+  margin: 0;
+  font-family: var(--mp-fonts-heading, var(--mp-fonts-body));
+  font-size: var(--mp-font-sizes-2xl);
+  font-weight: var(--mp-font-weights-semi-bold);
+  color: var(--mp-colors-text-default);
+  line-height: 36px;
+  letter-spacing: -0.2px;
+  /* The title bar is a fixed 72px row: a long name truncates to one line with an
+     ellipsis rather than wrapping to two and overflowing the bar. Needs min-width:0
+     so the heading can shrink inside its flex row. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pxl-pagetitle__adornment {
+  display: inline-flex;
+  align-items: center;
+}
+
+.pxl-pagetitle__leading {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.pxl-pagetitle__avatar {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--pxl-radius-sm);
+  object-fit: cover;
+}
+
+.pxl-pagetitle__desc {
+  margin: 0;
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  color: var(--mp-colors-text-secondary);
+}
+
+/* The page-title bar sits on the shell's own ground, so its buttons hover a shade darker
+   in that hue, the same shade as the nav's loading blocks (slate-selected, which follows
+   the shell colour): never the generic grey (owner, 2026-11-10). Only the hover tokens
+   are repointed; a menu opened from here is portaled out and keeps its own. */
+.pxl-pagetitle {
+  --pxl-interactive-hover-bg: var(--pxl-background-slate-selected);
+  --pxl-btn-ghost-hover-bg: var(--pxl-background-slate-selected);
+  --pxl-btn-secondary-hover-bg: var(--pxl-background-slate-selected);
+}
+
+.pxl-pagetitle__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-2);
+  flex-shrink: 0;
+}
+
+/* Artifact viewer's "Actions ▾" dropdown trigger. On desktop it shows the full
+   label + chevron; the leading "…" glyph is hidden. On narrow widths it collapses
+   to an icon-only "…" button (see the pxl-layout container query below). */
+.artifact-actions-trigger__dots {
+  display: none;
+}
+
+/* ── Portal demo frames ── */
+.pxl-layout-demo {
+  height: 620px;
+  border-radius: var(--pxl-radius-md);
+  overflow: hidden;
+}
+
+.pxl-nav-demo {
+  display: flex;
+  height: 460px;
+  background: var(--mp-colors-background-neutral-subtle);
+  border: var(--mp-border-widths-sm) solid var(--pxl-border-default);
+  border-radius: var(--pxl-radius-md);
+  overflow: hidden;
+}
+
+/* Full-width portal page (Layout category) — no rules/anatomy aside. */
+.pxl-detail__full {
+  width: 100%;
+}
+
+/* ── Base layout responsive (container-query driven) ── */
+/* The search pill sits in the middle of the screen, whatever the left and right hold
+   (owner, 2026-11-05): three columns, the two sides an equal share, so a busier right
+   (Mekari Chat status, the inbox, the account) never pushes it off-centre. A side only
+   takes more than its share when its content cannot fit, and then nothing overlaps.
+   Below 721px the pill wraps to its own row instead (below). */
+@container pxl-layout (min-width: 721px) {
+  .pxl-layout .pxl-headerbar {
+    display: grid;
+    /* Leave room for the lazy status/account controls on a narrower desktop. */
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, min(400px, 32cqw)) minmax(
+        max-content,
+        1fr
+      );
+  }
+  .pxl-layout .pxl-headerbar__brand {
+    grid-column: 1;
+    justify-self: start;
+  }
+  .pxl-layout .pxl-headerbar__search {
+    grid-column: 2;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+  .pxl-layout .pxl-headerbar__right {
+    grid-column: 3;
+    justify-self: end;
+  }
+}
+
+@container pxl-layout (max-width: 900px) {
+  .pxl-layout .pxl-nav2 {
+    display: none;
+  }
+}
+
+@container pxl-layout (max-width: 720px) {
+  .pxl-layout .pxl-nav1:not(.pxl-nav1--rail) {
+    width: 52px;
+    align-items: center;
+  }
+  .pxl-layout .pxl-nav1:not(.pxl-nav1--rail) .pxl-nav1__label {
+    display: none;
+  }
+  .pxl-layout .pxl-nav1:not(.pxl-nav1--rail) .pxl-nav1__item {
+    width: 36px;
+    justify-content: center;
+    padding: var(--mp-spacing-2) 0;
+  }
+  .pxl-layout .pxl-headerbar__user-text,
+  .pxl-layout .pxl-headerbar__search-kbd {
+    display: none;
+  }
+  /* The search field takes a row of its own under the logo, inbox and avatar. */
+  .pxl-layout .pxl-headerbar {
+    flex-wrap: wrap;
+    row-gap: var(--mp-spacing-2);
+  }
+  .pxl-layout .pxl-headerbar__right {
+    margin-left: auto;
+  }
+  .pxl-layout .pxl-headerbar__search {
+    order: 3;
+    flex: 1 0 100%;
+    max-width: none;
+    margin: 0;
+    text-align: left;
+  }
+  .pxl-layout__stage,
+  .pxl-pagetitle {
+    padding-left: var(--mp-spacing-4);
+    padding-right: var(--mp-spacing-4);
+  }
+  /* Collapse the artifact "Actions ▾" button to an icon-only "…" trigger so the
+     title bar stays uncluttered on phones: drop the label and chevron, reveal the
+     leading dots glyph, and square the button to 36×36 (matching .pxl-btn--icon). */
+  .pxl-layout .artifact-actions-trigger__label,
+  .pxl-layout .artifact-actions-trigger__chevron {
+    display: none;
+  }
+  .pxl-layout .artifact-actions-trigger__dots {
+    display: block;
+  }
+  .pxl-layout .artifact-actions-trigger {
+    width: 36px;
+    min-width: 36px;
+    padding: 8px;
+  }
+}
+
+/* ── Data table ────────────────────────────────────────────────────────────
+   The source-of-truth ERP data table (see Table.tsx). Namespaced `pxl-datatable`
+   to avoid the `.pxl-table` token-page tables above. Header 28px / 12px semibold
+   uppercase; body cells 10px top+bottom, 14px regular, top-aligned, no bold. The
+   header sticks; the wrapper owns the horizontal scroll. */
+.pxl-datatable-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.pxl-datatable {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.pxl-datatable__th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 28px;
+  padding: 0 var(--mp-spacing-4);
+  text-align: left;
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  font-weight: var(--mp-font-weights-semi-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--mp-colors-text-secondary);
+  white-space: nowrap;
+  /* Stage table — neutral header, not the warm slate container ground. */
+  background: var(--mp-background-neutral-hovered);
+  border-bottom: 1px solid var(--mp-colors-border-default);
+}
+
+.pxl-datatable__td {
+  padding: 10px var(--mp-spacing-4);
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  font-weight: var(--mp-font-weights-regular);
+  color: var(--mp-colors-text-default);
+  vertical-align: top;
+  border-bottom: 1px solid var(--mp-colors-border-default);
+}
+
+/* A row holding a button or an icon button pads 4px above and below (owner, 2026-11-09;
+   rule/table-row-button-4): the 36px control sets the height, not the 10px text padding. */
+.pxl-datatable__row:has(.pxl-btn) > .pxl-datatable__td {
+  padding-top: var(--mp-spacing-1);
+  padding-bottom: var(--mp-spacing-1);
+  vertical-align: middle;
+}
+
+/* A row with a two-line cell (a name over an email, a title over a caption) keeps the
+   10px text padding above and below (owner, 2026-11-10; rule/table-row-two-line-10),
+   even when it also holds a button: two lines never get squeezed to 4px. Mark the
+   second line with .pxl-datatable__sub. Comes after the button rule, so it wins. */
+.pxl-datatable__row:has(.pxl-datatable__sub) > .pxl-datatable__td {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  vertical-align: middle;
+}
+
+/* A date or timestamp never breaks over two lines (owner, 2026-11-10;
+   rule/table-date-nowrap): "10 Nov 2026, 09:58" reads as one value. */
+.pxl-datatable__td--nowrap {
+  white-space: nowrap;
+}
+
+/* TableSkeleton's two-line cell: an optional 36px avatar beside a 20px and a 16px
+   line box, so a loading row is exactly as tall as the loaded one. */
+.pxl-datatable__skeleton-stack {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-2);
+}
+.pxl-datatable__skeleton-lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+}
+.pxl-datatable__skeleton-line {
+  display: flex;
+  align-items: center;
+  height: 20px;
+}
+.pxl-datatable__skeleton-line.pxl-datatable__sub {
+  height: 16px;
+}
+
+.pxl-datatable__th--right,
+.pxl-datatable__td--right {
+  text-align: right;
+}
+
+.pxl-datatable__th--center,
+.pxl-datatable__td--center {
+  text-align: center;
+}
+
+/* Static rows by default; opt into a hover/pointer only when the whole row is a
+   target. */
+.pxl-datatable__row--interactive {
+  cursor: pointer;
+  transition: background 100ms;
+}
+
+.pxl-datatable__row--interactive:hover {
+  background: var(--mp-colors-background-neutral-subtle);
+}
+
+/* Links inside the table read at the body weight (regular), never bold. */
+.pxl-datatable__td a {
+  font-weight: var(--mp-font-weights-regular);
+}
+
+/* ── Bulk select + sort (the KB file-manager table pattern) ─────────────────
+   Selection column, a bulk-action bar that replaces the header while a selection
+   is live, and the per-column sort affordance. The header stays 28px throughout
+   (both the label row and the bulk-action row are `.pxl-datatable__th`). */
+
+/* A checked row gets a faint neutral tint. */
+.pxl-datatable__row--selected {
+  background: var(--mp-colors-background-neutral-subtle);
+}
+
+/* Leading checkbox cell: hugs its control, top-aligned to the first text line. */
+.pxl-datatable__select {
+  width: 1%;
+  white-space: nowrap;
+}
+.pxl-datatable__select .pxl-checkbox,
+.pxl-datatable__td.pxl-datatable__select > * {
+  margin-top: 1px;
+}
+
+/* Column caption + its sort icon on one row. `visibility` (not `display`) keeps
+   the icon's box reserved so revealing it shifts nothing. */
+.pxl-datatable__sort-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.pxl-datatable__sort-btn {
+  flex-shrink: 0;
+  visibility: hidden;
+  /* 24px square so it fits the 28px header row — override the 36px control floor
+     the `.pxl-btn` base sets. */
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+}
+.pxl-datatable__th:hover .pxl-datatable__sort-btn,
+.pxl-datatable__sort-btn:focus-visible,
+.pxl-datatable__sort-btn--active {
+  visibility: visible;
+}
+.pxl-datatable__sort-btn--active {
+  color: var(--mp-colors-text-link);
+}
+
+/* A sort option's leading direction icon (rule/popover-no-icons exception,
+   owner 2026-11-04): 16px, the label's colour, 8px before the label. */
+.pxl-sort-option__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-right: 8px;
+  color: var(--mp-colors-text-default, currentColor);
+  vertical-align: -3px;
+}
+
+/* The "{n} selected" bar. Lives in a full-width `.pxl-datatable__th`, so the row
+   is still 28px — the sm action Button (24px) fits. */
+.pxl-datatable__bulkbar {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-3);
+}
+.pxl-datatable__bulkbar-count {
+  font-weight: var(--mp-font-weights-semi-bold);
+  color: var(--mp-colors-text-default);
+  text-transform: none;
+  letter-spacing: normal;
+}
+.pxl-datatable__bulkbar-hint {
+  margin-left: auto;
+  font-weight: var(--mp-font-weights-regular);
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--mp-colors-text-secondary);
+  white-space: nowrap;
+}
+.pxl-datatable__kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--mp-spacing-1);
+  border: 1px solid var(--mp-colors-border-default);
+  border-radius: var(--pxl-radius-sm);
+  background: var(--mp-colors-background-neutral-subtle);
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-xs);
+  line-height: 12px;
+  color: var(--mp-colors-text-secondary);
+}
+
+/* ── Micro-motion (EVO-395) ─────────────────────────────────────────────
+   Every floating surface arrives, small and quick, and the larger ones leave
+   the same way (`[data-leaving]`, kept mounted by `usePresence`). Feedback
+   stays as fast as the product: 120–200ms, one soft ease-out, a few pixels
+   of travel, never a bounce. Moves use the individual `translate`/`scale`
+   properties so they compose with a surface's own positioning `transform`
+   (Tooltip, Popover). Reduced motion turns all of it off. */
+:root {
+  --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-quick: 120ms;
+  --motion-base: 180ms;
+  --motion-panel: 220ms;
+  --motion-exit: 160ms;
+}
+
+@keyframes pxl-motion-rise {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+@keyframes pxl-motion-drop {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+
+@keyframes pxl-motion-grow {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+
+@keyframes pxl-motion-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pxl-motion-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Menus, pickers and cards open from their trigger: a fade and a slight grow. */
+  .pxl-popover,
+  .pxl-autocomplete__menu {
+    transform-origin: top center;
+    animation: pxl-motion-grow var(--motion-base) var(--motion-ease);
+  }
+
+  /* Tooltips: a quick fade and a 4px rise. */
+  .pxl-tooltip {
+    animation: pxl-motion-rise var(--motion-quick) var(--motion-ease);
+  }
+
+  /* Toasts drop in from the top edge they sit under. */
+  .pxl-toast {
+    animation: pxl-motion-drop var(--motion-base) var(--motion-ease);
+  }
+
+  /* Modals, drawers and coachmarks keep their own entrances; they now share the curve. */
+  .pxl-modal-overlay {
+    animation: pxl-motion-fade var(--motion-base) var(--motion-ease);
+  }
+
+  .pxl-modal {
+    animation: pxl-motion-grow var(--motion-base) var(--motion-ease) backwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pxl-modal-overlay,
+  .pxl-modal,
+  .pxl-drawer {
+    animation: none;
+  }
+}

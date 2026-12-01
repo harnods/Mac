@@ -6,9 +6,9 @@ import { canAccessHr, isSuperRole } from "@/lib/permissions";
 import { NoAccessScreen } from "@/components/no-access-screen";
 import { UserMenu } from "@/components/user-menu";
 import { ViewAsBanner } from "@/components/view-as-banner";
-import { AppSidebar } from "@/components/app-sidebar";
-import { MainNavMobile } from "@/components/main-nav-mobile";
 import { PerfBadge } from "@/components/perf-badge";
+import { PixelShell } from "@/components/shell/pixel-shell";
+import "@/components/shell/shell.css";
 
 // Admin-side hosts where crew must be bounced to the crew app.
 const ADMIN_HOSTS = ["admin.machimoto.cafe", "machimoto.cafe", "www.machimoto.cafe"];
@@ -49,28 +49,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#f8fafe]">
-      <AppSidebar canHr={canHr} permissions={profile.permissions} pendingOvertime={pendingOvertime} />
-
-      <div className="flex-1 flex flex-col min-w-0">
-        {profile.viewingAsRole && <ViewAsBanner role={profile.viewingAsRole} />}
-        <header className="h-[72px] shrink-0 flex items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex items-center gap-3 md:hidden">
-            <MainNavMobile canHr={canHr} permissions={profile.permissions} pendingOvertime={pendingOvertime} />
-            <span className="text-2xl font-bold tracking-tight text-[#0a0a0a]">Mac</span>
-          </div>
-          <div className="ml-auto">
-            <UserMenu profile={profile} roles={roleNames} viewingAsRole={profile.viewingAsRole ?? null} />
-          </div>
-        </header>
-
-        <div className="flex-1 min-h-0 md:pr-3 md:pb-3">
-          <main className="h-full bg-white md:rounded-[12px] overflow-y-auto">
-            <div className="min-h-full flex flex-col px-4 sm:px-6 py-5">{children}</div>
-          </main>
-        </div>
-      </div>
+    <>
+      <PixelShell
+        canHr={canHr}
+        permissions={profile.permissions}
+        pendingOvertime={pendingOvertime}
+        banner={profile.viewingAsRole ? <ViewAsBanner role={profile.viewingAsRole} /> : undefined}
+        userSlot={<UserMenu profile={profile} roles={roleNames} viewingAsRole={profile.viewingAsRole ?? null} />}
+      >
+        {children}
+      </PixelShell>
       <PerfBadge />
-    </div>
+    </>
   );
 }

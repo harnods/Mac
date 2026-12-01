@@ -5,8 +5,10 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, canViewCost, itemWritePermission, itemReadPermission, allowedRecipeStations, type RecipeStationKey } from "@/lib/permissions";
 import { AccessDenied } from "@/components/access-denied";
-import { Button } from "@/components/ui/button";
-import { Plus } from "lucide-react";
+import { Plus } from "@/components/pixel/icons";
+import { Text } from "@/components/pixel";
+import { PixelPage } from "@/components/shell/pixel-page";
+import { LinkButton } from "@/components/shell/link-button";
 import { Qty } from "@/components/ui/qty";
 import { ItemsFilter } from "@/components/inventory/items-filter";
 import { ItemBulkTable } from "@/components/inventory/item-bulk-table";
@@ -126,23 +128,20 @@ export default async function ItemTypePage({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{config.label}</h1>
-        </div>
-        {isAdmin && (
-          <div className="flex items-center gap-2">
+    <PixelPage
+      title={config.label}
+      actions={
+        isAdmin ? (
+          <>
             <ImportItemsButton itemTypeSlug={itemType as ItemTypeSlug} />
-            <Button asChild>
-              <Link href={`/inventory/${itemType}/new`}>
-                <Plus className="size-4" /> Add {config.singular.toLowerCase()}
-              </Link>
-            </Button>
-          </div>
-        )}
-      </div>
-
+            <LinkButton href={`/inventory/${itemType}/new`} leftIcon={<Plus size={20} />}>
+              Add {config.singular.toLowerCase()}
+            </LinkButton>
+          </>
+        ) : undefined
+      }
+    >
+    <div className="space-y-4">
       <Suspense fallback={null}>
         <ItemsFilter
           categories={cats}
@@ -162,16 +161,14 @@ export default async function ItemTypePage({
       </Suspense>
 
       {list.length === 0 ? (
-        <div className="border rounded-lg p-10 text-center text-sm text-muted-foreground">
-          {isFiltered ? `No ${config.label.toLowerCase()} match your search.` : `No ${config.label.toLowerCase()} yet.`}
+        <div className="pxl-empty">
+          <Text>
+            {isFiltered ? `No ${config.label.toLowerCase()} match your search.` : `No ${config.label.toLowerCase()} yet.`}
+          </Text>
           {!isFiltered && isAdmin && (
-            <>
-              {" "}
-              <Link href={`/inventory/${itemType}/new`} className="underline">
-                Add the first {config.singular.toLowerCase()}
-              </Link>
-              .
-            </>
+            <LinkButton variant="secondary" href={`/inventory/${itemType}/new`} leftIcon={<Plus size={20} />}>
+              Add the first {config.singular.toLowerCase()}
+            </LinkButton>
           )}
         </div>
       ) : (
@@ -221,5 +218,6 @@ export default async function ItemTypePage({
       )}
       <PaginationBar page={page} totalPages={totalPages} pageSize={PAGE_SIZE} buildHref={buildHref} buildSizeHref={(s) => buildHref(1, s)} />
     </div>
+    </PixelPage>
   );
 }

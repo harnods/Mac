@@ -1,0 +1,131 @@
+'use client';
+
+import { type InputHTMLAttributes, type MouseEvent, type ReactNode } from 'react';
+import { Search as SearchIcon, X } from './icons';
+
+export type InputVariant = 'default' | 'search';
+
+// rule/form-size-md-only (Pixel design rules): Pixel form fields
+// are md height only — there is deliberately NO `sm` size on this control.
+export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size' | 'prefix'> {
+  /**
+   * `search` = the rounded-pill filter search field (`rule/filter-bar-search-pill`,
+   * Pixel design rules): a leading search icon and a clear (×)
+   * shown only when it has a value, in a 999px pill box. `default` = the plain
+   * square field.
+   */
+  variant?: InputVariant;
+  isInvalid?: boolean;
+  isFullWidth?: boolean;
+  /**
+   * Left addon segment — Pixel 3's `MpInputLeftAddon` (currency, unit, protocol…).
+   * With `hasAddonBackground` it renders as the filled gray `has-background` segment
+   * (`rule/table-form-money-prefix` uses this for the `Rp` prefix).
+   */
+  prefix?: ReactNode;
+  /** Right addon segment — Pixel 3's `MpInputRightAddon` (unit, `%`…). */
+  suffix?: ReactNode;
+  /** Fill the prefix/suffix addon with the gray `MpInputAddon has-background` fill. */
+  hasAddonBackground?: boolean;
+  leftIcon?: ReactNode;
+  rightIcon?: ReactNode;
+  isClearable?: boolean;
+  onClear?: () => void;
+}
+
+/**
+ * React port of Pixel 3's `MpInput` (`@mekari/pixel3-theme/src/recipes/input.ts`,
+ * `outline` variant, `_nextTheme` branch), plus the `MpInputGroup` /
+ * `MpInputLeftAddon` / `MpInputRightAddon` prefix/suffix addons from the same
+ * recipe file (`inputGroupSlotRecipe`/`inputAddonSlotRecipe`), and the ERP
+ * rounded-pill `search` variant from `rule/filter-bar-search-pill`.
+ *
+ * The bordered box lives on the `.pxl-input` wrapper (not the `<input>`) so the
+ * addons dock flush inside the same border — mirroring erp.css's `.filter-search`
+ * and the real `MpInputGroup`'s docked-addon layout.
+ */
+export function Input({
+  variant = 'default',
+  isInvalid = false,
+  isFullWidth = false,
+  prefix,
+  suffix,
+  hasAddonBackground = false,
+  leftIcon,
+  rightIcon,
+  isClearable = false,
+  onClear,
+  disabled,
+  className,
+  value,
+  ...rest
+}: InputProps) {
+  const isSearch = variant === 'search';
+  // The search variant always carries a leading search icon and is clearable —
+  // callers don't opt into those separately.
+  const resolvedLeftIcon = isSearch
+    ? (leftIcon ?? <SearchIcon size={16} aria-hidden="true" />)
+    : leftIcon;
+  const resolvedClearable = isSearch ? true : isClearable;
+  const showClear = resolvedClearable && Boolean(value);
+
+  const classes = [
+    'pxl-input',
+    `pxl-input--${variant}`,
+    isFullWidth && 'pxl-input--full',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const addonBg = hasAddonBackground ? ' pxl-input__addon--filled' : '';
+
+  // The clear (×) empties the field and puts the cursor back in it. With no `onClear`, it empties
+  // it the way typing would, so the caller's `onChange` sees an empty value (2026-11-03: a search
+  // without `onClear` had an × that did nothing).
+  const clear = (e: MouseEvent<HTMLButtonElement>) => {
+    const field = e.currentTarget.parentElement?.querySelector('input');
+    if (onClear) onClear();
+    else if (field) {
+      const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      setValue?.call(field, '');
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    field?.focus();
+  };
+
+  return (
+    <div className={classes} data-invalid={isInvalid} data-disabled={disabled}>
+      {prefix != null && (
+        <span className={`pxl-input__addon pxl-input__addon--prefix${addonBg}`}>{prefix}</span>
+      )}
+      {resolvedLeftIcon && (
+        <span className="pxl-input__icon pxl-input__icon--left">{resolvedLeftIcon}</span>
+      )}
+      <input
+        className="pxl-input__control"
+        disabled={disabled}
+        aria-invalid={isInvalid}
+        value={value}
+        {...rest}
+      />
+      {showClear && (
+        <button
+          type="button"
+          className="pxl-input__clear"
+          onClick={clear}
+          aria-label="Clear"
+          tabIndex={-1}
+        >
+          <X size={14} aria-hidden="true" />
+        </button>
+      )}
+      {rightIcon && !showClear && (
+        <span className="pxl-input__icon pxl-input__icon--right">{rightIcon}</span>
+      )}
+      {suffix != null && (
+        <span className={`pxl-input__addon pxl-input__addon--suffix${addonBg}`}>{suffix}</span>
+      )}
+    </div>
+  );
+}

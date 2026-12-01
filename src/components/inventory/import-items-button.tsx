@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { Button } from "@/components/ui/button";
-import { Upload } from "lucide-react";
+import { Button } from "@/components/pixel";
+import { UploadCloud } from "@/components/pixel/icons";
 import type { ItemTypeSlug } from "@/lib/item-types";
 
 // Lazy-load the dialog (and its heavy `xlsx` dependency) only when the user
@@ -18,8 +18,7 @@ export function ImportItemsButton({ itemTypeSlug }: { itemTypeSlug: ItemTypeSlug
 
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)}>
-        <Upload className="size-4" />
+      <Button variant="secondary" leftIcon={<UploadCloud size={20} />} onClick={() => setOpen(true)}>
         Import
       </Button>
       {open && (

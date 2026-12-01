@@ -1,0 +1,59 @@
+/*
+ * Machitori additions to the Pixel shell. Only --mp-* / --pxl-* tokens here,
+ * no literal values.
+ */
+
+/* ERP header colour (background.header), as in erp-app's ErpHeader, instead of
+   the library's Envoy plum. The frame around the content follows it. */
+:root {
+  --pxl-background-surface-envoy-bold: var(--mp-colors-background-header, var(--mp-colors-background-surface-bold));
+}
+
+.pxl-shell-brand {
+  font-family: var(--mp-fonts-body);
+  font-size: var(--pxl-type-h2-size);
+  line-height: var(--pxl-type-h2-leading);
+  font-weight: var(--mp-font-weights-semi-bold);
+  color: var(--mp-colors-text-inverse);
+}
+
+.pxl-shell-apps {
+  margin-right: auto;
+  margin-left: var(--mp-spacing-6);
+}
+
+/* Pixel's body font is Inter. While the shell is on the page, the whole
+   document (dialogs and menus portalled to <body> included) uses the Inter
+   face next/font loads in the root layout; public pages keep Geist. */
+html:has(.pxl-layout) {
+  --font-sans: var(--font-inter);
+}
+:root {
+  --mp-fonts-body: var(--font-inter), -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif;
+}
+
+/* The app switcher sits on the dark header: unselected segments read in the
+   inverse text colour, the outline uses the header's raised tint. */
+.pxl-shell-apps .pxl-segmented {
+  border-color: var(--pxl-header-search-bg);
+}
+.pxl-shell-apps .pxl-segmented__control {
+  color: var(--mp-colors-text-inverse);
+}
+.pxl-shell-apps .pxl-segmented__item:hover .pxl-shared__hidden:not(:checked) ~ .pxl-segmented__control {
+  color: var(--mp-colors-text-inverse);
+  background: var(--pxl-header-search-bg);
+}
+
+/* Empty list state: a bordered box (no shadow, rule: surfaces use borders). */
+.pxl-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--mp-spacing-3);
+  padding: var(--mp-spacing-10) var(--mp-spacing-6);
+  border: var(--mp-border-widths-sm) solid var(--mp-colors-border-default);
+  border-radius: var(--pxl-radius-md);
+  text-align: center;
+  color: var(--mp-colors-text-secondary);
+}
