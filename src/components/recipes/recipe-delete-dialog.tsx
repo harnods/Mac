@@ -1,20 +1,23 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { Button } from "@/pixel";
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  Banner,
+  Button,
+  ButtonGroup,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Text,
+  toast,
+} from "@/pixel";
 import { deleteRecipe } from "@/app/actions/recipes";
 
+/** Confirm before deleting one recipe (rule/btn-danger-confirm). */
 export function RecipeDeleteDialog({
   id,
   name,
@@ -30,36 +33,48 @@ export function RecipeDeleteDialog({
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
+  const [serverError, setServerError] = useState<string | null>(null);
+
+  function close() {
+    setServerError(null);
+    onOpenChange(false);
+  }
 
   function handleDelete() {
     start(async () => {
       const res = await deleteRecipe(id);
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) { setServerError(res.error); return; }
       toast.success("Recipe deleted");
-      onOpenChange(false);
+      close();
       if (redirectAfter) router.push(redirectAfter);
       else router.refresh();
     });
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Delete "{name}"?</DialogTitle>
-          <DialogDescription>
-            This action cannot be undone. The recipe will be permanently removed.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="ghost">Cancel</Button>
-          </DialogClose>
-          <Button variant="danger" onClick={handleDelete} isDisabled={pending}>
-            {pending ? "Deleting..." : "Delete"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <Modal isOpen={open} onClose={close} size="md">
+      <ModalContent>
+        <ModalHeader>
+          Delete {name}?
+          <ModalCloseButton />
+        </ModalHeader>
+        <ModalBody>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
+            {serverError && <Banner variant="danger">{serverError}</Banner>}
+            <Text>Deleted recipes cannot be restored.</Text>
+          </div>
+        </ModalBody>
+        <ModalFooter>
+          <ButtonGroup footer>
+            <Button variant="ghost" onClick={close}>
+              Cancel
+            </Button>
+            <Button variant="danger" onClick={handleDelete} isLoading={pending}>
+              Delete recipe
+            </Button>
+          </ButtonGroup>
+        </ModalFooter>
+      </ModalContent>
+    </Modal>
   );
 }

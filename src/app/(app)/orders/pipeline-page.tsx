@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
+import { Page } from "@/pixel";
 import { OrdersBoard, type BoardView, type Order } from "./orders-board";
 
 type Props = {
@@ -23,11 +24,8 @@ export async function OrdersPipelinePage({ view }: Props) {
   const orders = (data ?? []) as unknown as Order[];
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">
-        {view === "bar" ? "Bar pipeline" : "Kitchen pipeline"}
-      </h1>
+    <Page title={view === "bar" ? "Bar pipeline" : "Kitchen pipeline"}>
       <OrdersBoard initialOrders={orders} view={view} />
-    </div>
+    </Page>
   );
 }

@@ -1,14 +1,23 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Minus, Plus, Search, ShoppingCart, Trash2 } from "lucide-react";
-import { toast } from "@/pixel";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
+import {
+  Banner,
+  Button,
+  Divider,
+  EmptyState,
+  FormControl,
+  Icon,
+  Input,
+  Tabs,
+  Tag,
+  Text,
+  Textarea,
+  Tooltip,
+  toast,
+} from "@/pixel";
+import { Minus, Plus, Trash2 } from "@/pixel/icons";
 import { formatRp } from "@/lib/format";
 import { calculateOrderCharges, formatRate, PBJT_RATE, SERVICE_CHARGE_RATE } from "@/lib/order-charges";
 import { createCustomerOrder } from "@/app/actions/orders";
@@ -17,6 +26,62 @@ export type ManualItem = { id: string; name: string; price: number; imageUrl: st
 export type ManualCategory = { name: string; items: ManualItem[] };
 export type TableInfo = { id: string; name: string; code: string };
 
+const secondary: CSSProperties = { color: "var(--mp-colors-text-secondary)" };
+const stack = (gap: string): CSSProperties => ({ display: "flex", flexDirection: "column", gap });
+const spread: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: "var(--mp-spacing-3)",
+};
+const surface: CSSProperties = {
+  border: "var(--mp-border-widths-sm) solid var(--pxl-border-default)",
+  borderRadius: "var(--pxl-radius-md)",
+  background: "var(--mp-colors-background-surface)",
+};
+
+function AmountRow({ label, value, strong = false }: { label: ReactNode; value: number; strong?: boolean }) {
+  return (
+    <div style={spread}>
+      <Text as="span" size={strong ? "h3" : "body"} weight={strong ? "semiBold" : "regular"} style={strong ? undefined : secondary}>
+        {label}
+      </Text>
+      <Text as="span" size={strong ? "h3" : "body"} weight={strong ? "semiBold" : "regular"}>
+        {formatRp(value)}
+      </Text>
+    </div>
+  );
+}
+
+/** − qty + : two 36px icon buttons around the count. */
+function QtyStepper({ name, qty, onChange }: { name: string; qty: number; onChange: (delta: number) => void }) {
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-1)" }}>
+      <Tooltip content="Kurangi">
+        <Button variant="secondary" iconOnly aria-label={`Kurangi ${name}`} onClick={() => onChange(-1)}>
+          <Icon size="sm">
+            <Minus />
+          </Icon>
+        </Button>
+      </Tooltip>
+      <Text as="span" size="body" weight="semiBold" style={{ minWidth: "var(--mp-sizes-6)", textAlign: "center" }}>
+        {qty}
+      </Text>
+      <Tooltip content="Tambah">
+        <Button variant="secondary" iconOnly aria-label={`Tambah ${name}`} onClick={() => onChange(1)}>
+          <Icon size="sm">
+            <Plus />
+          </Icon>
+        </Button>
+      </Tooltip>
+    </span>
+  );
+}
+
+/**
+ * Manual order for one table: the menu (search + category tabs + product
+ * tiles) on the left, the cart with charges, note and submit on the right.
+ */
 export function ManualOrderClient({
   categories,
   table,
@@ -30,6 +95,7 @@ export function ManualOrderClient({
   const [q, setQ] = useState("");
   const [activeCat, setActiveCat] = useState<string>("all");
   const [submitting, startSubmit] = useTransition();
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const allItems = useMemo(
     () => Object.fromEntries(categories.flatMap((c) => c.items).map((i) => [i.id, i])),
@@ -63,6 +129,7 @@ export function ManualOrderClient({
 
   function placeOrder() {
     if (totalQty === 0) return;
+    setServerError(null);
     startSubmit(async () => {
       const res = await createCustomerOrder({
         tableId: table.id,
@@ -70,7 +137,7 @@ export function ManualOrderClient({
         items: lines.map(([item_id, qty]) => ({ item_id, qty })),
       });
       if (!res.ok) {
-        toast.error(res.error);
+        setServerError(res.error);
         return;
       }
       toast.success(`Order ${res.orderNumber} dibuat untuk ${table.name}`);
@@ -80,181 +147,171 @@ export function ManualOrderClient({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="ghost" onClick={() => router.push("/orders")}>
-          <ArrowLeft className="size-4" /> POS
-        </Button>
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight leading-none">Manual order</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{table.name}</p>
-        </div>
-      </div>
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "var(--mp-spacing-6)" }}>
+      {/* ── Menu ─────────────────────────────────────────── */}
+      <div style={{ ...stack("var(--mp-spacing-4)"), flex: "1 1 var(--mp-sizes-sm)", minWidth: 0 }}>
+        <Input
+          variant="search"
+          isFullWidth
+          aria-label="Cari menu"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onClear={() => setQ("")}
+        />
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_360px]">
-        {/* ── Menu ─────────────────────────────────────────── */}
-        <div className="space-y-4">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Cari menu..."
-              className="pl-9"
-            />
-          </div>
+        <Tabs
+          value={activeCat}
+          onChange={setActiveCat}
+          items={[{ value: "all", label: "Semua" }, ...categories.map((c) => ({ value: c.name, label: c.name }))]}
+        />
 
-          <div className="flex flex-wrap gap-1.5">
-            <CatChip label="Semua" active={activeCat === "all"} onClick={() => setActiveCat("all")} />
-            {categories.map((c) => (
-              <CatChip key={c.name} label={c.name} active={activeCat === c.name} onClick={() => setActiveCat(c.name)} />
-            ))}
-          </div>
-
-          {filteredCategories.length === 0 ? (
-            <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
-              Tidak ada produk yang cocok.
-            </div>
-          ) : (
-            filteredCategories.map((cat) => (
-              <section key={cat.name} className="space-y-2">
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{cat.name}</h2>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {cat.items.map((item) => {
-                    const qty = cart[item.id] ?? 0;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setQty(item.id, 1)}
-                        className={`group relative flex flex-col rounded-lg border p-2 text-left transition-colors hover:border-primary hover:bg-accent ${qty > 0 ? "border-primary ring-1 ring-primary" : ""}`}
-                      >
-                        <div className="mb-2 aspect-square w-full overflow-hidden rounded-md bg-muted">
-                          {item.imageUrl && (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={item.imageUrl} alt={item.name} className="size-full object-cover" />
-                          )}
-                        </div>
-                        <div className="line-clamp-2 text-sm font-medium leading-tight">{item.name}</div>
-                        <div className="mt-0.5 text-sm text-muted-foreground tabular-nums">
-                          {item.price > 0 ? formatRp(item.price) : "—"}
-                        </div>
-                        {qty > 0 && (
-                          <Badge className="absolute right-1.5 top-1.5 size-6 justify-center rounded-full p-0 tabular-nums">
-                            {qty}
-                          </Badge>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-            ))
-          )}
-        </div>
-
-        {/* ── Cart ─────────────────────────────────────────── */}
-        <div className="lg:sticky lg:top-4 lg:self-start">
-          <div className="rounded-lg border bg-card">
-            <div className="flex items-center gap-2 border-b px-4 py-3">
-              <ShoppingCart className="size-4" />
-              <span className="text-sm font-semibold">Pesanan</span>
-              <Badge variant="secondary" className="ml-auto tabular-nums">{totalQty}</Badge>
-            </div>
-
-            {lines.length === 0 ? (
-              <div className="px-4 py-10 text-center text-sm text-muted-foreground">
-                Pilih menu untuk mulai pesanan.
-              </div>
-            ) : (
-              <div className="max-h-[45vh] divide-y overflow-y-auto">
-                {lines.map(([id, qty]) => {
-                  const item = allItems[id];
-                  if (!item) return null;
+        {filteredCategories.length === 0 ? (
+          <EmptyState inline title="No results found" description="Tidak ada produk yang cocok." />
+        ) : (
+          filteredCategories.map((cat) => (
+            <section key={cat.name} style={stack("var(--mp-spacing-2)")}>
+              <Text as="h2" size="h3" weight="semiBold">
+                {cat.name}
+              </Text>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(var(--mp-spacing-40), 1fr))",
+                  gap: "var(--mp-spacing-2)",
+                }}
+              >
+                {cat.items.map((item) => {
+                  const qty = cart[item.id] ?? 0;
                   return (
-                    <div key={id} className="flex items-center gap-2 px-3 py-2.5">
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-medium">{item.name}</div>
-                        <div className="text-xs text-muted-foreground tabular-nums">
-                          {item.price > 0 ? `${formatRp(item.price)} × ${qty}` : "—"}
-                        </div>
+                    <div
+                      key={item.id}
+                      style={{
+                        ...surface,
+                        ...stack("var(--mp-spacing-2)"),
+                        padding: "var(--mp-spacing-2)",
+                        borderColor: qty > 0 ? "var(--pxl-selected-border)" : "var(--pxl-border-default)",
+                      }}
+                    >
+                      <div
+                        style={{
+                          aspectRatio: "1 / 1",
+                          width: "100%",
+                          overflow: "hidden",
+                          borderRadius: "var(--pxl-radius-sm)",
+                          background: "var(--mp-colors-background-neutral-subtle)",
+                        }}
+                      >
+                        {item.imageUrl && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={item.imageUrl}
+                            alt={item.name}
+                            style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }}
+                          />
+                        )}
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        <Button iconOnly variant="secondary" className="size-7" onClick={() => setQty(id, -1)}>
-                          <Minus className="size-3.5" />
+                      <Text as="span" size="body" weight="semiBold">
+                        {item.name}
+                      </Text>
+                      <Text as="span" size="body" style={secondary}>
+                        {item.price > 0 ? formatRp(item.price) : "—"}
+                      </Text>
+                      {qty > 0 ? (
+                        <QtyStepper name={item.name} qty={qty} onChange={(d) => setQty(item.id, d)} />
+                      ) : (
+                        <Button variant="secondary" onClick={() => setQty(item.id, 1)}>
+                          Tambah
                         </Button>
-                        <span className="w-5 text-center text-sm font-medium tabular-nums">{qty}</span>
-                        <Button iconOnly variant="secondary" className="size-7" onClick={() => setQty(id, 1)}>
-                          <Plus className="size-3.5" />
-                        </Button>
-                      </div>
-                      <div className="w-20 shrink-0 text-right text-sm font-medium tabular-nums">
-                        {item.price > 0 ? formatRp(item.price * qty) : "—"}
-                      </div>
+                      )}
                     </div>
                   );
                 })}
               </div>
-            )}
+            </section>
+          ))
+        )}
+      </div>
 
-            {lines.length > 0 && (
-              <>
-                <Separator />
-                <div className="space-y-1.5 px-4 py-3 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Subtotal</span>
-                    <span className="tabular-nums">{formatRp(charges.subtotal)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Service charge ({formatRate(SERVICE_CHARGE_RATE)})</span>
-                    <span className="tabular-nums">{formatRp(charges.serviceCharge)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">PBJT ({formatRate(PBJT_RATE)})</span>
-                    <span className="tabular-nums">{formatRp(charges.taxTotal)}</span>
-                  </div>
-                  <div className="flex justify-between border-t pt-1.5 text-base font-bold">
-                    <span>Total</span>
-                    <span className="tabular-nums">{formatRp(charges.total)}</span>
-                  </div>
-                </div>
-
-                <div className="space-y-2 px-4 pb-4">
-                  <Textarea
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Catatan (opsional)"
-                    className="resize-none text-sm"
-                    rows={2}
-                  />
-                  <div className="flex gap-2">
-                    <Button variant="ghost" iconOnly onClick={() => setCart({})} title="Kosongkan">
-                      <Trash2 className="size-4" />
-                    </Button>
-                    <Button className="flex-1" onClick={placeOrder} isDisabled={submitting || totalQty === 0}>
-                      {submitting ? "Menyimpan..." : `Buat pesanan · ${formatRp(charges.total)}`}
-                    </Button>
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
+      {/* ── Cart ─────────────────────────────────────────── */}
+      <div
+        style={{
+          ...surface,
+          flex: "0 1 var(--mp-sizes-sm)",
+          minWidth: 0,
+          position: "sticky",
+          top: "var(--mp-spacing-4)",
+        }}
+      >
+        <div style={{ ...spread, padding: "var(--mp-spacing-3) var(--mp-spacing-4)" }}>
+          <Text as="h2" size="h3" weight="semiBold">
+            Pesanan
+          </Text>
+          <Tag size="sm">{totalQty}</Tag>
         </div>
+        <Divider />
+
+        {lines.length === 0 ? (
+          <EmptyState inline title="Pesanan kosong" description="Pilih menu untuk mulai pesanan." />
+        ) : (
+          <>
+            <div style={{ ...stack("var(--mp-spacing-3)"), padding: "var(--mp-spacing-3) var(--mp-spacing-4)", maxHeight: "45vh", overflowY: "auto" }}>
+              {lines.map(([id, qty]) => {
+                const item = allItems[id];
+                if (!item) return null;
+                return (
+                  <div key={id} style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                    <div style={{ ...stack("var(--mp-spacing-1)"), flex: 1, minWidth: 0 }}>
+                      <Text as="span" size="body" weight="semiBold">
+                        {item.name}
+                      </Text>
+                      <Text as="span" size="body-small" style={secondary}>
+                        {item.price > 0 ? `${formatRp(item.price)} × ${qty}` : "—"}
+                      </Text>
+                    </div>
+                    <QtyStepper name={item.name} qty={qty} onChange={(d) => setQty(id, d)} />
+                    <Text as="span" size="body" style={{ minWidth: "var(--mp-sizes-20)", textAlign: "right", whiteSpace: "nowrap" }}>
+                      {item.price > 0 ? formatRp(item.price * qty) : "—"}
+                    </Text>
+                  </div>
+                );
+              })}
+            </div>
+            <Divider />
+            <div style={{ ...stack("var(--mp-spacing-2)"), padding: "var(--mp-spacing-3) var(--mp-spacing-4)" }}>
+              <AmountRow label="Subtotal" value={charges.subtotal} />
+              <AmountRow label={`Service charge (${formatRate(SERVICE_CHARGE_RATE)})`} value={charges.serviceCharge} />
+              <AmountRow label={`PBJT (${formatRate(PBJT_RATE)})`} value={charges.taxTotal} />
+              <Divider />
+              <AmountRow label="Total" value={charges.total} strong />
+            </div>
+
+            <div style={{ ...stack("var(--mp-spacing-3)"), padding: "0 var(--mp-spacing-4) var(--mp-spacing-4)" }}>
+              {serverError && <Banner variant="danger">{serverError}</Banner>}
+              <FormControl label="Catatan" htmlFor="manual-order-notes">
+                <Textarea
+                  id="manual-order-notes"
+                  isFullWidth
+                  rows={2}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                />
+              </FormControl>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "var(--mp-spacing-2)" }}>
+                <Tooltip content="Kosongkan">
+                  <Button variant="ghost" iconOnly aria-label="Kosongkan pesanan" onClick={() => setCart({})}>
+                    <Icon size="sm">
+                      <Trash2 />
+                    </Icon>
+                  </Button>
+                </Tooltip>
+                <Button onClick={placeOrder} isLoading={submitting}>
+                  {`Buat pesanan · ${formatRp(charges.total)}`}
+                </Button>
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
-  );
-}
-
-function CatChip({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-        active ? "border-primary bg-primary text-primary-foreground" : "hover:bg-accent"
-      }`}
-    >
-      {label}
-    </button>
   );
 }

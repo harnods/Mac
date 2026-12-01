@@ -1,19 +1,32 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Table, TableBody, TableHead, TableHeader, TableRow, STICKY_ACTION_HEAD,
-} from "@/components/ui/table";
-import { Button } from "@/pixel";
-import {
-  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Tag, Trash2, X } from "lucide-react";
-import { toast } from "@/pixel";
+  Banner,
+  Button,
+  ButtonGroup,
+  Checkbox,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Popover,
+  PopoverDivider,
+  PopoverListItem,
+  Table,
+  TableBody,
+  TableBulkBar,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  Text,
+  toast,
+} from "@/pixel";
+import { ChevronDown } from "@/pixel/icons";
 import { RecipeTableRowClient } from "./recipe-table-row";
 import { useColumnVisibility, type ColumnDef } from "@/hooks/use-column-visibility";
 import { bulkDeleteRecipes, bulkUpdateRecipeStation } from "@/app/actions/recipes";
@@ -42,16 +55,35 @@ type Props = {
   isAdmin: boolean;
 };
 
+/**
+ * The recipe list as a Pixel Table: a leading checkbox column for admins; while
+ * rows are selected the header row turns into the TableBulkBar with a
+ * size="sm" Bulk actions menu (Move to Bar / Kitchen, Delete).
+ */
 export function RecipeBulkTable({ recipes, isAdmin }: Props) {
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkMenuOpen, setBulkMenuOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const { isVisible } = useColumnVisibility("recipes", RECIPE_COLUMNS);
 
   const allIds = recipes.map((r) => r.id);
   const allSelected = allIds.length > 0 && allIds.every((id) => selected.has(id));
   const someSelected = selected.size > 0;
+  const n = selected.size;
+  const noun = (count: number) => (count === 1 ? "recipe" : "recipes");
+
+  // Esc clears the selection (the bulk bar's hint), unless the modal is open.
+  useEffect(() => {
+    if (!someSelected || deleteOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelected(new Set());
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [someSelected, deleteOpen]);
 
   function toggleAll() {
     setSelected(allSelected ? new Set() : new Set(allIds));
@@ -60,7 +92,8 @@ export function RecipeBulkTable({ recipes, isAdmin }: Props) {
   function toggleOne(id: string) {
     setSelected((prev) => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   }
@@ -68,8 +101,8 @@ export function RecipeBulkTable({ recipes, isAdmin }: Props) {
   function handleBulkDelete() {
     startTransition(async () => {
       const res = await bulkDeleteRecipes([...selected]);
-      if (!res.ok) { toast.error(res.error); return; }
-      toast.success(`${selected.size} recipe${selected.size !== 1 ? "s" : ""} deleted`);
+      if (!res.ok) { setServerError(res.error); return; }
+      toast.success(`${n} ${noun(n)} deleted`);
       setSelected(new Set());
       setDeleteOpen(false);
       router.refresh();
@@ -77,109 +110,161 @@ export function RecipeBulkTable({ recipes, isAdmin }: Props) {
   }
 
   function handleBulkSetCategory(station: "bar" | "kitchen") {
+    setBulkMenuOpen(false);
     const count = selected.size;
     startTransition(async () => {
       const res = await bulkUpdateRecipeStation([...selected], station);
-      if (!res.ok) { toast.error(res.error); return; }
-      toast.success(`${count} recipe${count !== 1 ? "s" : ""} moved to ${station === "bar" ? "Bar" : "Kitchen"}`);
+      if (!res.ok) {
+        // A failed bulk move has no field to sit under (rule/toast-success-only).
+        toast.error(res.error); // pixel-police-allow-toast-error
+        return;
+      }
+      toast.success(`${count} ${noun(count)} moved to ${station === "bar" ? "Bar" : "Kitchen"}`);
       setSelected(new Set());
       router.refresh();
     });
   }
 
+  const visibleCount = [
+    isAdmin,
+    true, // name
+    isVisible("type"),
+    isVisible("category"),
+    isVisible("ingredients"),
+    isVisible("lastUpdated"),
+    true, // actions
+  ].filter(Boolean).length;
+
+  const selectAll = (
+    <Checkbox
+      aria-label="Select all rows"
+      checked={allSelected}
+      isIndeterminate={someSelected && !allSelected}
+      onChange={toggleAll}
+    />
+  );
+
   return (
     <>
-      {someSelected && isAdmin && (
-        <div className="flex items-center gap-3 px-4 py-2.5 bg-primary/5 border rounded-lg text-sm">
-          <span className="font-medium">{selected.size} selected</span>
-          <button onClick={() => setSelected(new Set())} className="text-muted-foreground hover:text-foreground">
-            <X className="size-3.5" />
-          </button>
-          <div className="ml-auto flex items-center gap-2">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="secondary" isDisabled={pending}>
-                  <Tag className="size-3.5" /> Set category
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => handleBulkSetCategory("bar")}>Bar</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => handleBulkSetCategory("kitchen")}>Kitchen</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <Button variant="secondary" onClick={() => setDeleteOpen(true)}>
-              <Trash2 className="size-3.5" /> Delete
-            </Button>
-          </div>
-        </div>
-      )}
-
-      <div className="border table-outer rounded-lg overflow-x-auto">
-        <Table className="w-auto min-w-full table-fixed">
-          <TableHeader>
-            <TableRow>
-              {isAdmin && (
-                <TableHead className="w-8 px-0">
-                  <label className="flex items-center justify-center w-full py-3 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={allSelected}
-                      ref={(el) => { if (el) el.indeterminate = someSelected && !allSelected; }}
-                      onChange={toggleAll}
-                      className="size-4 cursor-pointer"
+      <Table>
+        <TableHead>
+          <TableRow>
+            {someSelected && isAdmin ? (
+              <TableHeaderCell colSpan={visibleCount}>
+                <TableBulkBar
+                  hint={
+                    <>
+                      Press <kbd className="pxl-datatable__kbd">Esc</kbd> to clear
+                    </>
+                  }
+                >
+                  <span className="pxl-datatable__select" onClick={(e) => e.stopPropagation()}>
+                    {selectAll}
+                  </span>
+                  <span className="pxl-datatable__bulkbar-count">{n} selected</span>
+                  <Popover
+                    isOpen={bulkMenuOpen}
+                    onClose={() => setBulkMenuOpen(false)}
+                    placement="bottom-start"
+                    trigger={
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        rightIcon={<ChevronDown size={16} aria-hidden="true" />}
+                        aria-expanded={bulkMenuOpen}
+                        isLoading={pending && !deleteOpen}
+                        onClick={() => setBulkMenuOpen((o) => !o)}
+                      >
+                        Bulk actions
+                      </Button>
+                    }
+                  >
+                    <PopoverListItem onClick={() => handleBulkSetCategory("bar")}>Move to Bar</PopoverListItem>
+                    <PopoverListItem onClick={() => handleBulkSetCategory("kitchen")}>Move to Kitchen</PopoverListItem>
+                    <PopoverDivider />
+                    <PopoverListItem
+                      onClick={() => {
+                        setBulkMenuOpen(false);
+                        setServerError(null);
+                        setDeleteOpen(true);
+                      }}
+                    >
+                      Delete
+                    </PopoverListItem>
+                  </Popover>
+                </TableBulkBar>
+              </TableHeaderCell>
+            ) : (
+              <>
+                {isAdmin && <TableHeaderCell className="pxl-datatable__select">{selectAll}</TableHeaderCell>}
+                <TableHeaderCell>Name</TableHeaderCell>
+                {isVisible("type") && <TableHeaderCell>Type</TableHeaderCell>}
+                {isVisible("category") && <TableHeaderCell>Category</TableHeaderCell>}
+                {isVisible("ingredients") && <TableHeaderCell align="right">Ingredients</TableHeaderCell>}
+                {isVisible("lastUpdated") && <TableHeaderCell>Last updated</TableHeaderCell>}
+                <TableHeaderCell aria-label="Actions" />
+              </>
+            )}
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {recipes.map((r) => (
+            <RecipeTableRowClient
+              key={r.id}
+              id={r.id}
+              name={r.name}
+              productType={r.recipe_type ?? r.product?.type ?? null}
+              station={r.station}
+              ingredientCount={r.recipe_items.length}
+              updatedAt={r.updated_at}
+              updater={r.updater}
+              isAdmin={isAdmin}
+              isSelected={selected.has(r.id)}
+              selectCell={
+                isAdmin ? (
+                  <TableCell className="pxl-datatable__select" onClick={(e) => e.stopPropagation()}>
+                    <Checkbox
+                      aria-label={`Select ${r.name}`}
+                      checked={selected.has(r.id)}
+                      onChange={() => toggleOne(r.id)}
                     />
-                  </label>
-                </TableHead>
-              )}
-              <TableHead className="w-[240px]">Name</TableHead>
-              {isVisible("type") && <TableHead className="w-[160px]">Type</TableHead>}
-              {isVisible("category") && <TableHead className="w-[130px]">Category</TableHead>}
-              {isVisible("ingredients") && <TableHead className="w-[160px]">Ingredients</TableHead>}
-              {isVisible("lastUpdated") && <TableHead className="w-[160px]">Last updated</TableHead>}
-              <TableHead className="p-0" />
-              <TableHead className={`w-12 ${STICKY_ACTION_HEAD}`} />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {recipes.map((r) => (
-              <RecipeTableRowClient
-                key={r.id}
-                id={r.id}
-                name={r.name}
-                productType={r.recipe_type ?? r.product?.type ?? null}
-                station={r.station}
-                ingredientCount={r.recipe_items.length}
-                updatedAt={r.updated_at}
-                updater={r.updater}
-                isAdmin={isAdmin}
-                isSelected={selected.has(r.id)}
-                onToggleSelect={isAdmin ? () => toggleOne(r.id) : undefined}
-                showType={isVisible("type")}
-                showCategory={isVisible("category")}
-                showIngredients={isVisible("ingredients")}
-                showLastUpdated={isVisible("lastUpdated")}
-              />
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+                  </TableCell>
+                ) : undefined
+              }
+              showType={isVisible("type")}
+              showCategory={isVisible("category")}
+              showIngredients={isVisible("ingredients")}
+              showLastUpdated={isVisible("lastUpdated")}
+            />
+          ))}
+        </TableBody>
+      </Table>
 
-      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Delete {selected.size} recipe{selected.size !== 1 ? "s" : ""}?</DialogTitle>
-          </DialogHeader>
-          <p className="text-sm text-muted-foreground">
-            This will permanently delete the selected recipes and their ingredients.
-          </p>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setDeleteOpen(false)}>Cancel</Button>
-            <Button onClick={handleBulkDelete} isDisabled={pending}>
-              {pending ? "Deleting…" : "Delete"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Bulk delete — confirm first (rule/btn-danger-confirm) */}
+      <Modal isOpen={deleteOpen} onClose={() => setDeleteOpen(false)} size="md">
+        <ModalContent>
+          <ModalHeader>
+            Delete {n} {noun(n)}?
+            <ModalCloseButton />
+          </ModalHeader>
+          <ModalBody>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
+              {serverError && <Banner variant="danger">{serverError}</Banner>}
+              <Text>Deleted {noun(n)} cannot be restored. Their ingredient lists are removed too.</Text>
+            </div>
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button variant="ghost" onClick={() => setDeleteOpen(false)}>
+                Cancel
+              </Button>
+              <Button variant="danger" onClick={handleBulkDelete} isLoading={pending}>
+                Delete {noun(n)}
+              </Button>
+            </ButtonGroup>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
     </>
   );
 }

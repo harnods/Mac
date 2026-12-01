@@ -1,29 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import { DetailActionsMenu } from "@/components/ui/detail-actions-menu";
+import { ActionsMenu } from "@/pixel";
 import { RecipeDeleteDialog } from "@/components/recipes/recipe-delete-dialog";
 
+/** The recipe detail page's one title-bar control: Actions ▾ — Edit, then Delete (confirm first). */
 export function RecipeDetailActions({ id, name }: { id: string; name: string }) {
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   return (
     <>
-      <DetailActionsMenu>
-        <DropdownMenuItem asChild>
-          <Link href={`/recipes/${id}/edit`}>Edit</Link>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          className="text-destructive focus:text-destructive"
-          onSelect={() => setDeleteOpen(true)}
-        >
-          Delete
-        </DropdownMenuItem>
-      </DetailActionsMenu>
-
+      <ActionsMenu
+        groups={[
+          [{ label: "Edit", href: `/recipes/${id}/edit` }],
+          [{ label: "Delete", onClick: () => setDeleteOpen(true) }],
+        ]}
+      />
       <RecipeDeleteDialog id={id} name={name} open={deleteOpen} onOpenChange={setDeleteOpen} redirectAfter="/recipes" />
     </>
   );

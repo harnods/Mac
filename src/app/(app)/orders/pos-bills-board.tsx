@@ -1,19 +1,31 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Clock, Printer } from "lucide-react";
-import { toast } from "@/pixel";
+import {
+  Banner,
+  Button,
+  ButtonGroup,
+  Checkbox,
+  Divider,
+  EmptyState,
+  FormControl,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Select,
+  Skeleton,
+  Tag,
+  Text,
+  toast,
+} from "@/pixel";
 import { settleOrderItems, settleTableBill } from "@/app/actions/orders";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/pixel";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
 import { createClient } from "@/lib/supabase/client";
 import { formatRp } from "@/lib/format";
 import { calculateOrderCharges, formatRate, PBJT_RATE, SERVICE_CHARGE_RATE } from "@/lib/order-charges";
-import { NewOrderModal } from "./new-order-modal";
 
 const OPEN_STATUSES = ["new", "preparing", "ready"];
 
@@ -190,6 +202,55 @@ function groupClosedBills(orders: PosBillOrder[]) {
     .slice(0, 30);
 }
 
+/* ── Layout pieces (token-only inline styles; the board is not a table) ── */
+
+const secondary: CSSProperties = { color: "var(--mp-colors-text-secondary)" };
+const card: CSSProperties = {
+  display: "flex",
+  flexDirection: "column",
+  gap: "var(--mp-spacing-3)",
+  padding: "var(--mp-spacing-3) var(--mp-spacing-4)",
+  border: "var(--mp-border-widths-sm) solid var(--pxl-border-default)",
+  borderRadius: "var(--pxl-radius-md)",
+  background: "var(--mp-colors-background-surface)",
+};
+const spread: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: "var(--mp-spacing-3)",
+};
+const stack = (gap: string): CSSProperties => ({ display: "flex", flexDirection: "column", gap });
+
+/** One label/amount line of a bill's totals. */
+function AmountRow({ label, value, strong = false }: { label: ReactNode; value: number; strong?: boolean }) {
+  return (
+    <div style={spread}>
+      <Text as="span" size={strong ? "h3" : "body"} weight={strong ? "semiBold" : "regular"} style={strong ? undefined : secondary}>
+        {label}
+      </Text>
+      <Text as="span" size={strong ? "h3" : "body"} weight={strong ? "semiBold" : "regular"}>
+        {formatRp(value)}
+      </Text>
+    </div>
+  );
+}
+
+/** A board column: heading with its count, then the cards (or an inline empty state). */
+function BoardColumn({ title, count, empty, children }: { title: string; count: number; empty: string; children: ReactNode }) {
+  return (
+    <section style={stack("var(--mp-spacing-3)")}>
+      <div style={spread}>
+        <Text as="h2" size="h3" weight="semiBold">
+          {title}
+        </Text>
+        <Tag size="sm">{count}</Tag>
+      </div>
+      {count === 0 ? <EmptyState inline title={empty} /> : <div style={stack("var(--mp-spacing-3)")}>{children}</div>}
+    </section>
+  );
+}
+
 function BillCard({
   bill,
   closed = false,
@@ -204,100 +265,127 @@ function BillCard({
   const [settling, startSettle] = useTransition();
   const [settleOpen, setSettleOpen] = useState(false);
   const [method, setMethod] = useState(paymentMethods[0] ?? "");
+  const [methodError, setMethodError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
   const router = useRouter();
 
+  function closeSettle() {
+    setSettleOpen(false);
+    setMethodError(null);
+    setServerError(null);
+  }
+
   function settle() {
+    if (paymentMethods.length === 0) return;
     if (!method) {
-      toast.error("Pilih metode pembayaran");
+      setMethodError("Pilih metode pembayaran");
       return;
     }
     startSettle(async () => {
       const res = await settleTableBill(bill.tableId, method);
       if (!res.ok) {
-        toast.error(res.error);
+        setServerError(res.error);
         return;
       }
       toast.success(`Bill ${bill.tableName} lunas — tercatat di Sales`);
-      setSettleOpen(false);
+      closeSettle();
       router.refresh();
     });
   }
 
   return (
-    <div className="rounded-lg border bg-card p-3 space-y-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="text-lg font-bold leading-none">{bill.tableName}</div>
-          <div className="mt-1 text-xs text-muted-foreground">
+    <div style={card}>
+      <div style={{ ...spread, alignItems: "flex-start" }}>
+        <div style={{ ...stack("var(--mp-spacing-1)"), minWidth: 0 }}>
+          <Text as="span" size="h3" weight="semiBold">
+            {bill.tableName}
+          </Text>
+          <Text as="span" size="body-small" style={secondary}>
             {bill.orderCount} order{bill.orderCount === 1 ? "" : "s"} · {bill.orderNumbers.join(", ")}
-          </div>
+          </Text>
         </div>
-        <div className="flex items-center gap-1 text-xs text-muted-foreground">
-          <Clock className="size-3" /> {formatTime(bill.updatedAt)}
-        </div>
+        <Text as="span" size="body-small" style={{ ...secondary, whiteSpace: "nowrap" }}>
+          {formatTime(bill.updatedAt)}
+        </Text>
       </div>
 
-      <div className="flex items-center justify-between border-t pt-2">
-        <span className="text-sm font-bold tabular-nums">{formatRp(bill.total)}</span>
-        <div className="flex gap-1">
-          <Button variant="secondary" className="h-8 text-xs" onClick={() => onView(bill)}>
+      <Divider />
+
+      <div style={spread}>
+        <Text as="span" size="body" weight="semiBold">
+          {formatRp(bill.total)}
+        </Text>
+        <ButtonGroup>
+          <Button variant="secondary" onClick={() => onView(bill)}>
             View details
           </Button>
           {!closed && (
-            <Button className="h-8 text-xs" onClick={() => setSettleOpen(true)}>
+            <Button variant="secondary" onClick={() => setSettleOpen(true)}>
               Settle &amp; pay
             </Button>
           )}
-        </div>
+        </ButtonGroup>
       </div>
 
-      <Dialog open={settleOpen} onOpenChange={setSettleOpen}>
-        <DialogContent className="max-w-xs">
-          <DialogHeader>
-            <DialogTitle>Settle {bill.tableName}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between rounded-lg bg-muted px-3 py-2">
-              <span className="text-sm text-muted-foreground">Total</span>
-              <span className="text-lg font-bold tabular-nums">{formatRp(bill.total)}</span>
+      <Modal isOpen={settleOpen} onClose={closeSettle} size="sm">
+        <ModalContent>
+          <ModalHeader>
+            Settle {bill.tableName}
+            <ModalCloseButton />
+          </ModalHeader>
+          <ModalBody>
+            <div style={stack("var(--mp-spacing-5)")}>
+              {serverError && <Banner variant="danger">{serverError}</Banner>}
+              <AmountRow label="Total" value={bill.total} strong />
+              {paymentMethods.length === 0 ? (
+                <Banner variant="warning">Belum ada metode pembayaran. Tambahkan di Settings → Payment methods.</Banner>
+              ) : (
+                <FormControl
+                  label="Metode pembayaran"
+                  htmlFor={`settle-method-${bill.id}`}
+                  isRequired
+                  isInvalid={!!methodError}
+                  errorMessage={methodError}
+                >
+                  <Select
+                    id={`settle-method-${bill.id}`}
+                    isFullWidth
+                    isInvalid={!!methodError}
+                    placeholder="Pilih metode"
+                    value={method}
+                    onChange={(e) => {
+                      setMethod(e.target.value);
+                      setMethodError(null);
+                    }}
+                    options={paymentMethods.map((m) => ({ value: m, label: m }))}
+                  />
+                </FormControl>
+              )}
             </div>
-            {paymentMethods.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Belum ada metode pembayaran. Tambahkan di Settings → Payment methods.
-              </p>
-            ) : (
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">Metode pembayaran</label>
-                <Select value={method} onValueChange={setMethod}>
-                  <SelectTrigger><SelectValue placeholder="Pilih metode" /></SelectTrigger>
-                  <SelectContent>
-                    {paymentMethods.map((m) => (
-                      <SelectItem key={m} value={m}>{m}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setSettleOpen(false)}>Batal</Button>
-            <Button onClick={settle} isDisabled={settling || paymentMethods.length === 0 || !method}>
-              {settling ? "Memproses..." : "Settle & pay"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button variant="ghost" onClick={closeSettle}>
+                Batal
+              </Button>
+              {paymentMethods.length > 0 && (
+                <Button onClick={settle} isLoading={settling}>
+                  Settle &amp; pay
+                </Button>
+              )}
+            </ButtonGroup>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
     </div>
   );
 }
 
 export function PosBillsBoard({
   initialOrders,
-  tables = [],
   paymentMethods = [],
 }: {
   initialOrders: PosBillOrder[];
-  tables?: PosTable[];
   paymentMethods?: string[];
 }) {
   const router = useRouter();
@@ -308,9 +396,10 @@ export function PosBillsBoard({
   const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(new Set());
   const [closingSelected, startCloseSelected] = useTransition();
   const [splitMethod, setSplitMethod] = useState(paymentMethods[0] ?? "");
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const [methodError, setMethodError] = useState<string | null>(null);
   const openBills = useMemo(() => groupOpenBills(initialOrders), [initialOrders]);
   const closedBills = useMemo(() => groupClosedBills(initialOrders), [initialOrders]);
-  const occupiedTableIds = useMemo(() => new Set(openBills.map((bill) => bill.tableId)), [openBills]);
 
   useEffect(() => {
     const client = supabase.current;
@@ -327,6 +416,8 @@ export function PosBillsBoard({
 
   async function openBillDetails(bill: PosBill) {
     setSelectedBill(bill);
+    setDetailError(null);
+    setMethodError(null);
     setLoadingDetails(true);
     const { data } = await supabase.current
       .from("orders")
@@ -353,10 +444,19 @@ export function PosBillsBoard({
   const detailTaxTotal = detailCharges.taxTotal;
   const detailTotal = detailCharges.total;
   const agingEnd = selectedBill?.closedAt ?? new Date().toISOString();
-  const printBill = () => window.print();
   const canSplit = !!selectedBill && !selectedBill.closedAt;
 
+  function printBill() {
+    // rule/btn-no-disabled-validation: Print stays clickable; say why inline.
+    if (canSplit && selectedItemIds.size === 0) {
+      setDetailError("Pilih minimal satu item.");
+      return;
+    }
+    window.print();
+  }
+
   function toggleItem(itemId: string) {
+    setDetailError(null);
     setSelectedItemIds((current) => {
       const next = new Set(current);
       if (next.has(itemId)) next.delete(itemId);
@@ -366,15 +466,19 @@ export function PosBillsBoard({
   }
 
   function settleSelectedItems() {
+    if (selectedItemIds.size === 0) {
+      setDetailError("Pilih minimal satu item.");
+      return;
+    }
     if (!splitMethod) {
-      toast.error("Pilih metode pembayaran");
+      setMethodError("Pilih metode pembayaran");
       return;
     }
     const ids = [...selectedItemIds];
     startCloseSelected(async () => {
       const res = await settleOrderItems(ids, splitMethod);
       if (!res.ok) {
-        toast.error(res.error);
+        setDetailError(res.error);
         return;
       }
       toast.success("Item terpilih lunas — tercatat di Sales");
@@ -385,157 +489,148 @@ export function PosBillsBoard({
 
   return (
     <>
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">POS</h1>
-        <NewOrderModal tables={tables} occupiedTableIds={occupiedTableIds} />
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, var(--mp-sizes-sm)), 1fr))",
+          gap: "var(--mp-spacing-6)",
+          alignItems: "start",
+        }}
+      >
+        <BoardColumn title="Open bills" count={openBills.length} empty="No open bills">
+          {openBills.map((bill) => (
+            <BillCard key={bill.id} bill={bill} onView={openBillDetails} paymentMethods={paymentMethods} />
+          ))}
+        </BoardColumn>
+
+        <BoardColumn title="Closed bills" count={closedBills.length} empty="No closed bills">
+          {closedBills.map((bill) => (
+            <BillCard key={bill.id} bill={bill} closed onView={openBillDetails} paymentMethods={paymentMethods} />
+          ))}
+        </BoardColumn>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold">Open bills</h2>
-            <Badge variant="secondary" className="tabular-nums">
-              {openBills.length}
-            </Badge>
-          </div>
-          <div className="space-y-3">
-            {openBills.length === 0 ? (
-              <div className="rounded-lg border border-dashed p-6 text-center text-xs text-muted-foreground">
-                No open bills.
+      <Modal isOpen={!!selectedBill} onClose={() => setSelectedBill(null)} size="md">
+        <ModalContent>
+          <ModalHeader>
+            {selectedBill?.tableName}
+            <ModalCloseButton />
+          </ModalHeader>
+          <ModalBody>
+            {loadingDetails ? (
+              <div style={stack("var(--mp-spacing-3)")} aria-busy="true">
+                <Skeleton width="60%" height={20} />
+                <Skeleton width="80%" height={20} />
+                <Skeleton width="40%" height={20} />
               </div>
             ) : (
-              openBills.map((bill) => (
-                <BillCard key={bill.id} bill={bill} onView={openBillDetails} paymentMethods={paymentMethods} />
-              ))
-            )}
-          </div>
-        </section>
+              <div style={stack("var(--mp-spacing-5)")}>
+                {detailError && <Banner variant="danger">{detailError}</Banner>}
 
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold">Closed bills</h2>
-            <Badge variant="secondary" className="tabular-nums">
-              {closedBills.length}
-            </Badge>
-          </div>
-          <div className="space-y-3">
-            {closedBills.length === 0 ? (
-              <div className="rounded-lg border border-dashed p-6 text-center text-xs text-muted-foreground">
-                No closed bills.
-              </div>
-            ) : (
-              closedBills.map((bill) => (
-                <BillCard key={bill.id} bill={bill} closed onView={openBillDetails} paymentMethods={paymentMethods} />
-              ))
-            )}
-          </div>
-        </section>
-      </div>
-
-      <Dialog open={!!selectedBill} onOpenChange={(open) => { if (!open) setSelectedBill(null); }}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{selectedBill?.tableName}</DialogTitle>
-          </DialogHeader>
-
-          {loadingDetails ? (
-            <div className="py-8 text-center text-sm text-muted-foreground">Loading...</div>
-          ) : (
-            <div className="max-h-[60vh] space-y-4 overflow-y-auto pr-1">
-              {selectedBill && (
-                <div className="grid grid-cols-2 gap-3 rounded-lg bg-muted px-3 py-2 text-xs">
-                  <div>
-                    <div className="text-muted-foreground">Created</div>
-                    <div className="mt-1 font-medium tabular-nums">{formatDateTime(selectedBill.createdAt)}</div>
-                  </div>
-                  <div>
-                    <div className="text-muted-foreground">Closed</div>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5 font-medium tabular-nums">
-                      <span>{selectedBill.closedAt ? formatDateTime(selectedBill.closedAt) : "Not closed yet"}</span>
-                      <Badge variant="secondary" className="h-5 px-1.5 text-[10px] font-medium">
-                        {formatDuration(selectedBill.createdAt, agingEnd)}
-                      </Badge>
+                {selectedBill && (
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "var(--mp-spacing-4)" }}>
+                    <div style={stack("var(--mp-spacing-1)")}>
+                      <Text as="span" size="body-small" style={secondary}>
+                        Created
+                      </Text>
+                      <Text as="span" size="body">
+                        {formatDateTime(selectedBill.createdAt)}
+                      </Text>
+                    </div>
+                    <div style={stack("var(--mp-spacing-1)")}>
+                      <Text as="span" size="body-small" style={secondary}>
+                        Closed
+                      </Text>
+                      <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                        <Text as="span" size="body">
+                          {selectedBill.closedAt ? formatDateTime(selectedBill.closedAt) : "Not closed yet"}
+                        </Text>
+                        <Tag size="sm">{formatDuration(selectedBill.createdAt, agingEnd)}</Tag>
+                      </span>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              {orderDetails.map((order, orderIndex) => {
-                const visibleItems = order.order_items.filter((item) => selectedBill?.itemIds.includes(item.id));
-                if (visibleItems.length === 0) return null;
-                return (
-                <div key={order.id} className="space-y-1">
-                  <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Order #{orderIndex + 1} · {order.order_number}
-                  </div>
-                  {visibleItems.map((item) => (
-                    <label key={item.id} className="flex items-center justify-between gap-2 text-sm">
-                      {canSplit && (
-                        <input
-                          type="checkbox"
-                          checked={selectedItemIds.has(item.id)}
-                          onChange={() => toggleItem(item.id)}
-                          className="size-4"
-                        />
-                      )}
-                      <span className="tabular-nums text-muted-foreground">{item.qty}x</span>
-                      <span className="flex-1">{item.name_snapshot}</span>
-                      <span className="tabular-nums">{formatRp(item.line_total)}</span>
-                    </label>
-                  ))}
-                </div>
-                );
-              })}
+                {orderDetails.map((order, orderIndex) => {
+                  const visibleItems = order.order_items.filter((item) => selectedBill?.itemIds.includes(item.id));
+                  if (visibleItems.length === 0) return null;
+                  return (
+                    <div key={order.id} style={stack("var(--mp-spacing-2)")}>
+                      <Text as="span" size="body-small" weight="semiBold" style={secondary}>
+                        Order #{orderIndex + 1} · {order.order_number}
+                      </Text>
+                      {visibleItems.map((item) => (
+                        <div key={item.id} style={spread}>
+                          {canSplit ? (
+                            <Checkbox
+                              checked={selectedItemIds.has(item.id)}
+                              onChange={() => toggleItem(item.id)}
+                              label={`${item.qty}x ${item.name_snapshot}`}
+                            />
+                          ) : (
+                            <Text as="span" size="body">
+                              <span style={secondary}>{item.qty}x</span> {item.name_snapshot}
+                            </Text>
+                          )}
+                          <Text as="span" size="body" style={{ whiteSpace: "nowrap" }}>
+                            {formatRp(item.line_total)}
+                          </Text>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })}
 
-              <Separator />
+                <Divider />
 
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Subtotal</span>
-                  <span className="tabular-nums">{formatRp(detailSubtotal)}</span>
+                <div style={stack("var(--mp-spacing-2)")}>
+                  <AmountRow label="Subtotal" value={detailSubtotal} />
+                  <AmountRow label={`Service charge (${formatRate(SERVICE_CHARGE_RATE)})`} value={detailServiceCharge} />
+                  <AmountRow label={`PBJT (${formatRate(PBJT_RATE)})`} value={detailTaxTotal} />
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Service charge ({formatRate(SERVICE_CHARGE_RATE)})</span>
-                  <span className="tabular-nums">{formatRp(detailServiceCharge)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">PBJT ({formatRate(PBJT_RATE)})</span>
-                  <span className="tabular-nums">{formatRp(detailTaxTotal)}</span>
-                </div>
+                <AmountRow label="Total" value={detailTotal} strong />
+
+                {canSplit && paymentMethods.length > 0 && (
+                  <FormControl
+                    label="Metode pembayaran"
+                    htmlFor="split-method"
+                    isInvalid={!!methodError}
+                    errorMessage={methodError}
+                  >
+                    <Select
+                      id="split-method"
+                      isFullWidth
+                      isInvalid={!!methodError}
+                      placeholder="Metode pembayaran"
+                      value={splitMethod}
+                      onChange={(e) => {
+                        setSplitMethod(e.target.value);
+                        setMethodError(null);
+                      }}
+                      options={paymentMethods.map((m) => ({ value: m, label: m }))}
+                    />
+                  </FormControl>
+                )}
+                {canSplit && paymentMethods.length === 0 && (
+                  <Banner variant="warning">Belum ada metode pembayaran. Tambahkan di Settings → Payment methods.</Banner>
+                )}
               </div>
-
-              <div className="flex justify-between text-base font-bold">
-                <span>Total</span>
-                <span className="tabular-nums">{formatRp(detailTotal)}</span>
-              </div>
-            </div>
-          )}
-
-          <DialogFooter className="sm:flex-col sm:items-stretch sm:space-x-0 sm:gap-2">
-            {canSplit && paymentMethods.length > 0 && (
-              <Select value={splitMethod} onValueChange={setSplitMethod}>
-                <SelectTrigger><SelectValue placeholder="Metode pembayaran" /></SelectTrigger>
-                <SelectContent>
-                  {paymentMethods.map((m) => (
-                    <SelectItem key={m} value={m}>{m}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
             )}
-            <div className="flex gap-2">
-              <Button variant="secondary" className="flex-1" onClick={printBill} isDisabled={canSplit && selectedItemIds.size === 0}>
-                <Printer className="size-4" /> {canSplit ? "Print selected" : "Print"}
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button variant={canSplit && paymentMethods.length > 0 ? "secondary" : "primary"} onClick={printBill}>
+                {canSplit ? "Print selected" : "Print"}
               </Button>
-              {canSplit && (
-                <Button className="flex-1" onClick={settleSelectedItems} isDisabled={selectedItemIds.size === 0 || closingSelected || paymentMethods.length === 0 || !splitMethod}
-                >
-                  {closingSelected ? "Memproses..." : "Settle selected"}
+              {canSplit && paymentMethods.length > 0 && (
+                <Button onClick={settleSelectedItems} isLoading={closingSelected}>
+                  Settle selected
                 </Button>
               )}
-            </div>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </ButtonGroup>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
     </>
   );
 }

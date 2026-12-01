@@ -1,9 +1,9 @@
 "use client";
 
+import { Badge, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, Text, badgeColor } from "@/pixel";
 import { Qty } from "@/components/shared/qty";
 import { formatRp } from "@/lib/format";
 import { IngredientDrawerTrigger } from "@/components/inventory/ingredient-drawer";
-import { DeletedItemBadge } from "@/components/ui/deleted-item-badge";
 import type { RecipeCostLine, RecipeCostSource } from "@/lib/cogs-server";
 
 const SOURCE_LABEL: Record<RecipeCostSource, string> = {
@@ -20,6 +20,7 @@ type RecipeIngredient = {
   item: { id: string; name: string; deleted_at: string | null } | null;
 };
 
+/** The recipe's ingredient lines as a read-only Pixel Table. */
 export function RecipeIngredientsList({
   rows,
   showCost = true,
@@ -28,51 +29,54 @@ export function RecipeIngredientsList({
   /** Cost column is Super-admin only. When false the whole column is dropped. */
   showCost?: boolean;
 }) {
-  const filtered = rows;
-  const gridCols = showCost ? "grid-cols-[40px_4fr_1.5fr_1.5fr]" : "grid-cols-[40px_4fr_1.5fr]";
+  if (rows.length === 0) {
+    return <Text size="body">No ingredients.</Text>;
+  }
 
   return (
-    <div className="space-y-4">
-      {filtered.length === 0 ? (
-        <p className="text-sm text-muted-foreground py-2">No ingredients.</p>
-      ) : (
-        <div>
-          <div className={`grid ${gridCols} gap-x-6 py-2 border-b text-xs text-muted-foreground`}>
-            <span className="text-right">No.</span>
-            <span className="pl-3">Ingredient</span>
-            <span>Qty</span>
-            {showCost && <span className="text-right">Cost</span>}
-          </div>
-          {filtered.map(({ ri, line }, idx) => (
-            <div key={ri.id} className={`grid ${gridCols} gap-x-6 items-center py-2 border-b last:border-0`}>
-              <span className="text-sm text-muted-foreground text-right">{idx + 1}.</span>
-              <span className="font-medium text-sm pl-3 flex items-center gap-1.5">
+    <Table>
+      <TableHead>
+        <TableRow>
+          <TableHeaderCell align="right">No.</TableHeaderCell>
+          <TableHeaderCell>Ingredient</TableHeaderCell>
+          <TableHeaderCell align="right">Qty</TableHeaderCell>
+          {showCost && <TableHeaderCell align="right">Cost</TableHeaderCell>}
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {rows.map(({ ri, line }, idx) => (
+          <TableRow key={ri.id}>
+            <TableCell align="right">{idx + 1}</TableCell>
+            <TableCell>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
                 {ri.item && !ri.item.deleted_at
                   ? <IngredientDrawerTrigger itemId={ri.item.id} itemName={ri.item.name} />
                   : ri.item?.name ?? "—"}
-                {ri.item?.deleted_at && <DeletedItemBadge />}
+                {ri.item?.deleted_at && <Badge color={badgeColor("deleted")}>Deleted</Badge>}
               </span>
-              <span className="tabular-nums text-sm">
-                <Qty value={ri.quantity} unit={ri.unit} />
-              </span>
-              {showCost && (
-                <span className="tabular-nums text-sm text-right">
-                  {line.cost != null ? (
-                    <>
-                      {formatRp(line.cost)}
-                      {line.source && line.source !== "avg" && (
-                        <span className="text-muted-foreground text-xs"> ({SOURCE_LABEL[line.source]})</span>
-                      )}
-                    </>
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  )}
-                </span>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+            </TableCell>
+            <TableCell align="right" className="pxl-datatable__td--nowrap">
+              <Qty value={ri.quantity} unit={ri.unit} />
+            </TableCell>
+            {showCost && (
+              <TableCell align="right" className="pxl-datatable__td--nowrap">
+                {line.cost != null ? (
+                  <>
+                    {formatRp(line.cost)}
+                    {line.source && line.source !== "avg" && (
+                      <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+                        {SOURCE_LABEL[line.source]}
+                      </Text>
+                    )}
+                  </>
+                ) : (
+                  "—"
+                )}
+              </TableCell>
+            )}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }

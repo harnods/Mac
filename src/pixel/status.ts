@@ -19,6 +19,8 @@ const BADGE_COLOR: Record<string, BadgeColor> = {
   picked_up: "completed",
   working: "completed",
   present: "completed",
+  connected: "completed",
+  printed: "completed",
   // in progress / waiting on someone
   new: "information",
   submitted: "information",
@@ -30,6 +32,7 @@ const BADGE_COLOR: Record<string, BadgeColor> = {
   unpaid: "warning",
   late: "warning",
   "early-leave": "warning",
+  disconnected: "warning",
   // stopped / not current
   draft: "announcement",
   closed: "announcement",
@@ -38,6 +41,7 @@ const BADGE_COLOR: Record<string, BadgeColor> = {
   inactive: "announcement",
   resigned: "announcement",
   not_working: "announcement",
+  deleted: "announcement",
   // refused / failed
   rejected: "critical",
   // HR: payroll runs, hiring stages, locked master data

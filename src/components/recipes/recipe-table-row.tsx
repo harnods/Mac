@@ -1,18 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import { MoreHorizontal } from "lucide-react";
-import { Button } from "@/pixel";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { TableCell, STICKY_ACTION_CELL } from "@/components/ui/table";
-import { ClickableTableRow } from "@/components/ui/clickable-table-row";
+import { useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { RowActions, TableCell, TableRow, Text, TextLink } from "@/pixel";
 import { formatDate, updaterName } from "@/lib/format";
 import { RecipeDeleteDialog } from "./recipe-delete-dialog";
 import type { Updater } from "@/lib/supabase/types";
@@ -27,7 +17,8 @@ type Props = {
   updater: Updater | null;
   isAdmin: boolean;
   isSelected?: boolean;
-  onToggleSelect?: () => void;
+  /** The leading checkbox cell, drawn by the table (bulk select). */
+  selectCell?: ReactNode;
   showType?: boolean;
   showCategory?: boolean;
   showIngredients?: boolean;
@@ -35,10 +26,12 @@ type Props = {
 };
 
 export function RecipeTableRowClient({
-  id, name, productType, station, ingredientCount, updatedAt, updater, isAdmin, isSelected = false, onToggleSelect,
+  id, name, productType, station, ingredientCount, updatedAt, updater, isAdmin, isSelected = false, selectCell,
   showType = true, showCategory = true, showIngredients = true, showLastUpdated = true,
 }: Props) {
+  const router = useRouter();
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const href = `/recipes/${id}`;
 
   const typeLabel =
     productType === "wip"      ? "For prep item"
@@ -48,80 +41,49 @@ export function RecipeTableRowClient({
 
   return (
     <>
-      <ClickableTableRow href={`/recipes/${id}`} className={isSelected ? "bg-primary/5" : undefined}>
-        {onToggleSelect && (
-          <TableCell className="w-8 px-0" onClick={(e) => e.stopPropagation()}>
-            <label className="flex items-center justify-center w-full py-3 cursor-pointer">
-              <input type="checkbox" checked={isSelected} onChange={onToggleSelect} className="size-4 cursor-pointer" />
-            </label>
-          </TableCell>
-        )}
-        <TableCell className="font-medium">
-          <span className="flex items-center gap-2 min-w-0">
-            <Link
-              href={`/recipes/${id}`}
-              onClick={(e) => e.stopPropagation()}
-              className="truncate hover:underline"
-            >
-              {name}
-            </Link>
-          </span>
+      {/* The whole row opens the recipe; cells with their own controls stop the click. */}
+      <TableRow interactive selected={isSelected} onClick={() => router.push(href)}>
+        {selectCell}
+        <TableCell>
+          <TextLink
+            href={href}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+              e.preventDefault();
+              router.push(href);
+            }}
+          >
+            {name}
+          </TextLink>
         </TableCell>
-        {showType && (
-          <TableCell className="text-sm">
-            {typeLabel ?? <span className="text-muted-foreground">—</span>}
-          </TableCell>
-        )}
-        {showCategory && (
-          <TableCell className="text-sm">
-            {station ? (station === "bar" ? "Bar" : "Kitchen") : <span className="text-muted-foreground">—</span>}
-          </TableCell>
-        )}
-        {showIngredients && <TableCell className="tabular-nums">{ingredientCount}</TableCell>}
+        {showType && <TableCell>{typeLabel ?? "—"}</TableCell>}
+        {showCategory && <TableCell>{station ? (station === "bar" ? "Bar" : "Kitchen") : "—"}</TableCell>}
+        {showIngredients && <TableCell align="right">{ingredientCount}</TableCell>}
         {showLastUpdated && (
-          <TableCell>
-            <div className="text-sm">{formatDate(updatedAt)}</div>
-            <div className="text-xs text-muted-foreground">{updaterName(updater)}</div>
+          <TableCell className="pxl-datatable__td--nowrap">
+            <Text as="span">{formatDate(updatedAt)}</Text>
+            <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+              {updaterName(updater)}
+            </Text>
           </TableCell>
         )}
-        <TableCell className="p-0" />
-        <TableCell className={`w-12 ${STICKY_ACTION_CELL}`}>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" iconOnly className="size-8">
-                <MoreHorizontal className="size-4" />
-                <span className="sr-only">Open menu</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem asChild>
-                <Link href={`/recipes/${id}`}>View details</Link>
-              </DropdownMenuItem>
-              {isAdmin && (
-                <DropdownMenuItem asChild>
-                  <Link href={`/recipes/${id}/edit`}>Edit</Link>
-                </DropdownMenuItem>
-              )}
-              {isAdmin && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => setDeleteOpen(true)}>
-                    Delete
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+        <TableCell align="right">
+          <RowActions
+            label={`Actions for ${name}`}
+            groups={[
+              [
+                { label: "View details", href },
+                { label: "Edit", href: `${href}/edit`, hidden: !isAdmin },
+              ],
+              [{ label: "Delete", onClick: () => setDeleteOpen(true), hidden: !isAdmin }],
+            ]}
+          />
         </TableCell>
-      </ClickableTableRow>
+      </TableRow>
 
       {isAdmin && (
-        <RecipeDeleteDialog
-          id={id}
-          name={name}
-          open={deleteOpen}
-          onOpenChange={setDeleteOpen}
-        />
+        <RecipeDeleteDialog id={id} name={name} open={deleteOpen} onOpenChange={setDeleteOpen} />
       )}
     </>
   );

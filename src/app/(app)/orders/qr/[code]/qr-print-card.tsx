@@ -1,12 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, Printer } from "lucide-react";
 import QRCode from "qrcode";
-import { Button } from "@/pixel";
+import { Button, Skeleton, Text } from "@/pixel";
 import { tableOrderUrl } from "@/lib/order-url";
 
+/** The title bar's Print action (the card below auto-prints once on load). */
+export function QrPrintButton() {
+  return <Button onClick={() => window.print()}>Print</Button>;
+}
+
+/**
+ * The printable table tent card: cafe name, table name, the order QR and a
+ * scan hint. Opens the print dialog once the QR has rendered (one tap from POS).
+ */
 export function QrPrintCard({ name, code }: { name: string; code: string }) {
   const [dataUrl, setDataUrl] = useState<string | null>(null);
   const [url, setUrl] = useState("");
@@ -30,45 +37,75 @@ export function QrPrintCard({ name, code }: { name: string; code: string }) {
   }, [dataUrl]);
 
   return (
-    <div className="mx-auto max-w-lg space-y-6">
-      {/* Print rules: when printing, show only the tent card. */}
+    <>
+      {/* Print rules: when printing, show only the tent card (a print-only
+          behaviour no Pixel component covers — kept as the one style block). */}
       <style>{`
         @media print {
           body * { visibility: hidden !important; }
-          .qr-tent, .qr-tent * { visibility: visible !important; }
-          .qr-tent { position: absolute; inset: 0; margin: auto; border: none !important; box-shadow: none !important; }
-          .qr-noprint { display: none !important; }
+          [data-qr-tent], [data-qr-tent] * { visibility: visible !important; }
+          [data-qr-tent] { position: absolute; inset: 0; margin: auto; border: none !important; }
         }
       `}</style>
 
-      <div className="qr-noprint flex items-center justify-between">
-        <Button variant="ghost" href="/orders"><ArrowLeft className="size-4" /> Back to POS</Button>
-        <Button onClick={() => window.print()} isDisabled={!dataUrl}>
-          <Printer className="size-4" /> Print
-        </Button>
-      </div>
-
-      <div className="qr-tent mx-auto flex max-w-md flex-col items-center gap-5 rounded-2xl border bg-white px-8 py-10 text-center text-black">
-        <div className="space-y-1">
-          <div className="text-sm font-medium uppercase tracking-[0.2em] text-neutral-500">Machimoto Cafe</div>
-          <div className="text-4xl font-extrabold tracking-tight">{name}</div>
+      <div
+        data-qr-tent=""
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: "var(--mp-spacing-5)",
+          maxWidth: "var(--mp-sizes-sm)",
+          margin: "0 auto",
+          padding: "var(--mp-spacing-10) var(--mp-spacing-8)",
+          textAlign: "center",
+          border: "var(--mp-border-widths-sm) solid var(--pxl-border-default)",
+          borderRadius: "var(--pxl-radius-xl)",
+          background: "var(--mp-colors-background-surface)",
+        }}
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-1)" }}>
+          <Text as="span" size="body-small" weight="semiBold" style={{ color: "var(--mp-colors-text-secondary)", textTransform: "uppercase" }}>
+            Machimoto Cafe
+          </Text>
+          <Text as="p" size="h1" weight="semiBold">
+            {name}
+          </Text>
         </div>
 
-        <div className="rounded-xl border p-3">
+        <div
+          style={{
+            padding: "var(--mp-spacing-3)",
+            border: "var(--mp-border-widths-sm) solid var(--pxl-border-default)",
+            borderRadius: "var(--pxl-radius-lg)",
+          }}
+        >
           {dataUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={dataUrl} alt={`QR ${name}`} width={280} height={280} className="size-[280px]" />
+            <img
+              src={dataUrl}
+              alt={`QR ${name}`}
+              width={280}
+              height={280}
+              style={{ display: "block", width: "var(--mp-sizes-65)", height: "var(--mp-sizes-65)" }}
+            />
           ) : (
-            <div className="size-[280px] animate-pulse rounded-lg bg-neutral-100" />
+            <Skeleton width="var(--mp-sizes-65)" height="var(--mp-sizes-65)" />
           )}
         </div>
 
-        <div className="space-y-1">
-          <div className="text-xl font-bold">Scan untuk pesan</div>
-          <div className="text-sm text-neutral-600">Arahkan kamera HP ke QR untuk lihat menu &amp; pesan langsung dari meja.</div>
-          <div className="pt-1 text-[11px] font-mono text-neutral-400 break-all">{url}</div>
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-1)" }}>
+          <Text as="p" size="h2" weight="semiBold">
+            Scan untuk pesan
+          </Text>
+          <Text as="p" size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
+            Arahkan kamera HP ke QR untuk lihat menu &amp; pesan langsung dari meja.
+          </Text>
+          <Text as="p" size="body-small" style={{ color: "var(--mp-colors-text-secondary)", wordBreak: "break-all" }}>
+            {url}
+          </Text>
         </div>
       </div>
-    </div>
+    </>
   );
 }

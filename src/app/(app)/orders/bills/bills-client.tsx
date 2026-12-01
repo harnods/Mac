@@ -1,13 +1,32 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
+import {
+  Badge,
+  Banner,
+  Button,
+  ButtonGroup,
+  Divider,
+  EmptyState,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Skeleton,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  Text,
+  badgeColor,
+  toast,
+} from "@/pixel";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/pixel";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { formatRp } from "@/lib/format";
 import { formatRate, PBJT_RATE, SERVICE_CHARGE_RATE } from "@/lib/order-charges";
 import { closeTableBill } from "@/app/actions/orders";
@@ -37,6 +56,15 @@ type OrderDetail = {
   order_items: { name_snapshot: string; qty: number; unit_price: number; line_total: number }[];
 };
 
+const secondary: CSSProperties = { color: "var(--mp-colors-text-secondary)" };
+const stack = (gap: string): CSSProperties => ({ display: "flex", flexDirection: "column", gap });
+const spread: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: "var(--mp-spacing-3)",
+};
+
 function groupByTable(orders: OpenOrder[]): TableBill[] {
   const map = new Map<string, TableBill>();
   for (const o of orders) {
@@ -58,6 +86,21 @@ function groupByTable(orders: OpenOrder[]): TableBill[] {
   return [...map.values()].sort((a, b) => a.tableName.localeCompare(b.tableName));
 }
 
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+function AmountRow({ label, value, strong = false }: { label: ReactNode; value: number; strong?: boolean }) {
+  return (
+    <div style={spread}>
+      <Text as="span" size={strong ? "h3" : "body"} weight={strong ? "semiBold" : "regular"} style={strong ? undefined : secondary}>
+        {label}
+      </Text>
+      <Text as="span" size={strong ? "h3" : "body"} weight={strong ? "semiBold" : "regular"}>
+        {formatRp(value)}
+      </Text>
+    </div>
+  );
+}
+
 export function BillsClient({ initialOrders }: { initialOrders: OpenOrder[] }) {
   const router = useRouter();
   const bills = useMemo(() => groupByTable(initialOrders), [initialOrders]);
@@ -65,6 +108,7 @@ export function BillsClient({ initialOrders }: { initialOrders: OpenOrder[] }) {
   const [selectedBill, setSelectedBill] = useState<TableBill | null>(null);
   const [orderDetails, setOrderDetails] = useState<OrderDetail[]>([]);
   const [loadingDetails, setLoadingDetails] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
   const supabase = useRef(createClient());
 
   useEffect(() => {
@@ -80,6 +124,7 @@ export function BillsClient({ initialOrders }: { initialOrders: OpenOrder[] }) {
 
   async function openBillDialog(bill: TableBill) {
     setSelectedBill(bill);
+    setServerError(null);
     setLoadingDetails(true);
     const { data } = await supabase.current
       .from("orders")
@@ -92,12 +137,12 @@ export function BillsClient({ initialOrders }: { initialOrders: OpenOrder[] }) {
   }
 
   function confirmClose() {
-    if (!selectedBill) return;
+    if (!selectedBill || loadingDetails) return;
     const { tableId, tableName } = selectedBill;
     startClose(async () => {
       const res = await closeTableBill(tableId);
       if (!res.ok) {
-        toast.error(res.error);
+        setServerError(res.error);
       } else {
         toast.success(`Bill ${tableName} closed`);
         setSelectedBill(null);
@@ -107,11 +152,7 @@ export function BillsClient({ initialOrders }: { initialOrders: OpenOrder[] }) {
   }
 
   if (bills.length === 0) {
-    return (
-      <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
-        No open bills.
-      </div>
-    );
+    return <EmptyState title="No open bills" description="Open bills will appear here." />;
   }
 
   const subtotal = orderDetails.reduce((s, o) => s + Number(o.subtotal), 0);
@@ -121,89 +162,100 @@ export function BillsClient({ initialOrders }: { initialOrders: OpenOrder[] }) {
 
   return (
     <>
-      <div className="divide-y rounded-lg border">
-        {bills.map((bill) => (
-          <div key={bill.tableId} className="flex items-center justify-between gap-4 px-4 py-4">
-            <div className="min-w-0">
-              <div className="font-semibold">{bill.tableName}</div>
-              <div className="text-sm text-muted-foreground">
-                {bill.orderCount} order{bill.orderCount === 1 ? "" : "s"} ·{" "}
-                {bill.statuses.map((s) => (
-                  <Badge key={s} variant="secondary" className="mr-1 text-xs capitalize">
-                    {s}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-            <div className="flex items-center gap-3 shrink-0">
-              <span className="text-lg font-bold tabular-nums">{formatRp(bill.total)}</span>
-              <Button onClick={() => openBillDialog(bill)}>
-                Close Bill
-              </Button>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <Dialog open={!!selectedBill} onOpenChange={(open) => { if (!open) setSelectedBill(null); }}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{selectedBill?.tableName} — Summary</DialogTitle>
-          </DialogHeader>
-
-          {loadingDetails ? (
-            <div className="py-8 text-center text-sm text-muted-foreground">Loading...</div>
-          ) : (
-            <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
-              {orderDetails.map((order, i) => (
-                <div key={order.id} className="space-y-1">
-                  <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                    Order #{i + 1} · {order.order_number}
-                  </div>
-                  {order.order_items.map((item, j) => (
-                    <div key={j} className="flex justify-between text-sm gap-2">
-                      <span className="text-muted-foreground tabular-nums">{item.qty}×</span>
-                      <span className="flex-1">{item.name_snapshot}</span>
-                      <span className="tabular-nums">{formatRp(item.line_total)}</span>
-                    </div>
+      <Table>
+        <TableHead>
+          <TableRow>
+            <TableHeaderCell>Table</TableHeaderCell>
+            <TableHeaderCell align="right">Orders</TableHeaderCell>
+            <TableHeaderCell>Status</TableHeaderCell>
+            <TableHeaderCell align="right">Total</TableHeaderCell>
+            <TableHeaderCell aria-label="Actions" />
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {bills.map((bill) => (
+            <TableRow key={bill.tableId}>
+              <TableCell>{bill.tableName}</TableCell>
+              <TableCell align="right">{bill.orderCount}</TableCell>
+              <TableCell>
+                <span style={{ display: "inline-flex", flexWrap: "wrap", gap: "var(--mp-spacing-1)" }}>
+                  {bill.statuses.map((s) => (
+                    <Badge key={s} color={badgeColor(s)}>
+                      {capitalize(s)}
+                    </Badge>
                   ))}
-                </div>
-              ))}
+                </span>
+              </TableCell>
+              <TableCell align="right" className="pxl-datatable__td--nowrap">
+                {formatRp(bill.total)}
+              </TableCell>
+              <TableCell align="right">
+                <Button variant="secondary" onClick={() => openBillDialog(bill)}>
+                  Close bill
+                </Button>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
 
-              <Separator />
-
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Subtotal</span>
-                  <span className="tabular-nums">{formatRp(subtotal)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Service charge ({formatRate(SERVICE_CHARGE_RATE)})</span>
-                  <span className="tabular-nums">{formatRp(serviceCharge)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">PBJT ({formatRate(PBJT_RATE)})</span>
-                  <span className="tabular-nums">{formatRp(taxTotal)}</span>
-                </div>
+      <Modal isOpen={!!selectedBill} onClose={() => setSelectedBill(null)} size="md">
+        <ModalContent>
+          <ModalHeader>
+            {selectedBill?.tableName} — Summary
+            <ModalCloseButton />
+          </ModalHeader>
+          <ModalBody>
+            {loadingDetails ? (
+              <div style={stack("var(--mp-spacing-3)")} aria-busy="true">
+                <Skeleton width="60%" height={20} />
+                <Skeleton width="80%" height={20} />
+                <Skeleton width="40%" height={20} />
               </div>
+            ) : (
+              <div style={stack("var(--mp-spacing-5)")}>
+                {serverError && <Banner variant="danger">{serverError}</Banner>}
+                {orderDetails.map((order, i) => (
+                  <div key={order.id} style={stack("var(--mp-spacing-2)")}>
+                    <Text as="span" size="body-small" weight="semiBold" style={secondary}>
+                      Order #{i + 1} · {order.order_number}
+                    </Text>
+                    {order.order_items.map((item, j) => (
+                      <div key={j} style={spread}>
+                        <Text as="span" size="body">
+                          <span style={secondary}>{item.qty}×</span> {item.name_snapshot}
+                        </Text>
+                        <Text as="span" size="body" style={{ whiteSpace: "nowrap" }}>
+                          {formatRp(item.line_total)}
+                        </Text>
+                      </div>
+                    ))}
+                  </div>
+                ))}
 
-              <div className="flex justify-between font-bold text-base">
-                <span>Total</span>
-                <span className="tabular-nums">{formatRp(grandTotal)}</span>
+                <Divider />
+
+                <div style={stack("var(--mp-spacing-2)")}>
+                  <AmountRow label="Subtotal" value={subtotal} />
+                  <AmountRow label={`Service charge (${formatRate(SERVICE_CHARGE_RATE)})`} value={serviceCharge} />
+                  <AmountRow label={`PBJT (${formatRate(PBJT_RATE)})`} value={taxTotal} />
+                </div>
+                <AmountRow label="Total" value={grandTotal} strong />
               </div>
-            </div>
-          )}
-
-          <DialogFooter className="gap-2">
-            <Button variant="secondary" onClick={() => setSelectedBill(null)}>
-              Cancel
-            </Button>
-            <Button onClick={confirmClose} isDisabled={closing || loadingDetails}>
-              {closing ? "Closing..." : "Confirm Close Bill"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            )}
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button variant="ghost" onClick={() => setSelectedBill(null)}>
+                Cancel
+              </Button>
+              <Button onClick={confirmClose} isLoading={closing}>
+                Close bill
+              </Button>
+            </ButtonGroup>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
     </>
   );
 }

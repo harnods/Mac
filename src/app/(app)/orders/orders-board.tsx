@@ -1,12 +1,24 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { Clock } from "lucide-react";
+import {
+  Banner,
+  Button,
+  ButtonGroup,
+  Divider,
+  EmptyState,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Tag,
+  Text,
+  toast,
+} from "@/pixel";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/pixel";
-import { Badge } from "@/components/ui/badge";
 import { formatRp } from "@/lib/format";
 import { updateOrderStatus } from "@/app/actions/orders";
 
@@ -95,9 +107,33 @@ function getOrderTotalForView(order: Order, view: BoardView) {
   return getOrderItemsForView(order, view).reduce((sum, item) => sum + Number(item.line_total), 0);
 }
 
+
+const secondary: CSSProperties = { color: "var(--mp-colors-text-secondary)" };
+const stack = (gap: string): CSSProperties => ({ display: "flex", flexDirection: "column", gap });
+const spread: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: "var(--mp-spacing-3)",
+};
+const card: CSSProperties = {
+  ...stack("var(--mp-spacing-2)"),
+  padding: "var(--mp-spacing-3) var(--mp-spacing-4)",
+  border: "var(--mp-border-widths-sm) solid var(--pxl-border-default)",
+  borderRadius: "var(--pxl-radius-md)",
+  background: "var(--mp-colors-background-surface)",
+};
+
+/**
+ * The bar / kitchen pipeline: three status columns of order cards, live via a
+ * Supabase realtime channel (new orders chime and toast). Cards are built from
+ * Pixel Text / Tag / Button with token-only layout — a board, not a table.
+ */
 export function OrdersBoard({ initialOrders, view = "all" }: { initialOrders: Order[]; view?: BoardView }) {
   const router = useRouter();
-  const [, startTransition] = useTransition();
+  const [pending, startTransition] = useTransition();
+  const [cancelTarget, setCancelTarget] = useState<Order | null>(null);
+  const [cancelError, setCancelError] = useState<string | null>(null);
   const knownIds = useRef<Set<string>>(new Set(initialOrders.map((o) => o.id)));
   const visibleOrders = useMemo(
     () =>
@@ -147,83 +183,156 @@ export function OrdersBoard({ initialOrders, view = "all" }: { initialOrders: Or
   function advance(orderId: string, status: string) {
     startTransition(async () => {
       const res = await updateOrderStatus(orderId, status);
-      if (!res.ok) toast.error(res.error);
-      else router.refresh();
+      if (!res.ok) {
+        // A failed status move has no field to sit under (rule/toast-success-only).
+        toast.error(res.error); // pixel-police-allow-toast-error
+      } else router.refresh();
+    });
+  }
+
+  function confirmCancel() {
+    if (!cancelTarget) return;
+    const id = cancelTarget.id;
+    startTransition(async () => {
+      const res = await updateOrderStatus(id, "cancelled");
+      if (!res.ok) {
+        setCancelError(res.error);
+        return;
+      }
+      toast.success("Order cancelled");
+      setCancelTarget(null);
+      router.refresh();
     });
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-      {COLUMNS.map((col) => {
-        const orders = visibleOrders.filter((o) => o.status === col.key);
-        return (
-          <div key={col.key} className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold">{col.label}</h2>
-              <Badge variant="secondary" className="tabular-nums">
-                {orders.length}
-              </Badge>
-            </div>
-            <div className="space-y-3">
-              {orders.length === 0 && (
-                <div className="rounded-lg border border-dashed p-6 text-center text-xs text-muted-foreground">
-                  Empty
+    <>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, var(--mp-sizes-65)), 1fr))",
+          gap: "var(--mp-spacing-4)",
+          alignItems: "start",
+        }}
+      >
+        {COLUMNS.map((col) => {
+          const orders = visibleOrders.filter((o) => o.status === col.key);
+          return (
+            <section key={col.key} style={stack("var(--mp-spacing-3)")}>
+              <div style={spread}>
+                <Text as="h2" size="h3" weight="semiBold">
+                  {col.label}
+                </Text>
+                <Tag size="sm">{orders.length}</Tag>
+              </div>
+              {orders.length === 0 ? (
+                <EmptyState inline title="No orders" />
+              ) : (
+                <div style={stack("var(--mp-spacing-3)")}>
+                  {orders.map((order) => (
+                    <div key={order.id} style={card}>
+                      <div style={{ ...spread, alignItems: "flex-start" }}>
+                        <div style={{ ...stack("var(--mp-spacing-1)"), minWidth: 0 }}>
+                          <Text as="span" size="h3" weight="semiBold">
+                            {order.table_name_snapshot ?? order.customer_name ?? order.customer_phone ?? "—"}
+                          </Text>
+                          <Text as="span" size="body-small" style={secondary}>
+                            {order.order_number}
+                          </Text>
+                        </div>
+                        <Text as="span" size="body-small" style={{ ...secondary, whiteSpace: "nowrap" }}>
+                          {timeAgo(order.created_at)}
+                        </Text>
+                      </div>
+
+                      <ul style={{ ...stack("var(--mp-spacing-1)"), listStyle: "none", margin: 0, padding: 0 }}>
+                        {order.order_items.map((li) => (
+                          <li key={li.id} style={{ minWidth: 0 }}>
+                            <Text as="span" size="body" style={{ display: "block" }}>
+                              <span style={secondary}>{li.qty}×</span> {li.name_snapshot}
+                            </Text>
+                            {li.note && (
+                              <Text
+                                as="span"
+                                size="body-small"
+                                style={{ display: "block", paddingLeft: "var(--mp-spacing-5)", color: "var(--mp-colors-text-warning)" }}
+                              >
+                                ↳ {li.note}
+                              </Text>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+
+                      {order.notes && (
+                        <Text
+                          size="body-small"
+                          style={{
+                            ...secondary,
+                            padding: "var(--mp-spacing-1) var(--mp-spacing-2)",
+                            borderRadius: "var(--pxl-radius-sm)",
+                            background: "var(--mp-colors-background-neutral-subtle)",
+                          }}
+                        >
+                          {order.notes}
+                        </Text>
+                      )}
+
+                      <Divider />
+
+                      <div style={spread}>
+                        <Text as="span" size="body" weight="semiBold">
+                          {formatRp(order.total)}
+                        </Text>
+                        <ButtonGroup>
+                          <Button
+                            variant="dangerSubtle"
+                            onClick={() => {
+                              setCancelError(null);
+                              setCancelTarget(order);
+                            }}
+                          >
+                            Cancel order
+                          </Button>
+                          <Button variant="secondary" onClick={() => advance(order.id, col.next)}>
+                            {col.nextLabel}
+                          </Button>
+                        </ButtonGroup>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
-              {orders.map((order) => (
-                <div key={order.id} className="rounded-lg border bg-card p-3 space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="text-lg font-bold tabular-nums leading-none">
-                        {order.table_name_snapshot ?? order.customer_name ?? order.customer_phone ?? "—"}
-                      </div>
-                      <div className="mt-1 text-xs text-muted-foreground">
-                        {order.order_number}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                      <Clock className="size-3" /> {timeAgo(order.created_at)}
-                    </div>
-                  </div>
+            </section>
+          );
+        })}
+      </div>
 
-                  <ul className="space-y-0.5 text-sm">
-                    {order.order_items.map((li) => (
-                      <li key={li.id} className="min-w-0">
-                        <span className="block truncate">
-                          <span className="tabular-nums text-muted-foreground">{li.qty}×</span>{" "}
-                          {li.name_snapshot}
-                        </span>
-                        {li.note && (
-                          <span className="block pl-5 text-xs text-amber-600 dark:text-amber-400">↳ {li.note}</span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-
-                  {order.notes && (
-                    <p className="rounded bg-muted px-2 py-1 text-xs text-muted-foreground">
-                      {order.notes}
-                    </p>
-                  )}
-
-                  <div className="flex items-center justify-between border-t pt-2">
-                    <span className="text-sm font-medium tabular-nums">{formatRp(order.total)}</span>
-                    <div className="flex gap-1">
-                      <Button variant="ghost" className="h-8 text-xs text-muted-foreground" onClick={() => advance(order.id, "cancelled")}
-                      >
-                        Cancel
-                      </Button>
-                      <Button className="h-8 text-xs" onClick={() => advance(order.id, col.next)}>
-                        {col.nextLabel}
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              ))}
+      {/* Cancelling an order is destructive — confirm first (rule/btn-danger-confirm). */}
+      <Modal isOpen={!!cancelTarget} onClose={() => setCancelTarget(null)} size="sm">
+        <ModalContent>
+          <ModalHeader>
+            Cancel order {cancelTarget?.order_number}?
+            <ModalCloseButton />
+          </ModalHeader>
+          <ModalBody>
+            <div style={stack("var(--mp-spacing-4)")}>
+              {cancelError && <Banner variant="danger">{cancelError}</Banner>}
+              <Text size="body">Cancelled orders cannot be restored.</Text>
             </div>
-          </div>
-        );
-      })}
-    </div>
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button variant="ghost" onClick={() => setCancelTarget(null)}>
+                Keep order
+              </Button>
+              <Button variant="danger" onClick={confirmCancel} isLoading={pending}>
+                Cancel order
+              </Button>
+            </ButtonGroup>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
+    </>
   );
 }

@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
+import { Page, Tag } from "@/pixel";
 import { ManualOrderClient, type ManualCategory, type ManualItem } from "./manual-order-client";
 
 export const dynamic = "force-dynamic";
@@ -61,9 +62,15 @@ export default async function ManualOrderPage({
     });
 
   return (
-    <ManualOrderClient
-      categories={categories}
-      table={{ id: table.id as string, name: table.name as string, code: table.code as string }}
-    />
+    <Page
+      title="Manual order"
+      breadcrumb={[{ label: "POS", href: "/orders" }]}
+      titleAdornment={<Tag>{table.name as string}</Tag>}
+    >
+      <ManualOrderClient
+        categories={categories}
+        table={{ id: table.id as string, name: table.name as string, code: table.code as string }}
+      />
+    </Page>
   );
 }

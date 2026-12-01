@@ -1,13 +1,11 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DetailBackButton } from "@/components/employees/detail-back-button";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P, canAccessRecipeStation, canViewCost } from "@/lib/permissions";
 import { convertToPieces, formatNum } from "@/lib/units";
 import { formatRp, formatDate, updaterName } from "@/lib/format";
 import { Qty } from "@/components/shared/qty";
-import { DetailSection, DetailRow } from "@/components/ui/detail-list";
+import { DetailBody, DetailSection, InfoList, Page, Text } from "@/pixel";
 import { RecipeDetailActions } from "@/components/recipes/recipe-detail-actions";
 import { RecipeIngredientsList } from "@/components/recipes/recipe-ingredients-list";
 import type { CostableItem } from "@/lib/cogs";
@@ -15,6 +13,8 @@ import { calculateRecipeCostRecursive } from "@/lib/cogs-server";
 import type { RecipeWithItems } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
+
+const secondary = { color: "var(--mp-colors-text-secondary)" } as const;
 
 export default async function RecipeDetailPage({
   params,
@@ -63,65 +63,53 @@ export default async function RecipeDetailPage({
   const sellPrice = recipe.product?.sell_price ?? null;
   const cogsPercent = !isWip && sellPrice != null && sellPrice > 0 ? (cogs.costPerYieldUnit / sellPrice) * 100 : null;
   const yieldUnit = isWip ? (recipe.unit ?? recipe.product?.unit ?? null) : (recipe.product?.unit ?? null);
+  const totalPcs =
+    recipe.weight_per_pcs != null && yieldUnit != null
+      ? convertToPieces(recipe.yield_qty, yieldUnit, recipe.weight_per_pcs, recipe.weight_unit)
+      : null;
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <DetailBackButton href="/recipes" />
-          <h1 className="text-2xl font-semibold tracking-tight">{recipe.name}</h1>
-        </div>
-        {isAdmin && <RecipeDetailActions id={id} name={recipe.name} />}
-      </div>
+    <Page
+      title={recipe.name}
+      breadcrumb={[{ label: "Recipes", href: "/recipes" }]}
+      actions={isAdmin ? <RecipeDetailActions id={id} name={recipe.name} /> : undefined}
+    >
+      <DetailBody>
+        {recipe.product && (
+          <DetailSection title="Recipe info">
+            <InfoList
+              rows={[
+                { label: "Recipe type", value: isWip ? "For prep item" : "Product" },
+                { label: "Output", value: recipe.product.name },
+                { label: "Category", value: recipe.station ? (recipe.station === "bar" ? "Bar" : "Kitchen") : null },
+                {
+                  label: "Yield",
+                  value: (
+                    <>
+                      <Qty value={recipe.yield_qty} unit={isWip ? (recipe.unit ?? recipe.product.unit) : recipe.product.unit} /> per prep
+                    </>
+                  ),
+                },
+                {
+                  label: "Weight per pcs",
+                  hidden: recipe.weight_per_pcs == null,
+                  value:
+                    recipe.weight_per_pcs != null ? (
+                      <>
+                        <Qty value={recipe.weight_per_pcs} unit={recipe.weight_unit ?? "g"} />
+                        {totalPcs != null && isFinite(totalPcs) && (
+                          <span style={secondary}> — {formatNum(totalPcs)} pcs total</span>
+                        )}
+                      </>
+                    ) : null,
+                },
+                { label: "Last updated", value: `${formatDate(recipe.updated_at)} by ${updaterName(recipe.updater)}` },
+              ]}
+            />
+          </DetailSection>
+        )}
 
-      {recipe.product && (
-        <div className="grid grid-cols-12 gap-8">
-          <div className="col-span-12 space-y-8 lg:col-span-6">
-            <DetailSection title="Details">
-              <DetailRow label="Recipe type" value={isWip ? "For prep item" : "Product"} />
-              <DetailRow label="Output" value={recipe.product.name} />
-              <DetailRow
-                label="Category"
-                value={recipe.station ? (recipe.station === "bar" ? "Bar" : "Kitchen") : null}
-              />
-              <DetailRow
-                label="Yield"
-                value={
-                  <span className="tabular-nums">
-                    <Qty value={recipe.yield_qty} unit={isWip ? (recipe.unit ?? recipe.product.unit) : recipe.product.unit} /> per prep
-                  </span>
-                }
-              />
-              {recipe.weight_per_pcs != null && (
-                <DetailRow
-                  label="Weight per pcs"
-                  value={
-                    <span className="tabular-nums">
-                      <Qty value={recipe.weight_per_pcs} unit={recipe.weight_unit ?? "g"} />
-                      {yieldUnit != null && (() => {
-                        const pcs = convertToPieces(recipe.yield_qty, yieldUnit, recipe.weight_per_pcs, recipe.weight_unit);
-                        return pcs != null && isFinite(pcs) ? (
-                          <span className="text-muted-foreground"> — {formatNum(pcs)} pcs total</span>
-                        ) : null;
-                      })()}
-                    </span>
-                  }
-                />
-              )}
-              <DetailRow
-                label="Last updated"
-                value={`${formatDate(recipe.updated_at)} by ${updaterName(recipe.updater)}`}
-              />
-            </DetailSection>
-          </div>
-        </div>
-      )}
-
-      <section className="space-y-2">
-        <h2 className="text-base font-semibold">Ingredients</h2>
-        {recipe.recipe_items.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No ingredients.</p>
-        ) : (
+        <DetailSection title="Ingredients">
           <RecipeIngredientsList
             showCost={viewCost}
             rows={recipe.recipe_items.map((ri, idx) => ({
@@ -130,37 +118,41 @@ export default async function RecipeDetailPage({
               line: viewCost ? cogs.lines[idx] : { ...cogs.lines[idx], cost: null, source: null },
             }))}
           />
-        )}
-      </section>
+        </DetailSection>
 
-      {viewCost && recipe.recipe_items.length > 0 && (
-        <div className="grid grid-cols-12 gap-8">
-          <div className="col-span-12 space-y-8 lg:col-span-6">
-            <DetailSection title="Cost">
-              <DetailRow
-                label="Total COGS"
-                value={
-                  <span className="tabular-nums font-medium">
-                    {formatRp(cogs.totalCost)}
-                    {cogs.hasIncompleteCost && (
-                      <span className="text-muted-foreground text-xs font-normal"> (incomplete — some ingredients have no cost data)</span>
-                    )}
-                  </span>
-                }
-              />
-              {recipe.yield_qty !== 1 && yieldUnit && (
-                <DetailRow label={`Cost per ${yieldUnit}`} value={<span className="tabular-nums">{formatRp(cogs.costPerYieldUnit)}</span>} />
-              )}
-              {sellPrice != null && (
-                <DetailRow label="Sell price" value={<span className="tabular-nums">{formatRp(sellPrice)}</span>} />
-              )}
-              {cogsPercent != null && (
-                <DetailRow label="COGS %" value={<span className="tabular-nums">{formatNum(cogsPercent)}%</span>} />
-              )}
-            </DetailSection>
-          </div>
-        </div>
-      )}
-    </div>
+        {viewCost && recipe.recipe_items.length > 0 && (
+          <DetailSection title="Cost">
+            <InfoList
+              rows={[
+                {
+                  label: "Total COGS",
+                  value: (
+                    <>
+                      {formatRp(cogs.totalCost)}
+                      {cogs.hasIncompleteCost && (
+                        <Text as="span" size="body-small" style={{ ...secondary, display: "block" }}>
+                          Incomplete — some ingredients have no cost data
+                        </Text>
+                      )}
+                    </>
+                  ),
+                },
+                {
+                  label: `Cost per ${yieldUnit ?? "unit"}`,
+                  hidden: !(recipe.yield_qty !== 1 && yieldUnit),
+                  value: formatRp(cogs.costPerYieldUnit),
+                },
+                { label: "Sell price", hidden: sellPrice == null, value: sellPrice != null ? formatRp(sellPrice) : null },
+                {
+                  label: "COGS %",
+                  hidden: cogsPercent == null,
+                  value: cogsPercent != null ? `${formatNum(cogsPercent)}%` : null,
+                },
+              ]}
+            />
+          </DetailSection>
+        )}
+      </DetailBody>
+    </Page>
   );
 }

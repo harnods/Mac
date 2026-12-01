@@ -1,14 +1,26 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "@/pixel";
-import { Printer, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  Badge,
+  Banner,
+  Button,
+  ButtonGroup,
+  EmptyState,
+  FormControl,
+  Select,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  Text,
+  Toggle,
+  badgeColor,
+  toast,
+} from "@/pixel";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/pixel";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatRp, formatDateTime } from "@/lib/format";
 import { buildStationDocket, buildTableChecker, buildTestDocket, type TableChecker } from "@/lib/escpos";
 import { getPairedPrinters, printToPaired, reconnectPrinter, keepAlivePrinter, hasLivePrinter } from "@/lib/printer";
@@ -36,6 +48,15 @@ const DOCKET_KEY = "machitori.print_auto_docket";
 const CHECKER_KEY = "machitori.print_auto_checker";
 
 /** Unassigned products default to the bar. */
+const secondary: CSSProperties = { color: "var(--mp-colors-text-secondary)" };
+const stack = (gap: string): CSSProperties => ({ display: "flex", flexDirection: "column", gap });
+const spread: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: "var(--mp-spacing-3)",
+};
+
 function itemStation(it: OrderItem): "bar" | "kitchen" {
   return it.item?.station === "kitchen" ? "kitchen" : "bar";
 }
@@ -90,6 +111,9 @@ export function PrintStationClient() {
   useEffect(() => { checkerRef.current = autoChecker; }, [autoChecker]);
 
   useEffect(() => {
+    // Client-only state (localStorage, Web Bluetooth) read after mount so SSR and
+    // the first client render agree.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true);
     setPrinterName(getPairedPrinters()[0]?.name ?? null);
     try {
@@ -189,7 +213,7 @@ export function PrintStationClient() {
         setFailed((prev) => (prev.some((o) => o.id === order.id) ? prev : [order, ...prev]));
         setConnected(hasLivePrinter());
         alarm();
-        if (!opts.silent) toast.error(`Gagal print: ${msg}`);
+        if (!opts.silent) toast.error(`Gagal print: ${msg}`); // pixel-police-allow-toast-error
       }
     },
     [dailyQueue, fetchOrders],
@@ -245,7 +269,7 @@ export function PrintStationClient() {
     const ok = await reconnectPrinter();
     setConnected(hasLivePrinter());
     setBusy(false);
-    if (!ok) toast.error("Tidak bisa hubungkan ulang otomatis — coba Test print untuk pilih printer.");
+    if (!ok) toast.error("Tidak bisa hubungkan ulang otomatis — coba Test print untuk pilih printer."); // pixel-police-allow-toast-error
     else toast.success("Printer tersambung kembali");
   }
 
@@ -263,7 +287,7 @@ export function PrintStationClient() {
       toast.success("Test print terkirim — printer siap");
     } catch (err) {
       const msg = (err as Error).message;
-      if (!/cancelled|User cancelled/i.test(msg)) toast.error(`Gagal: ${msg}`);
+      if (!/cancelled|User cancelled/i.test(msg)) toast.error(`Gagal: ${msg}`); // pixel-police-allow-toast-error
     } finally {
       setBusy(false);
     }
@@ -271,139 +295,167 @@ export function PrintStationClient() {
 
   if (!secure) {
     return (
-      <div className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground flex gap-3">
-        <AlertTriangle className="size-5 shrink-0 text-amber-500" />
-        <div>
-          Web Bluetooth hanya jalan di koneksi aman (HTTPS). Buka halaman ini dari URL produksi
-          (HTTPS) di tablet Android — bukan dari IP lokal.
-        </div>
-      </div>
+      <Banner variant="warning">
+        Web Bluetooth hanya jalan di koneksi aman (HTTPS). Buka halaman ini dari URL produksi
+        (HTTPS) di tablet Android — bukan dari IP lokal.
+      </Banner>
     );
   }
 
   return (
-    <div className="space-y-5">
-      <div className="rounded-lg border p-4 space-y-4">
+    <div style={stack("var(--mp-spacing-6)")}>
+      <div style={stack("var(--mp-spacing-5)")}>
         {mounted && !printerName ? (
-          <div className="flex items-start gap-2 text-sm text-muted-foreground">
-            <AlertTriangle className="size-4 shrink-0 mt-0.5 text-amber-500" />
-            <span>Belum ada printer yang di-pair. Pair dulu di bagian Printers di atas.</span>
-          </div>
+          <Banner variant="warning">Belum ada printer yang di-pair. Pair dulu di bagian Printers di atas.</Banner>
         ) : (
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              {connected ? (
-                <CheckCircle2 className="size-5 text-green-600" />
-              ) : (
-                <AlertTriangle className="size-5 text-amber-500" />
-              )}
-              <span className="text-sm">Printer: {printerName ?? "…"}</span>
-              <Badge variant={connected ? "secondary" : "outline"} className="text-xs">
+          <div style={{ ...spread, flexWrap: "wrap" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+              <Text as="span" size="body">
+                Printer: {printerName ?? "…"}
+              </Text>
+              <Badge color={badgeColor(connected ? "connected" : "disconnected")}>
                 {connected ? "Tersambung" : "Terputus"}
               </Badge>
-            </div>
-            <div className="flex gap-2">
+            </span>
+            <ButtonGroup>
               {!connected && (
-                <Button onClick={reconnectNow} isDisabled={busy}>
-                  {busy ? "…" : "Hubungkan"}
+                <Button variant="secondary" onClick={reconnectNow} isLoading={busy}>
+                  Hubungkan
                 </Button>
               )}
-              <Button variant="secondary" onClick={testPrint} isDisabled={busy}>
-                <Printer className="size-4" /> {busy ? "…" : "Test print"}
+              <Button variant="secondary" onClick={testPrint} isLoading={busy}>
+                Test print
               </Button>
-            </div>
+            </ButtonGroup>
           </div>
         )}
 
-        <div className="space-y-1.5">
-          <Label>Lokasi printer</Label>
-          <Select value={location} onValueChange={changeLocation}>
-            <SelectTrigger className="sm:w-48"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Bar">Bar</SelectItem>
-              <SelectItem value="Kitchen">Kitchen</SelectItem>
-            </SelectContent>
-          </Select>
+        <div style={{ maxWidth: "var(--mp-sizes-56)" }}>
+          <FormControl label="Lokasi printer" htmlFor="print-location">
+            <Select
+              id="print-location"
+              isFullWidth
+              value={location}
+              onChange={(e) => changeLocation(e.target.value)}
+              options={[
+                { value: "Bar", label: "Bar" },
+                { value: "Kitchen", label: "Kitchen" },
+              ]}
+            />
+          </FormControl>
         </div>
 
-        <div className="space-y-3 rounded-lg bg-muted/40 p-3">
-          <div className="flex items-center gap-2">
-            <Switch id="docket" checked={autoDocket} onCheckedChange={(v) => { setAutoDocket(v); persistToggle(DOCKET_KEY, v); }} />
-            <Label htmlFor="docket" className="text-sm cursor-pointer">
-              Auto-print docket <span className="text-muted-foreground">(hanya item {location})</span>
-            </Label>
-          </div>
-          <div className="flex items-center gap-2">
-            <Switch id="checker" checked={autoChecker} onCheckedChange={(v) => { setAutoChecker(v); persistToggle(CHECKER_KEY, v); }} />
-            <Label htmlFor="checker" className="text-sm cursor-pointer">
-              Auto-print table checker <span className="text-muted-foreground">(seluruh order — nyalakan di 1 station saja)</span>
-            </Label>
-          </div>
-        </div>
+        <Toggle
+          id="docket"
+          checked={autoDocket}
+          onChange={(e) => {
+            setAutoDocket(e.target.checked);
+            persistToggle(DOCKET_KEY, e.target.checked);
+          }}
+          label="Auto-print docket"
+          description={`Hanya item ${location}`}
+        />
+        <Toggle
+          id="checker"
+          checked={autoChecker}
+          onChange={(e) => {
+            setAutoChecker(e.target.checked);
+            persistToggle(CHECKER_KEY, e.target.checked);
+          }}
+          label="Auto-print table checker"
+          description="Seluruh order — nyalakan di 1 station saja"
+        />
 
-        <p className="text-xs text-muted-foreground">
+        <Text size="body-small" style={secondary}>
           Biarkan halaman ini terbuka di tablet {location.toLowerCase()}. Setiap pesanan baru (QR
           customer maupun manual) otomatis dicetak. Produk tanpa station dianggap Bar.
-        </p>
+        </Text>
       </div>
 
       {failed.length > 0 && (
-        <div className="rounded-lg border border-destructive bg-destructive/10 p-4 space-y-3">
-          <div className="flex items-center gap-2 text-sm font-semibold text-destructive">
-            <AlertTriangle className="size-4 shrink-0" />
-            {failed.length} pesanan belum tercetak — printer terputus
+        <div style={stack("var(--mp-spacing-3)")}>
+          <Banner variant="danger" title={`${failed.length} pesanan belum tercetak — printer terputus`}>
+            Cetak ulang setelah printer tersambung lagi.
+          </Banner>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell>Order</TableHeaderCell>
+                <TableHeaderCell>Meja</TableHeaderCell>
+                <TableHeaderCell aria-label="Actions" />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {failed.map((o) => (
+                <TableRow key={o.id}>
+                  <TableCell>{o.order_number}</TableCell>
+                  <TableCell>{o.table_name_snapshot ?? "—"}</TableCell>
+                  <TableCell align="right">
+                    <Button
+                      variant="secondary"
+                      onClick={() => printOrder(o, { docket: true, checker: autoChecker, allowPrompt: true })}
+                      isLoading={busy}
+                    >
+                      Cetak
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          <div>
+            <Button variant="secondary" onClick={reprintFailed} isLoading={busy}>
+              Coba cetak semua
+            </Button>
           </div>
-          <div className="divide-y rounded-lg border bg-background">
-            {failed.map((o) => (
-              <div key={o.id} className="flex items-center justify-between gap-3 px-3 py-2">
-                <div className="min-w-0">
-                  <span className="font-bold tabular-nums">{o.order_number}</span>
-                  {o.table_name_snapshot && (
-                    <span className="ml-2 text-xs text-muted-foreground">{o.table_name_snapshot}</span>
-                  )}
-                </div>
-                <Button onClick={() => printOrder(o, { docket: true, checker: autoChecker, allowPrompt: true })} isDisabled={busy}>
-                  <Printer className="size-4" /> Cetak
-                </Button>
-              </div>
-            ))}
-          </div>
-          <Button variant="secondary" onClick={reprintFailed} isDisabled={busy}>
-            Coba cetak semua
-          </Button>
         </div>
       )}
 
-      <div className="space-y-2">
-        <h2 className="text-sm font-semibold">Pesanan aktif</h2>
+      <section style={stack("var(--mp-spacing-3)")}>
+        <Text as="h3" size="h3" weight="semiBold">
+          Pesanan aktif
+        </Text>
         {orders.length === 0 ? (
-          <div className="rounded-lg border border-dashed p-6 text-center text-xs text-muted-foreground">
-            Belum ada pesanan.
-          </div>
+          <EmptyState inline title="Belum ada pesanan" />
         ) : (
-          <div className="divide-y rounded-lg border">
-            {orders.map((o) => (
-              <div key={o.id} className="flex items-center justify-between gap-3 px-4 py-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold tabular-nums">{o.order_number}</span>
-                    {o.table_name_snapshot && (
-                      <span className="text-xs text-muted-foreground">{o.table_name_snapshot}</span>
-                    )}
-                    {o.printed_at && <Badge variant="secondary" className="text-xs">Tercetak</Badge>}
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    {o.order_items.length} item · {formatRp(o.total)} · {formatDateTime(o.created_at)}
-                  </div>
-                </div>
-                <Button variant="secondary" onClick={() => printOrder(o, { docket: true, checker: autoChecker })} isDisabled={busy}>
-                  <Printer className="size-4" /> Print
-                </Button>
-              </div>
-            ))}
-          </div>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell>Order</TableHeaderCell>
+                <TableHeaderCell>Meja</TableHeaderCell>
+                <TableHeaderCell align="right">Item</TableHeaderCell>
+                <TableHeaderCell align="right">Total</TableHeaderCell>
+                <TableHeaderCell>Dibuat</TableHeaderCell>
+                <TableHeaderCell>Status</TableHeaderCell>
+                <TableHeaderCell aria-label="Actions" />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {orders.map((o) => (
+                <TableRow key={o.id}>
+                  <TableCell>{o.order_number}</TableCell>
+                  <TableCell>{o.table_name_snapshot ?? "—"}</TableCell>
+                  <TableCell align="right">{o.order_items.length}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    {formatRp(o.total)}
+                  </TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap">{formatDateTime(o.created_at)}</TableCell>
+                  <TableCell>{o.printed_at ? <Badge color={badgeColor("printed")}>Tercetak</Badge> : "—"}</TableCell>
+                  <TableCell align="right">
+                    <Button
+                      variant="secondary"
+                      onClick={() => printOrder(o, { docket: true, checker: autoChecker })}
+                      isLoading={busy}
+                    >
+                      Print
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         )}
-      </div>
+      </section>
     </div>
   );
 }

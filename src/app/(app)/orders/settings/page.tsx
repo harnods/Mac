@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth";
+import { DetailBody, DetailSection, Page, Text } from "@/pixel";
 import { PrintStationClient } from "../print-station/print-station-client";
 import { PrinterPairing } from "@/components/orders/printer-pairing";
 
@@ -10,21 +11,20 @@ export default async function OrdersSettingsPage() {
   if (!profile) redirect("/login");
 
   return (
-    <div className="space-y-4 max-w-2xl">
-      <h1 className="text-2xl font-semibold tracking-tight">Orders settings</h1>
-      <div className="space-y-2">
-        <h2 className="text-sm font-semibold">Printers</h2>
-        <p className="text-sm text-muted-foreground">
-          Pair a Bluetooth thermal printer. The device name and MAC address are shown when the
-          printer exposes them; otherwise the Bluetooth device ID is used.
-        </p>
-        <PrinterPairing />
-      </div>
+    <Page title="Orders settings">
+      <DetailBody>
+        <DetailSection title="Printers">
+          <Text size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
+            Pair a Bluetooth thermal printer. The device name and MAC address are shown when the
+            printer exposes them; otherwise the Bluetooth device ID is used.
+          </Text>
+          <PrinterPairing />
+        </DetailSection>
 
-      <div className="space-y-2">
-        <h2 className="text-sm font-semibold">Print station</h2>
-        <PrintStationClient />
-      </div>
-    </div>
+        <DetailSection title="Print station">
+          <PrintStationClient />
+        </DetailSection>
+      </DetailBody>
+    </Page>
   );
 }

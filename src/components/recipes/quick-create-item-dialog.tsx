@@ -1,38 +1,34 @@
 "use client";
 
-import { useState, useTransition, useEffect } from "react";
-import { toast, ComboboxTrigger } from "@/pixel";
-import { Check, ChevronsUpDown } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { useState, useTransition, type FormEvent } from "react";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+  Autocomplete,
+  Banner,
+  Button,
+  ButtonGroup,
+  FormControl,
+  Input,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Radio,
+  toast,
+} from "@/pixel";
 import { createItem } from "@/app/actions/inventory";
 import type { Item } from "@/lib/supabase/types";
 
 type CreatedItem = Pick<Item, "id" | "name" | "unit" | "type">;
+type ItemType = "ingredient" | "supply" | "prep_item";
 
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialName: string;
   /** Which types are selectable. Single entry = locked. */
-  allowedTypes: Array<"ingredient" | "supply" | "prep_item">;
+  allowedTypes: ItemType[];
   units: string[];
   onCreated: (item: CreatedItem) => void;
 };
@@ -43,142 +39,110 @@ const TYPE_LABELS: Record<string, string> = {
   prep_item: "Prep item",
 };
 
-export function QuickCreateItemDialog({
-  open, onOpenChange, initialName, allowedTypes, units, onCreated,
-}: Props) {
+/** Create an item from a recipe's ingredient picker without leaving the form. */
+export function QuickCreateItemDialog(props: Props) {
+  // Remount the body each time it opens so the fields start from the typed name.
+  return (
+    <Modal isOpen={props.open} onClose={() => props.onOpenChange(false)} size="md">
+      {props.open && <QuickCreateBody {...props} />}
+    </Modal>
+  );
+}
+
+function QuickCreateBody({ onOpenChange, initialName, allowedTypes, units, onCreated }: Props) {
   const [pending, start] = useTransition();
   const [name, setName] = useState(initialName);
-  const [type, setType] = useState<"ingredient" | "supply" | "prep_item">(allowedTypes[0]);
-  const [unit, setUnit] = useState(units[0] ?? "pcs");
-  const [unitOpen, setUnitOpen] = useState(false);
-  const [unitSearch, setUnitSearch] = useState("");
+  const [type, setType] = useState<ItemType>(allowedTypes[0]);
+  const [unit, setUnit] = useState<string | null>(units[0] ?? "pcs");
+  const [errors, setErrors] = useState<{ name?: string; unit?: string }>({});
+  const [serverError, setServerError] = useState<string | null>(null);
 
-  // Sync name + type when dialog re-opens
-  useEffect(() => {
-    if (open) {
-      setName(initialName);
-      setType(allowedTypes[0]);
-      setUnit(units[0] ?? "pcs");
-      setUnitSearch("");
-    }
-  }, [open, initialName, allowedTypes, units]);
-
-  const exactUnitMatch = units.some((u) => u.toLowerCase() === unitSearch.toLowerCase());
-
-  function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!name.trim()) { toast.error("Name is required"); return; }
-    if (!unit) { toast.error("Unit is required"); return; }
+    const next: typeof errors = {};
+    if (!name.trim()) next.name = "Enter a name.";
+    if (!unit) next.unit = "Choose a unit.";
+    setErrors(next);
+    if (next.name || next.unit) return;
 
     start(async () => {
-      const res = await createItem({ name: name.trim(), category_id: null, unit, type });
-      if (!res.ok) { toast.error(res.error); return; }
-      onCreated({ id: res.id!, name: name.trim(), unit, type });
-      toast.success(`"${name.trim()}" created`);
+      const res = await createItem({ name: name.trim(), category_id: null, unit: unit!, type });
+      if (!res.ok) { setServerError(res.error); return; }
+      onCreated({ id: res.id!, name: name.trim(), unit: unit!, type });
+      toast.success(`${name.trim()} created`);
       onOpenChange(false);
     });
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Quick add item</DialogTitle>
-        </DialogHeader>
+    <ModalContent>
+      <ModalHeader>
+        New item
+        <ModalCloseButton />
+      </ModalHeader>
+      <form onSubmit={handleSubmit} noValidate>
+        <ModalBody>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+            {serverError && <Banner variant="danger">{serverError}</Banner>}
+            <FormControl label="Name" htmlFor="qc-name" isRequired isInvalid={!!errors.name} errorMessage={errors.name}>
+              <Input
+                id="qc-name"
+                isFullWidth
+                autoFocus
+                isInvalid={!!errors.name}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </FormControl>
 
-        <form onSubmit={handleSubmit} className="space-y-4 pt-1">
-          {/* Name */}
-          <div className="space-y-2">
-            <Label htmlFor="qc-name">Name</Label>
-            <Input
-              id="qc-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              autoFocus
-              required
-            />
-          </div>
-
-          {/* Type — only show if multiple types allowed */}
-          {allowedTypes.length > 1 && (
-            <div className="space-y-2">
-              <Label>Type</Label>
-              <div className="flex gap-4">
-                {allowedTypes.map((t) => (
-                  <label key={t} className="flex items-center gap-2 cursor-pointer select-none">
-                    <input
-                      type="radio"
+            {/* Type — only when more than one type is allowed */}
+            {allowedTypes.length > 1 && (
+              <FormControl label="Type">
+                <div style={{ display: "flex", gap: "var(--mp-spacing-5)", flexWrap: "wrap" }}>
+                  {allowedTypes.map((t) => (
+                    <Radio
+                      key={t}
                       name="item-type"
                       value={t}
                       checked={type === t}
                       onChange={() => setType(t)}
-                      className="accent-primary"
+                      label={TYPE_LABELS[t]}
                     />
-                    <span className="text-sm font-medium">{TYPE_LABELS[t]}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-          )}
+                  ))}
+                </div>
+              </FormControl>
+            )}
 
-          {/* Unit */}
-          <div className="space-y-2">
-            <Label>Unit</Label>
-            <Popover open={unitOpen} onOpenChange={setUnitOpen}>
-              <PopoverTrigger asChild>
-                <ComboboxTrigger type="button" className="w-full justify-between font-normal"
-                >
-                  <span className={cn(!unit && "text-muted-foreground")}>
-                    {unit || "Select unit"}
-                  </span>
-                  <ChevronsUpDown className="size-4 opacity-50" />
-                </ComboboxTrigger>
-              </PopoverTrigger>
-              <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-                <Command>
-                  <CommandInput
-                    placeholder="Search unit..."
-                    value={unitSearch}
-                    onValueChange={setUnitSearch}
-                  />
-                  <CommandList>
-                    <CommandEmpty>No units found.</CommandEmpty>
-                    <CommandGroup>
-                      {units
-                        .filter((u) =>
-                          !unitSearch || u.toLowerCase().includes(unitSearch.toLowerCase())
-                        )
-                        .map((u) => (
-                          <CommandItem
-                            key={u}
-                            value={u}
-                            onSelect={() => { setUnit(u); setUnitSearch(""); setUnitOpen(false); }}
-                          >
-                            <Check className={cn("size-4", unit === u ? "opacity-100" : "opacity-0")} />
-                            {u}
-                          </CommandItem>
-                        ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
+            <FormControl
+              label="Unit"
+              isRequired
+              isInvalid={!!errors.unit}
+              errorMessage={errors.unit}
+              helpText="Category and other details can be set later from the inventory page."
+            >
+              <Autocomplete
+                aria-label="Unit"
+                isFullWidth
+                isInvalid={!!errors.unit}
+                value={unit}
+                onChange={setUnit}
+                options={units.map((u) => ({ value: u, label: u }))}
+                emptyText="No units found"
+              />
+            </FormControl>
           </div>
-
-          <p className="text-xs text-muted-foreground">
-            Category and other details can be set later from the inventory page.
-          </p>
-
-          <div className="flex justify-end gap-2 pt-1">
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} isDisabled={pending}>
+        </ModalBody>
+        <ModalFooter>
+          <ButtonGroup footer>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" isDisabled={pending}>
-              {pending ? "Creating..." : "Create & select"}
+            <Button type="submit" isLoading={pending}>
+              Save
             </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+          </ButtonGroup>
+        </ModalFooter>
+      </form>
+    </ModalContent>
   );
 }

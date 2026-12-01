@@ -2,9 +2,21 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useRef, useState } from "react";
-import { Bluetooth, BluetoothConnected, Plus, Printer, Trash2, AlertTriangle } from "lucide-react";
-import { Button } from "@/pixel";
-import { toast } from "@/pixel";
+import {
+  Badge,
+  Banner,
+  Button,
+  Skeleton,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  Text,
+  badgeColor,
+  toast,
+} from "@/pixel";
 import {
   DEVICE_INFO_SERVICE,
   OPTIONAL_SERVICES,
@@ -94,6 +106,9 @@ export function PrinterPairing() {
   const connectionsRef = useRef<Map<string, { device: any; char: any }>>(new Map());
 
   useEffect(() => {
+    // Client-only state (localStorage, Web Bluetooth) read after mount so SSR and
+    // the first client render agree.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true);
     setPrinters(loadPrinters());
   }, []);
@@ -160,7 +175,7 @@ export function PrinterPairing() {
       toast.success(`Printer paired${entry.name ? ` — ${entry.name}` : ""}`);
     } catch (err) {
       const msg = (err as Error).message;
-      if (!/cancelled|User cancelled/i.test(msg)) toast.error(`Pairing failed: ${msg}`);
+      if (!/cancelled|User cancelled/i.test(msg)) toast.error(`Pairing failed: ${msg}`); // pixel-police-allow-toast-error
     } finally {
       setPairing(false);
     }
@@ -173,7 +188,7 @@ export function PrinterPairing() {
       toast.success("Printer connected");
     } catch (err) {
       const msg = (err as Error).message;
-      if (!/cancelled|User cancelled/i.test(msg)) toast.error(`Connection failed: ${msg}`);
+      if (!/cancelled|User cancelled/i.test(msg)) toast.error(`Connection failed: ${msg}`); // pixel-police-allow-toast-error
     } finally {
       setBusyId(null);
     }
@@ -188,7 +203,7 @@ export function PrinterPairing() {
       toast.success("Test print sent");
     } catch (err) {
       const msg = (err as Error).message;
-      if (!/cancelled|User cancelled/i.test(msg)) toast.error(`Test print failed: ${msg}`);
+      if (!/cancelled|User cancelled/i.test(msg)) toast.error(`Test print failed: ${msg}`); // pixel-police-allow-toast-error
     } finally {
       setBusyId(null);
     }
@@ -209,69 +224,80 @@ export function PrinterPairing() {
   // Until mounted, render a stable placeholder matching the server output so
   // hydration sees identical markup regardless of the client's capabilities.
   if (!mounted) {
-    return <div className="rounded-lg border p-6 text-center text-sm text-muted-foreground">Loading printers…</div>;
-  }
-
-  if (!supported) {
     return (
-      <div className="flex items-start gap-2 rounded-lg border bg-muted/40 p-4 text-sm text-muted-foreground">
-        <AlertTriangle className="size-4 shrink-0 mt-0.5" />
-        <span>
-          This browser doesn&apos;t support Web Bluetooth. Use Chrome on Android over HTTPS to pair a printer.
-        </span>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }} aria-busy="true">
+        <Skeleton width="60%" height={20} />
+        <Skeleton width="40%" height={20} />
       </div>
     );
   }
 
+  if (!supported) {
+    return (
+      <Banner variant="warning">
+        This browser doesn&apos;t support Web Bluetooth. Use Chrome on Android over HTTPS to pair a printer.
+      </Banner>
+    );
+  }
+
   return (
-    <div className="space-y-3">
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--mp-spacing-4)" }}>
       {printers.length === 0 ? (
-        <div className="rounded-lg border p-6 text-center text-sm text-muted-foreground">
+        <Text size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
           No printers paired yet.
-        </div>
+        </Text>
       ) : (
-        <ul className="divide-y rounded-lg border">
-          {printers.map((p) => {
-            const connected = connectedIds.has(p.deviceId);
-            const busy = busyId === p.deviceId;
-            return (
-              <li key={p.deviceId} className="flex items-center gap-3 px-4 py-3">
-                {connected ? (
-                  <BluetoothConnected className="size-4 shrink-0 text-green-600" />
-                ) : (
-                  <Printer className="size-4 shrink-0 text-muted-foreground" />
-                )}
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="truncate text-sm font-medium">{p.name ?? "Unknown printer"}</span>
-                    <span className={`text-xs ${connected ? "text-green-600" : "text-muted-foreground"}`}>
-                      {connected ? "Connected" : "Not connected"}
-                    </span>
-                  </div>
-                  <div className="font-mono text-xs text-muted-foreground">
-                    {p.mac ? `MAC ${p.mac}` : `Device ID ${p.deviceId}`}
-                  </div>
-                </div>
-                {!connected && (
-                  <Button variant="secondary" onClick={() => connect(p)} isDisabled={busy}>
-                    <Bluetooth className="size-4" /> {busy ? "Connecting…" : "Connect"}
-                  </Button>
-                )}
-                <Button variant="secondary" onClick={() => testPrint(p)} isDisabled={busy}>
-                  <Printer className="size-4" /> {busy ? "Printing…" : "Test print"}
-                </Button>
-                <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => forget(p.deviceId)}>
-                  <Trash2 className="size-4" /> Forget
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
+        <div style={{ alignSelf: "stretch" }}>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell>Printer</TableHeaderCell>
+                <TableHeaderCell>Status</TableHeaderCell>
+                <TableHeaderCell aria-label="Actions" />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {printers.map((p) => {
+                const connected = connectedIds.has(p.deviceId);
+                const busy = busyId === p.deviceId;
+                return (
+                  <TableRow key={p.deviceId}>
+                    <TableCell>
+                      <Text as="span">{p.name ?? "Unknown printer"}</Text>
+                      <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+                        {p.mac ? `MAC ${p.mac}` : `Device ID ${p.deviceId}`}
+                      </Text>
+                    </TableCell>
+                    <TableCell>
+                      <Badge color={badgeColor(connected ? "connected" : "disconnected")}>
+                        {connected ? "Connected" : "Not connected"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell align="right">
+                      <span style={{ display: "inline-flex", justifyContent: "flex-end", flexWrap: "wrap", gap: "var(--mp-spacing-2)" }}>
+                        {!connected && (
+                          <Button variant="secondary" onClick={() => connect(p)} isLoading={busy}>
+                            Connect
+                          </Button>
+                        )}
+                        <Button variant="secondary" onClick={() => testPrint(p)} isLoading={busy}>
+                          Test print
+                        </Button>
+                        <Button variant="ghost" onClick={() => forget(p.deviceId)}>
+                          Forget
+                        </Button>
+                      </span>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
       )}
 
-      <Button onClick={pair} isDisabled={pairing}>
-        {pairing ? <Bluetooth className="size-4 animate-pulse" /> : <Plus className="size-4" />}
-        {pairing ? "Pairing…" : "Pair printer"}
+      <Button onClick={pair} isLoading={pairing}>
+        Pair printer
       </Button>
     </div>
   );

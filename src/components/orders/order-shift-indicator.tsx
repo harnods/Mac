@@ -2,9 +2,7 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/pixel";
+import { Badge, Button, Text, badgeColor, toast } from "@/pixel";
 import { formatDateTime } from "@/lib/format";
 import { closeOrderShift, openOrderShift } from "@/app/actions/orders";
 
@@ -30,7 +28,8 @@ export function OrderShiftIndicator({ shift }: { shift: OrderShiftSummary | null
     startTransition(async () => {
       const res = action === "open" ? await openOrderShift() : await closeOrderShift();
       if (!res.ok) {
-        toast.error(res.error);
+        // No field to show it next to (rule/toast-success-only).
+        toast.error(res.error); // pixel-police-allow-toast-error
         return;
       }
       toast.success(action === "open" ? "Shift opened" : "Shift closed");
@@ -39,30 +38,27 @@ export function OrderShiftIndicator({ shift }: { shift: OrderShiftSummary | null
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Badge variant={isOpen ? "success" : "secondary"}>
-        {isOpen ? "Open" : "Closed"}
-      </Badge>
-      <div className="text-xs text-muted-foreground">
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+      <Badge color={badgeColor(isOpen ? "open" : "closed")}>{isOpen ? "Open" : "Closed"}</Badge>
+      <Text as="span" size="body-small" style={{ color: "var(--mp-colors-text-secondary)" }}>
         {isOpen && shift ? (
           <>Opened by {personName(shift.opened_by)} · {formatDateTime(shift.opened_at)}</>
         ) : shift?.closed_at ? (
           <>
-            Closed by {personName(shift.closed_by)} · {formatDateTime(shift.closed_at)}
-            <span className="mx-1">·</span>
-            Last opened by {personName(shift.opened_by)}
+            Closed by {personName(shift.closed_by)} · {formatDateTime(shift.closed_at)} · Last opened by{" "}
+            {personName(shift.opened_by)}
           </>
         ) : (
           <>No shift has been opened yet</>
         )}
-      </div>
+      </Text>
       {isOpen ? (
-        <Button variant="secondary" onClick={() => run("close")} isDisabled={pending}>
-          {pending ? "Closing..." : "Close shift"}
+        <Button variant="secondary" onClick={() => run("close")} isLoading={pending}>
+          Close shift
         </Button>
       ) : (
-        <Button onClick={() => run("open")} isDisabled={pending}>
-          {pending ? "Opening..." : "Open shift"}
+        <Button onClick={() => run("open")} isLoading={pending}>
+          Open shift
         </Button>
       )}
     </div>

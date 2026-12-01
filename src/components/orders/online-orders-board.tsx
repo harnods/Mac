@@ -1,23 +1,37 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { RefreshCw } from "lucide-react";
-import { Button } from "@/pixel";
-import { Badge } from "@/components/ui/badge";
+import {
+  Badge,
+  Banner,
+  Button,
+  ButtonGroup,
+  Divider,
+  EmptyState,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Tabs,
+  Text,
+  badgeColor,
+  toast,
+} from "@/pixel";
 import { formatDateTime } from "@/lib/format";
 import { setOnlineOrderStatus, type AdminOnlineOrder } from "@/app/actions/online-order";
 
 const rp = (n: number) => `Rp${Math.round(n).toLocaleString("id-ID")}`;
 
-const STATUS: Record<string, { label: string; className: string }> = {
-  pending_payment: { label: "Awaiting payment", className: "bg-stone-100 text-stone-600" },
-  paid: { label: "Paid", className: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300" },
-  preparing: { label: "Preparing", className: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" },
-  ready: { label: "Ready", className: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400" },
-  picked_up: { label: "Picked up", className: "bg-stone-100 text-stone-500" },
-  cancelled: { label: "Cancelled", className: "bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400" },
+const STATUS_LABEL: Record<string, string> = {
+  pending_payment: "Awaiting payment",
+  paid: "Paid",
+  preparing: "Preparing",
+  ready: "Ready",
+  picked_up: "Picked up",
+  cancelled: "Cancelled",
 };
 
 const NEXT: Record<string, { to: AdminOnlineOrder["status"]; label: string } | null> = {
@@ -31,11 +45,28 @@ const TABS = [
   { key: "picked_up", label: "Completed" },
   { key: "all", label: "All" },
 ] as const;
+type TabKey = (typeof TABS)[number]["key"];
 
+const secondary: CSSProperties = { color: "var(--mp-colors-text-secondary)" };
+const stack = (gap: string): CSSProperties => ({ display: "flex", flexDirection: "column", gap });
+const spread: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: "var(--mp-spacing-3)",
+};
+
+/**
+ * Grab & Go orders: Active / Completed / All tabs, then a board of order cards
+ * (pickup code, status, items, note) with the next-step action. Refreshes every
+ * 12 s so newly paid orders show up for the kitchen.
+ */
 export function OnlineOrdersBoard({ orders }: { orders: AdminOnlineOrder[] }) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("active");
+  const [tab, setTab] = useState<TabKey>("active");
+  const [cancelTarget, setCancelTarget] = useState<AdminOnlineOrder | null>(null);
+  const [cancelError, setCancelError] = useState<string | null>(null);
 
   // Auto-refresh so newly paid orders show up for the kitchen.
   useEffect(() => {
@@ -52,8 +83,27 @@ export function OnlineOrdersBoard({ orders }: { orders: AdminOnlineOrder[] }) {
   function advance(o: AdminOnlineOrder, to: AdminOnlineOrder["status"], label: string) {
     start(async () => {
       const res = await setOnlineOrderStatus(o.id, to);
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        // A failed status move has no field to sit under (rule/toast-success-only).
+        toast.error(res.error); // pixel-police-allow-toast-error
+        return;
+      }
       toast.success(label);
+      router.refresh();
+    });
+  }
+
+  function confirmCancel() {
+    if (!cancelTarget) return;
+    const id = cancelTarget.id;
+    start(async () => {
+      const res = await setOnlineOrderStatus(id, "cancelled");
+      if (!res.ok) {
+        setCancelError(res.error);
+        return;
+      }
+      toast.success("Order cancelled");
+      setCancelTarget(null);
       router.refresh();
     });
   }
@@ -61,71 +111,145 @@ export function OnlineOrdersBoard({ orders }: { orders: AdminOnlineOrder[] }) {
   const activeCount = orders.filter((o) => ["paid", "preparing", "ready"].includes(o.status)).length;
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          {TABS.map((t) => (
-            <button
-              key={t.key}
-              onClick={() => setTab(t.key)}
-              className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${tab === t.key ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:text-foreground"}`}
-            >
-              {t.label}{t.key === "active" && activeCount > 0 ? ` (${activeCount})` : ""}
-            </button>
-          ))}
-        </div>
-        <Button variant="secondary" onClick={() => router.refresh()}><RefreshCw className="size-4" /> Refresh</Button>
+    <div style={stack("var(--mp-spacing-5)")}>
+      <div style={spread}>
+        <Tabs
+          value={tab}
+          onChange={(v) => setTab(v as TabKey)}
+          items={TABS.map((t) => ({
+            value: t.key,
+            label: `${t.label}${t.key === "active" && activeCount > 0 ? ` (${activeCount})` : ""}`,
+          }))}
+        />
+        <Button variant="secondary" onClick={() => router.refresh()}>
+          Refresh
+        </Button>
       </div>
 
       {shown.length === 0 ? (
-        <div className="rounded-lg border border-dashed p-12 text-center text-sm text-muted-foreground">No orders here.</div>
+        <EmptyState inline title="No orders here" />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, var(--mp-sizes-65)), 1fr))",
+            gap: "var(--mp-spacing-3)",
+            alignItems: "start",
+          }}
+        >
           {shown.map((o) => {
-            const meta = STATUS[o.status];
             const next = NEXT[o.status];
+            const canCancel = o.status === "paid" || o.status === "preparing";
             return (
-              <div key={o.id} className="flex flex-col rounded-xl border bg-card p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-lg font-bold tracking-wider">{o.pickup_code}</span>
-                      <Badge variant="secondary" className={meta.className}>{meta.label}</Badge>
-                    </div>
-                    <div className="mt-0.5 text-xs text-muted-foreground">{o.order_number} · {formatDateTime(o.created_at)}</div>
+              <div
+                key={o.id}
+                style={{
+                  ...stack("var(--mp-spacing-2)"),
+                  padding: "var(--mp-spacing-4)",
+                  border: "var(--mp-border-widths-sm) solid var(--pxl-border-default)",
+                  borderRadius: "var(--pxl-radius-md)",
+                  background: "var(--mp-colors-background-surface)",
+                }}
+              >
+                <div style={{ ...spread, alignItems: "flex-start" }}>
+                  <div style={stack("var(--mp-spacing-1)")}>
+                    <span style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                      <Text as="span" size="h3" weight="semiBold">
+                        {o.pickup_code}
+                      </Text>
+                      <Badge color={badgeColor(o.status)}>{STATUS_LABEL[o.status] ?? o.status}</Badge>
+                    </span>
+                    <Text as="span" size="body-small" style={secondary}>
+                      {o.order_number} · {formatDateTime(o.created_at)}
+                    </Text>
                   </div>
-                  <div className="text-right">
-                    <div className="font-semibold tabular-nums">{rp(o.total)}</div>
-                  </div>
+                  <Text as="span" size="body" weight="semiBold" style={{ whiteSpace: "nowrap" }}>
+                    {rp(o.total)}
+                  </Text>
                 </div>
 
-                <div className="mt-2 text-sm">
-                  <span className="font-medium">{o.customer_name}</span>
-                  <span className="text-muted-foreground"> · {o.customer_phone}</span>
-                </div>
+                <Text as="span" size="body">
+                  {o.customer_name}
+                  <span style={secondary}> · {o.customer_phone}</span>
+                </Text>
 
-                <ul className="mt-2 space-y-0.5 text-sm text-muted-foreground">
+                <ul style={{ ...stack("var(--mp-spacing-1)"), listStyle: "none", margin: 0, padding: 0 }}>
                   {o.items.map((it) => (
-                    <li key={it.id}><span className="font-medium tabular-nums text-foreground">{it.qty}×</span> {it.name_snapshot}</li>
+                    <li key={it.id}>
+                      <Text as="span" size="body">
+                        {it.qty}× <span style={secondary}>{it.name_snapshot}</span>
+                      </Text>
+                    </li>
                   ))}
                 </ul>
-                {o.note && <div className="mt-2 rounded-md bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">Note: {o.note}</div>}
+                {o.note && (
+                  <Text
+                    size="body-small"
+                    style={{
+                      ...secondary,
+                      padding: "var(--mp-spacing-1) var(--mp-spacing-2)",
+                      borderRadius: "var(--pxl-radius-sm)",
+                      background: "var(--mp-colors-background-neutral-subtle)",
+                    }}
+                  >
+                    Note: {o.note}
+                  </Text>
+                )}
 
-                {(next || o.status === "paid" || o.status === "preparing") && (
-                  <div className="mt-3 flex gap-2 border-t pt-3">
-                    {next && (
-                      <Button isDisabled={pending} onClick={() => advance(o, next.to, next.label)} className="flex-1">{next.label}</Button>
-                    )}
-                    {(o.status === "paid" || o.status === "preparing") && (
-                      <Button variant="ghost" isDisabled={pending} className="text-destructive hover:text-destructive" onClick={() => advance(o, "cancelled", "Order cancelled")}>Cancel</Button>
-                    )}
-                  </div>
+                {(next || canCancel) && (
+                  <>
+                    <Divider />
+                    <ButtonGroup>
+                      {canCancel && (
+                        <Button
+                          variant="dangerSubtle"
+                          onClick={() => {
+                            setCancelError(null);
+                            setCancelTarget(o);
+                          }}
+                        >
+                          Cancel order
+                        </Button>
+                      )}
+                      {next && (
+                        <Button variant="secondary" isLoading={pending} onClick={() => advance(o, next.to, next.label)}>
+                          {next.label}
+                        </Button>
+                      )}
+                    </ButtonGroup>
+                  </>
                 )}
               </div>
             );
           })}
         </div>
       )}
+
+      {/* Cancelling is destructive — confirm first (rule/btn-danger-confirm). */}
+      <Modal isOpen={!!cancelTarget} onClose={() => setCancelTarget(null)} size="sm">
+        <ModalContent>
+          <ModalHeader>
+            Cancel order {cancelTarget?.pickup_code}?
+            <ModalCloseButton />
+          </ModalHeader>
+          <ModalBody>
+            <div style={stack("var(--mp-spacing-4)")}>
+              {cancelError && <Banner variant="danger">{cancelError}</Banner>}
+              <Text size="body">Cancelled orders cannot be restored.</Text>
+            </div>
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button variant="ghost" onClick={() => setCancelTarget(null)}>
+                Keep order
+              </Button>
+              <Button variant="danger" onClick={confirmCancel} isLoading={pending}>
+                Cancel order
+              </Button>
+            </ButtonGroup>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
     </div>
   );
 }

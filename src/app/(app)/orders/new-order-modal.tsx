@@ -2,133 +2,145 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Printer, QrCode, SquarePen } from "lucide-react";
-import { toast } from "@/pixel";
-import { Button } from "@/pixel";
+import {
+  Banner,
+  Button,
+  ButtonGroup,
+  FormControl,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Select,
+  Text,
+  toast,
+} from "@/pixel";
+import { Plus } from "@/pixel/icons";
 import { buildTableQrDocket } from "@/lib/escpos";
 import { getPairedPrinters, printToPaired } from "@/lib/printer";
 import { tableOrderUrl } from "@/lib/order-url";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { PosTable } from "./pos-bills-board";
 
+/**
+ * The POS title bar's "New order": pick a table, then print its QR for the
+ * customer to order themselves, or enter the order manually.
+ */
 export function NewOrderModal({
   tables,
   occupiedTableIds,
 }: {
   tables: PosTable[];
-  occupiedTableIds: Set<string>;
+  occupiedTableIds: string[];
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<PosTable | null>(null);
   const [printing, setPrinting] = useState(false);
+  const [tableError, setTableError] = useState<string | null>(null);
+  const [printError, setPrintError] = useState<string | null>(null);
 
-  function reset() {
+  function close() {
+    setOpen(false);
     setSelected(null);
+    setTableError(null);
+    setPrintError(null);
+  }
+
+  function requireTable(): PosTable | null {
+    if (!selected) setTableError("Pilih meja dulu.");
+    return selected;
   }
 
   async function printQr() {
-    if (!selected) return;
-    const url = tableOrderUrl(selected.code);
+    const table = requireTable();
+    if (!table || printing) return;
+    const url = tableOrderUrl(table.code);
+    setPrintError(null);
 
     // No paired thermal printer → fall back to a browser-printable tent card.
     if (getPairedPrinters().length === 0) {
       toast.info("Belum ada printer yang di-pair — membuka print manual");
-      window.open(`/orders/qr/${selected.code}`, "_blank", "noopener");
-      setOpen(false);
-      reset();
+      window.open(`/orders/qr/${table.code}`, "_blank", "noopener");
+      close();
       return;
     }
 
     setPrinting(true);
     try {
-      await printToPaired(buildTableQrDocket(selected.name, url));
-      toast.success(`QR ${selected.name} tercetak`);
-      setOpen(false);
-      reset();
+      await printToPaired(buildTableQrDocket(table.name, url));
+      toast.success(`QR ${table.name} tercetak`);
+      close();
     } catch (err) {
       const msg = (err as Error).message;
-      if (!/cancelled|User cancelled/i.test(msg)) toast.error(`Gagal print: ${msg}`);
+      if (!/cancelled|User cancelled/i.test(msg)) setPrintError(`Gagal print: ${msg}`);
     } finally {
       setPrinting(false);
     }
   }
 
   function manualOrder() {
-    if (!selected) return;
-    router.push(`/orders/new?table=${selected.code}`);
-    setOpen(false);
-    reset();
+    const table = requireTable();
+    if (!table) return;
+    router.push(`/orders/new?table=${table.code}`);
+    close();
   }
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(o) => {
-        setOpen(o);
-        if (!o) reset();
-      }}
-    >
-      <DialogTrigger asChild>
-        <Button>
-          <Plus className="size-4" /> New order
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>New order</DialogTitle>
-          <DialogDescription>Pilih meja, lalu print QR untuk customer pesan sendiri, atau input manual.</DialogDescription>
-        </DialogHeader>
+    <>
+      <Button leftIcon={<Plus size={20} aria-hidden="true" />} onClick={() => setOpen(true)}>
+        New order
+      </Button>
 
-        {tables.length === 0 ? (
-          <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-            Belum ada meja. Tambahkan di Settings → Tables &amp; QR.
-          </div>
-        ) : (
-          <div className="space-y-1.5">
-            <Label>Meja</Label>
-            <Select
-              value={selected?.id ?? ""}
-              onValueChange={(id) => setSelected(tables.find((t) => t.id === id) ?? null)}
-            >
-              <SelectTrigger><SelectValue placeholder="Pilih meja" /></SelectTrigger>
-              <SelectContent>
-                {tables.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>
-                    {t.name}
-                    {occupiedTableIds.has(t.id) ? " · Terisi" : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
-
-        <DialogFooter className="gap-2 sm:gap-2">
-          <Button variant="secondary" onClick={manualOrder} isDisabled={!selected || printing}>
-            <SquarePen className="size-4" /> Manual order
-          </Button>
-          <Button onClick={printQr} isDisabled={!selected || printing}>
-            {printing ? (
-              <>Printing…</>
-            ) : (
-              <>
-                <Printer className="size-4" /> <QrCode className="size-4" /> Print QR
-              </>
-            )}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <Modal isOpen={open} onClose={close} size="md">
+        <ModalContent>
+          <ModalHeader>
+            New order
+            <ModalCloseButton />
+          </ModalHeader>
+          <ModalBody>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+              {printError && <Banner variant="danger">{printError}</Banner>}
+              <Text size="body">Pilih meja, lalu print QR untuk customer pesan sendiri, atau input manual.</Text>
+              {tables.length === 0 ? (
+                <Banner variant="info">Belum ada meja. Tambahkan di Settings → Tables &amp; QR.</Banner>
+              ) : (
+                <FormControl label="Meja" htmlFor="new-order-table" isRequired isInvalid={!!tableError} errorMessage={tableError}>
+                  <Select
+                    id="new-order-table"
+                    isFullWidth
+                    isInvalid={!!tableError}
+                    placeholder="Pilih meja"
+                    value={selected?.id ?? ""}
+                    onChange={(e) => {
+                      setSelected(tables.find((t) => t.id === e.target.value) ?? null);
+                      setTableError(null);
+                    }}
+                    options={tables.map((t) => ({
+                      value: t.id,
+                      label: `${t.name}${occupiedTableIds.includes(t.id) ? " · Terisi" : ""}`,
+                    }))}
+                  />
+                </FormControl>
+              )}
+            </div>
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button variant="ghost" onClick={close}>
+                Cancel
+              </Button>
+              <Button variant="secondary" onClick={manualOrder}>
+                Manual order
+              </Button>
+              <Button onClick={printQr} isLoading={printing}>
+                Print QR
+              </Button>
+            </ButtonGroup>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
+    </>
   );
 }

@@ -1,9 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { ExternalLink } from "lucide-react";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetClose, SheetBody } from "@/components/ui/sheet";
+import {
+  Button,
+  DetailBody,
+  DetailSection,
+  Drawer,
+  DrawerBody,
+  DrawerCloseButton,
+  DrawerHeader,
+  InfoList,
+  Skeleton,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  Text,
+} from "@/pixel";
 import { Qty } from "@/components/shared/qty";
 import { formatRp } from "@/lib/format";
 import { getRecipeDrawerData } from "@/app/actions/recipes";
@@ -24,6 +39,7 @@ type Props = {
   trigger?: (onClick: () => void) => React.ReactNode;
 };
 
+/** A recipe's summary in a Pixel Drawer, opened from its name. */
 export function RecipeDrawerTrigger({ recipeId, recipeName, trigger }: Props) {
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<RecipeDrawerData | null>(null);
@@ -43,116 +59,107 @@ export function RecipeDrawerTrigger({ recipeId, recipeName, trigger }: Props) {
   return (
     <>
       {trigger ? trigger(handleOpen) : (
-        <button
-          onClick={handleOpen}
-          className="hover:underline text-left"
-        >
+        <Button variant="textLink" onClick={handleOpen}>
           {recipeName}
-        </button>
+        </Button>
       )}
 
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent className="sm:max-w-xl">
-          <SheetHeader>
-            <SheetTitle>{data?.name ?? recipeName}</SheetTitle>
-            <SheetClose />
-          </SheetHeader>
+      <Drawer isOpen={open} onClose={() => setOpen(false)} size="lg">
+        <DrawerHeader>
+          {data?.name ?? recipeName}
+          <DrawerCloseButton onClose={() => setOpen(false)} />
+        </DrawerHeader>
 
-          <SheetBody>
-            {loading && (
-              <p className="text-sm text-muted-foreground">Loading…</p>
-            )}
+        <DrawerBody>
+          {loading && (
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }} aria-busy="true">
+              <Skeleton width="60%" height={20} />
+              <Skeleton width="80%" height={20} />
+              <Skeleton width="40%" height={20} />
+            </div>
+          )}
 
-            {!loading && data && (
-              <div className="space-y-6">
-                <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-sm">
-                  <span className="text-muted-foreground">Type</span>
-                  <span>{data.recipeType === "wip" ? "For prep item" : "Product"}</span>
-                  {data.productName && (
-                    <>
-                      <span className="text-muted-foreground">Output</span>
-                      <span>{data.productName}</span>
-                    </>
-                  )}
-                  <span className="text-muted-foreground">Yield</span>
-                  <span className="tabular-nums">
-                    <Qty value={data.yieldQty} unit={data.yieldUnit ?? "pcs"} /> per batch
-                  </span>
-                </div>
+          {!loading && data && (
+            <DetailBody>
+              <InfoList
+                rows={[
+                  { label: "Type", value: data.recipeType === "wip" ? "For prep item" : "Product" },
+                  { label: "Output", value: data.productName, hidden: !data.productName },
+                  {
+                    label: "Yield",
+                    value: (
+                      <>
+                        <Qty value={data.yieldQty} unit={data.yieldUnit ?? "pcs"} /> per batch
+                      </>
+                    ),
+                  },
+                ]}
+              />
 
-                {data.ingredients.length > 0 && (
-                  <div className="space-y-2">
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                      Ingredients
-                    </p>
-                    <div>
-                      <div className={`grid ${data.showCost ? "grid-cols-3" : "grid-cols-2"} gap-x-4 pb-1 border-b text-xs text-muted-foreground`}>
-                        <span>Ingredient</span>
-                        <span className="text-right">Qty</span>
-                        {data.showCost && <span className="text-right">Cost</span>}
-                      </div>
+              {data.ingredients.length > 0 && (
+                <DetailSection title="Ingredients">
+                  <Table>
+                    <TableHead>
+                      <TableRow>
+                        <TableHeaderCell>Ingredient</TableHeaderCell>
+                        <TableHeaderCell align="right">Qty</TableHeaderCell>
+                        {data.showCost && <TableHeaderCell align="right">Cost</TableHeaderCell>}
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
                       {data.ingredients.map((ing, idx) => (
-                        <div key={`${ing.id}-${idx}`} className={`grid ${data.showCost ? "grid-cols-3" : "grid-cols-2"} gap-x-4 items-center py-1.5 border-b last:border-0 text-sm`}>
-                          <span className="truncate">{ing.name}</span>
-                          <span className="tabular-nums text-muted-foreground text-right whitespace-nowrap">
+                        <TableRow key={`${ing.id}-${idx}`}>
+                          <TableCell>{ing.name}</TableCell>
+                          <TableCell align="right" className="pxl-datatable__td--nowrap">
                             <Qty value={ing.quantity} unit={ing.unit} />
-                          </span>
+                          </TableCell>
                           {data.showCost && (
-                            <span className="tabular-nums text-right">
+                            <TableCell align="right" className="pxl-datatable__td--nowrap">
                               {ing.cost != null ? (
                                 <>
                                   {formatRp(ing.cost)}
                                   {ing.source && ing.source !== "avg" && (
-                                    <span className="block text-[10px] text-muted-foreground leading-tight">
+                                    <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
                                       {SOURCE_LABEL[ing.source]}
-                                    </span>
+                                    </Text>
                                   )}
                                 </>
                               ) : (
-                                <span className="text-muted-foreground">—</span>
+                                "—"
                               )}
-                            </span>
+                            </TableCell>
                           )}
-                        </div>
+                        </TableRow>
                       ))}
-                    </div>
-                    {data.showCost && (
-                      <>
-                        <div className="flex items-center justify-between text-sm pt-2 border-t">
-                          <span className="text-muted-foreground">Total COGS</span>
-                          <span className="tabular-nums font-medium">
-                            {formatRp(data.totalCost ?? 0)}
-                            {data.hasIncompleteCost && (
-                              <span className="block text-xs text-muted-foreground font-normal text-right">incomplete</span>
-                            )}
-                          </span>
-                        </div>
-                        {data.yieldQty !== 1 && (
-                          <div className="flex items-center justify-between text-sm">
-                            <span className="text-muted-foreground">Cost per {data.yieldUnit}</span>
-                            <span className="tabular-nums">{formatRp(data.costPerYieldUnit ?? 0)}</span>
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
-                )}
+                    </TableBody>
+                  </Table>
+                  {data.showCost && (
+                    <InfoList
+                      rows={[
+                        {
+                          label: "Total COGS",
+                          value: `${formatRp(data.totalCost ?? 0)}${data.hasIncompleteCost ? " (incomplete)" : ""}`,
+                        },
+                        {
+                          label: `Cost per ${data.yieldUnit ?? "unit"}`,
+                          hidden: data.yieldQty === 1,
+                          value: formatRp(data.costPerYieldUnit ?? 0),
+                        },
+                      ]}
+                    />
+                  )}
+                </DetailSection>
+              )}
 
-                <div className="pt-2">
-                  <Link
-                    href={`/recipes/${data.id}`}
-                    className="flex items-center gap-1.5 text-sm hover:underline"
-                    onClick={() => setOpen(false)}
-                  >
-                    <ExternalLink className="size-3.5" />
-                    View recipe page
-                  </Link>
-                </div>
+              <div>
+                <Button variant="textLink" href={`/recipes/${data.id}`} onClick={() => setOpen(false)}>
+                  View recipe page
+                </Button>
               </div>
-            )}
-          </SheetBody>
-        </SheetContent>
-      </Sheet>
+            </DetailBody>
+          )}
+        </DrawerBody>
+      </Drawer>
     </>
   );
 }

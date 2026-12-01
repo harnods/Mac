@@ -1,10 +1,8 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P, allowedRecipeStations, canAccessRecipeStation } from "@/lib/permissions";
-import { Button } from "@/pixel";
-import { ArrowLeft } from "lucide-react";
+import { Page } from "@/pixel";
 import { RecipeForm } from "@/components/recipes/recipe-form";
 import type { Item, Recipe, RecipeItemWithItem } from "@/lib/supabase/types";
 
@@ -44,11 +42,13 @@ export default async function EditRecipePage({
   const availableProducts = (products ?? []).filter((p: { id: string }) => !takenIds.has(p.id));
 
   return (
-    <div className="flex flex-col flex-1 gap-6 max-w-4xl">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" iconOnly className="-ml-2" href={`/recipes/${id}`}><ArrowLeft className="size-4" /></Button>
-        <h1 className="text-2xl font-semibold tracking-tight">Edit recipe</h1>
-      </div>
+    <Page
+      title="Edit recipe"
+      breadcrumb={[
+        { label: "Recipes", href: "/recipes" },
+        { label: (recipe as Recipe).name, href: `/recipes/${id}` },
+      ]}
+    >
       <RecipeForm
         items={(items ?? []) as Pick<Item, "id" | "name" | "unit" | "type">[]}
         products={availableProducts as Pick<Item, "id" | "name" | "unit" | "type">[]}
@@ -57,6 +57,6 @@ export default async function EditRecipePage({
         units={(unitsData ?? []).map((u: { code: string }) => u.code)}
         stationOptions={allowedStations ?? ["bar", "kitchen"]}
       />
-    </div>
+    </Page>
   );
 }

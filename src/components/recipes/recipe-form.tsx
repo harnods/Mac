@@ -1,28 +1,33 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type CSSProperties, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { toast, ComboboxTrigger } from "@/pixel";
-import { Plus, Trash2, Check, ChevronsUpDown, GripVertical } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Button } from "@/pixel";
-import { DecimalInput } from "@/components/ui/decimal-input";
-import { Label } from "@/components/ui/label";
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+  Autocomplete,
+  Banner,
+  Button,
+  FormActions,
+  FormControl,
+  FormLayout,
+  FormRow,
+  FormSection,
+  Icon,
+  Input,
+  PopoverListItem,
+  Radio,
+  Select,
+  Text,
+  Tooltip,
+  toast,
+} from "@/pixel";
+import { GripVertical, Trash2, X } from "@/pixel/icons";
+import { cleanDecimal } from "@/components/shared/decimal";
 import { compatibleUnits, convertToPieces, formatNum, parseDecimal } from "@/lib/units";
 import { UNITS } from "@/lib/units";
 import { createRecipe, updateRecipe } from "@/app/actions/recipes";
 import { createItem } from "@/app/actions/inventory";
 import { QuickCreateItemDialog } from "./quick-create-item-dialog";
+import { SearchPicker } from "./search-picker";
 import type { Item, Recipe, RecipeItemWithItem, UnitCode } from "@/lib/supabase/types";
 import {
   DndContext,
@@ -54,6 +59,17 @@ type IngredientRow = {
   substitutes: Substitute[];
 };
 
+type PickItem = Pick<Item, "id" | "name" | "unit" | "type">;
+
+const TYPE_LABEL: Record<string, string> = {
+  ingredient: "Ingredient",
+  supply: "Asset",
+  prep_item: "Prep item",
+  product: "Product",
+};
+
+const secondary: CSSProperties = { color: "var(--mp-colors-text-secondary)" };
+
 function newRow(): IngredientRow {
   return { key: crypto.randomUUID(), item_id: null, quantity: "", unit: null, substitutes: [] };
 }
@@ -72,8 +88,8 @@ export function RecipeForm({
   initialRecipeType,
   stationOptions = ["bar", "kitchen"],
 }: {
-  items: Pick<Item, "id" | "name" | "unit" | "type">[];
-  products: Pick<Item, "id" | "name" | "unit" | "type">[];
+  items: PickItem[];
+  products: PickItem[];
   recipe?: Recipe & { unit?: string | null };
   recipeItems?: RecipeItemWithItem[];
   units?: string[];
@@ -109,17 +125,18 @@ export function RecipeForm({
   const [productId, setProductId] = useState<string | null>(recipe?.product_id ?? initialProductId ?? null);
   const [yieldQty, setYieldQty] = useState(String(recipe?.yield_qty ?? 1));
   const [yieldUnit, setYieldUnit] = useState<string>(recipe?.unit ?? "pcs");
-  const [yieldUnitOpen, setYieldUnitOpen] = useState(false);
   const [units] = useState(initialUnits);
   const [productOpen, setProductOpen] = useState(false);
   const [productSearch, setProductSearch] = useState("");
   const [creatingOutput, startCreateOutput] = useTransition();
-  const [extraOutputItems, setExtraOutputItems] = useState<Pick<Item, "id" | "name" | "unit" | "type">[]>([]);
-  const [extraIngredientItems, setExtraIngredientItems] = useState<Pick<Item, "id" | "name" | "unit" | "type">[]>([]);
+  const [extraOutputItems, setExtraOutputItems] = useState<PickItem[]>([]);
+  const [extraIngredientItems, setExtraIngredientItems] = useState<PickItem[]>([]);
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
   const [quickCreateName, setQuickCreateName] = useState("");
   const [quickCreateRowKey, setQuickCreateRowKey] = useState<string | null>(null);
   const [quickCreateMode, setQuickCreateMode] = useState<"ingredient" | "substitute">("ingredient");
+  const [errors, setErrors] = useState<{ output?: string; yield?: string }>({});
+  const [serverError, setServerError] = useState<string | null>(null);
 
   // Weight per pcs (optional)
   const [weightPerPcs, setWeightPerPcs] = useState(
@@ -130,7 +147,6 @@ export function RecipeForm({
   const [weightUnit, setWeightUnit] = useState<string>(
     (recipe as Recipe & { weight_unit?: string | null } | undefined)?.weight_unit ?? "g"
   );
-  const [weightUnitOpen, setWeightUnitOpen] = useState(false);
 
   const filteredOutputItems = [
     ...products.filter((p) => recipeType === "wip" ? p.type === "prep_item" : p.type === "product"),
@@ -142,29 +158,22 @@ export function RecipeForm({
   // (e.g. an ml-based prep item can only yield in ml/l, never g/kg) — a
   // mismatch here silently breaks that prep item's cost-per-unit math.
   const yieldUnitOptions = selectedOutputItem ? compatibleUnits(selectedOutputItem.unit) : units;
-  const outputExactMatch = filteredOutputItems.some(
-    (p) => p.name.toLowerCase() === productSearch.toLowerCase()
-  );
 
-  function handleQuickAddOutputItem() {
-    if (!productSearch.trim() || outputExactMatch || creatingOutput) return;
-    const itemName = productSearch.trim();
+  function handleQuickAddOutputItem(raw: string) {
+    const itemName = raw.trim();
+    if (!itemName || creatingOutput) return;
     const itemType = recipeType === "wip" ? "prep_item" : "product";
     startCreateOutput(async () => {
       const res = await createItem({ name: itemName, category_id: null, unit: "pcs", type: itemType });
-      if (!res.ok) { toast.error(res.error); return; }
-      const newItem: Pick<Item, "id" | "name" | "unit" | "type"> = {
-        id: res.id!,
-        name: itemName,
-        unit: "pcs",
-        type: itemType,
-      };
+      if (!res.ok) { setErrors((e) => ({ ...e, output: res.error })); return; }
+      const newItem: PickItem = { id: res.id!, name: itemName, unit: "pcs", type: itemType };
       setExtraOutputItems((prev) => [...prev, newItem]);
       setProductId(res.id!);
+      setErrors((e) => ({ ...e, output: undefined }));
       if (recipeType === "wip") setYieldUnit("pcs");
       setProductSearch("");
       setProductOpen(false);
-      toast.success(`"${itemName}" created`);
+      toast.success(`${itemName} created`);
     });
   }
   const filteredIngredients = [...items, ...extraIngredientItems].filter((i) => {
@@ -205,17 +214,6 @@ export function RecipeForm({
 
   function updateRow(key: string, patch: Partial<IngredientRow>) {
     setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
-  }
-
-  function handleItemSelect(key: string, itemId: string) {
-    const item = filteredIngredients.find((i) => i.id === itemId);
-    updateRow(key, { item_id: itemId, unit: item?.unit ?? null });
-    // Ensure trailing empty row after selection
-    setRows((prev) => {
-      const last = prev[prev.length - 1];
-      if (last.item_id) return [...prev, newRow()];
-      return prev;
-    });
   }
 
   function handleMultiItemSelect(key: string, itemIds: string[]) {
@@ -266,15 +264,31 @@ export function RecipeForm({
     }
   }
 
-  function submit(e: React.FormEvent) {
+  function changeRecipeType(t: "wip" | "product") {
+    setRecipeType(t);
+    setProductId(null);
+    setYieldQty("1");
+    setProductSearch("");
+    setExtraOutputItems([]);
+  }
+
+  function submit(e: FormEvent) {
     e.preventDefault();
+    // rule/btn-no-disabled-validation: Save stays clickable; say why inline.
+    const nextErrors: typeof errors = {};
+    if (!productId) nextErrors.output = "Choose what this recipe makes.";
+    const yieldNum = parseDecimal(yieldQty);
+    if (productId && !(yieldNum > 0)) nextErrors.yield = "Enter a yield greater than 0.";
+    setErrors(nextErrors);
+    if (nextErrors.output || nextErrors.yield) return;
+
     const weightNum = parseDecimal(weightPerPcs);
     const payload = {
       name,
       recipe_type: recipeType,
       station: station || null,
       product_id: productId ?? null,
-      yield_qty: parseDecimal(yieldQty),
+      yield_qty: yieldNum,
       unit: recipeType === "wip" ? yieldUnit : null,
       weight_per_pcs: !isNaN(weightNum) && weightNum > 0 ? weightNum : null,
       weight_unit: !isNaN(weightNum) && weightNum > 0 ? weightUnit : null,
@@ -287,299 +301,232 @@ export function RecipeForm({
           substitutes: r.substitutes.filter((s) => s.item_id && s.quantity && s.unit),
         })),
     };
+    setServerError(null);
     start(async () => {
       const res = isEdit
         ? await updateRecipe(recipe!.id, payload)
         : await createRecipe(payload);
-      if (!res.ok) { toast.error(res.error); return; }
-      toast.success(isEdit ? "Recipe updated" : "Recipe created");
+      if (!res.ok) { setServerError(res.error); return; }
+      toast.success(isEdit ? "Changes saved" : "Recipe created");
       router.push(isEdit ? `/recipes/${recipe!.id}` : "/recipes");
       router.refresh();
     });
   }
 
+  const pcs = convertToPieces(parseDecimal(yieldQty), yieldUnit, parseDecimal(weightPerPcs), weightUnit);
+
   return (
-    <form onSubmit={submit} className="flex flex-col gap-8">
-      <section className="space-y-4">
-        <h2 className="text-sm font-semibold">Recipe details</h2>
-        <div className="max-w-lg space-y-6">
-      {/* Recipe type */}
-      <div className="space-y-2">
-        <Label>Recipe type</Label>
-        <div className="flex gap-4 pt-0.5">
-          {(["wip", "product"] as const).map((t) => (
-            <label key={t} className="flex items-center gap-2 cursor-pointer select-none">
-              <input
-                type="radio"
+    <FormLayout onSubmit={submit}>
+      {serverError && <Banner variant="danger">{serverError}</Banner>}
+
+      <FormSection title="Recipe info">
+        <FormControl
+          label="Recipe type"
+          helpText={
+            recipeType === "wip"
+              ? "Recipe for a prep item — ingredients can be raw ingredients or other prep items; output is a prep item."
+              : "Recipe for a finished product — ingredients can include prep items."
+          }
+        >
+          <div style={{ display: "flex", gap: "var(--mp-spacing-5)", flexWrap: "wrap" }}>
+            {(["wip", "product"] as const).map((t) => (
+              <Radio
+                key={t}
                 name="recipeType"
                 value={t}
                 checked={recipeType === t}
-                onChange={() => { setRecipeType(t); setProductId(null); setYieldQty("1"); setProductSearch(""); setExtraOutputItems([]); }}
-                className="accent-primary"
+                onChange={() => changeRecipeType(t)}
+                label={t === "wip" ? "For prep item" : "Product"}
               />
-              <span className="text-sm font-medium">
-                {t === "wip" ? "For prep item" : "Product"}
-              </span>
-            </label>
-          ))}
-        </div>
-        <p className="text-xs text-muted-foreground">
-          {recipeType === "wip"
-            ? "Recipe for a prep item — ingredients can be raw ingredients or other prep items; output is a prep item."
-            : "Recipe for a finished product — ingredients can include prep items."}
-        </p>
-      </div>
-
-      {/* Category — which station this menu item belongs to */}
-      <div className="space-y-2">
-        <Label htmlFor="recipe-station">Category</Label>
-        <Select value={station || "none"} onValueChange={(v) => setStation(v === "none" ? "" : v)}>
-          <SelectTrigger id="recipe-station" className="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="none">—</SelectItem>
-            {stationOptions.includes("bar") && <SelectItem value="bar">Bar</SelectItem>}
-            {stationOptions.includes("kitchen") && <SelectItem value="kitchen">Kitchen</SelectItem>}
-          </SelectContent>
-        </Select>
-        <p className="text-xs text-muted-foreground">Menu station this recipe belongs to (Bar / Kitchen).</p>
-      </div>
-
-      {/* Output item — this item's name becomes the recipe's name */}
-      <div className="space-y-2">
-        <Label>What are you making this recipe for?</Label>
-        <Popover open={productOpen} onOpenChange={setProductOpen}>
-          <PopoverTrigger asChild>
-            <ComboboxTrigger type="button" className="w-full justify-between font-normal"
-            >
-              <span className={cn("truncate", !productId && "text-muted-foreground")}>
-                {filteredOutputItems.find((p) => p.id === productId)?.name ?? "Select item"}
-              </span>
-              <ChevronsUpDown className="size-4 opacity-50 shrink-0 ml-1" />
-            </ComboboxTrigger>
-          </PopoverTrigger>
-          <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-            <Command>
-              <CommandInput
-                placeholder="Search or create..."
-                value={productSearch}
-                onValueChange={setProductSearch}
-              />
-              <CommandList>
-                <CommandEmpty>
-                  {productSearch.trim() ? (
-                    <button
-                      type="button"
-                      className="w-full px-4 py-2 text-sm text-left hover:bg-accent flex items-center gap-2"
-                      onClick={handleQuickAddOutputItem}
-                      disabled={creatingOutput}
-                    >
-                      <Plus className="size-3.5" />
-                      {creatingOutput ? "Creating..." : `Create "${productSearch.trim()}"`}
-                    </button>
-                  ) : "No items found."}
-                </CommandEmpty>
-                <CommandGroup>
-                  {productId && (
-                    <CommandItem
-                      value="__clear__"
-                      onSelect={() => { setProductId(null); setYieldQty("1"); setProductSearch(""); setProductOpen(false); }}
-                    >
-                      <Check className="size-4 opacity-0" />
-                      <span className="text-muted-foreground">None</span>
-                    </CommandItem>
-                  )}
-                  {filteredOutputItems.map((p) => (
-                    <CommandItem
-                      key={p.id}
-                      value={`${p.id} ${p.name} ${p.type}`}
-                      onSelect={() => {
-                        setProductId(p.id);
-                        if (recipeType === "wip") setYieldUnit(p.unit || "pcs");
-                        setProductSearch("");
-                        setProductOpen(false);
-                      }}
-                    >
-                      <Check className={cn("size-4", productId === p.id ? "opacity-100" : "opacity-0")} />
-                      <span className="flex-1 truncate">{p.name}</span>
-                      <span className="text-xs text-muted-foreground ml-2 shrink-0">
-                        {p.type === "prep_item" ? "Prep item" : "Product"}
-                      </span>
-                    </CommandItem>
-                  ))}
-                  {productSearch.trim() && !outputExactMatch && (
-                    <CommandItem
-                      value={`__create__${productSearch}`}
-                      onSelect={handleQuickAddOutputItem}
-                      disabled={creatingOutput}
-                      className="text-muted-foreground"
-                    >
-                      <Plus className="size-4" />
-                      {creatingOutput ? "Creating..." : `Create "${productSearch.trim()}"`}
-                    </CommandItem>
-                  )}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
-      </div>
-
-      {/* Yield — WIP: qty + unit picker with quick-add; Product: qty + readonly unit */}
-      {productId && (
-        <div className="space-y-2">
-          <Label>Yield per prep</Label>
-          <div className="flex items-center gap-2">
-            <DecimalInput
-              min="0.001"
-              step="any"
-              required
-              value={yieldQty}
-              onValueChange={(v) => setYieldQty(v)}
-              className="w-28"
-            />
-            {recipeType === "wip" ? (
-              /* Unit picker with quick-add for WIP */
-              <Popover open={yieldUnitOpen} onOpenChange={setYieldUnitOpen}>
-                <PopoverTrigger asChild>
-                  <ComboboxTrigger type="button" className="w-32 justify-between font-normal px-2"
-                  >
-                    <span className={cn(!yieldUnit && "text-muted-foreground")}>
-                      {yieldUnit || "Unit"}
-                    </span>
-                    <ChevronsUpDown className="size-3.5 opacity-50 shrink-0" />
-                  </ComboboxTrigger>
-                </PopoverTrigger>
-                <PopoverContent className="w-40 p-0" align="start">
-                  <Command>
-                    <CommandList>
-                      <CommandEmpty>No compatible units.</CommandEmpty>
-                      <CommandGroup>
-                        {yieldUnitOptions.map((u) => (
-                          <CommandItem
-                            key={u}
-                            value={u}
-                            onSelect={() => { setYieldUnit(u); setYieldUnitOpen(false); }}
-                          >
-                            <Check className={cn("size-4", yieldUnit === u ? "opacity-100" : "opacity-0")} />
-                            {u}
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-            ) : (
-              /* Readonly unit label for Product */
-              <span className="text-sm text-muted-foreground">
-                {filteredOutputItems.find((p) => p.id === productId)?.unit ?? "pcs"}
-              </span>
-            )}
+            ))}
           </div>
-        </div>
-      )}
+        </FormControl>
 
-      {/* Weight per pcs (optional) */}
-      {productId && (
-        <div className="space-y-2">
-          <Label>
-            Weight per pcs{" "}
-            <span className="text-muted-foreground font-normal text-xs">(optional)</span>
-          </Label>
-          <div className="flex items-center gap-2">
-            <DecimalInput
-              min="0.001"
-              step="any"
-              value={weightPerPcs}
-              onValueChange={(v) => setWeightPerPcs(v)}
-              className="w-28"
-            />
-            <Popover open={weightUnitOpen} onOpenChange={setWeightUnitOpen}>
-              <PopoverTrigger asChild>
-                <ComboboxTrigger type="button" className="w-24 justify-between font-normal px-2"
+        {/* Category — which station this menu item belongs to */}
+        <FormControl label="Category" htmlFor="recipe-station" helpText="Menu station this recipe belongs to (Bar / Kitchen).">
+          <Select
+            id="recipe-station"
+            isFullWidth
+            value={station}
+            onChange={(e) => setStation(e.target.value)}
+            options={[
+              { value: "", label: "None" },
+              ...(stationOptions.includes("bar") ? [{ value: "bar", label: "Bar" }] : []),
+              ...(stationOptions.includes("kitchen") ? [{ value: "kitchen", label: "Kitchen" }] : []),
+            ]}
+          />
+        </FormControl>
+
+        {/* Output item — this item's name becomes the recipe's name */}
+        <FormControl
+          label="What are you making this recipe for?"
+          htmlFor="recipe-output"
+          isRequired
+          isInvalid={!!errors.output}
+          errorMessage={errors.output}
+        >
+          <SearchPicker
+            id="recipe-output"
+            isOpen={productOpen}
+            onOpenChange={setProductOpen}
+            valueLabel={selectedOutputItem?.name}
+            placeholder="Select item"
+            searchLabel="Search or create an item"
+            query={productSearch}
+            onQueryChange={setProductSearch}
+            isInvalid={!!errors.output}
+            isSelected={(v) => v === productId}
+            options={filteredOutputItems.map((p) => ({
+              value: p.id,
+              label: p.name,
+              meta: p.type === "prep_item" ? "Prep item" : "Product",
+            }))}
+            leading={
+              productId ? (
+                <PopoverListItem
+                  onClick={() => { setProductId(null); setYieldQty("1"); setProductSearch(""); setProductOpen(false); }}
                 >
-                  <span>{weightUnit}</span>
-                  <ChevronsUpDown className="size-3.5 opacity-50 shrink-0" />
-                </ComboboxTrigger>
-              </PopoverTrigger>
-              <PopoverContent className="w-40 p-0" align="start">
-                <Command>
-                  <CommandInput placeholder="Search unit..." />
-                  <CommandList>
-                    <CommandEmpty>No units found.</CommandEmpty>
-                    <CommandGroup>
-                      {units.map((u) => (
-                        <CommandItem
-                          key={u}
-                          value={u}
-                          onSelect={() => { setWeightUnit(u); setWeightUnitOpen(false); }}
-                        >
-                          <Check className={cn("size-4", weightUnit === u ? "opacity-100" : "opacity-0")} />
-                          {u}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
-          </div>
-          {(() => {
-            const pcs = convertToPieces(parseDecimal(yieldQty), yieldUnit, parseDecimal(weightPerPcs), weightUnit);
-            return pcs != null && isFinite(pcs) ? (
-              <p className="text-xs text-muted-foreground">
-                = {formatNum(pcs)} pcs
-              </p>
-            ) : null;
-          })()}
-        </div>
-      )}
-        </div>
-      </section>
+                  None
+                </PopoverListItem>
+              ) : undefined
+            }
+            onPick={(id) => {
+              const p = filteredOutputItems.find((x) => x.id === id);
+              setProductId(id);
+              setErrors((e) => ({ ...e, output: undefined }));
+              if (recipeType === "wip" && p) setYieldUnit(p.unit || "pcs");
+              setProductSearch("");
+              setProductOpen(false);
+            }}
+            onCreate={handleQuickAddOutputItem}
+            createLabel={(n) => (creatingOutput ? "Creating…" : `Create "${n}"`)}
+          />
+        </FormControl>
 
-      {/* Ingredients */}
-      <section className="space-y-4">
-        <h2 className="text-sm font-semibold">Ingredients</h2>
-        <div className="space-y-3">
+        {/* Yield — WIP: qty + unit picker; Product: qty + the product's unit */}
+        {productId && (
+          recipeType === "wip" ? (
+            <FormRow>
+              <FormControl
+                label="Yield per prep"
+                htmlFor="recipe-yield"
+                isRequired
+                isInvalid={!!errors.yield}
+                errorMessage={errors.yield}
+              >
+                <Input
+                  id="recipe-yield"
+                  isFullWidth
+                  inputMode="decimal"
+                  isInvalid={!!errors.yield}
+                  value={yieldQty}
+                  onChange={(e) => setYieldQty(cleanDecimal(e.target.value))}
+                />
+              </FormControl>
+              <FormControl label="Yield unit" htmlFor="recipe-yield-unit">
+                <Select
+                  id="recipe-yield-unit"
+                  isFullWidth
+                  value={yieldUnit}
+                  onChange={(e) => setYieldUnit(e.target.value)}
+                  options={[
+                    ...yieldUnitOptions.map((u) => ({ value: u, label: u })),
+                    ...(yieldUnit && !yieldUnitOptions.includes(yieldUnit as UnitCode)
+                      ? [{ value: yieldUnit, label: yieldUnit }]
+                      : []),
+                  ]}
+                />
+              </FormControl>
+            </FormRow>
+          ) : (
+            <FormControl
+              label="Yield per prep"
+              htmlFor="recipe-yield"
+              isRequired
+              isInvalid={!!errors.yield}
+              errorMessage={errors.yield}
+            >
+              <Input
+                id="recipe-yield"
+                isFullWidth
+                inputMode="decimal"
+                isInvalid={!!errors.yield}
+                value={yieldQty}
+                onChange={(e) => setYieldQty(cleanDecimal(e.target.value))}
+                suffix={selectedOutputItem?.unit ?? "pcs"}
+              />
+            </FormControl>
+          )
+        )}
+
+        {/* Weight per pcs (optional) */}
+        {productId && (
+          <FormRow>
+            <FormControl
+              label="Weight per pcs"
+              htmlFor="recipe-weight"
+              helpText={pcs != null && isFinite(pcs) ? `= ${formatNum(pcs)} pcs` : undefined}
+            >
+              <Input
+                id="recipe-weight"
+                isFullWidth
+                inputMode="decimal"
+                value={weightPerPcs}
+                onChange={(e) => setWeightPerPcs(cleanDecimal(e.target.value))}
+              />
+            </FormControl>
+            <FormControl label="Weight unit">
+              <Autocomplete
+                aria-label="Weight unit"
+                isFullWidth
+                value={weightUnit}
+                onChange={(v) => setWeightUnit(v ?? "g")}
+                options={units.map((u) => ({ value: u, label: u }))}
+                emptyText="No units found"
+              />
+            </FormControl>
+          </FormRow>
+        )}
+      </FormSection>
+
+      <FormSection title="Ingredients">
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
           <SortableContext items={rows.map((r) => r.key)} strategy={verticalListSortingStrategy}>
-            {rows.map((row, idx) => {
-              const isTrailingEmpty = !row.item_id && idx === rows.length - 1;
-              return (
-                <IngredientRowField
-                  key={row.key}
-                  id={row.key}
-                  row={row}
-                  index={idx}
-                  items={filteredIngredients}
-                  canDrag={!isTrailingEmpty}
-                  onItemSelect={(itemId) => handleItemSelect(row.key, itemId)}
-                  onMultiItemSelect={(ids) => handleMultiItemSelect(row.key, ids)}
-                  onQtyChange={(qty) => updateRow(row.key, { quantity: qty })}
-                  onUnitChange={(unit) => updateRow(row.key, { unit })}
-                  onSubstitutesChange={(subs) => updateRow(row.key, { substitutes: subs })}
-                  onRemove={rows.length > 1 && !isTrailingEmpty ? () => removeRow(row.key) : undefined}
-                  onQuickCreate={(name) => {
-                    setQuickCreateMode("ingredient");
-                    setQuickCreateName(name);
-                    setQuickCreateRowKey(row.key);
-                    setQuickCreateOpen(true);
-                  }}
-                  onQuickCreateSub={(name) => {
-                    setQuickCreateMode("substitute");
-                    setQuickCreateName(name);
-                    setQuickCreateRowKey(row.key);
-                    setQuickCreateOpen(true);
-                  }}
-                />
-              );
-            })}
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
+              {rows.map((row, idx) => {
+                const isTrailingEmpty = !row.item_id && idx === rows.length - 1;
+                return (
+                  <IngredientRowField
+                    key={row.key}
+                    id={row.key}
+                    row={row}
+                    index={idx}
+                    items={filteredIngredients}
+                    canDrag={!isTrailingEmpty}
+                    onMultiItemSelect={(ids) => handleMultiItemSelect(row.key, ids)}
+                    onQtyChange={(qty) => updateRow(row.key, { quantity: qty })}
+                    onUnitChange={(unit) => updateRow(row.key, { unit })}
+                    onSubstitutesChange={(subs) => updateRow(row.key, { substitutes: subs })}
+                    onRemove={rows.length > 1 && !isTrailingEmpty ? () => removeRow(row.key) : undefined}
+                    onQuickCreate={(n) => {
+                      setQuickCreateMode("ingredient");
+                      setQuickCreateName(n);
+                      setQuickCreateRowKey(row.key);
+                      setQuickCreateOpen(true);
+                    }}
+                    onQuickCreateSub={(n) => {
+                      setQuickCreateMode("substitute");
+                      setQuickCreateName(n);
+                      setQuickCreateRowKey(row.key);
+                      setQuickCreateOpen(true);
+                    }}
+                  />
+                );
+              })}
+            </div>
           </SortableContext>
         </DndContext>
-        </div>
-      </section>
+      </FormSection>
 
       <QuickCreateItemDialog
         open={quickCreateOpen}
@@ -605,15 +552,15 @@ export function RecipeForm({
         }}
       />
 
-      <div className="flex justify-end gap-2">
+      <FormActions>
         <Button type="button" variant="ghost" onClick={() => router.back()}>
           Cancel
         </Button>
-        <Button type="submit" isDisabled={pending || !productId}>
-          {pending ? "Saving..." : isEdit ? "Save changes" : "Save"}
+        <Button type="submit" isLoading={pending}>
+          {isEdit ? "Save changes" : "Save"}
         </Button>
-      </div>
-    </form>
+      </FormActions>
+    </FormLayout>
   );
 }
 
@@ -623,7 +570,6 @@ function IngredientRowField({
   index,
   items,
   canDrag,
-  onItemSelect,
   onMultiItemSelect,
   onQtyChange,
   onUnitChange,
@@ -635,9 +581,8 @@ function IngredientRowField({
   id: string;
   row: IngredientRow;
   index: number;
-  items: Pick<Item, "id" | "name" | "unit" | "type">[];
+  items: PickItem[];
   canDrag: boolean;
-  onItemSelect: (id: string) => void;
   onMultiItemSelect: (ids: string[]) => void;
   onQtyChange: (qty: string) => void;
   onUnitChange: (unit: UnitCode) => void;
@@ -647,29 +592,27 @@ function IngredientRowField({
   onQuickCreateSub: (name: string) => void;
 }) {
   const [itemOpen, setItemOpen] = useState(false);
-  const [unitOpen, setUnitOpen] = useState(false);
   const [itemSearch, setItemSearch] = useState("");
   const [pendingIds, setPendingIds] = useState<string[]>([]);
 
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
-  const style = {
+  const style: CSSProperties = {
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : 1,
+    display: "flex",
+    flexDirection: "column",
+    gap: "var(--mp-spacing-2)",
   };
 
   const selectedItem = items.find((i) => i.id === row.item_id) ?? null;
   const units = selectedItem ? compatibleUnits(selectedItem.unit) : [];
-  const exactMatch = items.some((i) => i.name.toLowerCase() === itemSearch.toLowerCase());
 
   // Substitutes
   const [subOpen, setSubOpen] = useState(false);
   const [subSearch, setSubSearch] = useState("");
   const subCandidates = items.filter(
     (i) => i.id !== row.item_id && !row.substitutes.some((s) => s.item_id === i.id)
-  );
-  const subExactMatch = subCandidates.some(
-    (i) => i.name.toLowerCase() === subSearch.toLowerCase()
   );
   function addSub(item: Pick<Item, "id" | "unit">) {
     onSubstitutesChange([...row.substitutes, newSub(item)]);
@@ -683,19 +626,10 @@ function IngredientRowField({
     onSubstitutesChange(row.substitutes.map((s) => s.item_id === itemId ? { ...s, ...patch } : s));
   }
 
-  function triggerQuickCreate() {
-    setItemOpen(false);
-    onQuickCreate(itemSearch.trim());
-    setItemSearch("");
-  }
-
   function handleOpenChange(open: boolean) {
-    if (open) {
-      setPendingIds(row.item_id ? [row.item_id] : []);
-    } else {
-      // On close without confirming: cancel (no-op, don't apply)
-      setPendingIds([]);
-    }
+    // Opening starts from the row's current item; closing without "Add" discards the picks.
+    setPendingIds(open && row.item_id ? [row.item_id] : []);
+    if (!open) setItemSearch("");
     setItemOpen(open);
   }
 
@@ -708,239 +642,178 @@ function IngredientRowField({
   function confirmSelection() {
     if (pendingIds.length > 0) onMultiItemSelect(pendingIds);
     setPendingIds([]);
+    setItemSearch("");
     setItemOpen(false);
   }
 
   return (
     <div ref={setNodeRef} style={style}>
-    <div className="flex items-center gap-2">
-      <div className="flex items-center gap-2 max-w-lg flex-1 min-w-0">
-      {/* Drag handle */}
-      {canDrag ? (
-        <button
-          type="button"
-          {...attributes}
-          {...listeners}
-          className="cursor-grab text-muted-foreground hover:text-foreground shrink-0 touch-none"
-          tabIndex={-1}
-          aria-label="Drag to reorder"
-        >
-          <GripVertical className="size-4" />
-        </button>
-      ) : (
-        <div className="size-4 shrink-0" />
-      )}
-
-      <span className="text-sm text-muted-foreground w-5 text-right shrink-0">{index + 1}.</span>
-
-      <Popover open={itemOpen} onOpenChange={handleOpenChange}>
-        <PopoverTrigger asChild>
-          <ComboboxTrigger type="button" className="flex-1 justify-between font-normal min-w-0"
-          >
-            <span className={cn("truncate", !selectedItem && "text-muted-foreground")}>
-              {selectedItem ? selectedItem.name : "Select item"}
-            </span>
-            <ChevronsUpDown className="size-4 opacity-50 shrink-0 ml-1" />
-          </ComboboxTrigger>
-        </PopoverTrigger>
-        <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-          <Command>
-            <CommandInput
-              placeholder="Search or create..."
-              value={itemSearch}
-              onValueChange={setItemSearch}
-            />
-            <CommandList>
-              <CommandEmpty>
-                {itemSearch.trim() ? (
-                  <button
-                    type="button"
-                    className="w-full px-4 py-2 text-sm text-left hover:bg-accent flex items-center gap-2"
-                    onClick={triggerQuickCreate}
-                  >
-                    <Plus className="size-3.5" />
-                    Create &ldquo;{itemSearch.trim()}&rdquo;
-                  </button>
-                ) : "No items found."}
-              </CommandEmpty>
-              <CommandGroup>
-                {items.map((item) => (
-                  <CommandItem
-                    key={item.id}
-                    value={item.name}
-                    onSelect={() => toggleItem(item.id)}
-                    className="flex items-center gap-2 py-1.5"
-                  >
-                    <Check className={cn("size-4 shrink-0", pendingIds.includes(item.id) ? "opacity-100" : "opacity-0")} />
-                    <span className="flex-1 truncate">{item.name}</span>
-                    <span className="text-xs text-muted-foreground ml-2 shrink-0 capitalize">{item.type}</span>
-                  </CommandItem>
-                ))}
-                {itemSearch.trim() && !exactMatch && (
-                  <CommandItem
-                    value={`__create__${itemSearch}`}
-                    onSelect={triggerQuickCreate}
-                    className="text-muted-foreground"
-                  >
-                    <Plus className="size-4" />
-                    Create &ldquo;{itemSearch.trim()}&rdquo;
-                  </CommandItem>
-                )}
-              </CommandGroup>
-            </CommandList>
-          </Command>
-          <div className="border-t p-2">
-            <Button type="button" className="w-full" isDisabled={pendingIds.length === 0} onClick={confirmSelection}
-            >
-              {pendingIds.length > 0
-                ? `Add ${pendingIds.length} item${pendingIds.length > 1 ? "s" : ""}`
-                : "Select items"}
-            </Button>
-          </div>
-        </PopoverContent>
-      </Popover>
-      </div>
-
-      <DecimalInput
-        min="0"
-        step="any"
-        value={row.quantity}
-        onValueChange={(v) => onQtyChange(v)}
-        className="w-24 shrink-0"
-      />
-
-      <Popover open={unitOpen} onOpenChange={setUnitOpen}>
-        <PopoverTrigger asChild>
-          <ComboboxTrigger type="button" isDisabled={!selectedItem} className="w-24 shrink-0 justify-between font-normal px-2"
-          >
-            <span className={cn(!row.unit && "text-muted-foreground")}>
-              {row.unit ?? "Unit"}
-            </span>
-            <ChevronsUpDown className="size-3.5 opacity-50 shrink-0" />
-          </ComboboxTrigger>
-        </PopoverTrigger>
-        <PopoverContent className="w-40 p-0" align="start">
-          <Command>
-            <CommandList>
-              <CommandGroup>
-                {units.map((u) => (
-                  <CommandItem
-                    key={u}
-                    value={u}
-                    onSelect={() => { onUnitChange(u); setUnitOpen(false); }}
-                  >
-                    <Check className={cn("size-4", row.unit === u ? "opacity-100" : "opacity-0")} />
-                    {UNITS.find((x) => x.code === u)?.label ?? u}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            </CommandList>
-          </Command>
-        </PopoverContent>
-      </Popover>
-
-      <Button type="button" variant="ghost" iconOnly onClick={onRemove} isDisabled={!onRemove} className={cn("shrink-0 text-muted-foreground hover:text-destructive", !onRemove && "invisible")}
-      >
-        <Trash2 className="size-4" />
-      </Button>
-    </div>
-
-    {/* Substitutes — only when an item is selected */}
-    {row.item_id && (
-      <div className="ml-[4.5rem] flex flex-col items-start gap-1.5 mt-1 mb-0.5">
-        <span className="text-xs text-muted-foreground shrink-0">Substitutes:</span>
-        {row.substitutes.map((sub) => {
-          const subItem = items.find((i) => i.id === sub.item_id);
-          const subUnits = subItem ? compatibleUnits(subItem.unit) : sub.unit ? [sub.unit] : [];
-          return (
-            <span
-              key={sub.item_id}
-              className="inline-flex items-center gap-2 pl-3 pr-2 py-1 rounded-full bg-muted text-sm"
-            >
-              <span className="font-medium">{subItem?.name ?? sub.item_id}</span>
-              <input
-                type="text"
-                inputMode="decimal"
-                value={sub.quantity}
-                onChange={(e) => updateSub(sub.item_id, { quantity: e.target.value })}
-                className="w-14 bg-transparent border-b border-muted-foreground/30 text-center focus:outline-none focus:border-foreground"
-              />
-              <select
-                value={sub.unit}
-                onChange={(e) => updateSub(sub.item_id, { unit: e.target.value })}
-                className="bg-transparent focus:outline-none text-muted-foreground"
-              >
-                {subUnits.map((u) => <option key={u} value={u}>{u}</option>)}
-                {!subUnits.includes(sub.unit) && sub.unit && (
-                  <option value={sub.unit}>{sub.unit}</option>
-                )}
-              </select>
-              <button
-                type="button"
-                onClick={() => removeSub(sub.item_id)}
-                className="text-muted-foreground hover:text-foreground leading-none ml-0.5"
-              >
-                ×
-              </button>
-            </span>
-          );
-        })}
-        <Popover open={subOpen} onOpenChange={setSubOpen}>
-          <PopoverTrigger asChild>
-            <button
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+        {/* Drag handle (kept in the layout, hidden on the trailing empty row) */}
+        <span style={{ visibility: canDrag ? "visible" : "hidden", flexShrink: 0 }}>
+          <Tooltip content="Drag to reorder">
+            <Button
               type="button"
-              className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1"
+              variant="ghost"
+              iconOnly
+              aria-label="Drag to reorder"
+              style={{ cursor: "grab", touchAction: "none" }}
+              {...attributes}
+              {...listeners}
+              tabIndex={-1}
             >
-              <Plus className="size-3.5" />
-              Add substitute
-            </button>
-          </PopoverTrigger>
-          <PopoverContent className="w-56 p-0" align="start">
-            <Command>
-              <CommandInput
-                placeholder="Search item..."
-                value={subSearch}
-                onValueChange={setSubSearch}
-              />
-              <CommandList>
-                <CommandEmpty>
-                  {subSearch.trim() ? (
-                    <button
-                      type="button"
-                      className="w-full px-4 py-2 text-sm text-left hover:bg-accent flex items-center gap-2"
-                      onClick={() => { setSubOpen(false); onQuickCreateSub(subSearch.trim()); setSubSearch(""); }}
-                    >
-                      <Plus className="size-3.5" />
-                      Create &ldquo;{subSearch.trim()}&rdquo;
-                    </button>
-                  ) : "No items found."}
-                </CommandEmpty>
-                <CommandGroup>
-                  {subCandidates
-                    .filter((i) => !subSearch.trim() || i.name.toLowerCase().includes(subSearch.toLowerCase()))
-                    .map((i) => (
-                      <CommandItem key={i.id} value={i.name} onSelect={() => addSub(i)}>
-                        <span className="flex-1 truncate">{i.name}</span>
-                        <span className="text-xs text-muted-foreground ml-2 shrink-0">{i.unit}</span>
-                      </CommandItem>
-                    ))}
-                  {subSearch.trim() && !subExactMatch && (
-                    <CommandItem
-                      value={`__create__${subSearch}`}
-                      onSelect={() => { setSubOpen(false); onQuickCreateSub(subSearch.trim()); setSubSearch(""); }}
-                      className="text-muted-foreground"
-                    >
-                      <Plus className="size-4" />
-                      Create &ldquo;{subSearch.trim()}&rdquo;
-                    </CommandItem>
-                  )}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
+              <Icon size="sm">
+                <GripVertical />
+              </Icon>
+            </Button>
+          </Tooltip>
+        </span>
+
+        <Text as="span" size="body" style={{ ...secondary, minWidth: "var(--mp-sizes-5)", textAlign: "right", flexShrink: 0 }}>
+          {index + 1}.
+        </Text>
+
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <SearchPicker
+            ariaLabel={`Ingredient ${index + 1}`}
+            isOpen={itemOpen}
+            onOpenChange={handleOpenChange}
+            valueLabel={selectedItem?.name}
+            placeholder="Select item"
+            searchLabel="Search or create an item"
+            query={itemSearch}
+            onQueryChange={setItemSearch}
+            options={items.map((it) => ({ value: it.id, label: it.name, meta: TYPE_LABEL[it.type] ?? it.type }))}
+            isSelected={(v) => pendingIds.includes(v)}
+            onPick={toggleItem}
+            onCreate={(n) => {
+              handleOpenChange(false);
+              onQuickCreate(n);
+            }}
+            footer={
+              <Button type="button" onClick={confirmSelection}>
+                {pendingIds.length > 0
+                  ? `Add ${pendingIds.length} item${pendingIds.length > 1 ? "s" : ""}`
+                  : "Add items"}
+              </Button>
+            }
+          />
+        </div>
+
+        <div style={{ width: "var(--mp-sizes-22)", flexShrink: 0 }}>
+          <Input
+            aria-label={`Quantity ${index + 1}`}
+            isFullWidth
+            inputMode="decimal"
+            value={row.quantity}
+            onChange={(e) => onQtyChange(cleanDecimal(e.target.value))}
+          />
+        </div>
+
+        <div style={{ width: "var(--mp-sizes-22)", flexShrink: 0 }}>
+          <Select
+            aria-label={`Unit ${index + 1}`}
+            isFullWidth
+            disabled={!selectedItem}
+            placeholder="Unit"
+            value={row.unit ?? ""}
+            onChange={(e) => onUnitChange(e.target.value as UnitCode)}
+            options={units.map((u) => ({ value: u, label: UNITS.find((x) => x.code === u)?.label ?? u }))}
+          />
+        </div>
+
+        <span style={{ visibility: onRemove ? "visible" : "hidden", flexShrink: 0 }}>
+          <Tooltip content="Remove ingredient">
+            <Button type="button" variant="ghost" iconOnly aria-label="Remove ingredient" onClick={onRemove}>
+              <Icon size="sm">
+                <Trash2 />
+              </Icon>
+            </Button>
+          </Tooltip>
+        </span>
       </div>
-    )}
+
+      {/* Substitutes — only when an item is selected */}
+      {row.item_id && (
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-start",
+            gap: "var(--mp-spacing-2)",
+            paddingLeft: "var(--mp-spacing-16)",
+          }}
+        >
+          <Text as="span" size="body-small" style={secondary}>
+            Substitutes
+          </Text>
+          {row.substitutes.map((sub) => {
+            const subItem = items.find((i) => i.id === sub.item_id);
+            const subUnits: string[] = subItem ? compatibleUnits(subItem.unit) : sub.unit ? [sub.unit] : [];
+            const unitOptions = [
+              ...subUnits.map((u) => ({ value: u, label: u })),
+              ...(sub.unit && !subUnits.includes(sub.unit) ? [{ value: sub.unit, label: sub.unit }] : []),
+            ];
+            return (
+              <div key={sub.item_id} style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                <Text as="span" size="body" style={{ minWidth: "var(--mp-sizes-56)" }}>
+                  {subItem?.name ?? sub.item_id}
+                </Text>
+                <div style={{ width: "var(--mp-sizes-22)" }}>
+                  <Input
+                    aria-label={`Substitute quantity for ${subItem?.name ?? "item"}`}
+                    isFullWidth
+                    inputMode="decimal"
+                    value={sub.quantity}
+                    onChange={(e) => updateSub(sub.item_id, { quantity: cleanDecimal(e.target.value) })}
+                  />
+                </div>
+                <div style={{ width: "var(--mp-sizes-22)" }}>
+                  <Select
+                    aria-label={`Substitute unit for ${subItem?.name ?? "item"}`}
+                    isFullWidth
+                    value={sub.unit}
+                    onChange={(e) => updateSub(sub.item_id, { unit: e.target.value })}
+                    options={unitOptions}
+                  />
+                </div>
+                <Tooltip content="Remove substitute">
+                  <Button type="button" variant="ghost" iconOnly aria-label="Remove substitute" onClick={() => removeSub(sub.item_id)}>
+                    <Icon size="sm">
+                      <X />
+                    </Icon>
+                  </Button>
+                </Tooltip>
+              </div>
+            );
+          })}
+          <SearchPicker
+            isOpen={subOpen}
+            onOpenChange={(o) => { setSubOpen(o); if (!o) setSubSearch(""); }}
+            placeholder="Add substitute"
+            searchLabel="Search or create an item"
+            query={subSearch}
+            onQueryChange={setSubSearch}
+            options={subCandidates.map((i) => ({ value: i.id, label: i.name, meta: i.unit }))}
+            onPick={(v) => {
+              const it = subCandidates.find((i) => i.id === v);
+              if (it) addSub(it);
+            }}
+            onCreate={(n) => { setSubOpen(false); setSubSearch(""); onQuickCreateSub(n); }}
+            minWidth={224}
+            trigger={
+              <Button
+                type="button"
+                variant="textLink"
+                aria-expanded={subOpen}
+                onClick={() => { setSubOpen((o) => !o); setSubSearch(""); }}
+              >
+                Add substitute
+              </Button>
+            }
+          />
+        </div>
+      )}
     </div>
   );
 }

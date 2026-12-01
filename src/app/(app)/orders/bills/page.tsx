@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { Page } from "@/pixel";
 import { BillsClient } from "./bills-client";
 
 export const dynamic = "force-dynamic";
@@ -20,9 +21,8 @@ export default async function BillsPage() {
   const orders = (data ?? []) as unknown as Row[];
 
   return (
-    <div className="space-y-4 max-w-2xl">
-      <h1 className="text-2xl font-semibold tracking-tight">Open Bills</h1>
+    <Page title="Open bills" breadcrumb={[{ label: "POS", href: "/orders" }]}>
       <BillsClient initialOrders={orders} />
-    </div>
+    </Page>
   );
 }

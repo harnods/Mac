@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { QrPrintCard } from "./qr-print-card";
+import { Page } from "@/pixel";
+import { QrPrintCard, QrPrintButton } from "./qr-print-card";
 
 export const dynamic = "force-dynamic";
 
@@ -16,5 +17,13 @@ export default async function TableQrPage({ params }: { params: Promise<{ code: 
 
   if (!table) notFound();
 
-  return <QrPrintCard name={table.name as string} code={table.code as string} />;
+  return (
+    <Page
+      title={`QR ${table.name as string}`}
+      breadcrumb={[{ label: "POS", href: "/orders" }]}
+      actions={<QrPrintButton />}
+    >
+      <QrPrintCard name={table.name as string} code={table.code as string} />
+    </Page>
+  );
 }
