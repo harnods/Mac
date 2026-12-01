@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetClose, SheetBody } from "@/components/ui/sheet";
-import { Qty } from "@/components/ui/qty";
+import { Qty } from "@/components/shared/qty";
 import { formatRp } from "@/lib/format";
 import { getRecipeDrawerData } from "@/app/actions/recipes";
 import type { RecipeDrawerData } from "@/app/actions/recipes";

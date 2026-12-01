@@ -34,7 +34,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { parseDecimal, unitOptionsForItem, convertToItemUnit } from "@/lib/units";
-import { ItemQty } from "@/components/ui/item-qty";
+import { ItemQty } from "@/components/shared/item-qty";
 import type { UnitCode } from "@/lib/supabase/types";
 import { createStockAdjustment } from "@/app/actions/stock";
 import {

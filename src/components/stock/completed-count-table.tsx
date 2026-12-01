@@ -7,7 +7,7 @@ import { Pencil, Search } from "lucide-react";
 import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Qty } from "@/components/ui/qty";
+import { Qty } from "@/components/shared/qty";
 import { cn } from "@/lib/utils";
 import {
   Select,

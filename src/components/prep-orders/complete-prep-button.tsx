@@ -16,7 +16,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { parseDecimal } from "@/lib/units";
-import { Qty } from "@/components/ui/qty";
+import { Qty } from "@/components/shared/qty";
 import { completePrepOrder } from "@/app/actions/prep-orders";
 
 type Props = {

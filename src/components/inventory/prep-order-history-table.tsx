@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Qty } from "@/components/ui/qty";
+import { Qty } from "@/components/shared/qty";
 import { formatDate } from "@/lib/format";
 import { VarianceIcon } from "@/components/prep-orders/variance-icon";
 

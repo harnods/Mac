@@ -2,7 +2,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { TableCell, TableRow, STICKY_ACTION_CELL } from "@/components/ui/table";
-import { Qty } from "@/components/ui/qty";
+import { Qty } from "@/components/shared/qty";
 import { formatDate, formatId, updaterName } from "@/lib/format";
 import type { Updater } from "@/lib/supabase/types";
 

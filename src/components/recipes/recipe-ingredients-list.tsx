@@ -1,6 +1,6 @@
 "use client";
 
-import { Qty } from "@/components/ui/qty";
+import { Qty } from "@/components/shared/qty";
 import { formatRp } from "@/lib/format";
 import { IngredientDrawerTrigger } from "@/components/inventory/ingredient-drawer";
 import { DeletedItemBadge } from "@/components/ui/deleted-item-badge";

@@ -1,7 +1,7 @@
 "use client";
 
 import { formatNum, formatQty } from "@/lib/units";
-import { ItemQty } from "@/components/ui/item-qty";
+import { ItemQty } from "@/components/shared/item-qty";
 import { DetailRow } from "@/components/ui/detail-list";
 import { formatDate, formatRp } from "@/lib/format";
 import { defaultCostBreakdown } from "@/lib/cogs";

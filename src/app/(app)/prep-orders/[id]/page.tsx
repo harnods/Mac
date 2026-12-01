@@ -7,7 +7,7 @@ import { Button } from "@/pixel";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft } from "lucide-react";
 import { formatId, formatDate, updaterName } from "@/lib/format";
-import { Qty } from "@/components/ui/qty";
+import { Qty } from "@/components/shared/qty";
 import { DetailSection, DetailRow } from "@/components/ui/detail-list";
 import { CompletePrepButton } from "@/components/prep-orders/complete-prep-button";
 import { CancelPrepButton } from "@/components/prep-orders/cancel-prep-button";

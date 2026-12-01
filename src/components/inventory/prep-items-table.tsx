@@ -15,7 +15,7 @@ import { ClickableTableRow } from "@/components/ui/clickable-table-row";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { getItemColumns } from "@/lib/item-columns";
 import { ITEM_TYPE_CONFIG } from "@/lib/item-types";
-import { Qty } from "@/components/ui/qty";
+import { Qty } from "@/components/shared/qty";
 import { formatDate, updaterName } from "@/lib/format";
 import type { Updater } from "@/lib/supabase/types";
 

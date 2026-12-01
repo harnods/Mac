@@ -6,10 +6,37 @@ import type { BadgeColor } from "./Badge";
  * gray = announcement, blue = information, green = completed.
  */
 const BADGE_COLOR: Record<string, BadgeColor> = {
-  draft: "announcement",
+  // done / good
   yes: "completed",
+  active: "completed",
   open: "completed",
+  completed: "completed",
+  paid: "completed",
+  approved: "completed",
+  finalized: "completed",
+  executed: "completed",
+  ready: "completed",
+  picked_up: "completed",
+  working: "completed",
+  // in progress / waiting on someone
+  new: "information",
+  submitted: "information",
+  preparing: "information",
+  executing: "information",
+  counting: "information",
+  pending: "warning",
+  pending_payment: "warning",
+  unpaid: "warning",
+  // stopped / not current
+  draft: "announcement",
   closed: "announcement",
+  cancelled: "announcement",
+  archived: "announcement",
+  inactive: "announcement",
+  resigned: "announcement",
+  not_working: "announcement",
+  // refused / failed
+  rejected: "critical",
 };
 
 export function badgeColor(status: string): BadgeColor {

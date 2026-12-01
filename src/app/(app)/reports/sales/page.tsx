@@ -5,7 +5,7 @@ import { AccessDenied } from "@/components/access-denied";
 import { convert } from "@/lib/units";
 import { effectiveUnitCost } from "@/lib/cogs";
 import { formatRp } from "@/lib/format";
-import { Qty } from "@/components/ui/qty";
+import { Qty } from "@/components/shared/qty";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";

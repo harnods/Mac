@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
-import { Qty } from "@/components/ui/qty";
+import { Qty } from "@/components/shared/qty";
 import { formatNum, formatQtyAuto } from "@/lib/units";
 import { DeletedItemBadge } from "@/components/ui/deleted-item-badge";
 

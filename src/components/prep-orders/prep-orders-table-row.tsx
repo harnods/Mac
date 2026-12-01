@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { TableCell, STICKY_ACTION_CELL } from "@/components/ui/table";
 import { ClickableTableRow } from "@/components/ui/clickable-table-row";
-import { Qty } from "@/components/ui/qty";
+import { Qty } from "@/components/shared/qty";
 import { formatId, formatDate, updaterName } from "@/lib/format";
 import type { PrepOrderListItem } from "@/components/prep-orders/prep-orders-table";
 

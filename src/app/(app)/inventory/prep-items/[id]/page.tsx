@@ -9,7 +9,7 @@ import { RecipeDrawerTrigger } from "@/components/recipes/recipe-drawer";
 import { DetailBackButton } from "@/components/employees/detail-back-button";
 import { DetailSection, DetailRow } from "@/components/ui/detail-list";
 import { Badge } from "@/components/ui/badge";
-import { Qty } from "@/components/ui/qty";
+import { Qty } from "@/components/shared/qty";
 import { formatDate, updaterName } from "@/lib/format";
 import { PrepOrderHistoryTable } from "@/components/inventory/prep-order-history-table";
 import { ItemUsageTabs, type LedgerRow, type UsedInRecipeRow } from "@/components/inventory/item-usage-tabs";

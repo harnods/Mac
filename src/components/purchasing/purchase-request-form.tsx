@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { unitOptionsForItem } from "@/lib/units";
-import { ItemQty } from "@/components/ui/item-qty";
+import { ItemQty } from "@/components/shared/item-qty";
 import { createPurchaseRequest, updatePurchaseRequest } from "@/app/actions/purchasing";
 import {
   DndContext,

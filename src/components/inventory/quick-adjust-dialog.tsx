@@ -20,7 +20,7 @@ import {
   Text,
   Textarea,
 } from "@/pixel";
-import { cleanDecimal } from "@/components/ui/decimal-input";
+import { cleanDecimal } from "@/components/shared/decimal";
 import { formatNum, parseDecimal, unitOptionsForItem, convertToItemUnit } from "@/lib/units";
 import { createStockAdjustment } from "@/app/actions/stock";
 import type { UnitCode } from "@/lib/supabase/types";

@@ -27,7 +27,7 @@ import { formatDate, updaterName } from "@/lib/format";
 import { badgeColor } from "@/pixel/status";
 import { ItemDeleteDialog } from "@/components/inventory/item-delete-dialog";
 import { QuickAdjustDialog } from "@/components/inventory/quick-adjust-dialog";
-import { QtyText } from "@/components/inventory/qty-text";
+import { QtyText } from "@/components/shared/qty-text";
 import type { ItemWithCategory, UnitCode } from "@/lib/supabase/types";
 
 const stop = (e: MouseEvent) => e.stopPropagation();

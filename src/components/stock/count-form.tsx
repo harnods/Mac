@@ -14,7 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Qty } from "@/components/ui/qty";
+import { Qty } from "@/components/shared/qty";
 import {
   createStockCount,
   getStockCountOptions,

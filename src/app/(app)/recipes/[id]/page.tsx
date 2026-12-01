@@ -6,7 +6,7 @@ import { getCurrentProfile } from "@/lib/auth";
 import { can, P, canAccessRecipeStation, canViewCost } from "@/lib/permissions";
 import { convertToPieces, formatNum } from "@/lib/units";
 import { formatRp, formatDate, updaterName } from "@/lib/format";
-import { Qty } from "@/components/ui/qty";
+import { Qty } from "@/components/shared/qty";
 import { DetailSection, DetailRow } from "@/components/ui/detail-list";
 import { RecipeDetailActions } from "@/components/recipes/recipe-detail-actions";
 import { RecipeIngredientsList } from "@/components/recipes/recipe-ingredients-list";

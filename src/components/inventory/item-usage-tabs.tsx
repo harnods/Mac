@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/pixel";
 import { Input } from "@/components/ui/input";
-import { Qty } from "@/components/ui/qty";
+import { Qty } from "@/components/shared/qty";
 import { formatDate } from "@/lib/format";
 import type { UnitCode } from "@/lib/supabase/types";
 import { UnitConversionsPanel, type UnitConversionRow } from "@/components/inventory/unit-conversions-panel";
