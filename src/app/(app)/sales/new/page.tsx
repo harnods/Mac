@@ -1,10 +1,8 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Button } from "@/pixel";
-import { ArrowLeft } from "lucide-react";
+import { Page } from "@/pixel";
 import { SalesForm } from "@/components/sales/sales-form";
 
 export const dynamic = "force-dynamic";
@@ -29,14 +27,8 @@ export default async function NewSalesEntryPage() {
   const paymentMethods = (pmData ?? []).map((m: { name: string }) => m.name);
 
   return (
-    <div className="flex flex-col flex-1 gap-6 max-w-4xl">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" iconOnly className="-ml-2" href="/sales">
-            <ArrowLeft className="size-4" />
-          </Button>
-        <h1 className="text-2xl font-semibold tracking-tight">New sales entry</h1>
-      </div>
+    <Page title="New sales entry" breadcrumb={[{ label: "Sales", href: "/sales" }]}>
       <SalesForm products={products} paymentMethods={paymentMethods} />
-    </div>
+    </Page>
   );
 }

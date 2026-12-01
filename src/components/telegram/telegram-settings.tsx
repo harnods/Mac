@@ -1,12 +1,26 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Badge,
+  Banner,
+  Button,
+  DetailBody,
+  DetailSection,
+  EmptyState,
+  InfoList,
+  Input,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  Text,
+  TextLink,
+  toast,
+} from "@/pixel";
 import { GroupPicker, type TelegramGroup } from "@/components/telegram/group-picker";
 import { TelegramLinkButton } from "@/components/telegram/telegram-link-button";
 import { registerWebhook, setPurchaseRequestGroup, setSupplierGroup, type WebhookStatus } from "@/app/actions/telegram";
@@ -15,18 +29,13 @@ import { formatDate } from "@/lib/format";
 export type SupplierGroupRow = { id: string; name: string; chatId: number | null };
 export type LinkedAccountRow = { profileId: string; name: string; telegram: string; linkedAt: string };
 
-function Section({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
-  return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-medium">{title}</h2>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
+const note = { color: "var(--mp-colors-text-secondary)" };
 
+/**
+ * The Telegram settings body: the bot and its webhook, the purchase request
+ * group, a group per supplier, and the linked accounts. The page title is the
+ * Page's.
+ */
 export function TelegramSettings({
   status,
   groups,
@@ -47,151 +56,200 @@ export function TelegramSettings({
   const [q, setQ] = useState("");
   const filtered = suppliers.filter((s) => s.name.toLowerCase().includes(q.trim().toLowerCase()));
   const webhookOk = !!status.webhookUrl && status.webhookUrl === status.expectedUrl;
+  const httpsBase = !!status.expectedUrl?.startsWith("https://");
 
   function run(fn: () => Promise<{ ok: true } | { ok: false; error: string }>, success: string) {
     start(async () => {
       const res = await fn();
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        // A bot / settings call failing on the server: no field to show it next to.
+        toast.error(res.error); // pixel-police-allow-toast-error
+        return;
+      }
       toast.success(success);
       router.refresh();
     });
   }
 
   return (
-    <div className="space-y-8 max-w-3xl">
-      <h1 className="text-2xl font-semibold tracking-tight">Telegram</h1>
-
-      <Section title="Bot">
+    <DetailBody>
+      <DetailSection title="Bot">
         {!status.configured ? (
-          <p className="text-sm text-muted-foreground">
-            Bot belum dikonfigurasi. Isi <code>TELEGRAM_BOT_TOKEN</code> dan <code>TELEGRAM_WEBHOOK_SECRET</code> di environment.
-          </p>
+          <Banner variant="warning">
+            Bot belum dikonfigurasi. Isi TELEGRAM_BOT_TOKEN dan TELEGRAM_WEBHOOK_SECRET di environment.
+          </Banner>
         ) : (
-          <div className="space-y-2 text-sm">
-            <div>
-              Bot:{" "}
-              {status.username ? (
-                <a href={`https://t.me/${status.username}`} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">
-                  @{status.username}
-                </a>
-              ) : (
-                <span className="text-muted-foreground">—</span>
-              )}
-            </div>
-            <div>
-              Webhook:{" "}
-              {webhookOk ? (
-                <span className="text-emerald-600">aktif</span>
-              ) : status.webhookUrl ? (
-                <span className="text-amber-600">mengarah ke {status.webhookUrl}</span>
-              ) : (
-                <span className="text-muted-foreground">belum dipasang</span>
-              )}
-              {status.pending > 0 && <span className="text-muted-foreground"> · {status.pending} update menunggu</span>}
-            </div>
-            {status.lastError && <div className="text-amber-600">Error terakhir: {status.lastError}</div>}
-            {!webhookOk && status.expectedUrl?.startsWith("https://") && (
-              <Button variant="secondary" isDisabled={pending} onClick={() => run(registerWebhook, "Webhook dipasang")}>
-                Pasang webhook ke {status.expectedUrl}
-              </Button>
+          <>
+            <InfoList
+              rows={[
+                {
+                  label: "Bot",
+                  value: status.username ? (
+                    <TextLink href={`https://t.me/${status.username}`} target="_blank" rel="noopener noreferrer">
+                      @{status.username}
+                    </TextLink>
+                  ) : null,
+                },
+                {
+                  label: "Webhook",
+                  value: (
+                    <span style={{ display: "inline-flex", flexWrap: "wrap", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                      {webhookOk ? (
+                        <Badge color="completed">Aktif</Badge>
+                      ) : status.webhookUrl ? (
+                        <>
+                          <Badge color="warning">Salah alamat</Badge>
+                          <Text as="span">mengarah ke {status.webhookUrl}</Text>
+                        </>
+                      ) : (
+                        <Badge color="announcement">Belum dipasang</Badge>
+                      )}
+                    </span>
+                  ),
+                },
+                {
+                  label: "Update menunggu",
+                  value: String(status.pending),
+                  hidden: status.pending <= 0,
+                },
+              ]}
+            />
+            {status.lastError && <Banner variant="warning">Error terakhir: {status.lastError}</Banner>}
+            {!webhookOk && httpsBase && (
+              <div>
+                <Button
+                  variant="secondary"
+                  isLoading={pending}
+                  onClick={() => run(registerWebhook, "Webhook dipasang")}
+                >
+                  Pasang webhook ke {status.expectedUrl}
+                </Button>
+              </div>
             )}
-            {!status.expectedUrl?.startsWith("https://") && (
-              <p className="text-xs text-muted-foreground">
-                Webhook butuh URL publik (<code>APP_BASE_URL</code> https). Untuk local, jalankan <code>node scripts/telegram-poll.mjs</code>.
-              </p>
+            {!httpsBase && (
+              <Text size="body-small" style={note}>
+                Webhook butuh URL publik (APP_BASE_URL https). Untuk local, jalankan node scripts/telegram-poll.mjs.
+              </Text>
             )}
-          </div>
+          </>
         )}
-        <p className="text-xs text-muted-foreground">
-          Tambahkan bot ke grup Telegram (grup Purchase Requests dan satu grup per supplier). Grup akan otomatis muncul di pilihan di bawah.
-        </p>
-      </Section>
+        <Text size="body-small" style={note}>
+          Tambahkan bot ke grup Telegram (grup Purchase Requests dan satu grup per supplier). Grup akan otomatis
+          muncul di pilihan di bawah.
+        </Text>
+      </DetailSection>
 
-      <Section title="Grup Purchase Requests">
-        <div className="max-w-sm">
+      <DetailSection title="Grup Purchase Requests">
+        <div style={{ maxWidth: "var(--form-max-width)" }}>
           <GroupPicker
+            ariaLabel="Grup Purchase Requests"
             groups={groups}
             value={prChatId}
             disabled={pending}
             onChange={(id) => run(() => setPurchaseRequestGroup(id), "Grup Purchase Requests disimpan")}
           />
         </div>
-      </Section>
+      </DetailSection>
 
-      <Section
+      <DetailSection
         title="Grup per supplier"
-        action={
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search suppliers" className="w-64" />
+        actions={
+          suppliers.length > 0 ? (
+            <Input
+              variant="search"
+              aria-label="Search suppliers"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onClear={() => setQ("")}
+              style={{ minWidth: "var(--mp-spacing-64)" }}
+            />
+          ) : undefined
         }
       >
         {suppliers.length === 0 ? (
-          <div className="border rounded-lg p-10 text-center text-sm text-muted-foreground">
-            Belum ada supplier. <Link href="/purchasing/suppliers" className="underline">Tambah supplier</Link>.
-          </div>
+          <EmptyState
+            inline
+            title="Belum ada supplier"
+            description="Supplier akan muncul di sini."
+            action={
+              <Button variant="secondary" href="/purchasing/suppliers">
+                Tambah supplier
+              </Button>
+            }
+          />
+        ) : filtered.length === 0 ? (
+          <EmptyState
+            inline
+            title="No results found"
+            description="Try another search."
+            action={
+              <Button variant="secondary" onClick={() => setQ("")}>
+                Clear all filters
+              </Button>
+            }
+          />
         ) : (
-          <div className="border table-outer rounded-lg overflow-x-auto">
-            <Table className="w-full table-fixed">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-64">Supplier</TableHead>
-                  <TableHead className="w-72">Grup Telegram</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.map((s) => (
-                  <TableRow key={s.id}>
-                    <TableCell>
-                      <Link href={`/purchasing/suppliers/${s.id}`} className="font-medium hover:underline">{s.name}</Link>
-                    </TableCell>
-                    <TableCell>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell>Supplier</TableHeaderCell>
+                <TableHeaderCell>Grup Telegram</TableHeaderCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {filtered.map((s) => (
+                <TableRow key={s.id}>
+                  <TableCell>
+                    <Button variant="textLink" href={`/purchasing/suppliers/${s.id}`}>
+                      {s.name}
+                    </Button>
+                  </TableCell>
+                  <TableCell>
+                    <div style={{ maxWidth: "var(--mp-sizes-65)" }}>
                       <GroupPicker
+                        ariaLabel={`Grup Telegram ${s.name}`}
                         groups={groups}
                         value={s.chatId}
                         disabled={pending}
                         onChange={(id) => run(() => setSupplierGroup(s.id, id), `Grup ${s.name} disimpan`)}
                       />
-                    </TableCell>
-                    <TableCell />
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         )}
-      </Section>
+      </DetailSection>
 
-      <Section title="Akun terhubung">
+      <DetailSection title="Akun terhubung">
         <TelegramLinkButton linkedAs={myTelegram} />
         {accounts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Belum ada karyawan yang terhubung. Karyawan menghubungkan akunnya dari halaman Profile (aplikasi crew) atau dari sini.
-          </p>
+          <Text style={note}>
+            Belum ada karyawan yang terhubung. Karyawan menghubungkan akunnya dari halaman Profile (aplikasi crew) atau
+            dari sini.
+          </Text>
         ) : (
-          <div className="border table-outer rounded-lg overflow-x-auto">
-            <Table className="w-full table-fixed">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-56">Nama</TableHead>
-                  <TableHead className="w-56">Telegram</TableHead>
-                  <TableHead className="w-44">Terhubung</TableHead>
-                  <TableHead />
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell>Nama</TableHeaderCell>
+                <TableHeaderCell>Telegram</TableHeaderCell>
+                <TableHeaderCell>Terhubung</TableHeaderCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {accounts.map((a) => (
+                <TableRow key={a.profileId}>
+                  <TableCell>{a.name}</TableCell>
+                  <TableCell>{a.telegram}</TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap">{formatDate(a.linkedAt)}</TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {accounts.map((a) => (
-                  <TableRow key={a.profileId}>
-                    <TableCell className="font-medium">{a.name}</TableCell>
-                    <TableCell className="text-sm">{a.telegram}</TableCell>
-                    <TableCell className="text-sm">{formatDate(a.linkedAt)}</TableCell>
-                    <TableCell />
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+              ))}
+            </TableBody>
+          </Table>
         )}
-      </Section>
-    </div>
+      </DetailSection>
+    </DetailBody>
   );
 }

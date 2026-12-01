@@ -1,38 +1,29 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { ChevronDown } from "lucide-react";
-import { Button } from "@/pixel";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { ActionsMenu } from "@/pixel";
+import { formatId } from "@/lib/format";
 import { SalesEntryDeleteDialog } from "./sales-entry-delete-dialog";
 
+/** The sales entry detail page's title-bar Actions menu: Edit, then Delete. */
 export function SalesEntryActions({ id }: { id: string }) {
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="secondary">
-            Actions <ChevronDown className="size-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem asChild>
-            <Link href={`/sales/${id}/edit`}>Edit</Link>
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setDeleteOpen(true)}>Delete</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <SalesEntryDeleteDialog id={id} open={deleteOpen} onOpenChange={setDeleteOpen} redirectAfter="/sales" />
+      <ActionsMenu
+        groups={[
+          [{ label: "Edit", href: `/sales/${id}/edit` }],
+          [{ label: "Delete", onClick: () => setDeleteOpen(true) }],
+        ]}
+      />
+      <SalesEntryDeleteDialog
+        id={id}
+        number={formatId(id)}
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        redirectAfter="/sales"
+      />
     </>
   );
 }

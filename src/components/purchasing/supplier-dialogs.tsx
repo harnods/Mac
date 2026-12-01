@@ -2,34 +2,38 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { Plus, Trash2 } from "lucide-react";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  createSupplier,
-  updateSupplier,
-  deleteSupplier,
-} from "@/app/actions/suppliers";
+  ActionsMenu,
+  Banner,
+  Button,
+  ButtonGroup,
+  DeleteConfirmModal,
+  FormControl,
+  Icon,
+  Input,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Text,
+  Tooltip,
+  toast,
+} from "@/pixel";
+import { Plus, Trash2 } from "@/pixel/icons";
+import { createSupplier, updateSupplier, deleteSupplier } from "@/app/actions/suppliers";
 import type { SupplierWithPics } from "@/lib/supabase/types";
 
 type PicRow = { key: string; name: string; whatsapp: string };
+
+const NAME_MAX = 120;
 
 function blankRow(): PicRow {
   return { key: crypto.randomUUID(), name: "", whatsapp: "" };
 }
 
-/** Add (supplier omitted) or edit a supplier and its PICs. */
+/** New (supplier omitted) or edit a supplier and its PICs, in a Pixel Modal. */
 export function SupplierFormDialog({
   open,
   onOpenChange,
@@ -40,24 +44,16 @@ export function SupplierFormDialog({
   supplier?: SupplierWithPics | null;
 }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>
-            {supplier ? "Edit supplier" : "Add supplier"}
-          </DialogTitle>
-          <DialogDescription>
-            Data supplier & PIC (bisa lebih dari satu).
-          </DialogDescription>
-        </DialogHeader>
-        {/* Content unmounts when closed, so the form re-initializes on every open. */}
+    <Modal isOpen={open} onClose={() => onOpenChange(false)} size="md">
+      {/* Content unmounts when closed, so the form re-initializes on every open. */}
+      {open && (
         <SupplierForm
           key={supplier?.id ?? "new"}
           supplier={supplier ?? null}
           onDone={() => onOpenChange(false)}
         />
-      </DialogContent>
-    </Dialog>
+      )}
+    </Modal>
   );
 }
 
@@ -71,6 +67,8 @@ function SupplierForm({
   const router = useRouter();
   const [pending, start] = useTransition();
   const [name, setName] = useState(supplier?.name ?? "");
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
   const [pics, setPics] = useState<PicRow[]>(() =>
     supplier?.supplier_pics.length
       ? supplier.supplier_pics.map((p) => ({
@@ -82,12 +80,15 @@ function SupplierForm({
   );
 
   function updatePic(key: string, patch: Partial<PicRow>) {
-    setPics((rows) =>
-      rows.map((p) => (p.key === key ? { ...p, ...patch } : p)),
-    );
+    setPics((rows) => rows.map((p) => (p.key === key ? { ...p, ...patch } : p)));
   }
 
   function submit() {
+    if (!name.trim()) {
+      setNameError("You must fill in supplier name");
+      return;
+    }
+    setServerError(null);
     const payload = {
       name: name.trim(),
       pics: pics
@@ -95,85 +96,155 @@ function SupplierForm({
         .map((p) => ({ name: p.name.trim(), whatsapp: p.whatsapp.trim() })),
     };
     start(async () => {
-      const res = supplier
-        ? await updateSupplier(supplier.id, payload)
-        : await createSupplier(payload);
+      const res = supplier ? await updateSupplier(supplier.id, payload) : await createSupplier(payload);
       if (!res.ok) {
-        toast.error(res.error);
+        setServerError(res.error);
         return;
       }
-      toast.success(supplier ? "Supplier saved" : "Supplier added");
+      toast.success(supplier ? "Changes saved" : "Supplier added");
       onDone();
       router.refresh();
     });
   }
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        submit();
-      }}
-      className="space-y-4"
-    >
-      <div className="space-y-2">
-        <Label htmlFor="sup-name">Nama supplier</Label>
-        <Input
-          id="sup-name"
-          required
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={120}
-          placeholder="e.g. CV Sumber Segar"
-        />
-      </div>
-
-      <div className="space-y-2">
-        <Label>PIC</Label>
-        <div className="space-y-2">
-          {pics.map((p) => (
-            <div key={p.key} className="flex items-center gap-2">
+    <ModalContent>
+      <ModalHeader>
+        {supplier ? "Edit supplier" : "New supplier"}
+        <ModalCloseButton />
+      </ModalHeader>
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <ModalBody>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+            {serverError && <Banner variant="danger">{serverError}</Banner>}
+            <FormControl
+              label="Supplier name"
+              htmlFor="sup-name"
+              isRequired
+              maxLength={NAME_MAX}
+              valueLength={name.length}
+              isInvalid={!!nameError}
+              errorMessage={nameError}
+            >
               <Input
-                value={p.name}
-                onChange={(e) => updatePic(p.key, { name: e.target.value })}
-                placeholder="Nama PIC"
-                maxLength={80}
-                className="flex-1"
+                id="sup-name"
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setNameError(null);
+                }}
+                maxLength={NAME_MAX}
+                isInvalid={!!nameError}
+                isFullWidth
               />
-              <Input
-                value={p.whatsapp}
-                onChange={(e) => updatePic(p.key, { whatsapp: e.target.value })}
-                placeholder="No. WhatsApp"
-                inputMode="tel"
-                maxLength={30}
-                className="flex-1"
-              />
-              <Button type="button" variant="ghost" iconOnly className="size-9 shrink-0 text-muted-foreground hover:text-destructive" onClick={() =>
-                  setPics((rows) => rows.filter((r) => r.key !== p.key))
-                } aria-label="Hapus PIC"
-              >
-                <Trash2 className="size-4" />
-              </Button>
-            </div>
-          ))}
-        </div>
-        <Button type="button" variant="secondary" onClick={() => setPics((rows) => [...rows, blankRow()])}
-        >
-          <Plus className="size-4" /> Tambah PIC
-        </Button>
-      </div>
+            </FormControl>
 
-      <DialogFooter>
-        <DialogClose asChild>
-          <Button type="button" variant="ghost">
-            Cancel
-          </Button>
-        </DialogClose>
-        <Button type="submit" isDisabled={pending || !name.trim()}>
-          {pending ? "Saving..." : supplier ? "Save changes" : "Save"}
-        </Button>
-      </DialogFooter>
-    </form>
+            <FormControl label="PIC">
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+                {pics.map((p, i) => (
+                  <div key={p.key} style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <Input
+                        aria-label={`PIC name ${i + 1}`}
+                        value={p.name}
+                        onChange={(e) => updatePic(p.key, { name: e.target.value })}
+                        maxLength={80}
+                        isFullWidth
+                      />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <Input
+                        aria-label={`WhatsApp number ${i + 1}`}
+                        value={p.whatsapp}
+                        onChange={(e) => updatePic(p.key, { whatsapp: e.target.value })}
+                        inputMode="tel"
+                        maxLength={30}
+                        isFullWidth
+                      />
+                    </div>
+                    <Tooltip content="Remove PIC">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        iconOnly
+                        aria-label={`Remove PIC ${i + 1}`}
+                        onClick={() => setPics((rows) => rows.filter((r) => r.key !== p.key))}
+                      >
+                        <Icon size="sm">
+                          <Trash2 />
+                        </Icon>
+                      </Button>
+                    </Tooltip>
+                  </div>
+                ))}
+                {pics.length > 0 && (
+                  <Text size="body-small" style={{ color: "var(--mp-colors-text-secondary)" }}>
+                    Name, then WhatsApp number.
+                  </Text>
+                )}
+                <div>
+                  <Button type="button" variant="secondary" onClick={() => setPics((rows) => [...rows, blankRow()])}>
+                    Add PIC
+                  </Button>
+                </div>
+              </div>
+            </FormControl>
+          </div>
+        </ModalBody>
+        <ModalFooter>
+          <ButtonGroup footer>
+            <Button type="button" variant="ghost" onClick={onDone}>
+              Cancel
+            </Button>
+            <Button type="submit" isLoading={pending}>
+              {supplier ? "Save changes" : "Save"}
+            </Button>
+          </ButtonGroup>
+        </ModalFooter>
+      </form>
+    </ModalContent>
+  );
+}
+
+/** The title-bar / empty-state "New supplier" button with its own form modal. */
+export function NewSupplierButton({ variant = "primary" }: { variant?: "primary" | "secondary" }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant={variant} leftIcon={<Plus size={20} aria-hidden="true" />} onClick={() => setOpen(true)}>
+        New supplier
+      </Button>
+      <SupplierFormDialog open={open} onOpenChange={setOpen} />
+    </>
+  );
+}
+
+/** The supplier detail page's title-bar Actions menu: Edit, then Delete. */
+export function SupplierDetailActions({ supplier }: { supplier: SupplierWithPics }) {
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  return (
+    <>
+      <ActionsMenu
+        groups={[
+          [{ label: "Edit", onClick: () => setEditOpen(true) }],
+          [{ label: "Delete", onClick: () => setDeleteOpen(true) }],
+        ]}
+      />
+      <SupplierFormDialog open={editOpen} onOpenChange={setEditOpen} supplier={supplier} />
+      <SupplierDeleteDialog
+        supplier={supplier}
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        redirectAfter="/purchasing/suppliers"
+      />
+    </>
   );
 }
 
@@ -191,40 +262,42 @@ export function SupplierDeleteDialog({
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
+  const [serverError, setServerError] = useState<string | null>(null);
+
+  function close() {
+    setServerError(null);
+    onOpenChange(false);
+  }
 
   function remove() {
     if (!supplier) return;
     start(async () => {
       const res = await deleteSupplier(supplier.id);
       if (!res.ok) {
-        toast.error(res.error);
+        setServerError(res.error);
         return;
       }
       toast.success("Supplier deleted");
-      onOpenChange(false);
+      close();
       if (redirectAfter) router.push(redirectAfter);
       else router.refresh();
     });
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Hapus &ldquo;{supplier?.name}&rdquo;?</DialogTitle>
-          <DialogDescription>
-            PIC dan daftar ingredient supplier ini akan ikut terhapus.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button onClick={remove} isDisabled={pending}>
-            {pending ? "Deleting..." : "Delete"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <DeleteConfirmModal
+      isOpen={open}
+      onClose={close}
+      onConfirm={remove}
+      isLoading={pending}
+      object={supplier?.name ?? "supplier"}
+      confirmLabel="Delete supplier"
+      description={
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
+          {serverError && <Banner variant="danger">{serverError}</Banner>}
+          <Text>Deleted supplier cannot be restored. Its PICs and ingredient links are deleted too.</Text>
+        </div>
+      }
+    />
   );
 }

@@ -1,14 +1,12 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Button } from "@/pixel";
-import { ArrowLeft } from "lucide-react";
+import { DetailBody, DetailSection, InfoList, Page, Text } from "@/pixel";
 import { formatId, formatDate, formatDateTime, updaterName, formatRp } from "@/lib/format";
 import { SalesEntryActions } from "@/components/sales/sales-entry-actions";
 import { SalesEntryItemsTable } from "@/components/sales/sales-entry-items-table";
-import { DetailSection, DetailRow } from "@/components/ui/detail-list";
+import { TotalsList, TransactionSummary } from "@/components/purchasing/transaction-summary";
 import type { Updater } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
@@ -57,64 +55,73 @@ export default async function SalesEntryDetailPage({
   if (error || !data) notFound();
   const entry = data as unknown as SalesEntryDetail;
 
-  const totalProducts = entry.sales_entry_items.length;
-
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" iconOnly className="-ml-2" href="/sales">
-              <ArrowLeft className="size-4" />
-            </Button>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Sales entry{" "}
-            <span className="text-muted-foreground font-normal">{formatId(id)}</span>
-          </h1>
-        </div>
-        {can(profile, P.SALES_WRITE) && <SalesEntryActions id={id} />}
-      </div>
+    <Page
+      title={`Sales entry ${formatId(id)}`}
+      breadcrumb={[{ label: "Sales", href: "/sales" }]}
+      actions={can(profile, P.SALES_WRITE) ? <SalesEntryActions id={id} /> : undefined}
+    >
+      <DetailBody>
+        <TransactionSummary
+          fields={[
+            { label: "Date", value: formatDate(entry.entry_date) },
+            { label: "Shift", value: entry.shift },
+            { label: "Products sold", value: String(entry.sales_entry_items.length) },
+            { label: "Recorded", value: `${formatDateTime(entry.created_at)} by ${updaterName(entry.creator)}` },
+          ]}
+          emphasis={{ label: "Net sales", value: formatRp(entry.net_sales) }}
+        />
 
-      <div className="grid grid-cols-12 gap-8">
-        <div className="col-span-12 space-y-8 lg:col-span-6">
-          <DetailSection title="Details">
-            <DetailRow label="Date" value={formatDate(entry.entry_date)} />
-            {entry.shift && <DetailRow label="Shift" value={entry.shift} />}
-            <DetailRow label="Products sold" value={<span className="tabular-nums">{totalProducts}</span>} />
-            <DetailRow label="Recorded" value={`${formatDateTime(entry.created_at)} by ${updaterName(entry.creator)}`} />
-            {entry.notes && (
-              <DetailRow label="Notes" value={<span className="whitespace-pre-wrap">{entry.notes}</span>} />
+        <DetailSection title="Products sold">
+          {entry.sales_entry_items.length === 0 ? (
+            <Text style={{ color: "var(--mp-colors-text-secondary)" }}>No products recorded.</Text>
+          ) : (
+            <SalesEntryItemsTable items={entry.sales_entry_items} />
+          )}
+        </DetailSection>
+
+        {/* Notes + payments on the left, the totals on the right */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(var(--mp-spacing-64), 1fr))",
+            gap: "var(--mp-spacing-8)",
+            alignItems: "start",
+          }}
+        >
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-8)" }}>
+            {entry.sales_entry_payments.length > 0 && (
+              <DetailSection title="Payment methods">
+                <InfoList
+                  rows={entry.sales_entry_payments.map((p) => ({ label: p.method, value: formatRp(p.amount) }))}
+                />
+              </DetailSection>
             )}
-          </DetailSection>
+            {entry.notes && (
+              <DetailSection title="Notes">
+                <Text style={{ whiteSpace: "pre-wrap" }}>{entry.notes}</Text>
+              </DetailSection>
+            )}
+          </div>
 
           <DetailSection title="Sales summary">
-            <DetailRow label="Gross sales" value={<span className="tabular-nums">{formatRp(entry.gross_sales)}</span>} />
-            {entry.total_discount > 0 && (
-              <DetailRow label="Total discount" value={<span className="tabular-nums">− {formatRp(entry.total_discount)}</span>} />
-            )}
-            <DetailRow label="Service charge (5%)" value={<span className="tabular-nums">{formatRp(entry.service_charge)}</span>} />
-            <DetailRow label="Tax (PB1 10%)" value={<span className="tabular-nums">{formatRp(entry.tax_total)}</span>} />
-            <DetailRow label="Net sales" value={<span className="tabular-nums font-semibold">{formatRp(entry.net_sales)}</span>} />
+            <TotalsList
+              subtotalFirst
+              rows={[
+                { label: "Gross sales", value: formatRp(entry.gross_sales) },
+                {
+                  label: "Total discount",
+                  value: `(${formatRp(entry.total_discount)})`,
+                  hidden: !(entry.total_discount > 0),
+                },
+                { label: "Service charge (5%)", value: formatRp(entry.service_charge) },
+                { label: "Tax (PB1 10%)", value: formatRp(entry.tax_total) },
+              ]}
+              total={{ label: "Net sales", value: formatRp(entry.net_sales) }}
+            />
           </DetailSection>
-
-          {entry.sales_entry_payments.length > 0 && (
-            <DetailSection title="Payment methods">
-              {entry.sales_entry_payments.map((p) => (
-                <DetailRow key={p.id} label={p.method} value={<span className="tabular-nums">{formatRp(p.amount)}</span>} />
-              ))}
-            </DetailSection>
-          )}
         </div>
-      </div>
-
-      {/* Products table */}
-      <section className="space-y-2">
-        <h2 className="text-base font-semibold">Products sold</h2>
-        {entry.sales_entry_items.length === 0 ? (
-          <p className="text-sm text-muted-foreground py-2">No products recorded.</p>
-        ) : (
-          <SalesEntryItemsTable items={entry.sales_entry_items} />
-        )}
-      </section>
-    </div>
+      </DetailBody>
+    </Page>
   );
 }

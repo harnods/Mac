@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, canManageItemSuppliers, P } from "@/lib/permissions";
-import { AccessDenied } from "@/components/access-denied";
+import { EmptyState, Page } from "@/pixel";
+import { SupplierDetailActions } from "@/components/purchasing/supplier-dialogs";
 import { SupplierDetail, type SupplierIngredientRow } from "@/components/purchasing/supplier-detail";
 import { updaterName } from "@/lib/format";
 import type { SupplierWithPics, Updater } from "@/lib/supabase/types";
@@ -12,7 +13,13 @@ export const dynamic = "force-dynamic";
 export default async function SupplierDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const profile = await getCurrentProfile();
-  if (!can(profile, P.PURCHASING_READ)) return <AccessDenied label="Suppliers" />;
+  if (!can(profile, P.PURCHASING_READ)) {
+    return (
+      <Page title="Suppliers">
+        <EmptyState title="No access" description="Your role can't view this page. Ask an admin for access." />
+      </Page>
+    );
+  }
   const canEditSupplier = can(profile, P.PURCHASING_PURCHASE) || can(profile, P.PURCHASING_REQUEST);
   const canEditIngredients = canManageItemSuppliers(profile);
 
@@ -81,12 +88,17 @@ export default async function SupplierDetailPage({ params }: { params: Promise<{
     .map((i) => ({ id: i.id, name: i.name, categoryName: i.categories?.name ?? null }));
 
   return (
-    <SupplierDetail
-      supplier={supplier}
-      ingredients={rows}
-      ingredientOptions={ingredientOptions}
-      canEditSupplier={canEditSupplier}
-      canEditIngredients={canEditIngredients}
-    />
+    <Page
+      title={supplier.name}
+      breadcrumb={[{ label: "Suppliers", href: "/purchasing/suppliers" }]}
+      actions={canEditSupplier ? <SupplierDetailActions supplier={supplier} /> : undefined}
+    >
+      <SupplierDetail
+        supplier={supplier}
+        ingredients={rows}
+        ingredientOptions={ingredientOptions}
+        canEditIngredients={canEditIngredients}
+      />
+    </Page>
   );
 }

@@ -2,12 +2,12 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { Copy, Send } from "lucide-react";
-import { Button } from "@/pixel";
+import { Banner, Button, Input, Text, TextLink, toast } from "@/pixel";
 import { createTelegramLink, unlinkMyTelegram } from "@/app/actions/telegram";
 
 type Pending = { url: string; username: string; command: string };
+
+const stack = { display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" } as const;
 
 /**
  * Connect the signed-in user's Telegram account to the purchasing bot.
@@ -30,7 +30,11 @@ export function TelegramLinkButton({
   function connect() {
     start(async () => {
       const res = await createTelegramLink();
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        // The bot call failed on the server: no field to show it next to.
+        toast.error(res.error); // pixel-police-allow-toast-error
+        return;
+      }
       setLink({ url: res.url, username: res.username, command: res.command });
       window.open(res.url, "_blank", "noopener,noreferrer");
     });
@@ -39,7 +43,10 @@ export function TelegramLinkButton({
   function unlink() {
     start(async () => {
       const res = await unlinkMyTelegram();
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        toast.error(res.error); // pixel-police-allow-toast-error
+        return;
+      }
       toast.success("Telegram terputus");
       router.refresh();
     });
@@ -51,18 +58,29 @@ export function TelegramLinkButton({
       await navigator.clipboard.writeText(link.command);
       toast.success("Perintah disalin");
     } catch {
-      toast.error("Tidak bisa menyalin — salin manual");
+      // The clipboard refused: a browser failure, not a field error.
+      toast.error("Tidak bisa menyalin — salin manual"); // pixel-police-allow-toast-error
     }
   }
 
   if (linkedAs) {
     return (
       <div className={className}>
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-sm">
-            Terhubung sebagai <span className="font-medium">{linkedAs}</span>
-          </span>
-          <Button variant="secondary" onClick={unlink} isDisabled={pending}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "var(--mp-spacing-3)",
+          }}
+        >
+          <Text as="span">
+            Terhubung sebagai{" "}
+            <Text as="span" weight="semiBold">
+              {linkedAs}
+            </Text>
+          </Text>
+          <Button variant="secondary" onClick={unlink} isLoading={pending}>
             Putuskan
           </Button>
         </div>
@@ -72,36 +90,43 @@ export function TelegramLinkButton({
 
   return (
     <div className={className}>
-      <Button variant="secondary" onClick={connect} isDisabled={pending}>
-        <Send className="size-4" /> {pending ? "Membuka…" : "Hubungkan Telegram"}
-      </Button>
-      {link && (
-        <div className="mt-3 space-y-2 rounded-lg border p-3 text-sm">
-          <p>
-            Di Telegram, buka chat{" "}
-            <a href={link.url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">
-              @{link.username}
-            </a>{" "}
-            dan tekan <b>Start</b>.
-          </p>
-          <p className="text-muted-foreground">
-            Kalau Telegram tidak terbuka, kirim pesan ini ke @{link.username} (dari HP, Telegram Desktop, atau web.telegram.org):
-          </p>
-          <div className="flex items-center gap-2">
-            <code className="flex-1 truncate rounded bg-muted px-2 py-1.5 font-mono text-xs">{link.command}</code>
-            <Button type="button" variant="secondary" onClick={copyCommand}>
-              <Copy className="size-3.5" /> Salin
-            </Button>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Berlaku 15 menit, sekali pakai. Setelah bot membalas &ldquo;Akun terhubung&rdquo;,{" "}
-            <button type="button" onClick={() => router.refresh()} className="underline underline-offset-2">
-              muat ulang
-            </button>{" "}
-            halaman ini.
-          </p>
+      <div style={stack}>
+        <div>
+          <Button variant="secondary" onClick={connect} isLoading={pending}>
+            Hubungkan Telegram
+          </Button>
         </div>
-      )}
+        {link && (
+          <Banner variant="info">
+            <div style={stack}>
+              <Text>
+                Di Telegram, buka chat{" "}
+                <TextLink href={link.url} target="_blank" rel="noopener noreferrer">
+                  @{link.username}
+                </TextLink>{" "}
+                dan tekan Start.
+              </Text>
+              <Text>
+                Kalau Telegram tidak terbuka, kirim pesan ini ke @{link.username} (dari HP, Telegram Desktop, atau
+                web.telegram.org):
+              </Text>
+              <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                <Input aria-label="Perintah untuk bot" value={link.command} readOnly isFullWidth />
+                <Button type="button" variant="secondary" onClick={copyCommand}>
+                  Salin
+                </Button>
+              </div>
+              <Text size="body-small">
+                Berlaku 15 menit, sekali pakai. Setelah bot membalas &ldquo;Akun terhubung&rdquo;,{" "}
+                <Button type="button" variant="textLink" onClick={() => router.refresh()}>
+                  muat ulang
+                </Button>{" "}
+                halaman ini.
+              </Text>
+            </div>
+          </Banner>
+        )}
+      </div>
     </div>
   );
 }

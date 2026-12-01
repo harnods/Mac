@@ -1,10 +1,8 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Button } from "@/pixel";
-import { ArrowLeft } from "lucide-react";
+import { Page } from "@/pixel";
 import { PurchaseForm } from "@/components/purchasing/purchase-form";
 import { convert } from "@/lib/units";
 
@@ -88,16 +86,12 @@ export default async function NewPurchasePage() {
   }).filter((r) => r.items.length > 0);
 
   return (
-    <div className="flex flex-col flex-1 gap-6 max-w-4xl">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" iconOnly className="-ml-2" href="/purchasing/purchases"><ArrowLeft className="size-4" /></Button>
-        <h1 className="text-2xl font-semibold tracking-tight">Add purchase</h1>
-      </div>
+    <Page title="New purchase" breadcrumb={[{ label: "Purchases", href: "/purchasing/purchases" }]}>
       <PurchaseForm
         ingredients={ingredients ?? []}
         approvedRequests={approvedRequests}
         suppliers={suppliers ?? []}
       />
-    </div>
+    </Page>
   );
 }

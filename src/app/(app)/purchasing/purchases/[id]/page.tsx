@@ -1,13 +1,11 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { canViewCost } from "@/lib/permissions";
-import { Button } from "@/pixel";
-import { ArrowLeft } from "lucide-react";
-import { formatDate, formatDateTime, updaterName, formatId } from "@/lib/format";
+import { Button, DetailBody, DetailSection, Page, Text } from "@/pixel";
+import { formatDate, formatDateTime, updaterName, formatId, formatRp } from "@/lib/format";
 import { PurchaseItemsList } from "@/components/purchasing/purchase-items-list";
-import { DetailSection, DetailRow } from "@/components/ui/detail-list";
+import { TransactionSummary } from "@/components/purchasing/transaction-summary";
 import type { Updater } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
@@ -63,63 +61,68 @@ export default async function PurchaseDetailPage({
     ? purchase.purchase_items
     : purchase.purchase_items.map((pi) => ({ ...pi, cost_per_unit: null, cost_total: null }));
 
+  // The headline amount (cost viewers only): the sum of each line's cost,
+  // shown only when every line has one.
+  const lineCosts = purchaseItems.map((pi) =>
+    pi.cost_total != null
+      ? Number(pi.cost_total)
+      : pi.cost_per_unit != null
+        ? Number(pi.cost_per_unit) * Number(pi.qty_purchased)
+        : null,
+  );
+  const totalCost =
+    viewCost && lineCosts.length > 0 && lineCosts.every((c) => c != null)
+      ? lineCosts.reduce<number>((s, c) => s + (c ?? 0), 0)
+      : null;
+
+  const requests = purchase.purchase_purchase_requests;
+
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" iconOnly className="-ml-2" href="/purchasing/purchases"><ArrowLeft className="size-4" /></Button>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Purchase <span className="text-muted-foreground font-normal">{formatId(id)}</span>
-          </h1>
-        </div>
-      </div>
+    <Page
+      title={`Purchase ${formatId(id)}`}
+      breadcrumb={[{ label: "Purchases", href: "/purchasing/purchases" }]}
+    >
+      <DetailBody>
+        <TransactionSummary
+          fields={[
+            { label: "Transaction date", value: formatDate(purchase.transaction_date) },
+            { label: "Supplier", value: purchase.supplier?.name },
+            {
+              label: requests.length > 1 ? "From requests" : "From request",
+              value:
+                requests.length > 0 ? (
+                  <span style={{ display: "inline-flex", flexWrap: "wrap", gap: "var(--mp-spacing-2)" }}>
+                    {requests.map(({ purchase_request_id }) => (
+                      <Button
+                        key={purchase_request_id}
+                        variant="textLink"
+                        href={`/purchasing/requests/${purchase_request_id}`}
+                      >
+                        {formatId(purchase_request_id)}
+                      </Button>
+                    ))}
+                  </span>
+                ) : null,
+            },
+            { label: "Recorded", value: `${formatDateTime(purchase.created_at)} by ${updaterName(purchase.updater)}` },
+          ]}
+          emphasis={totalCost != null ? { label: "Total cost", value: formatRp(totalCost) } : undefined}
+        />
 
-      <div className="grid grid-cols-12 gap-8">
-        <div className="col-span-12 space-y-8 lg:col-span-6">
-          <DetailSection title="Details">
-            <DetailRow label="Transaction date" value={formatDate(purchase.transaction_date)} />
-            {purchase.supplier && <DetailRow label="Supplier" value={purchase.supplier.name} />}
-            <DetailRow label="Recorded" value={formatDateTime(purchase.created_at)} />
-            <DetailRow label="Recorded by" value={updaterName(purchase.updater)} />
+        <DetailSection title="Purchased items">
+          {purchase.purchase_items.length === 0 ? (
+            <Text style={{ color: "var(--mp-colors-text-secondary)" }}>No items.</Text>
+          ) : (
+            <PurchaseItemsList items={purchaseItems} showCost={viewCost} />
+          )}
+        </DetailSection>
+
+        {purchase.note && (
+          <DetailSection title="Note">
+            <Text style={{ whiteSpace: "pre-wrap" }}>{purchase.note}</Text>
           </DetailSection>
-        </div>
-      </div>
-
-      {purchase.purchase_purchase_requests.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="text-base font-semibold">
-            Linked purchase request{purchase.purchase_purchase_requests.length > 1 ? "s" : ""}
-          </h2>
-          <div className="border rounded-lg px-4 py-3 space-y-2">
-            {purchase.purchase_purchase_requests.map(({ purchase_request_id }) => (
-              <div key={purchase_request_id} className="flex items-center gap-3 text-sm">
-                <Link
-                  href={`/purchasing/requests/${purchase_request_id}`}
-                  className="font-medium underline hover:text-muted-foreground"
-                >
-                  {formatId(purchase_request_id)}
-                </Link>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {purchase.note && (
-        <section className="space-y-2">
-          <h2 className="text-base font-semibold">Notes</h2>
-          <p className="text-sm whitespace-pre-wrap">{purchase.note}</p>
-        </section>
-      )}
-
-      <section className="space-y-2">
-        <h2 className="text-base font-semibold">Purchased items</h2>
-        {purchase.purchase_items.length === 0 ? (
-          <p className="text-sm text-muted-foreground py-2">No items.</p>
-        ) : (
-          <PurchaseItemsList items={purchaseItems} showCost={viewCost} />
         )}
-      </section>
-    </div>
+      </DetailBody>
+    </Page>
   );
 }

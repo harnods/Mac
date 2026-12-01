@@ -1,17 +1,14 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Button } from "@/pixel";
-import { Plus } from "lucide-react";
+import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
+import { Plus } from "@/pixel/icons";
 import { SalesFilter } from "@/components/sales/sales-filter";
 import { SalesTable } from "@/components/sales/sales-table";
 import type { Updater } from "@/lib/supabase/types";
-import { PaginationBar, parsePageSize, DEFAULT_PAGE_SIZE } from "@/components/ui/pagination-bar";
 
 export const dynamic = "force-dynamic";
-
 
 type SalesEntry = {
   id: string;
@@ -21,6 +18,9 @@ type SalesEntry = {
   creator: Updater | null;
   sales_entry_items: { id: string }[];
 };
+
+const LIST_PATH = "/sales";
+const NEW_PATH = "/sales/new";
 
 export default async function SalesPage({
   searchParams,
@@ -36,6 +36,7 @@ export default async function SalesPage({
   const profile = await getCurrentProfile();
   const isAdmin = can(profile, P.SALES_WRITE);
   const supabase = await createClient();
+  const isFiltered = !!q.trim();
 
   let query = supabase
     .from("sales_entries")
@@ -49,42 +50,59 @@ export default async function SalesPage({
 
   const { data, count } = await query;
   const list = (data ?? []) as unknown as SalesEntry[];
-  const totalPages = Math.ceil((count ?? 0) / PAGE_SIZE);
-
-  const buildHref = (p: number, size: number = PAGE_SIZE) => {
-    const sp = new URLSearchParams();
-    if (q.trim()) sp.set("q", q.trim());
-    if (size !== DEFAULT_PAGE_SIZE) sp.set("size", String(size));
-    if (p > 1) sp.set("page", String(p));
-    return `?${sp.toString()}`;
-  };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Sales</h1>
-        {isAdmin && (
-          <Button href="/sales/new">
-              <Plus className="size-4" /> New entry
-            </Button>
+    <Page
+      title="Sales"
+      actions={
+        isAdmin ? (
+          <Button href={NEW_PATH} leftIcon={<Plus size={20} aria-hidden="true" />}>
+            New sales entry
+          </Button>
+        ) : undefined
+      }
+    >
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+        {list.length === 0 && !isFiltered ? (
+          <EmptyState
+            title="No sales entries"
+            description="Sales entries will appear here."
+            action={
+              isAdmin ? (
+                <Button variant="secondary" href={NEW_PATH} leftIcon={<Plus size={20} aria-hidden="true" />}>
+                  New sales entry
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <>
+            <Suspense fallback={null}>
+              <SalesFilter />
+            </Suspense>
+
+            {list.length === 0 ? (
+              <EmptyState
+                inline
+                title="No results found"
+                description="Try another search."
+                action={
+                  <Button variant="secondary" href={LIST_PATH}>
+                    Clear all filters
+                  </Button>
+                }
+              />
+            ) : (
+              <div>
+                <SalesTable list={list} canDelete={isAdmin} />
+                <Suspense fallback={null}>
+                  <UrlPagination page={page} total={count ?? 0} perPage={PAGE_SIZE} />
+                </Suspense>
+              </div>
+            )}
+          </>
         )}
       </div>
-
-      <Suspense fallback={null}>
-        <SalesFilter />
-      </Suspense>
-
-      {list.length === 0 ? (
-        <div className="border rounded-lg p-10 text-center text-sm text-muted-foreground">
-          {q ? "No entries match your search." : "No sales entries yet."}
-          {!q && isAdmin && (
-            <> <Link href="/sales/new" className="underline">Record the first one</Link>.</>
-          )}
-        </div>
-      ) : (
-        <SalesTable list={list} canDelete={isAdmin} />
-      )}
-      <PaginationBar page={page} totalPages={totalPages} pageSize={PAGE_SIZE} buildHref={buildHref} buildSizeHref={(s) => buildHref(1, s)} />
-    </div>
+    </Page>
   );
 }

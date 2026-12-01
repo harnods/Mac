@@ -1,73 +1,53 @@
 "use client";
 
-import { useState } from "react";
-import { Check, ChevronsUpDown } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { ComboboxTrigger } from "@/pixel";
-import {
-  Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
-} from "@/components/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Autocomplete } from "@/pixel";
 
 export type TelegramGroup = { chatId: number; title: string };
 
-/** Pick one of the Telegram groups the bot has been added to (or none). */
+const MISSING_LABEL = "Grup tidak tersedia (bot dikeluarkan?)";
+
+/**
+ * Pick one of the Telegram groups the bot has been added to, or none (clear
+ * the field). A Pixel Autocomplete (rule/select-pixel-component).
+ */
 export function GroupPicker({
   groups,
   value,
   onChange,
   disabled,
-  className,
+  ariaLabel = "Telegram group",
 }: {
   groups: TelegramGroup[];
   value: number | null;
   onChange: (chatId: number | null) => void;
   disabled?: boolean;
+  ariaLabel?: string;
+  /** Kept for callers; layout comes from the surrounding container. */
   className?: string;
 }) {
-  const [open, setOpen] = useState(false);
   const selected = groups.find((g) => g.chatId === value) ?? null;
   // A saved group the bot has since left still shows, flagged.
   const missing = value != null && !selected;
 
+  const options = [
+    ...(missing ? [{ value: String(value), label: MISSING_LABEL, isDisabled: true }] : []),
+    ...groups.map((g) => ({ value: String(g.chatId), label: g.title })),
+  ];
+
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <ComboboxTrigger type="button" aria-expanded={open} isDisabled={disabled} className={cn("w-full justify-between font-normal", className)}
-        >
-          <span className={cn("truncate", !selected && !missing && "text-muted-foreground")}>
-            {selected ? selected.title : missing ? "Grup tidak tersedia (bot dikeluarkan?)" : "Select group"}
-          </span>
-          <ChevronsUpDown className="size-4 opacity-50" />
-        </ComboboxTrigger>
-      </PopoverTrigger>
-      <PopoverContent className="w-[--radix-popover-trigger-width] min-w-64 p-0" align="start">
-        <Command>
-          <CommandInput placeholder="" />
-          <CommandList>
-            <CommandEmpty>
-              {groups.length === 0 ? "Belum ada grup. Tambahkan bot ke grup Telegram dulu." : "No groups found."}
-            </CommandEmpty>
-            <CommandGroup>
-              {value != null && (
-                <CommandItem value="__none__" onSelect={() => { onChange(null); setOpen(false); }} className="text-muted-foreground">
-                  <span className="size-4" /> Tidak ada grup
-                </CommandItem>
-              )}
-              {groups.map((g) => (
-                <CommandItem
-                  key={g.chatId}
-                  value={`${g.title} ${g.chatId}`}
-                  onSelect={() => { onChange(g.chatId); setOpen(false); }}
-                >
-                  <Check className={cn("size-4", value === g.chatId ? "opacity-100" : "opacity-0")} />
-                  <span className="truncate">{g.title}</span>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+    <Autocomplete
+      aria-label={ariaLabel}
+      placeholder="Group"
+      value={value != null ? String(value) : null}
+      onChange={(v) => {
+        const next = v == null ? null : Number(v);
+        if (next !== value) onChange(next);
+      }}
+      isSearchable
+      isClearable
+      isDisabled={disabled}
+      emptyText={groups.length === 0 ? "Belum ada grup. Tambahkan bot ke grup Telegram dulu." : "No groups found"}
+      options={options}
+    />
   );
 }

@@ -1,23 +1,28 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import Link from "next/link";
-import { MoreHorizontal, ChevronRight, Check, X } from "lucide-react";
-import { toast } from "@/pixel";
+import { useState, useTransition, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/pixel";
-import { Badge } from "@/components/ui/badge";
-import { DecimalInput } from "@/components/ui/decimal-input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { TableCell, TableRow, STICKY_ACTION_CELL } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
+  Autocomplete,
+  Badge,
+  Button,
+  FormControl,
+  Icon,
+  Input,
+  RowActions,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  Text,
+  Tooltip,
+  badgeColor,
+  toast,
+} from "@/pixel";
+import { ChevronDown, ChevronRight } from "@/pixel/icons";
+import { cleanDecimal } from "@/components/shared/decimal";
 import { formatDate, formatId } from "@/lib/format";
 import { formatNum, parseDecimal } from "@/lib/units";
 import { updatePurchaseRequestItem, submitDraftRequest } from "@/app/actions/purchasing";
@@ -63,36 +68,25 @@ type Props = {
   showNote?: boolean;
 };
 
-function statusBadge(status: ItemStatus | PurchaseRequestStatus) {
-  return (
-    <Badge variant={
-      status === "approved" ? "success" :
-      status === "rejected" ? "destructive" :
-      status === "draft" ? "outline" :
-      "secondary"
-    }>
-      {STATUS_LABEL[status]}
-    </Badge>
-  );
-}
-
-/** Request-level display derived from per-item statuses. Adds a "Partial" state
- *  when some items are decided but others are still pending. */
+/** Request-level status derived from per-item statuses. Adds "Partial" when
+ *  some items are decided but others are still pending. */
 function requestStatusDisplay(status: PurchaseRequestStatus, items: RequestRowItem[]) {
   const total = items.length;
   if (status === "draft" || total === 0) {
-    return { label: STATUS_LABEL[status], variant: status === "draft" ? "outline" as const : "secondary" as const, note: null as string | null };
+    return { key: status as string, label: STATUS_LABEL[status], note: null as string | null };
   }
   const approved = items.filter((i) => i.status === "approved").length;
   const rejected = items.filter((i) => i.status === "rejected").length;
   const pending = total - approved - rejected;
   const note = total > 1 ? `${approved}/${total} approved` : null;
 
-  if (pending === total) return { label: "Pending", variant: "secondary" as const, note };
-  if (rejected === total) return { label: "Rejected", variant: "destructive" as const, note: null };
-  if (pending === 0) return { label: "Approved", variant: "success" as const, note };
-  return { label: "Partial", variant: "secondary" as const, note };
+  if (pending === total) return { key: "pending", label: "Pending", note };
+  if (rejected === total) return { key: "rejected", label: "Rejected", note: null };
+  if (pending === 0) return { key: "approved", label: "Approved", note };
+  return { key: "partial", label: "Partial", note };
 }
+
+const stop = (e: MouseEvent) => e.stopPropagation();
 
 export function PurchaseRequestRow({
   id, status, items, note, creator, createdAt, isAdmin, canApprove, suppliers, isOwn, colSpan,
@@ -101,16 +95,21 @@ export function PurchaseRequestRow({
   const router = useRouter();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [open, setOpen] = useState(false);
-  const [submitting, startSubmit] = useTransition();
+  const [, startSubmit] = useTransition();
   const canDelete = isAdmin || (isOwn && (status === "pending" || status === "draft"));
   const canEditDraft = status === "draft" && (isOwn || isAdmin);
   const requestorLabel = creator?.full_name ?? creator?.email ?? "—";
-  const hasMenu = canEditDraft || canDelete;
+  const display = requestStatusDisplay(status, items);
+  const number = formatId(id);
 
   function submitDraft() {
     startSubmit(async () => {
       const res = await submitDraftRequest(id);
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        // A failed workflow step has no field to sit under (rule/toast-success-only).
+        toast.error(res.error); // pixel-police-allow-toast-error
+        return;
+      }
       toast.success("Request submitted");
       router.refresh();
     });
@@ -118,92 +117,82 @@ export function PurchaseRequestRow({
 
   return (
     <>
-      <TableRow
-        onClick={() => setOpen((o) => !o)}
-        className="cursor-pointer hover:bg-muted/50"
-        aria-expanded={open}
-      >
-        <TableCell className="p-0 text-center">
-          <ChevronRight className={cn("mx-auto size-4 text-muted-foreground transition-transform", open && "rotate-90")} />
+      {/* The whole row opens the request's items in place. */}
+      <TableRow interactive onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        <TableCell onClick={stop}>
+          <Tooltip content={open ? "Hide items" : "Show items"} placement="right">
+            <Button
+              variant="ghost"
+              iconOnly
+              aria-label={open ? `Hide items of ${number}` : `Show items of ${number}`}
+              aria-expanded={open}
+              onClick={() => setOpen((o) => !o)}
+            >
+              <Icon size="sm">{open ? <ChevronDown /> : <ChevronRight />}</Icon>
+            </Button>
+          </Tooltip>
         </TableCell>
-        <TableCell className="font-medium tabular-nums">{formatId(id)}</TableCell>
+        <TableCell className="pxl-datatable__td--nowrap">{number}</TableCell>
         {showStatus && (
           <TableCell>
-            {(() => {
-              const d = requestStatusDisplay(status, items);
-              return (
-                <div className="flex flex-col gap-0.5">
-                  <Badge variant={d.variant} className="w-fit">{d.label}</Badge>
-                  {d.note && <span className="text-xs text-muted-foreground tabular-nums">{d.note}</span>}
-                </div>
-              );
-            })()}
+            <Badge color={badgeColor(display.key)}>{display.label}</Badge>
+            {display.note && (
+              <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+                {display.note}
+              </Text>
+            )}
           </TableCell>
         )}
-        {showRequestor && <TableCell className="text-sm truncate">{requestorLabel}</TableCell>}
-        {showRequestDate && <TableCell className="text-sm tabular-nums">{formatDate(createdAt)}</TableCell>}
-        {showItems && <TableCell className="tabular-nums">{items.length}</TableCell>}
-        {showNote && <TableCell className="text-sm text-muted-foreground truncate">{note ?? "—"}</TableCell>}
-        <TableCell />
-        <TableCell className={STICKY_ACTION_CELL} onClick={(e) => e.stopPropagation()}>
-          {hasMenu ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" iconOnly className="size-8">
-                  <MoreHorizontal className="size-4" />
-                  <span className="sr-only">Open menu</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {canEditDraft && (
-                  <>
-                    <DropdownMenuItem asChild>
-                      <Link href={`/purchasing/requests/${id}/edit`}>Edit draft</Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem disabled={submitting} onSelect={submitDraft}>Submit request</DropdownMenuItem>
-                  </>
-                )}
-                {canEditDraft && canDelete && <DropdownMenuSeparator />}
-                {canDelete && <DropdownMenuItem onSelect={() => setDeleteOpen(true)}>Delete</DropdownMenuItem>}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <div className="size-8" />
-          )}
+        {showRequestor && <TableCell>{requestorLabel}</TableCell>}
+        {showRequestDate && <TableCell className="pxl-datatable__td--nowrap">{formatDate(createdAt)}</TableCell>}
+        {showItems && <TableCell align="right">{items.length}</TableCell>}
+        {showNote && <TableCell>{note ?? "—"}</TableCell>}
+        <TableCell align="right" onClick={stop}>
+          <RowActions
+            label={`Actions for ${number}`}
+            groups={[
+              [{ label: open ? "Hide items" : "View items", onClick: () => setOpen((o) => !o) }],
+              [
+                { label: "Edit draft", href: `/purchasing/requests/${id}/edit`, hidden: !canEditDraft },
+                { label: "Submit request", onClick: submitDraft, hidden: !canEditDraft },
+              ],
+              [{ label: "Delete", onClick: () => setDeleteOpen(true), hidden: !canDelete }],
+            ]}
+          />
         </TableCell>
       </TableRow>
 
       {open && (
-        <TableRow className="bg-muted/30 hover:bg-muted/30">
+        <TableRow>
           <TableCell />
-          <TableCell colSpan={colSpan - 1} className="py-3">
+          <TableCell colSpan={colSpan - 1}>
             {items.length === 0 ? (
-              <div className="text-sm text-muted-foreground">No items.</div>
+              <Text size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
+                No items.
+              </Text>
             ) : (
-              <div className="overflow-x-auto pr-4">
-                <table className="w-full min-w-[820px] text-sm">
-                  <thead>
-                    <tr className="border-b text-xs text-muted-foreground">
-                      <th className="py-1 pr-3 text-left font-medium">Item</th>
-                      <th className="py-1 px-3 text-right font-medium w-[150px]">Requested</th>
-                      <th className="py-1 px-3 text-right font-medium w-[150px]">Available at request</th>
-                      <th className="py-1 px-3 text-left font-medium w-[200px]">Supplier</th>
-                      <th className="py-1 pl-3 text-right font-medium w-[300px]">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.map((it) => (
-                      <RequestItemRow key={it.id} item={it} canApprove={canApprove} suppliers={suppliers} />
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableHeaderCell>Item</TableHeaderCell>
+                    <TableHeaderCell align="right">Requested</TableHeaderCell>
+                    <TableHeaderCell align="right">Available at request</TableHeaderCell>
+                    <TableHeaderCell>Supplier</TableHeaderCell>
+                    <TableHeaderCell align="right">Status</TableHeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {items.map((it) => (
+                    <RequestItemRow key={it.id} item={it} canApprove={canApprove} suppliers={suppliers} />
+                  ))}
+                </TableBody>
+              </Table>
             )}
           </TableCell>
         </TableRow>
       )}
 
-      <PurchaseRequestDeleteDialog id={id} open={deleteOpen} onOpenChange={setDeleteOpen} />
+      <PurchaseRequestDeleteDialog id={id} number={number} open={deleteOpen} onOpenChange={setDeleteOpen} />
     </>
   );
 }
@@ -219,16 +208,24 @@ function RequestItemRow({
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
+  const [deciding, setDeciding] = useState<ItemStatus | null>(null);
   const [qty, setQty] = useState(item.qty != null ? String(item.qty) : "");
+  const [qtyError, setQtyError] = useState<string | null>(null);
 
   const available = item.available_snapshot ?? 0;
   const availableLabel = `${formatNum(Number(available))} ${item.available_unit ?? item.item?.unit ?? ""}`.trim();
   const supplierName = suppliers.find((s) => s.id === item.supplier_id)?.name ?? "—";
+  const itemName = item.item?.name ?? "item";
 
   function save(patch: { qty?: number | null; supplier_id?: string | null; status?: ItemStatus }, okMsg?: string) {
     start(async () => {
       const res = await updatePurchaseRequestItem(item.id, patch);
-      if (!res.ok) { toast.error(res.error); return; }
+      setDeciding(null);
+      if (!res.ok) {
+        // An inline save failing on the server: no field-level cause to show.
+        toast.error(res.error); // pixel-police-allow-toast-error
+        return;
+      }
       if (okMsg) toast.success(okMsg);
       router.refresh();
     });
@@ -236,77 +233,107 @@ function RequestItemRow({
 
   function saveQtyOnBlur() {
     const parsed = qty.trim() ? parseDecimal(qty) : null;
-    if (parsed === item.qty) return;
-    if (parsed == null || parsed <= 0) { toast.error("Qty harus lebih dari 0"); setQty(String(item.qty ?? "")); return; }
-    save({ qty: parsed }, "Qty diperbarui");
+    if (parsed === item.qty) {
+      setQtyError(null);
+      return;
+    }
+    if (parsed == null || parsed <= 0) {
+      setQtyError("Qty must be more than 0");
+      return;
+    }
+    setQtyError(null);
+    save({ qty: parsed }, "Qty updated");
+  }
+
+  function decide(next: ItemStatus) {
+    setDeciding(next);
+    save({ status: next }, next === "approved" ? "Item approved" : "Item rejected");
   }
 
   return (
-    <tr className="border-b border-dashed last:border-0">
-      <td className="py-1.5 pr-3">{item.item?.name ?? "—"}</td>
+    <TableRow>
+      <TableCell>{item.item?.name ?? "—"}</TableCell>
 
-      {/* Requested qty */}
-      <td className="py-1.5 px-3 text-right">
+      {/* Requested qty — approvers edit it in place, saved on blur. */}
+      <TableCell align="right">
         {canApprove ? (
-          <div className="flex items-center justify-end gap-1.5">
-            <DecimalInput
-              min="0"
-              step="any"
-              value={qty}
-              onValueChange={setQty}
-              onBlur={saveQtyOnBlur}
-              disabled={pending}
-              className="h-8 w-24 text-right"
-            />
-            <span className="text-muted-foreground w-10 text-left">{item.unit}</span>
+          <div style={{ display: "inline-flex", alignItems: "flex-start", gap: "var(--mp-spacing-2)" }}>
+            <FormControl isInvalid={!!qtyError} errorMessage={qtyError}>
+              <Input
+                inputMode="decimal"
+                aria-label={`Requested qty of ${itemName}`}
+                value={qty}
+                onChange={(e) => {
+                  setQty(cleanDecimal(e.target.value));
+                  setQtyError(null);
+                }}
+                onBlur={saveQtyOnBlur}
+                isInvalid={!!qtyError}
+                style={{ width: "var(--mp-spacing-24)", textAlign: "right" }}
+              />
+            </FormControl>
+            <Text as="span" size="body" style={{ lineHeight: "var(--mp-sizes-9)" }}>
+              {item.unit}
+            </Text>
           </div>
+        ) : item.qty ? (
+          `${formatNum(Number(item.qty))} ${item.unit}`
         ) : (
-          <span className="tabular-nums">{item.qty ? `${formatNum(Number(item.qty))} ${item.unit}` : "—"}</span>
+          "—"
         )}
-      </td>
+      </TableCell>
 
       {/* Available at request (snapshot) */}
-      <td className="py-1.5 px-3 text-right tabular-nums text-muted-foreground">{availableLabel}</td>
+      <TableCell align="right" className="pxl-datatable__td--nowrap">
+        {availableLabel}
+      </TableCell>
 
-      {/* Supplier */}
-      <td className="py-1.5 px-3">
+      {/* Supplier — clearing it removes the supplier. */}
+      <TableCell>
         {canApprove ? (
-          <Select
-            value={item.supplier_id ?? "none"}
-            onValueChange={(v) => save({ supplier_id: v === "none" ? null : v }, "Supplier diperbarui")}
-            disabled={pending}
-          >
-            <SelectTrigger className="h-8 w-full"><SelectValue placeholder="Pilih supplier" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">Tanpa supplier</SelectItem>
-              {suppliers.map((s) => (
-                <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div style={{ minWidth: "var(--mp-spacing-64)" }}>
+            <Autocomplete
+              aria-label={`Supplier for ${itemName}`}
+              placeholder="Supplier"
+              value={item.supplier_id}
+              onChange={(v) => save({ supplier_id: v }, "Supplier updated")}
+              isSearchable
+              isClearable
+              isDisabled={pending}
+              emptyText="No suppliers found"
+              options={suppliers.map((s) => ({ value: s.id, label: s.name }))}
+            />
+          </div>
         ) : (
-          <span>{supplierName}</span>
+          supplierName
         )}
-      </td>
+      </TableCell>
 
-      {/* Status + per-item approve/reject */}
-      <td className="py-1.5 pl-3">
-        <div className="flex items-center justify-end gap-2">
-          {item.status !== "pending" && statusBadge(item.status)}
-          {canApprove && (
-            <div className="flex gap-1.5">
-              <Button type="button" variant="secondary" className="text-green-600 hover:text-green-700" isDisabled={pending || item.status === "approved"} onClick={() => save({ status: "approved" }, "Item disetujui")}
-              >
-                <Check className="size-4" /> Approve
-              </Button>
-              <Button type="button" variant="secondary" className="text-destructive hover:text-destructive" isDisabled={pending || item.status === "rejected"} onClick={() => save({ status: "rejected" }, "Item ditolak")}
-              >
-                <X className="size-4" /> Reject
-              </Button>
-            </div>
+      {/* Status + per-item approve / reject */}
+      <TableCell align="right">
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "flex-end",
+            gap: "var(--mp-spacing-2)",
+          }}
+        >
+          {item.status !== "pending" && (
+            <Badge color={badgeColor(item.status)}>{STATUS_LABEL[item.status]}</Badge>
+          )}
+          {canApprove && item.status !== "approved" && (
+            <Button variant="secondary" isLoading={pending && deciding === "approved"} onClick={() => decide("approved")}>
+              Approve
+            </Button>
+          )}
+          {canApprove && item.status !== "rejected" && (
+            <Button variant="secondary" isLoading={pending && deciding === "rejected"} onClick={() => decide("rejected")}>
+              Reject
+            </Button>
           )}
         </div>
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }

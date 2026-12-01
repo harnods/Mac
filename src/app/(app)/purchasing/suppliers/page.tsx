@@ -1,7 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { AccessDenied } from "@/components/access-denied";
+import { EmptyState, Page } from "@/pixel";
+import { NewSupplierButton } from "@/components/purchasing/supplier-dialogs";
 import { SuppliersManager, type SupplierListRow } from "@/components/purchasing/suppliers-manager";
 import type { SupplierWithPics } from "@/lib/supabase/types";
 
@@ -9,7 +10,13 @@ export const dynamic = "force-dynamic";
 
 export default async function SuppliersPage() {
   const profile = await getCurrentProfile();
-  if (!can(profile, P.PURCHASING_READ)) return <AccessDenied label="Suppliers" />;
+  if (!can(profile, P.PURCHASING_READ)) {
+    return (
+      <Page title="Suppliers">
+        <EmptyState title="No access" description="Your role can't view this page. Ask an admin for access." />
+      </Page>
+    );
+  }
   const canEdit = can(profile, P.PURCHASING_PURCHASE) || can(profile, P.PURCHASING_REQUEST);
 
   const supabase = await createClient();
@@ -37,5 +44,9 @@ export default async function SuppliersPage() {
     ingredientCount: counts.get(s.id) ?? 0,
   }));
 
-  return <SuppliersManager suppliers={suppliers} canEdit={canEdit} />;
+  return (
+    <Page title="Suppliers" actions={canEdit ? <NewSupplierButton /> : undefined}>
+      <SuppliersManager suppliers={suppliers} canEdit={canEdit} />
+    </Page>
+  );
 }

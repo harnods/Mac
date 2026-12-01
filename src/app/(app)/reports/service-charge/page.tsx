@@ -1,14 +1,28 @@
+import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { AccessDenied } from "@/components/access-denied";
-import { formatRp, formatDate } from "@/lib/format";
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
+  DetailBody,
+  DetailSection,
+  EmptyState,
+  Page,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "@/pixel";
+import { formatRp, formatDate } from "@/lib/format";
 import { ReportDateFilter } from "@/components/reports/report-date-filter";
+import { ReportFigures } from "@/components/reports/report-figures";
+import { ReportDailyChart } from "@/components/reports/report-daily-chart";
 
 export const dynamic = "force-dynamic";
+
+const TITLE = "Service charge report";
+const CRUMBS = [{ label: "Reports", href: "/reports" }];
 
 function isoDaysAgo(days: number): string {
   const d = new Date();
@@ -25,7 +39,13 @@ export default async function ServiceChargeReportPage({
   searchParams: Promise<{ from?: string; to?: string }>;
 }) {
   const profile = await getCurrentProfile();
-  if (!can(profile, P.SALES_READ)) return <AccessDenied label="Service charge report" />;
+  if (!can(profile, P.SALES_READ)) {
+    return (
+      <Page title={TITLE} breadcrumb={CRUMBS}>
+        <EmptyState title="No access" description="Your role can't view this page. Ask an admin for access." />
+      </Page>
+    );
+  }
 
   const sp = await searchParams;
   const from = sp.from && /^\d{4}-\d{2}-\d{2}$/.test(sp.from) ? sp.from : isoDaysAgo(29);
@@ -53,54 +73,52 @@ export default async function ServiceChargeReportPage({
   const days = [...byDay.entries()].sort((a, b) => b[0].localeCompare(a[0]));
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Service charge report</h1>
-        <ReportDateFilter from={from} to={to} />
-      </div>
+    <Page title={TITLE} breadcrumb={CRUMBS}>
+      <DetailBody>
+        <Suspense fallback={null}>
+          <ReportDateFilter from={from} to={to} />
+        </Suspense>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-        <div className="rounded-lg border p-4">
-          <div className="text-xs uppercase tracking-wide text-muted-foreground">Total service charge</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums">{formatRp(totalSc)}</div>
-        </div>
-        <div className="rounded-lg border p-4">
-          <div className="text-xs uppercase tracking-wide text-muted-foreground">Days with sales</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums">{byDay.size}</div>
-        </div>
-        <div className="rounded-lg border p-4">
-          <div className="text-xs uppercase tracking-wide text-muted-foreground">Entries</div>
-          <div className="mt-1 text-xl font-semibold tabular-nums">{entries.length}</div>
-        </div>
-      </div>
+        <ReportFigures
+          figures={[
+            { label: "Total service charge", value: formatRp(totalSc) },
+            { label: "Days with sales", value: String(byDay.size) },
+            { label: "Entries", value: String(entries.length) },
+          ]}
+        />
 
-      <section className="space-y-2">
-        <h2 className="text-base font-semibold">By day</h2>
-        {days.length === 0 ? (
-          <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">No sales in this range.</div>
-        ) : (
-          <div className="table-outer overflow-x-auto rounded-lg border">
-            <Table className="w-auto min-w-full">
-              <TableHeader>
+        {days.length > 1 && (
+          <ReportDailyChart
+            title="Service charge by day"
+            days={[...days].reverse().map(([date, d]) => ({ date, value: d.sc }))}
+          />
+        )}
+
+        <DetailSection title="By day">
+          {days.length === 0 ? (
+            <EmptyState inline title="No sales in this range" description="Try another date range." />
+          ) : (
+            <Table>
+              <TableHead>
                 <TableRow>
-                  <TableHead className="w-[240px]">Date</TableHead>
-                  <TableHead className="text-right w-[120px]">Entries</TableHead>
-                  <TableHead className="text-right w-[180px]">Service charge</TableHead>
+                  <TableHeaderCell>Date</TableHeaderCell>
+                  <TableHeaderCell align="right">Entries</TableHeaderCell>
+                  <TableHeaderCell align="right">Service charge</TableHeaderCell>
                 </TableRow>
-              </TableHeader>
+              </TableHead>
               <TableBody>
                 {days.map(([date, d]) => (
                   <TableRow key={date}>
-                    <TableCell className="font-medium">{formatDate(date)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{d.entries}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatRp(d.sc)}</TableCell>
+                    <TableCell className="pxl-datatable__td--nowrap">{formatDate(date)}</TableCell>
+                    <TableCell align="right">{d.entries}</TableCell>
+                    <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(d.sc)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          </div>
-        )}
-      </section>
-    </div>
+          )}
+        </DetailSection>
+      </DetailBody>
+    </Page>
   );
 }

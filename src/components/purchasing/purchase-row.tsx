@@ -1,16 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { MoreHorizontal } from "lucide-react";
-import { Button } from "@/pixel";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { TableCell, STICKY_ACTION_CELL } from "@/components/ui/table";
-import { ClickableTableRow } from "@/components/ui/clickable-table-row";
+import { type MouseEvent } from "react";
+import { useRouter } from "next/navigation";
+import { Button, RowActions, TableCell, TableRow, Text } from "@/pixel";
 import { formatDate, updaterName, formatId } from "@/lib/format";
 import type { Updater } from "@/lib/supabase/types";
 
@@ -29,6 +21,8 @@ type Props = {
   showNote?: boolean;
 };
 
+const stop = (e: MouseEvent) => e.stopPropagation();
+
 export function PurchaseRow({
   id,
   note,
@@ -43,59 +37,52 @@ export function PurchaseRow({
   showRecorded = true,
   showNote = true,
 }: Props) {
+  const router = useRouter();
+  const href = `/purchasing/purchases/${id}`;
+  const number = formatId(id);
+
   return (
-    <ClickableTableRow href={`/purchasing/purchases/${id}`}>
-      <TableCell className="font-medium tabular-nums">
-        <Link href={`/purchasing/purchases/${id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">
-          {formatId(id)}
-        </Link>
+    // The whole row opens the purchase; links and the menu stop the click.
+    <TableRow interactive onClick={() => router.push(href)}>
+      <TableCell className="pxl-datatable__td--nowrap">
+        <Button variant="textLink" href={href} onClick={stop}>
+          {number}
+        </Button>
       </TableCell>
       {showFromRequest && (
-        <TableCell className="text-sm">
+        <TableCell>
           {purchase_purchase_requests.length > 0 ? (
-            <div className="flex flex-wrap gap-x-2">
+            <span style={{ display: "inline-flex", flexWrap: "wrap", gap: "var(--mp-spacing-2)" }}>
               {purchase_purchase_requests.map(({ purchase_request_id }) => (
-                <Link
+                <Button
                   key={purchase_request_id}
+                  variant="textLink"
                   href={`/purchasing/requests/${purchase_request_id}`}
-                  className="underline text-muted-foreground hover:text-foreground"
-                  onClick={(e) => e.stopPropagation()}
+                  onClick={stop}
                 >
                   {formatId(purchase_request_id)}
-                </Link>
+                </Button>
               ))}
-            </div>
+            </span>
           ) : (
-            <span className="text-muted-foreground">—</span>
+            "—"
           )}
         </TableCell>
       )}
-      {showItems && <TableCell className="tabular-nums">{purchase_items.length}</TableCell>}
-      {showTransactionDate && <TableCell className="text-sm">{formatDate(transaction_date)}</TableCell>}
+      {showItems && <TableCell align="right">{purchase_items.length}</TableCell>}
+      {showTransactionDate && <TableCell className="pxl-datatable__td--nowrap">{formatDate(transaction_date)}</TableCell>}
       {showRecorded && (
-        <TableCell>
-          <div className="text-sm">{formatDate(created_at)}</div>
-          <div className="text-xs text-muted-foreground">{updaterName(updater)}</div>
+        <TableCell className="pxl-datatable__td--nowrap">
+          <Text as="span">{formatDate(created_at)}</Text>
+          <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+            {updaterName(updater)}
+          </Text>
         </TableCell>
       )}
-      {showNote && <TableCell className="text-sm text-muted-foreground truncate">{note ?? "—"}</TableCell>}
-      <TableCell />
-      <TableCell className={STICKY_ACTION_CELL}>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" iconOnly className="size-8" onClick={(e: React.MouseEvent) => e.stopPropagation()}
-            >
-              <MoreHorizontal className="size-4" />
-              <span className="sr-only">Open menu</span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem asChild>
-              <Link href={`/purchasing/purchases/${id}`}>View details</Link>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+      {showNote && <TableCell>{note ?? "—"}</TableCell>}
+      <TableCell align="right" onClick={stop}>
+        <RowActions label={`Actions for ${number}`} groups={[[{ label: "View details", href }]]} />
       </TableCell>
-    </ClickableTableRow>
+    </TableRow>
   );
 }

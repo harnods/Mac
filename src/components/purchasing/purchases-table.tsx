@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  Table,
-  TableBody,
-  TableHead,
-  TableHeader,
-  TableRow,
-  STICKY_ACTION_HEAD,
-} from "@/components/ui/table";
+import { Table, TableBody, TableHead, TableHeaderCell, TableRow } from "@/pixel";
 import { useColumnVisibility, type ColumnDef } from "@/hooks/use-column-visibility";
 import { PurchaseRow } from "@/components/purchasing/purchase-row";
 import type { Updater } from "@/lib/supabase/types";
@@ -35,34 +28,31 @@ export function PurchasesTable({ list }: { list: PurchaseRecord[] }) {
   const { isVisible } = useColumnVisibility("purchases", PURCHASE_COLUMNS);
 
   return (
-    <div className="border table-outer rounded-lg overflow-x-auto">
-      <Table className="w-auto min-w-full table-fixed">
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-[160px]">ID</TableHead>
-            {isVisible("fromRequest") && <TableHead className="w-[160px]">From request</TableHead>}
-            {isVisible("items") && <TableHead className="w-[160px]">Items</TableHead>}
-            {isVisible("transactionDate") && <TableHead className="w-[160px]">Transaction date</TableHead>}
-            {isVisible("recorded") && <TableHead className="w-[160px]">Recorded</TableHead>}
-            {isVisible("note") && <TableHead className="w-[240px]">Note</TableHead>}
-            <TableHead className="w-0 p-0" />
-            <TableHead className={`w-12 ${STICKY_ACTION_HEAD}`} />
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {list.map((p) => (
-            <PurchaseRow
-              key={p.id}
-              {...p}
-              showFromRequest={isVisible("fromRequest")}
-              showItems={isVisible("items")}
-              showTransactionDate={isVisible("transactionDate")}
-              showRecorded={isVisible("recorded")}
-              showNote={isVisible("note")}
-            />
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+    <Table>
+      <TableHead>
+        <TableRow>
+          <TableHeaderCell>Number</TableHeaderCell>
+          {isVisible("fromRequest") && <TableHeaderCell>From request</TableHeaderCell>}
+          {isVisible("items") && <TableHeaderCell align="right">Items</TableHeaderCell>}
+          {isVisible("transactionDate") && <TableHeaderCell>Transaction date</TableHeaderCell>}
+          {isVisible("recorded") && <TableHeaderCell>Recorded</TableHeaderCell>}
+          {isVisible("note") && <TableHeaderCell>Note</TableHeaderCell>}
+          <TableHeaderCell aria-label="Actions" />
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {list.map((p) => (
+          <PurchaseRow
+            key={p.id}
+            {...p}
+            showFromRequest={isVisible("fromRequest")}
+            showItems={isVisible("items")}
+            showTransactionDate={isVisible("transactionDate")}
+            showRecorded={isVisible("recorded")}
+            showNote={isVisible("note")}
+          />
+        ))}
+      </TableBody>
+    </Table>
   );
 }

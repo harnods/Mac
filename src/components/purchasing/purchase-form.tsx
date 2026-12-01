@@ -1,39 +1,44 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
-import { toast, ComboboxTrigger } from "@/pixel";
-import { Plus, Trash2, Check, ChevronsUpDown, X } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { DecimalInput } from "@/components/ui/decimal-input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
+  Autocomplete,
+  Badge,
+  Banner,
+  Button,
+  ButtonGroup,
+  Checkbox,
+  ComboboxTrigger,
+  EmptyState,
+  FormActions,
+  FormControl,
+  FormLayout,
+  FormRow,
+  FormSection,
+  Icon,
+  Input,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  SegmentedControl,
   Table,
   TableBody,
-  TableHead,
-  TableHeader,
-  TableRow,
   TableCell,
-} from "@/components/ui/table";
-import { DeletedItemBadge } from "@/components/ui/deleted-item-badge";
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  Tag,
+  Text,
+  Tooltip,
+  badgeColor,
+  toast,
+} from "@/pixel";
+import { ChevronDown, Trash2 } from "@/pixel/icons";
+import { cleanDecimal } from "@/components/shared/decimal";
 import { formatNum, parseDecimal, unitOptionsForItem } from "@/lib/units";
 import { formatId, formatDate } from "@/lib/format";
 import { createPurchase } from "@/app/actions/purchasing";
@@ -99,6 +104,16 @@ function today() {
   return new Date().toISOString().slice(0, 10);
 }
 
+const MAX_ITEMS = 5;
+const stop = (e: MouseEvent) => e.stopPropagation();
+const secondary = { color: "var(--mp-colors-text-secondary)" };
+
+/**
+ * Record a purchase (docs/patterns/Form.md): the purchase details (optional
+ * approved requests to fill from, transaction date, supplier), then the
+ * purchased lines in a Pixel Table, then ghost Cancel · primary Save.
+ * Validation shows inline next to the lines; a server error in a Banner.
+ */
 export function PurchaseForm({
   ingredients,
   approvedRequests,
@@ -114,8 +129,15 @@ export function PurchaseForm({
   const [prOpen, setPrOpen] = useState(false);
   const [expandedPrs, setExpandedPrs] = useState<Set<string>>(new Set());
   const [transactionDate, setTransactionDate] = useState(today());
-  const [supplierId, setSupplierId] = useState<string>("");
+  const [supplierId, setSupplierId] = useState<string | null>(null);
   const [rows, setRows] = useState<PurchaseRow[]>([newRow()]);
+  const [submitted, setSubmitted] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+
+  const validRows = rows.filter((r) => r.item_id && r.qty_purchased && r.unit);
+  const noItemsError = submitted && validRows.length === 0;
+  const dateError = submitted && !transactionDate;
+  const missingCost = (r: PurchaseRow) => submitted && !!(r.item_id && r.qty_purchased && r.unit) && !r.cost;
 
   function handlePrToggle(requestId: string) {
     const pr = approvedRequests.find((r) => r.id === requestId);
@@ -133,7 +155,8 @@ export function PurchaseForm({
       setPrIds((prev) => [...prev, requestId]);
       const activeItems = pr.items.filter((it) => !it.item_deleted);
       if (activeItems.length === 0) {
-        toast.error("All items in this request have been deleted");
+        // A notice about the picked request itself, not a field error.
+        toast.error("All items in this request have been deleted"); // pixel-police-allow-toast-error
         return;
       }
       if (activeItems.length < pr.items.length) {
@@ -172,12 +195,11 @@ export function PurchaseForm({
     updateRow(key, { item_id: itemId, unit: item?.unit ?? null });
   }
 
-  function submit(e: React.FormEvent) {
-    e.preventDefault();
-    const validRows = rows.filter((r) => r.item_id && r.qty_purchased && r.unit);
-    if (!validRows.length) { toast.error("Add at least one item with a purchased quantity"); return; }
-    const missingCost = validRows.find((r) => !r.cost);
-    if (missingCost) { toast.error("Cost is required for all items"); return; }
+  function submit() {
+    setSubmitted(true);
+    setServerError(null);
+    // rule/btn-no-disabled-validation: Save stays clickable; errors show inline.
+    if (!transactionDate || !validRows.length || validRows.some((r) => !r.cost)) return;
 
     const payload = {
       purchase_request_ids: prIds.length > 0 ? prIds : undefined,
@@ -201,7 +223,10 @@ export function PurchaseForm({
 
     start(async () => {
       const res = await createPurchase(payload);
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        setServerError(res.error);
+        return;
+      }
       toast.success("Purchase saved — stock updated");
       router.push(`/purchasing/purchases/${res.id}`);
       router.refresh();
@@ -209,291 +234,294 @@ export function PurchaseForm({
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col flex-1 gap-6">
+    <FormLayout
+      isFullWidth
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      {serverError && <Banner variant="danger">{serverError}</Banner>}
 
-      {/* PR picker + Transaction date */}
-      <section className="space-y-4">
-        <h2 className="text-sm font-semibold">Purchase details</h2>
-        <div className="max-w-2xl grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label>From purchase request (optional)</Label>
-            <Button type="button" variant="secondary" className="w-full justify-between font-normal" onClick={() => setPrOpen(true)}
+      <FormSection title="Purchase details">
+        <div style={{ maxWidth: "var(--form-max-width)" }}>
+          <FormRow>
+            <FormControl
+              label="From purchase request"
+              helpText={
+                prIds.length > 0 ? (
+                  <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                    {prIds.map((id) => {
+                      const pr = approvedRequests.find((r) => r.id === id);
+                      return (
+                        <Tag key={id} onClose={() => handlePrToggle(id)} closeLabel={`Remove ${formatId(id)}`}>
+                          {formatId(id)}
+                          {pr ? ` · ${pr.items.length} items` : ""}
+                        </Tag>
+                      );
+                    })}
+                    <Button type="button" variant="textLink" onClick={clearAllPrs}>
+                      Clear all
+                    </Button>
+                  </span>
+                ) : undefined
+              }
             >
-              <span className="text-muted-foreground truncate">
-                {prIds.length === 0
-                  ? "Select approved request"
-                  : `${prIds.length} request${prIds.length > 1 ? "s" : ""} selected`}
-              </span>
-              <ChevronsUpDown className="size-4 opacity-50 shrink-0 ml-1" />
-            </Button>
+              <ComboboxTrigger aria-label="From purchase request" aria-haspopup="dialog" onClick={() => setPrOpen(true)}>
+                <span className="pxl-autocomplete__value" data-placeholder={prIds.length === 0}>
+                  {prIds.length === 0
+                    ? "Purchase request"
+                    : `${prIds.length} request${prIds.length > 1 ? "s" : ""} selected`}
+                </span>
+                <span className="pxl-autocomplete__icons">
+                  <ChevronDown size={16} aria-hidden="true" className="pxl-autocomplete__icon" />
+                </span>
+              </ComboboxTrigger>
+            </FormControl>
 
-            {/* Selected PR chips */}
-            {prIds.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {prIds.map((id) => {
-                  const pr = approvedRequests.find((r) => r.id === id);
-                  return (
-                    <Badge key={id} variant="secondary" className="gap-1 pl-2 pr-1 h-6">
-                      <span className="font-mono text-xs">{formatId(id)}</span>
-                      {pr && <span className="text-muted-foreground">· {pr.items.length} items</span>}
-                      <button
-                        type="button"
-                        onClick={() => handlePrToggle(id)}
-                        className="ml-0.5 rounded hover:bg-muted-foreground/20 p-0.5"
-                      >
-                        <X className="size-3" />
-                      </button>
-                    </Badge>
-                  );
-                })}
-                <button
-                  type="button"
-                  onClick={clearAllPrs}
-                  className="text-xs text-muted-foreground hover:text-foreground"
-                >
-                  Clear all
-                </button>
-              </div>
-            )}
+            <FormControl
+              label="Transaction date"
+              htmlFor="transaction-date"
+              isRequired
+              isInvalid={dateError}
+              errorMessage="You must fill in transaction date"
+            >
+              <Input
+                id="transaction-date"
+                type="date"
+                value={transactionDate}
+                onChange={(e) => setTransactionDate(e.target.value)}
+                isInvalid={dateError}
+                isFullWidth
+              />
+            </FormControl>
 
-            {/* PR selection modal */}
-            <Dialog open={prOpen} onOpenChange={setPrOpen}>
-              <DialogContent className="sm:max-w-none w-[min(1100px,calc(100vw-2rem))] max-h-[85vh] flex flex-col gap-0 p-0 overflow-hidden">
-                <div className="px-6 pt-5 pb-4 border-b shrink-0">
-                  <DialogTitle>Select purchase request</DialogTitle>
-                </div>
-                {approvedRequests.length === 0 ? (
-                  <p className="text-sm text-muted-foreground p-6">No approved requests available.</p>
-                ) : (
-                  <div className="overflow-auto flex-1 min-h-0">
-                    <table className="w-auto min-w-full text-sm border-collapse table-fixed">
-                      <thead className="sticky top-0 z-10 bg-muted/60 backdrop-blur-sm">
-                        <tr className="border-b">
-                          <th className="w-10 px-4 py-2.5 text-left text-xs font-normal text-muted-foreground" />
-                          <th className="w-[160px] px-3 py-2.5 text-left text-xs font-normal text-muted-foreground">No PR</th>
-                          <th className="w-[160px] px-3 py-2.5 text-left text-xs font-normal text-muted-foreground">Request date</th>
-                          <th className="w-[160px] px-3 py-2.5 text-left text-xs font-normal text-muted-foreground">Approved date</th>
-                          <th className="w-[240px] px-3 py-2.5 text-left text-xs font-normal text-muted-foreground">Item</th>
-                          <th className="w-[160px] px-3 py-2.5 text-right text-xs font-normal text-muted-foreground">Requested</th>
-                          <th className="w-[160px] px-3 py-2.5 text-right text-xs font-normal text-muted-foreground">Purchased / Left</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {approvedRequests.map((pr) => {
-                          const selected = prIds.includes(pr.id);
-                          const expanded = expandedPrs.has(pr.id);
-                          const MAX_ITEMS = 5;
-                          const visibleItems = expanded ? pr.items : pr.items.slice(0, MAX_ITEMS);
-                          const hasMore = pr.items.length > MAX_ITEMS;
-                          const isPartial = pr.purchaseCount > 0;
-                          return (
-                            <tr
-                              key={pr.id}
-                              onClick={() => handlePrToggle(pr.id)}
-                              className={cn(
-                                "border-b last:border-0 cursor-pointer transition-colors align-top",
-                                selected ? "bg-primary/5 hover:bg-primary/8" : "hover:bg-muted/40"
-                              )}
+            <FormControl label="Supplier">
+              <Autocomplete
+                aria-label="Supplier"
+                placeholder="Supplier"
+                value={supplierId}
+                onChange={setSupplierId}
+                isSearchable
+                isClearable
+                emptyText="No suppliers found"
+                options={suppliers.map((s) => ({ value: s.id, label: s.name }))}
+              />
+            </FormControl>
+          </FormRow>
+        </div>
+      </FormSection>
+
+      <FormSection title="Items purchased">
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell align="right">No.</TableHeaderCell>
+              <TableHeaderCell>Ingredient</TableHeaderCell>
+              <TableHeaderCell align="right">Requested</TableHeaderCell>
+              <TableHeaderCell align="right">Prev. purchased</TableHeaderCell>
+              <TableHeaderCell>Qty purchased</TableHeaderCell>
+              <TableHeaderCell>Unit</TableHeaderCell>
+              <TableHeaderCell>Cost</TableHeaderCell>
+              <TableHeaderCell aria-label="Remove" />
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {rows.map((row, idx) => (
+              <PurchaseRowField
+                key={row.key}
+                row={row}
+                index={idx}
+                ingredients={ingredients}
+                costError={missingCost(row)}
+                onItemSelect={(id) => handleItemSelect(row.key, id)}
+                onQtyPurchasedChange={(v) => updateRow(row.key, { qty_purchased: v })}
+                onUnitChange={(u) => updateRow(row.key, { unit: u })}
+                onCostChange={(v) => updateRow(row.key, { cost: v })}
+                onCostModeChange={(mode) => updateRow(row.key, { cost_mode: mode })}
+                onRowNoteChange={(v) => updateRow(row.key, { row_note: v })}
+                onRemove={rows.length > 1 ? () => removeRow(row.key) : undefined}
+              />
+            ))}
+          </TableBody>
+        </Table>
+
+        {noItemsError && (
+          <Text size="body-small" role="alert" style={{ color: "var(--mp-colors-text-danger)" }}>
+            You must add at least one item with a purchased qty
+          </Text>
+        )}
+
+        <div>
+          <Button type="button" variant="secondary" onClick={addRow}>
+            Add item
+          </Button>
+        </div>
+      </FormSection>
+
+      <FormActions>
+        <Button type="button" variant="ghost" onClick={() => router.back()}>
+          Cancel
+        </Button>
+        <Button type="submit" isLoading={pending}>
+          Save
+        </Button>
+      </FormActions>
+
+      {/* Pick approved requests to fill the lines from */}
+      <Modal isOpen={prOpen} onClose={() => setPrOpen(false)} size="2xl">
+        <ModalContent>
+          <ModalHeader>
+            Select purchase request
+            <ModalCloseButton />
+          </ModalHeader>
+          <ModalBody>
+            {approvedRequests.length === 0 ? (
+              <EmptyState
+                inline
+                title="No approved requests"
+                description="Approved purchase requests will appear here."
+              />
+            ) : (
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableHeaderCell className="pxl-datatable__select" aria-label="Select" />
+                    <TableHeaderCell>Number</TableHeaderCell>
+                    <TableHeaderCell>Request date</TableHeaderCell>
+                    <TableHeaderCell>Approved date</TableHeaderCell>
+                    <TableHeaderCell>Item</TableHeaderCell>
+                    <TableHeaderCell align="right">Requested</TableHeaderCell>
+                    <TableHeaderCell align="right">Purchased / left</TableHeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {approvedRequests.map((pr) => {
+                    const selected = prIds.includes(pr.id);
+                    const expanded = expandedPrs.has(pr.id);
+                    const visibleItems = expanded ? pr.items : pr.items.slice(0, MAX_ITEMS);
+                    const hasMore = pr.items.length > MAX_ITEMS;
+                    const line = { display: "block", whiteSpace: "nowrap" } as const;
+                    return (
+                      <TableRow key={pr.id} interactive selected={selected} onClick={() => handlePrToggle(pr.id)}>
+                        <TableCell className="pxl-datatable__select" onClick={stop}>
+                          <Checkbox
+                            aria-label={`Select ${formatId(pr.id)}`}
+                            checked={selected}
+                            onChange={() => handlePrToggle(pr.id)}
+                          />
+                        </TableCell>
+                        <TableCell className="pxl-datatable__td--nowrap">
+                          <Text as="span" style={{ display: "block" }}>{formatId(pr.id)}</Text>
+                          {pr.purchaseCount > 0 && <Badge color={badgeColor("partial")}>Partial</Badge>}
+                        </TableCell>
+                        <TableCell className="pxl-datatable__td--nowrap">{formatDate(pr.created_at)}</TableCell>
+                        <TableCell className="pxl-datatable__td--nowrap">
+                          {pr.reviewed_at ? formatDate(pr.reviewed_at) : "—"}
+                        </TableCell>
+                        <TableCell>
+                          {visibleItems.map((it, i) => {
+                            const fullyDone = it.purchased_qty >= it.qty;
+                            return (
+                              <span key={i} style={{ ...line, display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                                <Text as="span" isStrike={fullyDone} style={fullyDone ? secondary : undefined}>
+                                  {it.item_name ?? "—"}
+                                </Text>
+                                {it.item_deleted && <Badge color={badgeColor("deleted")}>Deleted</Badge>}
+                              </span>
+                            );
+                          })}
+                          {hasMore && (
+                            <Button
+                              type="button"
+                              variant="textLink"
+                              onClick={(e: MouseEvent) => {
+                                e.stopPropagation();
+                                setExpandedPrs((prev) => {
+                                  const next = new Set(prev);
+                                  if (expanded) next.delete(pr.id);
+                                  else next.add(pr.id);
+                                  return next;
+                                });
+                              }}
                             >
-                              {/* Checkbox */}
-                              <td className="px-4 py-3">
-                                <span className={cn(
-                                  "mt-0.5 size-4 rounded border flex items-center justify-center shrink-0",
-                                  selected ? "bg-primary border-primary" : "border-input"
-                                )}>
-                                  {selected && <Check className="size-3 text-primary-foreground" />}
-                                </span>
-                              </td>
-                              {/* No PR + partial badge */}
-                              <td className="px-3 py-3">
-                                <span className="font-medium tabular-nums block">{formatId(pr.id)}</span>
-                                {isPartial && (
-                                  <span className="text-xs text-amber-600 dark:text-amber-400 font-normal">partial</span>
-                                )}
-                              </td>
-                              <td className="px-3 py-3 text-muted-foreground">{formatDate(pr.created_at)}</td>
-                              <td className="px-3 py-3 text-muted-foreground">{pr.reviewed_at ? formatDate(pr.reviewed_at) : "—"}</td>
-                              {/* Items — spans item name, requested, purchased columns via sub-rows */}
-                              <td colSpan={3} className="px-0 py-0">
-                                <table className="w-full">
-                                  <tbody>
-                                    {visibleItems.map((it, i) => {
-                                      const fullyDone = it.purchased_qty >= it.qty;
-                                      const remaining = Math.max(0, it.qty - it.purchased_qty);
-                                      return (
-                                        <tr key={i} className={i < visibleItems.length - 1 ? "border-b border-dashed border-muted-foreground/15" : ""}>
-                                          <td className="px-3 py-1.5">
-                                            <span className={cn(
-                                              "flex items-center gap-0 min-w-0",
-                                              fullyDone ? "text-muted-foreground line-through" : "text-foreground"
-                                            )}>
-                                              <span className="truncate">{it.item_name ?? "—"}</span>
-                                              {it.item_deleted && <DeletedItemBadge />}
-                                            </span>
-                                          </td>
-                                          <td className="w-32 px-3 py-1.5 text-right tabular-nums text-muted-foreground whitespace-nowrap">
-                                            {formatNum(it.qty)} {it.unit}
-                                          </td>
-                                          <td className="w-48 px-3 py-1.5 text-right tabular-nums whitespace-nowrap">
-                                            {it.purchased_qty > 0 ? (
-                                              <span className={cn(
-                                                "text-xs",
-                                                fullyDone ? "text-muted-foreground" : "text-amber-600 dark:text-amber-400"
-                                              )}>
-                                                {fullyDone
-                                                  ? `✓ ${formatNum(it.purchased_qty)} ${it.purchased_unit}`
-                                                  : `${formatNum(it.purchased_qty)} ${it.purchased_unit} · ${formatNum(remaining)} ${it.unit} left`}
-                                              </span>
-                                            ) : (
-                                              <span className="text-muted-foreground/40">—</span>
-                                            )}
-                                          </td>
-                                        </tr>
-                                      );
-                                    })}
-                                    {hasMore && (
-                                      <tr>
-                                        <td colSpan={3} className="px-3 py-1.5">
-                                          <button
-                                            type="button"
-                                            onClick={(e) => {
-                                              e.stopPropagation();
-                                              setExpandedPrs((prev) => {
-                                                const next = new Set(prev);
-                                                if (expanded) next.delete(pr.id); else next.add(pr.id);
-                                                return next;
-                                              });
-                                            }}
-                                            className="text-xs text-muted-foreground hover:text-foreground underline"
-                                          >
-                                            {expanded ? "Show less" : `+${pr.items.length - MAX_ITEMS} more`}
-                                          </button>
-                                        </td>
-                                      </tr>
-                                    )}
-                                  </tbody>
-                                </table>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-                <div className="flex justify-end gap-2 px-6 py-4 border-t shrink-0">
-                  <Button type="button" variant="ghost" onClick={() => setPrOpen(false)}>Cancel</Button>
-                  <Button type="button" onClick={() => setPrOpen(false)}>
-                    {prIds.length > 0 ? `Confirm (${prIds.length} selected)` : "Done"}
-                  </Button>
-                </div>
-              </DialogContent>
-            </Dialog>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="transaction-date">Transaction date</Label>
-            <Input
-              id="transaction-date"
-              type="date"
-              required
-              value={transactionDate}
-              onChange={(e) => setTransactionDate(e.target.value)}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label>Supplier (optional)</Label>
-            <Select value={supplierId || "none"} onValueChange={(v) => setSupplierId(v === "none" ? "" : v)}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="Pilih supplier" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">Tanpa supplier</SelectItem>
-                {suppliers.map((s) => (
-                  <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-      </section>
-
-      {/* Item rows — table */}
-      <section className="space-y-4">
-        <h2 className="text-sm font-semibold">Items purchased</h2>
-
-        <div className="border table-outer rounded-lg overflow-x-auto">
-          <Table className="w-auto min-w-full table-fixed">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-8">#</TableHead>
-                <TableHead className="w-[240px]">Ingredient</TableHead>
-                <TableHead className="w-[160px] text-right">Requested</TableHead>
-                <TableHead className="w-[160px] text-right">Prev. purchased</TableHead>
-                <TableHead className="w-[160px] text-center">Qty purchased</TableHead>
-                <TableHead className="w-[160px] text-center">Unit</TableHead>
-                <TableHead className="w-[160px] text-center">Cost</TableHead>
-                <TableHead className="w-8" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row, idx) => (
-                <PurchaseRowField
-                  key={row.key}
-                  row={row}
-                  index={idx}
-                  ingredients={ingredients}
-                  onItemSelect={(id) => handleItemSelect(row.key, id)}
-                  onQtyPurchasedChange={(v) => updateRow(row.key, { qty_purchased: v })}
-                  onUnitChange={(u) => updateRow(row.key, { unit: u })}
-                  onCostChange={(v) => updateRow(row.key, { cost: v })}
-                  onCostModeToggle={() =>
-                    updateRow(row.key, { cost_mode: row.cost_mode === "per_unit" ? "total" : "per_unit" })
-                  }
-                  onRowNoteChange={(v) => updateRow(row.key, { row_note: v })}
-                  onRemove={rows.length > 1 ? () => removeRow(row.key) : undefined}
-                />
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-
-        <Button type="button" variant="secondary" onClick={addRow}>
-          <Plus className="size-4" /> Add item
-        </Button>
-      </section>
-
-      {/* Actions */}
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={() => router.back()}>Cancel</Button>
-        <Button type="submit" isDisabled={pending}>
-          {pending ? "Saving..." : "Save purchase"}
-        </Button>
-      </div>
-    </form>
+                              {expanded ? "Show less" : `${pr.items.length - MAX_ITEMS} more`}
+                            </Button>
+                          )}
+                        </TableCell>
+                        <TableCell align="right">
+                          {visibleItems.map((it, i) => (
+                            <span key={i} style={line}>
+                              {formatNum(it.qty)} {it.unit}
+                            </span>
+                          ))}
+                        </TableCell>
+                        <TableCell align="right">
+                          {visibleItems.map((it, i) => {
+                            const fullyDone = it.purchased_qty >= it.qty;
+                            const remaining = Math.max(0, it.qty - it.purchased_qty);
+                            return (
+                              <span
+                                key={i}
+                                style={{
+                                  ...line,
+                                  color: fullyDone || it.purchased_qty === 0
+                                    ? "var(--mp-colors-text-secondary)"
+                                    : "var(--mp-colors-text-warning)",
+                                }}
+                              >
+                                {it.purchased_qty === 0
+                                  ? "—"
+                                  : fullyDone
+                                    ? `${formatNum(it.purchased_qty)} ${it.purchased_unit} (done)`
+                                    : `${formatNum(it.purchased_qty)} ${it.purchased_unit} · ${formatNum(remaining)} ${it.unit} left`}
+                              </span>
+                            );
+                          })}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            )}
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button type="button" variant="ghost" onClick={() => setPrOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="button" onClick={() => setPrOpen(false)}>
+                {prIds.length > 0 ? `Confirm (${prIds.length} selected)` : "Done"}
+              </Button>
+            </ButtonGroup>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
+    </FormLayout>
   );
 }
 
 function PurchaseRowField({
-  row, index, ingredients,
+  row, index, ingredients, costError,
   onItemSelect, onQtyPurchasedChange, onUnitChange,
-  onCostChange, onCostModeToggle, onRowNoteChange, onRemove,
+  onCostChange, onCostModeChange, onRowNoteChange, onRemove,
 }: {
   row: PurchaseRow;
   index: number;
   ingredients: Ingredient[];
+  costError: boolean;
   onItemSelect: (id: string) => void;
   onQtyPurchasedChange: (v: string) => void;
   onUnitChange: (u: string) => void;
   onCostChange: (v: string) => void;
-  onCostModeToggle: () => void;
+  onCostModeChange: (mode: "per_unit" | "total") => void;
   onRowNoteChange: (v: string) => void;
   onRemove?: () => void;
 }) {
-  const [itemOpen, setItemOpen] = useState(false);
-  const [unitOpen, setUnitOpen] = useState(false);
-
   const selectedItem = ingredients.find((i) => i.id === row.item_id) ?? null;
   const units = selectedItem ? unitOptionsForItem(selectedItem) : [];
+  const n = index + 1;
 
   const showRowNote =
     row.qty_requested !== null &&
@@ -502,139 +530,113 @@ function PurchaseRowField({
 
   return (
     <>
-      <TableRow className={showRowNote ? "border-b-0" : ""}>
-        {/* # */}
-        <TableCell className="text-muted-foreground text-right">
-          {index + 1}.
-        </TableCell>
+      <TableRow>
+        <TableCell align="right">{n}</TableCell>
 
-        {/* Ingredient picker */}
         <TableCell>
-          <Popover open={itemOpen} onOpenChange={setItemOpen}>
-            <PopoverTrigger asChild>
-              <ComboboxTrigger type="button" className="w-full justify-between font-normal">
-                <span className={cn("truncate", !selectedItem && "text-muted-foreground")}>
-                  {selectedItem ? selectedItem.name : "Select ingredient"}
-                </span>
-                <ChevronsUpDown className="size-4 opacity-50 shrink-0 ml-1" />
-              </ComboboxTrigger>
-            </PopoverTrigger>
-            <PopoverContent className="w-72 p-0" align="start">
-              <Command>
-                <CommandInput placeholder="Search ingredients..." />
-                <CommandList>
-                  <CommandEmpty>No ingredients found.</CommandEmpty>
-                  <CommandGroup>
-                    {ingredients.map((item) => (
-                      <CommandItem key={item.id} value={item.name}
-                        onSelect={() => { onItemSelect(item.id); setItemOpen(false); }}>
-                        <Check className={cn("size-4", row.item_id === item.id ? "opacity-100" : "opacity-0")} />
-                        {item.name}
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                </CommandList>
-              </Command>
-            </PopoverContent>
-          </Popover>
-        </TableCell>
-
-        {/* Requested qty */}
-        <TableCell className="text-right tabular-nums text-muted-foreground">
-          {row.qty_requested
-            ? `${formatNum(Number(row.qty_requested))} ${row.requested_unit ?? ""}`
-            : "—"}
-        </TableCell>
-
-        {/* Already purchased */}
-        <TableCell className="text-right tabular-nums">
-          {row.already_purchased != null ? (
-            <span className="text-amber-600 dark:text-amber-400">
-              {formatNum(row.already_purchased)} {row.already_purchased_unit}
-            </span>
-          ) : (
-            <span className="text-muted-foreground">—</span>
-          )}
-        </TableCell>
-
-        {/* Qty purchased */}
-        <TableCell>
-          <DecimalInput
-            min="0" step="any"
-            value={row.qty_purchased}
-            onValueChange={(v) => onQtyPurchasedChange(v)}
-            className="w-full"
-          />
-        </TableCell>
-
-        {/* Unit picker */}
-        <TableCell>
-          <Popover open={unitOpen} onOpenChange={setUnitOpen}>
-            <PopoverTrigger asChild>
-              <ComboboxTrigger type="button" isDisabled={!selectedItem} className="w-full justify-between font-normal px-2">
-                <span className={cn(!row.unit && "text-muted-foreground")}>{row.unit ?? "Unit"}</span>
-                <ChevronsUpDown className="size-3.5 opacity-50 shrink-0" />
-              </ComboboxTrigger>
-            </PopoverTrigger>
-            <PopoverContent className="w-36 p-0" align="start">
-              <Command>
-                <CommandList>
-                  <CommandGroup>
-                    {units.map((u) => (
-                      <CommandItem key={u} value={u} onSelect={() => { onUnitChange(u); setUnitOpen(false); }}>
-                        <Check className={cn("size-4", row.unit === u ? "opacity-100" : "opacity-0")} />
-                        {u}
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                </CommandList>
-              </Command>
-            </PopoverContent>
-          </Popover>
-        </TableCell>
-
-        {/* Cost input + mode toggle */}
-        <TableCell>
-          <div className="flex items-center gap-1">
-            <DecimalInput
-              min="0" step="any"
-              value={row.cost}
-              onValueChange={(v) => onCostChange(v)}
-              className="flex-1 min-w-0"
+          <div style={{ minWidth: "var(--mp-spacing-64)" }}>
+            <Autocomplete
+              aria-label={`Ingredient, row ${n}`}
+              placeholder="Ingredient"
+              value={row.item_id}
+              onChange={(v) => v && onItemSelect(v)}
+              isSearchable
+              emptyText="No ingredients found"
+              options={ingredients.map((i) => ({ value: i.id, label: i.name }))}
             />
-            <button
-              type="button"
-              onClick={onCostModeToggle}
-              title={row.cost_mode === "per_unit" ? "Per unit — click to switch to total" : "Total — click to switch to per unit"}
-              className="text-xs text-muted-foreground hover:text-foreground whitespace-nowrap shrink-0 border rounded px-1.5 py-1 h-9"
-            >
-              {row.cost_mode === "per_unit" ? "/unit" : "total"}
-            </button>
           </div>
         </TableCell>
 
-        {/* Remove */}
-        <TableCell className="px-2">
-          <Button type="button" variant="ghost" iconOnly onClick={onRemove} isDisabled={!onRemove} className="text-muted-foreground">
-            <Trash2 className="size-4" />
-          </Button>
+        <TableCell align="right" className="pxl-datatable__td--nowrap">
+          {row.qty_requested ? `${formatNum(Number(row.qty_requested))} ${row.requested_unit ?? ""}` : "—"}
+        </TableCell>
+
+        <TableCell align="right" className="pxl-datatable__td--nowrap">
+          {row.already_purchased != null ? (
+            <span style={{ color: "var(--mp-colors-text-warning)" }}>
+              {formatNum(row.already_purchased)} {row.already_purchased_unit}
+            </span>
+          ) : (
+            "—"
+          )}
+        </TableCell>
+
+        <TableCell>
+          <Input
+            aria-label={`Qty purchased, row ${n}`}
+            inputMode="decimal"
+            value={row.qty_purchased}
+            onChange={(e) => onQtyPurchasedChange(cleanDecimal(e.target.value))}
+            style={{ width: "var(--mp-spacing-24)" }}
+          />
+        </TableCell>
+
+        <TableCell>
+          <div style={{ width: "var(--mp-spacing-32)" }}>
+            <Autocomplete
+              aria-label={`Unit, row ${n}`}
+              placeholder="Unit"
+              value={row.unit}
+              onChange={(v) => v && onUnitChange(v)}
+              isSearchable={false}
+              isDisabled={!selectedItem}
+              options={units.map((u) => ({ value: u, label: u }))}
+            />
+          </div>
+        </TableCell>
+
+        <TableCell>
+          <FormControl isInvalid={costError} errorMessage="You must fill in cost">
+            <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+              <Input
+                aria-label={`Cost, row ${n}`}
+                inputMode="decimal"
+                value={row.cost}
+                onChange={(e) => onCostChange(cleanDecimal(e.target.value))}
+                isInvalid={costError}
+                style={{ width: "var(--mp-spacing-32)" }}
+              />
+              <SegmentedControl
+                name={`cost-mode-${row.key}`}
+                ariaLabel={`Cost type, row ${n}`}
+                value={row.cost_mode}
+                onChange={(v) => onCostModeChange(v as "per_unit" | "total")}
+                options={[
+                  { value: "per_unit", label: "Per unit" },
+                  { value: "total", label: "Total" },
+                ]}
+              />
+            </div>
+          </FormControl>
+        </TableCell>
+
+        <TableCell align="right">
+          {onRemove && (
+            <Tooltip content="Remove item">
+              <Button type="button" variant="ghost" iconOnly aria-label={`Remove row ${n}`} onClick={onRemove}>
+                <Icon size="sm">
+                  <Trash2 />
+                </Icon>
+              </Button>
+            </Tooltip>
+          )}
         </TableCell>
       </TableRow>
 
-      {/* Row note — spans all columns, shown when qty differs from requested */}
+      {/* Row note — shown when the purchased qty differs from the request */}
       {showRowNote && (
         <TableRow>
           <TableCell />
-          <TableCell colSpan={6} className="pb-2 pt-0">
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground shrink-0">Note (qty differs):</span>
+          <TableCell colSpan={6}>
+            <FormControl label="Note (qty differs)" htmlFor={`row-note-${row.key}`} maxLength={300} valueLength={row.row_note.length}>
               <Input
+                id={`row-note-${row.key}`}
                 value={row.row_note}
                 onChange={(e) => onRowNoteChange(e.target.value)}
-                className="h-7 text-sm flex-1"
                 maxLength={300}
+                isFullWidth
               />
-            </div>
+            </FormControl>
           </TableCell>
           <TableCell />
         </TableRow>
