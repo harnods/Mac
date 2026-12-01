@@ -1,16 +1,8 @@
 "use client";
 
-import { useRef, useEffect } from "react";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { useTransition } from "react";
-import { ChevronDown } from "lucide-react";
-import { cn } from "@/lib/utils";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { useEffect, useRef, useTransition } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Select, Tabs, Text } from "@/pixel";
 
 // "2026-06-25" -> parts
 function parse(dateStr: string) {
@@ -27,13 +19,17 @@ function ymd(y: number, m: number, d: number) {
 const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+/**
+ * Pick the day (?date=YYYY-MM-DD): a month Select, then the month's days as a
+ * Pixel Tabs strip (weekday over the day number; today reads "Today"). Used by
+ * the back-office attendance list and the crew app's schedule.
+ */
 export function AttendanceDateBar({ selectedDate, today }: { selectedDate: string; today: string }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const [, start] = useTransition();
   const stripRef = useRef<HTMLDivElement>(null);
-  const activeRef = useRef<HTMLButtonElement>(null);
 
   const sel = parse(selectedDate);
   const daysInMonth = new Date(sel.y, sel.m + 1, 0).getDate();
@@ -46,6 +42,7 @@ export function AttendanceDateBar({ selectedDate, today }: { selectedDate: strin
     const date = new Date(t.y, t.m + offset, 1);
     return { y: date.getFullYear(), m: date.getMonth() };
   }).reverse();
+  const monthKey = (y: number, m: number) => `${y}-${pad(m + 1)}`;
 
   function pushDate(next: string) {
     const sp = new URLSearchParams(params.toString());
@@ -54,66 +51,54 @@ export function AttendanceDateBar({ selectedDate, today }: { selectedDate: strin
     start(() => router.replace(`${pathname}?${sp.toString()}`, { scroll: false }));
   }
 
-  function selectMonth(y: number, m: number) {
+  function selectMonth(key: string) {
+    const [y, m] = key.split("-").map(Number);
     // Keep today if navigating to the current month, else first of month.
-    const target = y === t.y && m === t.m ? today : ymd(y, m, 1);
+    const target = y === t.y && m - 1 === t.m ? today : ymd(y, m - 1, 1);
     pushDate(target);
   }
 
   // Scroll the selected day into view whenever it changes.
   useEffect(() => {
-    activeRef.current?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+    stripRef.current
+      ?.querySelector('[aria-selected="true"]')
+      ?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
   }, [selectedDate]);
 
   return (
-    <div className="space-y-3">
-      <DropdownMenu>
-        <DropdownMenuTrigger className="flex items-center gap-1.5 text-lg font-semibold tracking-tight outline-none">
-          {MONTH[sel.m]} {sel.y}
-          <ChevronDown className="size-4 text-muted-foreground" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
-          {monthOptions.map(({ y, m }) => (
-            <DropdownMenuItem
-              key={`${y}-${m}`}
-              onSelect={() => selectMonth(y, m)}
-              className={cn(y === sel.y && m === sel.m && "font-semibold")}
-            >
-              {MONTH[m]} {y}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+      <div style={{ width: "var(--mp-sizes-56)" }}>
+        <Select
+          aria-label="Month"
+          value={monthKey(sel.y, sel.m)}
+          onChange={(e) => selectMonth(e.target.value)}
+          options={monthOptions.map(({ y, m }) => ({ value: monthKey(y, m), label: `${MONTH[m]} ${y}` }))}
+          isFullWidth
+        />
+      </div>
 
-      <div ref={stripRef} className="flex gap-2 overflow-x-auto pb-1">
-        {days.map((d) => {
-          const dateStr = ymd(sel.y, sel.m, d);
-          const weekday = new Date(sel.y, sel.m, d).getDay();
-          const isWeekend = weekday === 0 || weekday === 6;
-          const isSelected = dateStr === selectedDate;
-          const isToday = dateStr === today;
-          return (
-            <button
-              key={d}
-              ref={isSelected ? activeRef : undefined}
-              type="button"
-              onClick={() => pushDate(dateStr)}
-              className={cn(
-                "flex min-w-[64px] shrink-0 flex-col items-center gap-1 rounded-lg px-3 py-2 text-center transition-colors",
-                isSelected
-                  ? "bg-primary text-primary-foreground"
-                  : cn(
-                      "hover:bg-muted",
-                      isWeekend ? "bg-muted/40" : "bg-muted/70",
-                      isToday && "ring-1 ring-inset ring-foreground/40",
-                    ),
-              )}
-            >
-              <span className={cn("text-xs", !isSelected && "text-muted-foreground")}>{WEEKDAY[weekday]}</span>
-              <span className="text-base font-semibold tabular-nums">{d}</span>
-            </button>
-          );
-        })}
+      <div ref={stripRef}>
+        <Tabs
+          value={selectedDate}
+          onChange={pushDate}
+          items={days.map((d) => {
+            const dateStr = ymd(sel.y, sel.m, d);
+            const weekday = new Date(sel.y, sel.m, d).getDay();
+            return {
+              value: dateStr,
+              label: (
+                <span style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+                  <Text as="span" size="body-small" style={{ color: "var(--mp-colors-text-secondary)" }}>
+                    {dateStr === today ? "Today" : WEEKDAY[weekday]}
+                  </Text>
+                  <Text as="span" weight="semiBold">
+                    {d}
+                  </Text>
+                </span>
+              ),
+            };
+          })}
+        />
       </div>
     </div>
   );

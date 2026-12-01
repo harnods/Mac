@@ -1,46 +1,39 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type FormEvent, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { MoreHorizontal, Plus } from "lucide-react";
-import { Button } from "@/pixel";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
+  Autocomplete,
+  Badge,
+  Banner,
+  Button,
+  ButtonGroup,
+  DeleteConfirmModal,
+  EmptyState,
+  FormControl,
+  FormRow,
+  Input,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  RowActions,
   Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   Table,
   TableBody,
   TableCell,
   TableHead,
-  TableHeader,
+  TableHeaderCell,
   TableRow,
-  STICKY_ACTION_HEAD,
-  STICKY_ACTION_CELL,
-} from "@/components/ui/table";
+  Textarea,
+  badgeColor,
+  toast,
+} from "@/pixel";
+import { Plus } from "@/pixel/icons";
+import { cleanDecimal } from "@/components/shared/decimal";
+import { OVERTIME_STATUS_LABEL, OvertimeReasons } from "@/components/employees/crew-overtime-panel";
 import {
   createOvertimeRequest,
   updateOvertimeRequest,
@@ -51,81 +44,218 @@ import { formatDate } from "@/lib/format";
 import { formatTime, formatMinutes } from "@/lib/attendance";
 import type { OvertimeRequestWithCrew } from "@/lib/supabase/types";
 
-const STATUS_META: Record<string, { label: string; className: string }> = {
-  pending: { label: "Pending", className: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" },
-  approved: { label: "Approved", className: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" },
-  rejected: { label: "Rejected", className: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400" },
-};
+type Status = "pending" | "approved" | "rejected";
+type Crew = { id: string; name: string }[];
 
-const dash = <span className="text-muted-foreground">—</span>;
+const STATUS_OPTIONS = [
+  { value: "pending", label: "Pending" },
+  { value: "approved", label: "Approved" },
+  { value: "rejected", label: "Rejected" },
+];
 
-type ModalState = { type: "add" } | { type: "edit"; req: OvertimeRequestWithCrew } | null;
+const stop = (e: MouseEvent) => e.stopPropagation();
 
-export function OvertimeRequestManager({
-  requests,
+/** Add (no `req`) or edit one overtime request. */
+function OvertimeFormModal({
+  req,
   crew,
-  isAdmin,
+  open,
+  onClose,
 }: {
-  requests: OvertimeRequestWithCrew[];
-  crew: { id: string; name: string }[];
-  isAdmin: boolean;
+  req?: OvertimeRequestWithCrew;
+  crew: Crew;
+  open: boolean;
+  onClose: () => void;
 }) {
   const router = useRouter();
+  const isEdit = !!req;
   const [pending, start] = useTransition();
-  const [modal, setModal] = useState<ModalState>(null);
-  const [deleteId, setDeleteId] = useState<string | null>(null);
-
-  const [employeeId, setEmployeeId] = useState("");
+  const [employeeId, setEmployeeId] = useState<string | null>(null);
   const [workDate, setWorkDate] = useState("");
   const [clockIn, setClockIn] = useState("");
   const [clockOut, setClockOut] = useState("");
   const [breakMinutes, setBreakMinutes] = useState("0");
   const [reasonIn, setReasonIn] = useState("");
   const [reasonOut, setReasonOut] = useState("");
-  const [status, setStatus] = useState<"pending" | "approved" | "rejected">("pending");
+  const [status, setStatus] = useState<Status>("pending");
+  const [errors, setErrors] = useState<{ crew?: string; date?: string }>({});
+  const [serverError, setServerError] = useState<string | null>(null);
 
-  const isForm = modal?.type === "add" || modal?.type === "edit";
-  const isEdit = modal?.type === "edit";
-
-  function openAdd() {
-    setEmployeeId(""); setWorkDate(""); setClockIn(""); setClockOut(""); setBreakMinutes("0");
-    setReasonIn(""); setReasonOut(""); setStatus("pending");
-    setModal({ type: "add" });
+  // Load the request's values (or blanks) each time the modal opens.
+  const [wasOpen, setWasOpen] = useState(false);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setEmployeeId(req?.employee_id ?? null);
+      setWorkDate(req ? req.work_date.slice(0, 10) : "");
+      setClockIn(req?.clock_in ? req.clock_in.slice(0, 5) : "");
+      setClockOut(req?.clock_out ? req.clock_out.slice(0, 5) : "");
+      setBreakMinutes(String(req?.break_minutes ?? 0));
+      setReasonIn(req?.reason_in ?? req?.reason ?? "");
+      setReasonOut(req?.reason_out ?? "");
+      setStatus(req?.status ?? "pending");
+      setErrors({});
+      setServerError(null);
+    }
   }
-  function openEdit(req: OvertimeRequestWithCrew) {
-    setEmployeeId(req.employee_id);
-    setWorkDate(req.work_date.slice(0, 10));
-    setClockIn(req.clock_in ? req.clock_in.slice(0, 5) : "");
-    setClockOut(req.clock_out ? req.clock_out.slice(0, 5) : "");
-    setBreakMinutes(String(req.break_minutes ?? 0));
-    setReasonIn(req.reason_in ?? req.reason ?? "");
-    setReasonOut(req.reason_out ?? "");
-    setStatus(req.status);
-    setModal({ type: "edit", req });
-  }
 
-  function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!employeeId) { toast.error("Crew is required"); return; }
-    if (!workDate) { toast.error("Date is required"); return; }
+    const next: typeof errors = {};
+    if (!employeeId) next.crew = "You must select crew";
+    if (!workDate) next.date = "You must fill in date";
+    setErrors(next);
+    if (next.crew || next.date) return;
     start(async () => {
       const input = {
-        employee_id: employeeId, work_date: workDate,
-        clock_in: clockIn, clock_out: clockOut, break_minutes: Number(breakMinutes) || 0,
-        reason_in: reasonIn, reason_out: reasonOut, status,
+        employee_id: employeeId!,
+        work_date: workDate,
+        clock_in: clockIn,
+        clock_out: clockOut,
+        break_minutes: Number(breakMinutes) || 0,
+        reason_in: reasonIn,
+        reason_out: reasonOut,
+        status,
       };
-      const res = modal?.type === "edit" ? await updateOvertimeRequest(modal.req.id, input) : await createOvertimeRequest(input);
-      if (!res.ok) { toast.error(res.error); return; }
+      const res = req ? await updateOvertimeRequest(req.id, input) : await createOvertimeRequest(input);
+      if (!res.ok) {
+        setServerError(res.error);
+        return;
+      }
       toast.success(isEdit ? "Overtime updated" : "Overtime added");
-      setModal(null);
+      onClose();
       router.refresh();
     });
   }
 
-  function review(id: string, next: "approved" | "rejected" | "pending") {
+  return (
+    <Modal isOpen={open} onClose={onClose} size="md" isCloseOnEsc={false} isCloseOnOverlayClick={false}>
+      <ModalContent>
+        <ModalHeader>
+          {isEdit ? "Edit overtime" : "New overtime"}
+          <ModalCloseButton />
+        </ModalHeader>
+        <form onSubmit={handleSubmit} noValidate>
+          <ModalBody>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+              {serverError && <Banner variant="danger">{serverError}</Banner>}
+              <FormControl label="Crew" isRequired isInvalid={!!errors.crew} errorMessage={errors.crew}>
+                <Autocomplete
+                  placeholder="Select crew"
+                  value={employeeId}
+                  isInvalid={!!errors.crew}
+                  onChange={(v) => {
+                    setEmployeeId(v);
+                    setErrors((p) => ({ ...p, crew: undefined }));
+                  }}
+                  options={crew.map((c) => ({ value: c.id, label: c.name }))}
+                />
+              </FormControl>
+              <FormRow>
+                <FormControl label="Date" htmlFor="ot-date" isRequired isInvalid={!!errors.date} errorMessage={errors.date}>
+                  <Input
+                    id="ot-date"
+                    type="date"
+                    value={workDate}
+                    isFullWidth
+                    isInvalid={!!errors.date}
+                    onChange={(e) => {
+                      setWorkDate(e.target.value);
+                      setErrors((p) => ({ ...p, date: undefined }));
+                    }}
+                  />
+                </FormControl>
+                <FormControl label="Status" htmlFor="ot-status">
+                  <Select
+                    id="ot-status"
+                    value={status}
+                    isFullWidth
+                    onChange={(e) => setStatus(e.target.value as Status)}
+                    options={STATUS_OPTIONS}
+                  />
+                </FormControl>
+              </FormRow>
+              <FormRow columns={3}>
+                <FormControl label="Clock in" htmlFor="ot-in">
+                  <Input id="ot-in" type="time" value={clockIn} isFullWidth onChange={(e) => setClockIn(e.target.value)} />
+                </FormControl>
+                <FormControl label="Clock out" htmlFor="ot-out">
+                  <Input id="ot-out" type="time" value={clockOut} isFullWidth onChange={(e) => setClockOut(e.target.value)} />
+                </FormControl>
+                <FormControl label="Break (min)" htmlFor="ot-break">
+                  <Input
+                    id="ot-break"
+                    inputMode="numeric"
+                    value={breakMinutes}
+                    isFullWidth
+                    onChange={(e) => setBreakMinutes(cleanDecimal(e.target.value, true))}
+                  />
+                </FormControl>
+              </FormRow>
+              <FormControl label="Reason (clock in)" htmlFor="ot-reason-in">
+                <Textarea id="ot-reason-in" rows={2} value={reasonIn} isFullWidth onChange={(e) => setReasonIn(e.target.value)} />
+              </FormControl>
+              <FormControl label="Reason (clock out)" htmlFor="ot-reason-out">
+                <Textarea id="ot-reason-out" rows={2} value={reasonOut} isFullWidth onChange={(e) => setReasonOut(e.target.value)} />
+              </FormControl>
+            </div>
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button type="button" variant="ghost" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button type="submit" isLoading={pending}>
+                {isEdit ? "Save changes" : "Save"}
+              </Button>
+            </ButtonGroup>
+          </ModalFooter>
+        </form>
+      </ModalContent>
+    </Modal>
+  );
+}
+
+/** "New overtime": the title bar's create button with its own form modal. */
+export function NewOvertimeButton({ crew, variant = "primary" }: { crew: Crew; variant?: "primary" | "secondary" }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant={variant} leftIcon={<Plus size={20} aria-hidden="true" />} onClick={() => setOpen(true)}>
+        New overtime
+      </Button>
+      <OvertimeFormModal crew={crew} open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+/** Overtime requests: review (approve / reject) inline, edit and delete from the row menu. */
+export function OvertimeRequestManager({
+  requests,
+  crew,
+  isAdmin,
+}: {
+  requests: OvertimeRequestWithCrew[];
+  crew: Crew;
+  isAdmin: boolean;
+}) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [reviewing, setReviewing] = useState<string | null>(null);
+  const [editReq, setEditReq] = useState<OvertimeRequestWithCrew | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+
+  function review(id: string, next: Status) {
+    if (pending) return;
+    setReviewing(`${id}|${next}`);
     start(async () => {
       const res = await setOvertimeRequestStatus(id, next);
-      if (!res.ok) { toast.error(res.error); return; }
+      setReviewing(null);
+      if (!res.ok) {
+        // No field to show it next to: a system failure (rule/toast-success-only).
+        toast.error(res.error); // pixel-police-allow-toast-error
+        return;
+      }
       toast.success(next === "approved" ? "Approved" : next === "rejected" ? "Rejected" : "Reset to pending");
       router.refresh();
     });
@@ -135,170 +265,115 @@ export function OvertimeRequestManager({
     if (!deleteId) return;
     start(async () => {
       const res = await deleteOvertimeRequest(deleteId);
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        // The delete itself failed — no field to show it next to.
+        toast.error(res.error); // pixel-police-allow-toast-error
+        return;
+      }
       toast.success("Overtime request deleted");
       setDeleteId(null);
       router.refresh();
     });
   }
 
+  if (requests.length === 0) {
+    return (
+      <EmptyState
+        title="No overtime"
+        description="Overtime will appear here."
+        action={isAdmin ? <NewOvertimeButton crew={crew} variant="secondary" /> : undefined}
+      />
+    );
+  }
+
   return (
     <>
-      {isAdmin && (
-        <div className="flex justify-end">
-          <Button onClick={openAdd}><Plus className="size-4" /> Add overtime</Button>
-        </div>
-      )}
-
-      <div className="border table-outer rounded-lg overflow-x-auto mt-4">
-        <Table className="w-auto min-w-full table-fixed">
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[180px]">Crew</TableHead>
-              <TableHead className="w-[130px]">Date</TableHead>
-              <TableHead className="w-[100px]">Clock in</TableHead>
-              <TableHead className="w-[100px]">Clock out</TableHead>
-              <TableHead className="w-[90px]">Break</TableHead>
-              <TableHead className="w-[110px]">Duration</TableHead>
-              <TableHead className="w-[240px]">Reason</TableHead>
-              <TableHead className="w-[150px]">Status</TableHead>
-              {isAdmin && <TableHead className={`w-12 ${STICKY_ACTION_HEAD}`} />}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {requests.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={isAdmin ? 9 : 8} className="py-8 text-center text-sm text-muted-foreground">No overtime records yet.</TableCell>
-              </TableRow>
-            )}
-            {requests.map((r) => {
-              const meta = STATUS_META[r.status];
-              const reasonIn = r.reason_in ?? r.reason;
-              return (
-                <TableRow key={r.id}>
-                  <TableCell className="font-medium truncate">{r.employees?.name ?? dash}</TableCell>
-                  <TableCell className="text-sm">{formatDate(r.work_date)}</TableCell>
-                  <TableCell className="text-sm tabular-nums">{formatTime(r.clock_in) || dash}</TableCell>
-                  <TableCell className="text-sm tabular-nums">{formatTime(r.clock_out) || dash}</TableCell>
-                  <TableCell className="text-sm tabular-nums text-muted-foreground">{r.clock_in ? `${r.break_minutes}m` : dash}</TableCell>
-                  <TableCell className="text-sm tabular-nums">{r.hours ? formatMinutes(Math.round(r.hours * 60)) : dash}</TableCell>
-                  <TableCell className="text-sm text-muted-foreground whitespace-normal">
-                    {reasonIn || r.reason_out ? (
-                      <div className="space-y-0.5">
-                        {reasonIn && <div><span className="text-foreground/70">In:</span> {reasonIn}</div>}
-                        {r.reason_out && <div><span className="text-foreground/70">Out:</span> {r.reason_out}</div>}
-                      </div>
-                    ) : dash}
-                  </TableCell>
-                  <TableCell>
-                    {r.status === "pending" && isAdmin ? (
-                      <div className="flex gap-1.5">
-                        <Button variant="secondary" isDisabled={pending} onClick={() => review(r.id, "approved")}>Approve</Button>
-                        <Button variant="ghost" isDisabled={pending} className="text-destructive hover:text-destructive" onClick={() => review(r.id, "rejected")}>Reject</Button>
-                      </div>
-                    ) : (
-                      <Badge variant="secondary" className={meta.className}>{meta.label}</Badge>
-                    )}
-                  </TableCell>
-                  {isAdmin && (
-                    <TableCell className={STICKY_ACTION_CELL}>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" iconOnly className="size-8"><MoreHorizontal className="size-4" /><span className="sr-only">Open menu</span></Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          {r.status !== "approved" && <DropdownMenuItem onSelect={() => review(r.id, "approved")}>Approve</DropdownMenuItem>}
-                          {r.status !== "rejected" && <DropdownMenuItem onSelect={() => review(r.id, "rejected")}>Reject</DropdownMenuItem>}
-                          {r.status !== "pending" && <DropdownMenuItem onSelect={() => review(r.id, "pending")}>Reset to pending</DropdownMenuItem>}
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem onSelect={() => openEdit(r)}>Edit</DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setDeleteId(r.id)}>Delete</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
+      <Table>
+        <TableHead>
+          <TableRow>
+            <TableHeaderCell>Crew</TableHeaderCell>
+            <TableHeaderCell>Date</TableHeaderCell>
+            <TableHeaderCell>Clock in</TableHeaderCell>
+            <TableHeaderCell>Clock out</TableHeaderCell>
+            <TableHeaderCell align="right">Break</TableHeaderCell>
+            <TableHeaderCell align="right">Duration</TableHeaderCell>
+            <TableHeaderCell>Reason</TableHeaderCell>
+            <TableHeaderCell>Status</TableHeaderCell>
+            {isAdmin && <TableHeaderCell aria-label="Actions" />}
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {requests.map((r) => {
+            const name = r.employees?.name ?? "crew";
+            return (
+              <TableRow key={r.id}>
+                <TableCell>{r.employees?.name ?? "—"}</TableCell>
+                <TableCell className="pxl-datatable__td--nowrap">{formatDate(r.work_date)}</TableCell>
+                <TableCell className="pxl-datatable__td--nowrap">{formatTime(r.clock_in) || "—"}</TableCell>
+                <TableCell className="pxl-datatable__td--nowrap">{formatTime(r.clock_out) || "—"}</TableCell>
+                <TableCell align="right">{r.clock_in ? `${r.break_minutes}m` : "—"}</TableCell>
+                <TableCell align="right" className="pxl-datatable__td--nowrap">
+                  {r.hours ? formatMinutes(Math.round(r.hours * 60)) : "—"}
+                </TableCell>
+                <TableCell>
+                  <OvertimeReasons reasonIn={r.reason_in ?? r.reason} reasonOut={r.reason_out} />
+                </TableCell>
+                <TableCell className="pxl-datatable__td--nowrap">
+                  {r.status === "pending" && isAdmin ? (
+                    <ButtonGroup>
+                      <Button
+                        variant="secondary"
+                        isLoading={reviewing === `${r.id}|approved`}
+                        aria-label={`Approve overtime for ${name}`}
+                        onClick={() => review(r.id, "approved")}
+                      >
+                        Approve
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        isLoading={reviewing === `${r.id}|rejected`}
+                        aria-label={`Reject overtime for ${name}`}
+                        onClick={() => review(r.id, "rejected")}
+                      >
+                        Reject
+                      </Button>
+                    </ButtonGroup>
+                  ) : (
+                    <Badge color={badgeColor(r.status)}>{OVERTIME_STATUS_LABEL[r.status]}</Badge>
                   )}
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
-      </div>
+                </TableCell>
+                {isAdmin && (
+                  <TableCell align="right" onClick={stop}>
+                    <RowActions
+                      label={`Actions for ${name}'s overtime`}
+                      groups={[
+                        [
+                          { label: "Approve", onClick: () => review(r.id, "approved"), hidden: r.status === "approved" },
+                          { label: "Reject", onClick: () => review(r.id, "rejected"), hidden: r.status === "rejected" },
+                          { label: "Reset to pending", onClick: () => review(r.id, "pending"), hidden: r.status === "pending" },
+                        ],
+                        [{ label: "Edit", onClick: () => setEditReq(r) }],
+                        [{ label: "Delete", onClick: () => setDeleteId(r.id) }],
+                      ]}
+                    />
+                  </TableCell>
+                )}
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
 
-      {/* Add / edit */}
-      <Dialog open={isForm} onOpenChange={(o) => !o && setModal(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{isEdit ? "Edit overtime" : "Add overtime"}</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="ot-crew">Crew</Label>
-              <Select value={employeeId} onValueChange={setEmployeeId}>
-                <SelectTrigger id="ot-crew" className="w-full"><SelectValue placeholder="Select crew" /></SelectTrigger>
-                <SelectContent>
-                  {crew.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="ot-date">Date</Label>
-                <Input id="ot-date" type="date" value={workDate} onChange={(e) => setWorkDate(e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="ot-status">Status</Label>
-                <Select value={status} onValueChange={(v) => setStatus(v as typeof status)}>
-                  <SelectTrigger id="ot-status" className="w-full"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="pending">Pending</SelectItem>
-                    <SelectItem value="approved">Approved</SelectItem>
-                    <SelectItem value="rejected">Rejected</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="grid grid-cols-3 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="ot-in">Clock in</Label>
-                <Input id="ot-in" type="time" value={clockIn} onChange={(e) => setClockIn(e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="ot-out">Clock out</Label>
-                <Input id="ot-out" type="time" value={clockOut} onChange={(e) => setClockOut(e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="ot-break">Break (min)</Label>
-                <Input id="ot-break" type="number" min="0" value={breakMinutes} onChange={(e) => setBreakMinutes(e.target.value)} />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="ot-reason-in">Reason (clock in)</Label>
-              <Textarea id="ot-reason-in" rows={2} value={reasonIn} onChange={(e) => setReasonIn(e.target.value)} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="ot-reason-out">Reason (clock out)</Label>
-              <Textarea id="ot-reason-out" rows={2} value={reasonOut} onChange={(e) => setReasonOut(e.target.value)} />
-            </div>
-            <DialogFooter>
-              <DialogClose asChild><Button type="button" variant="ghost">Cancel</Button></DialogClose>
-              <Button type="submit" isDisabled={pending}>{pending ? "Saving..." : isEdit ? "Save changes" : "Add"}</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <OvertimeFormModal req={editReq ?? undefined} crew={crew} open={!!editReq} onClose={() => setEditReq(null)} />
 
-      {/* Delete confirm */}
-      <Dialog open={!!deleteId} onOpenChange={(o) => !o && setDeleteId(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete overtime request?</DialogTitle>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
-            <Button isDisabled={pending} onClick={handleDelete}>{pending ? "Deleting..." : "Delete"}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DeleteConfirmModal
+        isOpen={!!deleteId}
+        onClose={() => setDeleteId(null)}
+        onConfirm={handleDelete}
+        isLoading={pending}
+        object="overtime request"
+        confirmLabel="Delete overtime request"
+      />
     </>
   );
 }

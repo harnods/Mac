@@ -1,9 +1,7 @@
-import Link from "next/link";
-import { CalendarCog } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Button } from "@/pixel";
+import { Button, Page } from "@/pixel";
 import { getPayrollSettings } from "@/app/actions/payroll";
 import { getScheduleLogs } from "@/app/actions/schedule";
 import { ScheduleGrid } from "@/components/employees/schedule-grid";
@@ -45,22 +43,27 @@ export default async function SchedulePage() {
   const shifts = (shiftRows ?? []) as { id: string; name: string; start_time: string | null; end_time: string | null; active: boolean }[];
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Schedule</h1>
-        {canWrite && (
-          <Button variant="secondary" href="/hr/schedule-patterns"><CalendarCog className="size-4" /> Manage schedules</Button>
-        )}
+    <Page
+      title="Schedule"
+      actions={
+        canWrite ? (
+          <Button variant="secondary" href="/hr/schedule-patterns">
+            Manage schedules
+          </Button>
+        ) : undefined
+      }
+    >
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-8)" }}>
+        <ScheduleGrid
+          crew={crew}
+          shifts={shifts}
+          cutoffStartDay={cutoffStartDay}
+          cutoffEndDay={cutoffEndDay}
+          today={today}
+          canWrite={canWrite}
+        />
+        <ScheduleChangelog logs={scheduleLogs} />
       </div>
-      <ScheduleGrid
-        crew={crew}
-        shifts={shifts}
-        cutoffStartDay={cutoffStartDay}
-        cutoffEndDay={cutoffEndDay}
-        today={today}
-        canWrite={canWrite}
-      />
-      <ScheduleChangelog logs={scheduleLogs} />
-    </div>
+    </Page>
   );
 }

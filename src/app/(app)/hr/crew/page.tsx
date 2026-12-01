@@ -1,17 +1,14 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Button } from "@/pixel";
-import { Plus } from "lucide-react";
+import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
+import { Plus } from "@/pixel/icons";
 import { EmployeesFilter } from "@/components/employees/employees-filter";
 import { EmployeeTable } from "@/components/employees/employee-table";
-import { PaginationBar, parsePageSize, DEFAULT_PAGE_SIZE } from "@/components/ui/pagination-bar";
 import type { EmployeeWithRelations } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
-
 
 export default async function EmployeesPage({
   searchParams,
@@ -58,78 +55,50 @@ export default async function EmployeesPage({
 
   const list = (items ?? []) as EmployeeWithRelations[];
   const departments = (departmentsData ?? []) as { id: string; name: string }[];
-  const totalPages = Math.ceil((count ?? 0) / PAGE_SIZE);
-
-  const buildHref = (p: number, size: number = PAGE_SIZE) => {
-    const sp = new URLSearchParams();
-    if (q.trim()) sp.set("q", q.trim());
-    if (dept) sp.set("dept", dept);
-    if (status !== "active") sp.set("status", status);
-    if (size !== DEFAULT_PAGE_SIZE) sp.set("size", String(size));
-    if (p > 1) sp.set("page", String(p));
-    return `?${sp.toString()}`;
-  };
+  const newButton = (variant: "primary" | "secondary") => (
+    <Button variant={variant} href="/hr/crew/new" leftIcon={<Plus size={20} aria-hidden="true" />}>
+      New crew
+    </Button>
+  );
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Crew</h1>
-        </div>
-        {canWrite && (
-          <div className="flex items-center gap-2">
-            <Button href="/hr/crew/new">
-                <Plus className="size-4" /> New crew
-              </Button>
-          </div>
+    <Page title="Crew" actions={canWrite ? newButton("primary") : undefined}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+        {list.length === 0 && !isFiltered ? (
+          // First run: no crew at all (rule/empty-state-structure).
+          <EmptyState
+            title="No crew"
+            description="Crew will appear here."
+            action={canWrite ? newButton("secondary") : undefined}
+          />
+        ) : (
+          <>
+            <Suspense fallback={null}>
+              <EmployeesFilter departments={departments} />
+            </Suspense>
+
+            {list.length === 0 ? (
+              <EmptyState
+                inline
+                title="No results found"
+                description="Try another search, department or status."
+                action={
+                  <Button variant="secondary" href="/hr/crew">
+                    Clear all filters
+                  </Button>
+                }
+              />
+            ) : (
+              <div>
+                <EmployeeTable list={list} canWrite={canWrite} showLastDay={status === "resigned"} />
+                <Suspense fallback={null}>
+                  <UrlPagination page={page} total={count ?? 0} perPage={PAGE_SIZE} />
+                </Suspense>
+              </div>
+            )}
+          </>
         )}
       </div>
-
-      <Suspense fallback={null}>
-        <EmployeesFilter departments={departments} />
-      </Suspense>
-
-      {list.length === 0 ? (
-        <div className="border rounded-lg p-10 text-center text-sm text-muted-foreground">
-          {isFiltered ? "No crew match your search." : "No crew yet."}
-          {!isFiltered && canWrite && (
-            <>
-              {" "}
-              <Link href="/hr/crew/new" className="underline">
-                Add the first one
-              </Link>
-              .
-            </>
-          )}
-        </div>
-      ) : (
-        <>
-          {/* Desktop table */}
-          <EmployeeTable list={list} canWrite={canWrite} showLastDay={status === "resigned"} />
-
-          {/* Mobile cards */}
-          <div className="grid gap-3 md:hidden">
-            {list.map((emp) => (
-              <Link
-                key={emp.id}
-                href={`/hr/crew/${emp.id}`}
-                className="border rounded-lg p-4 flex items-center justify-between gap-3 hover:bg-accent/50 transition-colors"
-              >
-                <div className="min-w-0">
-                  <div className="font-medium truncate">{emp.name}</div>
-                  <div className="text-xs text-muted-foreground mt-1 truncate">
-                    {[emp.departments?.name, emp.employment_statuses?.name]
-                      .filter(Boolean)
-                      .join(" · ") || "—"}
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </>
-      )}
-
-      <PaginationBar page={page} totalPages={totalPages} pageSize={PAGE_SIZE} buildHref={buildHref} buildSizeHref={(s) => buildHref(1, s)} />
-    </div>
+    </Page>
   );
 }

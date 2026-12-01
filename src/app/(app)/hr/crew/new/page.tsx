@@ -1,7 +1,5 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Button } from "@/pixel";
-import { ArrowLeft } from "lucide-react";
+import { Page } from "@/pixel";
 import { EmployeeForm } from "@/components/employees/employee-form";
 import { getEmployeeFormData } from "@/app/actions/employees";
 
@@ -12,12 +10,7 @@ export default async function NewEmployeePage() {
   if (!formData) redirect("/hr/crew");
 
   return (
-    <div className="flex flex-col flex-1 gap-6 max-w-4xl">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" iconOnly className="-ml-2" href="/hr/crew"><ArrowLeft className="size-4" /></Button>
-        <h1 className="text-2xl font-semibold tracking-tight">New crew</h1>
-      </div>
-
+    <Page title="New crew" breadcrumb={[{ label: "Crew", href: "/hr/crew" }]}>
       <EmployeeForm
         departments={formData.departments}
         jobPositions={formData.jobPositions}
@@ -26,6 +19,6 @@ export default async function NewEmployeePage() {
         allowances={formData.allowances}
         formulaComponentIds={formData.formulaComponentIds}
       />
-    </div>
+    </Page>
   );
 }

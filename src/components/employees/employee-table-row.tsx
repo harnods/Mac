@@ -1,27 +1,22 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import Link from "next/link";
+import { useState, useTransition, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { MoreHorizontal } from "lucide-react";
+import { Avatar, Badge, RowActions, TableCell, TableRow, Text, TextLink, badgeColor, toast } from "@/pixel";
 import { setEmployeeActive } from "@/app/actions/employees";
 import { EmployeeInactivateDialog } from "@/components/employees/employee-inactivate-dialog";
-import { Button } from "@/pixel";
-import { Badge } from "@/components/ui/badge";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { TableCell, STICKY_ACTION_CELL } from "@/components/ui/table";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { ClickableTableRow } from "@/components/ui/clickable-table-row";
-import { formatDate, updaterName } from "@/lib/format";
 import { EmployeeDeleteDialog } from "@/components/employees/employee-delete-dialog";
+import { formatDate, updaterName } from "@/lib/format";
 import type { EmployeeWithRelations } from "@/lib/supabase/types";
+
+const stop = (e: MouseEvent) => e.stopPropagation();
+
+/** Active / Inactive / Resigned, read from the employee record. */
+export function crewStatus(e: { termination_date?: string | null; active?: boolean | null }) {
+  if (e.termination_date) return { key: "resigned", label: "Resigned" } as const;
+  if (e.active === false) return { key: "inactive", label: "Inactive" } as const;
+  return { key: "active", label: "Active" } as const;
+}
 
 export function EmployeeTableRow({
   employee,
@@ -46,20 +41,27 @@ export function EmployeeTableRow({
   showLastDay?: boolean;
   showLastUpdated?: boolean;
 }) {
+  const router = useRouter();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [inactivateOpen, setInactivateOpen] = useState(false);
-  const [pending, start] = useTransition();
-  const router = useRouter();
+  const [, start] = useTransition();
   const isResigned = !!employee.termination_date;
+  const isOwner = !!employee.mac_user?.is_owner;
+  const href = `/hr/crew/${employee.id}`;
+  const status = crewStatus(employee);
 
   function handleActiveToggle() {
     if (employee.active !== false) {
-      setInactivateOpen(true); // deactivating: capture effective date
+      setInactivateOpen(true); // deactivating: capture the effective date
       return;
     }
     start(async () => {
       const res = await setEmployeeActive(employee.id, true);
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        // No field to show it next to: a system failure (rule/toast-success-only).
+        toast.error(res.error); // pixel-police-allow-toast-error
+        return;
+      }
       toast.success(`${employee.name} marked active`);
       router.refresh();
     });
@@ -67,114 +69,69 @@ export function EmployeeTableRow({
 
   return (
     <>
-      <ClickableTableRow href={`/hr/crew/${employee.id}`}>
-        <TableCell className="font-medium">
-          <div className="flex items-center gap-2.5">
-            <Avatar className="size-9 shrink-0">
-              {employee.photo_url && <AvatarImage src={employee.photo_url} alt={employee.name} className="object-cover" />}
-              <AvatarFallback className="bg-[#cddbf1] text-[#0a0a0a] text-xs font-medium">
-                {employee.name.split(/\s+/).map((p) => p[0]).filter(Boolean).slice(0, 2).join("").toUpperCase() || "?"}
-              </AvatarFallback>
-            </Avatar>
-            <Link
-              href={`/hr/crew/${employee.id}`}
-              onClick={(e) => e.stopPropagation()}
-              className="truncate hover:underline"
+      {/* The whole row opens the crew; cells with their own controls stop the click. */}
+      <TableRow interactive onClick={() => router.push(href)}>
+        <TableCell>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-3)" }}>
+            <Avatar src={employee.photo_url ?? undefined} alt={employee.name} fallback={employee.name} size="md" />
+            <TextLink
+              href={href}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                e.preventDefault();
+                router.push(href);
+              }}
             >
               {employee.name}
-            </Link>
-          </div>
+            </TextLink>
+          </span>
         </TableCell>
         {showActiveStatus && (
           <TableCell>
-            {employee.termination_date ? (
-              <Badge variant="secondary">Resigned</Badge>
-            ) : employee.active === false ? (
-              <Badge variant="secondary" className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">Inactive</Badge>
-            ) : (
-              <Badge variant="success">Active</Badge>
-            )}
+            <Badge color={badgeColor(status.key)}>{status.label}</Badge>
           </TableCell>
         )}
-        {showDepartment && (
-          <TableCell className="text-sm">
-            {employee.departments?.name ?? <span className="text-muted-foreground">—</span>}
-          </TableCell>
-        )}
-        {showJobPosition && (
-          <TableCell className="text-sm">
-            {employee.job_positions?.name ?? <span className="text-muted-foreground">—</span>}
-          </TableCell>
-        )}
-        {showJobLevel && (
-          <TableCell className="text-sm">
-            {employee.job_levels?.name ?? <span className="text-muted-foreground">—</span>}
-          </TableCell>
-        )}
-        {showStatus && (
-          <TableCell className="text-sm">
-            {employee.employment_statuses?.name ?? <span className="text-muted-foreground">—</span>}
-          </TableCell>
-        )}
+        {showDepartment && <TableCell>{employee.departments?.name ?? "—"}</TableCell>}
+        {showJobPosition && <TableCell>{employee.job_positions?.name ?? "—"}</TableCell>}
+        {showJobLevel && <TableCell>{employee.job_levels?.name ?? "—"}</TableCell>}
+        {showStatus && <TableCell>{employee.employment_statuses?.name ?? "—"}</TableCell>}
         {showJoinDate && (
-          <TableCell className="text-sm">
-            {employee.join_date ? formatDate(employee.join_date) : <span className="text-muted-foreground">—</span>}
+          <TableCell className="pxl-datatable__td--nowrap">
+            {employee.join_date ? formatDate(employee.join_date) : "—"}
           </TableCell>
         )}
         {showLastDay && (
-          <TableCell className="text-sm">
-            {employee.last_day ? formatDate(employee.last_day) : <span className="text-muted-foreground">—</span>}
+          <TableCell className="pxl-datatable__td--nowrap">
+            {employee.last_day ? formatDate(employee.last_day) : "—"}
           </TableCell>
         )}
         {showLastUpdated && (
-          <TableCell>
-            <div className="text-sm">{formatDate(employee.updated_at)}</div>
-            <div className="text-xs text-muted-foreground">{updaterName(employee.updater)}</div>
+          <TableCell className="pxl-datatable__td--nowrap">
+            <Text as="span">{formatDate(employee.updated_at)}</Text>
+            <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+              {updaterName(employee.updater)}
+            </Text>
           </TableCell>
         )}
-        <TableCell className="p-0" />
-        <TableCell className={`w-12 ${STICKY_ACTION_CELL}`}>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" iconOnly className="size-8">
-                <MoreHorizontal className="size-4" />
-                <span className="sr-only">Open menu</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-auto">
-              <DropdownMenuItem asChild>
-                <Link href={`/hr/crew/${employee.id}`}>View details</Link>
-              </DropdownMenuItem>
-              {canWrite && (
-                <>
-                  <DropdownMenuItem asChild>
-                    <Link href={`/hr/crew/${employee.id}/edit`}>Edit</Link>
-                  </DropdownMenuItem>
-                  {!isResigned && (
-                    <DropdownMenuItem
-                      disabled={pending}
-                      onSelect={(e) => { e.preventDefault(); handleActiveToggle(); }}
-                    >
-                      {employee.active === false ? "Mark as active" : "Mark as inactive"}
-                    </DropdownMenuItem>
-                  )}
-                  {!employee.mac_user?.is_owner && (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        onSelect={() => setDeleteOpen(true)}
-                        className="text-destructive focus:text-destructive"
-                      >
-                        Delete
-                      </DropdownMenuItem>
-                    </>
-                  )}
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+        <TableCell align="right" onClick={stop}>
+          <RowActions
+            label={`Actions for ${employee.name}`}
+            groups={[
+              [
+                { label: "View details", href },
+                { label: "Edit", href: `${href}/edit`, hidden: !canWrite },
+                {
+                  label: employee.active === false ? "Mark as active" : "Mark as inactive",
+                  onClick: handleActiveToggle,
+                  hidden: !canWrite || isResigned,
+                },
+              ],
+              [{ label: "Delete", onClick: () => setDeleteOpen(true), hidden: !canWrite || isOwner }],
+            ]}
+          />
         </TableCell>
-      </ClickableTableRow>
+      </TableRow>
 
       {canWrite && (
         <EmployeeInactivateDialog
@@ -184,13 +141,8 @@ export function EmployeeTableRow({
           onOpenChange={setInactivateOpen}
         />
       )}
-      {canWrite && !employee.mac_user?.is_owner && (
-        <EmployeeDeleteDialog
-          id={employee.id}
-          name={employee.name}
-          open={deleteOpen}
-          onOpenChange={setDeleteOpen}
-        />
+      {canWrite && !isOwner && (
+        <EmployeeDeleteDialog id={employee.id} name={employee.name} open={deleteOpen} onOpenChange={setDeleteOpen} />
       )}
     </>
   );

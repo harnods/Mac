@@ -1,26 +1,28 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { Copy, Check, ShieldCheck, ShieldOff } from "lucide-react";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import {
+  Badge,
+  Banner,
+  Button,
+  ButtonGroup,
+  FormControl,
+  Icon,
+  Input,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
   Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Text,
+  Tooltip,
+  badgeColor,
+  toast,
+} from "@/pixel";
+import { Check, Copy } from "@/pixel/icons";
 import { grantEmployeeAccess, revokeEmployeeAccess } from "@/app/actions/employees";
 
 type Props = {
@@ -31,13 +33,54 @@ type Props = {
   userRole: string | null;
 };
 
+const ROLE_OPTIONS = [
+  { value: "crew", label: "Crew" },
+  { value: "admin", label: "Super admin" },
+];
+
+const secondary = { color: "var(--mp-colors-text-secondary)" };
+
+/** A credential line: label, the value, and a copy icon button. */
+function CopyRow({
+  label,
+  value,
+  copied,
+  onCopy,
+}: {
+  label: string;
+  value: string;
+  copied: boolean;
+  onCopy: () => void;
+}) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-1)" }}>
+      <Text as="span" size="body-small" style={secondary}>
+        {label}
+      </Text>
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+        <Text as="span" style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
+          {value}
+        </Text>
+        <Tooltip content={copied ? "Copied" : `Copy ${label.toLowerCase()}`}>
+          <Button variant="ghost" iconOnly aria-label={`Copy ${label.toLowerCase()}`} onClick={onCopy}>
+            <Icon size="sm">{copied ? <Check /> : <Copy />}</Icon>
+          </Button>
+        </Tooltip>
+      </div>
+    </div>
+  );
+}
+
+/** System access for a crew: grant a login (credentials shown once) or revoke it. */
 export function AccessSection({ employeeId, employeeEmail, userId, userEmail, userRole }: Props) {
   const router = useRouter();
 
   // Grant dialog state
   const [grantOpen, setGrantOpen] = useState(false);
   const [email, setEmail] = useState(employeeEmail ?? "");
+  const [emailError, setEmailError] = useState<string | null>(null);
   const [role, setRole] = useState<"crew" | "admin">("crew");
+  const [grantError, setGrantError] = useState<string | null>(null);
   const [granting, startGrant] = useTransition();
 
   // Credentials dialog (shown after successful grant)
@@ -48,6 +91,7 @@ export function AccessSection({ employeeId, employeeEmail, userId, userEmail, us
   // Revoke state
   const [revoking, startRevoke] = useTransition();
   const [revokeConfirmOpen, setRevokeConfirmOpen] = useState(false);
+  const [revokeError, setRevokeError] = useState<string | null>(null);
 
   function handleCopy(type: "email" | "password", value: string) {
     navigator.clipboard.writeText(value);
@@ -55,10 +99,25 @@ export function AccessSection({ employeeId, employeeEmail, userId, userEmail, us
     setTimeout(() => setCopied(null), 2000);
   }
 
-  function handleGrant() {
+  function openGrant() {
+    setEmail(employeeEmail ?? "");
+    setEmailError(null);
+    setGrantError(null);
+    setGrantOpen(true);
+  }
+
+  function handleGrant(e: FormEvent) {
+    e.preventDefault();
+    if (!email.trim()) {
+      setEmailError("You must fill in login email");
+      return;
+    }
     startGrant(async () => {
       const res = await grantEmployeeAccess(employeeId, { email, role });
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        setGrantError(res.error);
+        return;
+      }
       setGrantOpen(false);
       setCreds({ email: res.email, password: res.password });
       setCredsOpen(true);
@@ -69,7 +128,10 @@ export function AccessSection({ employeeId, employeeEmail, userId, userEmail, us
   function handleRevoke() {
     startRevoke(async () => {
       const res = await revokeEmployeeAccess(employeeId);
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        setRevokeError(res.error);
+        return;
+      }
       toast.success("Access revoked");
       setRevokeConfirmOpen(false);
       router.refresh();
@@ -80,130 +142,168 @@ export function AccessSection({ employeeId, employeeEmail, userId, userEmail, us
 
   return (
     <>
-      {/* Status card */}
-      <div className="border rounded-lg px-4 py-3 flex items-center justify-between gap-4 flex-wrap">
-        <div className="flex items-center gap-3">
-          {hasAccess ? (
-            <ShieldCheck className="size-5 text-green-600 shrink-0" />
-          ) : (
-            <ShieldOff className="size-5 text-muted-foreground shrink-0" />
-          )}
-          <div>
-            <p className="text-sm font-medium">
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "var(--mp-spacing-4)",
+        }}
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-1)" }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+            <Badge color={badgeColor(hasAccess ? "active" : "inactive")}>
               {hasAccess ? "Has system access" : "No system access"}
-            </p>
-            {hasAccess && userEmail && (
-              <p className="text-xs text-muted-foreground">
-                {userEmail} · <span className="capitalize">{userRole}</span>
-              </p>
-            )}
-          </div>
+            </Badge>
+          </span>
+          {hasAccess && userEmail && (
+            <Text as="span" size="body-small" style={secondary}>
+              {userEmail} · {userRole ? userRole.charAt(0).toUpperCase() + userRole.slice(1) : ""}
+            </Text>
+          )}
         </div>
         {!hasAccess ? (
-          <Button variant="secondary" onClick={() => { setEmail(employeeEmail ?? ""); setGrantOpen(true); }}>
+          <Button variant="secondary" onClick={openGrant}>
             Grant access
           </Button>
         ) : (
-          <Button variant="secondary" onClick={() => setRevokeConfirmOpen(true)}>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setRevokeError(null);
+              setRevokeConfirmOpen(true);
+            }}
+          >
             Revoke access
           </Button>
         )}
       </div>
 
-      {/* Grant access dialog */}
-      <Dialog open={grantOpen} onOpenChange={setGrantOpen}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Grant system access</DialogTitle>
-            <DialogDescription>
-              A login account will be created. The password is shown once — share it with the employee.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 pt-1">
-            <div className="space-y-2">
-              <Label htmlFor="access-email">Login email</Label>
-              <Input
-                id="access-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoFocus
-              />
+      {/* Grant access */}
+      <Modal isOpen={grantOpen} onClose={() => setGrantOpen(false)} size="md" isCloseOnEsc={false} isCloseOnOverlayClick={false}>
+        <ModalContent>
+          <ModalHeader>
+            Grant system access
+            <ModalCloseButton />
+          </ModalHeader>
+          <form onSubmit={handleGrant} noValidate>
+            <ModalBody>
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+                {grantError && <Banner variant="danger">{grantError}</Banner>}
+                <Text>A login account will be created. The password is shown once — share it with the employee.</Text>
+                <FormControl
+                  label="Login email"
+                  htmlFor="access-email"
+                  isRequired
+                  isInvalid={!!emailError}
+                  errorMessage={emailError}
+                >
+                  <Input
+                    id="access-email"
+                    type="email"
+                    value={email}
+                    isFullWidth
+                    isInvalid={!!emailError}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      setEmailError(null);
+                    }}
+                  />
+                </FormControl>
+                <FormControl label="Role" htmlFor="access-role">
+                  <Select
+                    id="access-role"
+                    value={role}
+                    onChange={(e) => setRole(e.target.value as "crew" | "admin")}
+                    options={ROLE_OPTIONS}
+                  />
+                </FormControl>
+              </div>
+            </ModalBody>
+            <ModalFooter>
+              <ButtonGroup footer>
+                <Button type="button" variant="ghost" onClick={() => setGrantOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" isLoading={granting}>
+                  Grant access
+                </Button>
+              </ButtonGroup>
+            </ModalFooter>
+          </form>
+        </ModalContent>
+      </Modal>
+
+      {/* Credentials, shown once after a grant */}
+      <Modal isOpen={credsOpen} onClose={() => setCredsOpen(false)} size="md" isCloseOnEsc={false} isCloseOnOverlayClick={false}>
+        <ModalContent>
+          <ModalHeader>
+            Access granted
+            <ModalCloseButton />
+          </ModalHeader>
+          <ModalBody>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+              <Text>Copy these credentials and share them with the employee. The password won&apos;t be shown again.</Text>
+              {creds && (
+                <>
+                  <CopyRow
+                    label="Email"
+                    value={creds.email}
+                    copied={copied === "email"}
+                    onCopy={() => handleCopy("email", creds.email)}
+                  />
+                  <CopyRow
+                    label="Password"
+                    value={creds.password}
+                    copied={copied === "password"}
+                    onCopy={() => handleCopy("password", creds.password)}
+                  />
+                </>
+              )}
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="access-role">Role</Label>
-              <Select value={role} onValueChange={(v) => setRole(v as "crew" | "admin")}>
-                <SelectTrigger id="access-role">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="crew">Crew</SelectItem>
-                  <SelectItem value="admin">Super admin</SelectItem>
-                </SelectContent>
-              </Select>
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button onClick={() => setCredsOpen(false)}>Done</Button>
+            </ButtonGroup>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
+
+      {/* Revoke confirmation (rule/btn-danger-confirm) */}
+      <Modal
+        isOpen={revokeConfirmOpen}
+        onClose={() => setRevokeConfirmOpen(false)}
+        size="md"
+        isCloseOnEsc={false}
+        isCloseOnOverlayClick={false}
+      >
+        <ModalContent>
+          <ModalHeader>
+            Revoke access?
+            <ModalCloseButton />
+          </ModalHeader>
+          <ModalBody>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+              {revokeError && <Banner variant="danger">{revokeError}</Banner>}
+              <Text>
+                This will delete the login account for {userEmail}. The employee will no longer be able to sign in.
+              </Text>
             </div>
-            <div className="flex justify-end gap-2 pt-1">
-              <Button variant="ghost" onClick={() => setGrantOpen(false)} isDisabled={granting}>Cancel</Button>
-              <Button onClick={handleGrant} isDisabled={granting || !email.trim()}>
-                {granting ? "Creating..." : "Grant access"}
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button variant="ghost" onClick={() => setRevokeConfirmOpen(false)}>
+                Cancel
               </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Credentials dialog */}
-      <Dialog open={credsOpen} onOpenChange={(open) => { if (!open) setCredsOpen(false); }}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Access granted</DialogTitle>
-            <DialogDescription>
-              Copy these credentials and share them with the employee. The password won&apos;t be shown again.
-            </DialogDescription>
-          </DialogHeader>
-          {creds && (
-            <div className="space-y-3 pt-1">
-              <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Email</Label>
-                <div className="flex items-center gap-2">
-                  <code className="flex-1 text-sm bg-muted rounded px-2 py-1.5 font-mono truncate">{creds.email}</code>
-                  <Button iconOnly variant="ghost" className="size-8 shrink-0" onClick={() => handleCopy("email", creds.email)}>
-                    {copied === "email" ? <Check className="size-3.5 text-green-600" /> : <Copy className="size-3.5" />}
-                  </Button>
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Password</Label>
-                <div className="flex items-center gap-2">
-                  <code className="flex-1 text-sm bg-muted rounded px-2 py-1.5 font-mono truncate">{creds.password}</code>
-                  <Button iconOnly variant="ghost" className="size-8 shrink-0" onClick={() => handleCopy("password", creds.password)}>
-                    {copied === "password" ? <Check className="size-3.5 text-green-600" /> : <Copy className="size-3.5" />}
-                  </Button>
-                </div>
-              </div>
-              <Button className="w-full mt-2" onClick={() => setCredsOpen(false)}>Done</Button>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Revoke confirmation dialog */}
-      <Dialog open={revokeConfirmOpen} onOpenChange={setRevokeConfirmOpen}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Revoke access</DialogTitle>
-            <DialogDescription>
-              This will delete the login account for <strong>{userEmail}</strong>. The employee will no longer be able to sign in.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="ghost" onClick={() => setRevokeConfirmOpen(false)} isDisabled={revoking}>Cancel</Button>
-            <Button variant="danger" onClick={handleRevoke} isDisabled={revoking}>
-              {revoking ? "Revoking..." : "Revoke access"}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+              <Button variant="danger" onClick={handleRevoke} isLoading={revoking}>
+                Revoke access
+              </Button>
+            </ButtonGroup>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
     </>
   );
 }

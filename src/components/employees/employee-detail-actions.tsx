@@ -1,16 +1,17 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import { DetailActionsMenu } from "@/components/ui/detail-actions-menu";
+import { ActionsMenu, toast } from "@/pixel";
 import { EmployeeDeleteDialog } from "@/components/employees/employee-delete-dialog";
 import { EmployeeResignDialog } from "@/components/employees/employee-resign-dialog";
 import { EmployeeInactivateDialog } from "@/components/employees/employee-inactivate-dialog";
 import { setEmployeeActive } from "@/app/actions/employees";
 
+/**
+ * The crew detail page's title-bar "Actions" menu (details-page-format.md § C):
+ * Edit, the status changes, then Delete last (confirm first).
+ */
 export function EmployeeDetailActions({
   id,
   name,
@@ -38,9 +39,14 @@ export function EmployeeDetailActions({
       setInactivateOpen(true);
       return;
     }
+    if (pending) return;
     start(async () => {
       const res = await setEmployeeActive(id, true);
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        // No field to show it next to: a system failure (rule/toast-success-only).
+        toast.error(res.error); // pixel-police-allow-toast-error
+        return;
+      }
       toast.success(`${name} marked active`);
       router.refresh();
     });
@@ -48,26 +54,16 @@ export function EmployeeDetailActions({
 
   return (
     <>
-      <DetailActionsMenu>
-        <DropdownMenuItem asChild>
-          <Link href={`/hr/crew/${id}/edit`}>Edit</Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem disabled={pending} onSelect={(e) => { e.preventDefault(); handleActiveToggle(); }}>
-          {active ? "Mark as inactive" : "Mark as active"}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => setResignOpen(true)}>Resign</DropdownMenuItem>
-        {canDelete && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              className="text-destructive focus:text-destructive"
-              onSelect={() => setDeleteOpen(true)}
-            >
-              Delete
-            </DropdownMenuItem>
-          </>
-        )}
-      </DetailActionsMenu>
+      <ActionsMenu
+        groups={[
+          [
+            { label: "Edit", href: `/hr/crew/${id}/edit` },
+            { label: active ? "Mark as inactive" : "Mark as active", onClick: handleActiveToggle },
+            { label: "Resign", onClick: () => setResignOpen(true) },
+          ],
+          [{ label: "Delete", onClick: () => setDeleteOpen(true), hidden: !canDelete }],
+        ]}
+      />
 
       <EmployeeResignDialog
         id={id}
@@ -78,7 +74,9 @@ export function EmployeeDetailActions({
         onOpenChange={setResignOpen}
       />
       <EmployeeInactivateDialog id={id} name={name} open={inactivateOpen} onOpenChange={setInactivateOpen} />
-      <EmployeeDeleteDialog id={id} name={name} open={deleteOpen} onOpenChange={setDeleteOpen} redirectAfter="/hr/crew" />
+      {canDelete && (
+        <EmployeeDeleteDialog id={id} name={name} open={deleteOpen} onOpenChange={setDeleteOpen} redirectAfter="/hr/crew" />
+      )}
     </>
   );
 }

@@ -1,28 +1,22 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { MoreHorizontal, Smartphone, Monitor, Pencil, MapPin } from "lucide-react";
-import { Button } from "@/pixel";
-import { Badge } from "@/components/ui/badge";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { TableCell, TableRow, STICKY_ACTION_CELL } from "@/components/ui/table";
+  Badge,
+  Button,
+  DeleteConfirmModal,
+  Icon,
+  RowActions,
+  TableCell,
+  TableRow,
+  Text,
+  TextLink,
+  Tooltip,
+  badgeColor,
+  toast,
+} from "@/pixel";
+import { Monitor, Pencil, Smartphone } from "@/pixel/icons";
 import { AttendanceFormDialog } from "@/components/employees/attendance-form-dialog";
 import { ShiftEditDialog } from "@/components/employees/shift-edit-dialog";
 import { deleteAttendance, updateAttendanceShift, type AttendanceFormData } from "@/app/actions/attendance";
@@ -31,13 +25,14 @@ import { attendanceStatuses, workDurationMinutes, formatMinutes, formatTime, typ
 import type { AttendanceWithRelations } from "@/lib/supabase/types";
 import type { OvertimeSummary } from "@/components/employees/attendance-table";
 
-const STATUS_META: Record<string, { label: string; variant: "success" | "secondary"; className?: string }> = {
-  present: { label: "Present", variant: "success" },
-  late: { label: "Late", variant: "secondary", className: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" },
-  "early-leave": { label: "Early leave", variant: "secondary", className: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400" },
+const STATUS_LABEL: Record<string, string> = {
+  present: "Present",
+  late: "Late",
+  "early-leave": "Early leave",
 };
 
-const dash = <span className="text-muted-foreground">—</span>;
+const secondary = { color: "var(--mp-colors-text-secondary)" };
+const stop = (e: MouseEvent) => e.stopPropagation();
 
 export function AttendanceTableRow({
   record,
@@ -93,11 +88,16 @@ export function AttendanceTableRow({
   const otMinutes = overtime ? Math.round((overtime.hours || 0) * 60) : 0;
   // Total = shift worked + overtime. Dash only when there's neither.
   const duration = shiftDuration == null && otMinutes === 0 ? null : (shiftDuration ?? 0) + otMinutes;
+  const crewName = record.employees?.name ?? "Crew";
 
   function handleDelete() {
     start(async () => {
       const res = await deleteAttendance(record.id);
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        // The delete itself failed — no field to show it next to.
+        toast.error(res.error); // pixel-police-allow-toast-error
+        return;
+      }
       toast.success("Attendance deleted");
       setDeleteOpen(false);
       router.refresh();
@@ -107,122 +107,122 @@ export function AttendanceTableRow({
   return (
     <>
       <TableRow>
-        <TableCell className="font-medium truncate">{record.employees?.name ?? dash}</TableCell>
-        {showDate && <TableCell className="text-sm">{formatDate(record.work_date)}</TableCell>}
+        <TableCell>{record.employees?.name ?? "—"}</TableCell>
+        {showDate && <TableCell className="pxl-datatable__td--nowrap">{formatDate(record.work_date)}</TableCell>}
         {showShift && (
-          <TableCell className="text-sm">
-            <div className="group/shift flex items-start justify-between gap-1">
+          <TableCell>
+            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "var(--mp-spacing-2)" }}>
               <div>
                 {record.shifts ? (
                   <>
-                    <div>{record.shifts.name}</div>
+                    <Text as="span" style={{ display: "block" }}>
+                      {record.shifts.name}
+                    </Text>
                     {record.shifts.start_time && record.shifts.end_time && (
-                      <div className="text-xs text-muted-foreground tabular-nums">
+                      <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
                         {formatTime(record.shifts.start_time)}–{formatTime(record.shifts.end_time)}
-                      </div>
+                      </Text>
                     )}
                   </>
                 ) : (
-                  dash
+                  "—"
                 )}
               </div>
               {canWrite && (
-                <button
-                  type="button"
-                  onClick={() => setShiftEditOpen(true)}
-                  aria-label="Edit shift"
-                  className="mt-0.5 shrink-0 rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-accent hover:text-foreground group-hover/shift:opacity-100"
-                >
-                  <Pencil className="size-3.5" />
-                </button>
+                <Tooltip content="Change shift">
+                  <Button
+                    variant="ghost"
+                    iconOnly
+                    aria-label={`Change shift for ${crewName}`}
+                    onClick={() => setShiftEditOpen(true)}
+                  >
+                    <Icon size="sm">
+                      <Pencil />
+                    </Icon>
+                  </Button>
+                </Tooltip>
               )}
             </div>
           </TableCell>
         )}
-        {showClockIn && <TableCell className="text-sm tabular-nums">{formatTime(record.clock_in) || dash}</TableCell>}
-        {showClockOut && <TableCell className="text-sm tabular-nums">{formatTime(record.clock_out) || dash}</TableCell>}
-        {showBreak && <TableCell className="text-sm tabular-nums text-muted-foreground">{record.clock_in ? `${record.break_minutes}m` : dash}</TableCell>}
-        {showOtClockIn && <TableCell className="text-sm tabular-nums">{overtime?.clock_in ? formatTime(overtime.clock_in) : dash}</TableCell>}
-        {showOtClockOut && <TableCell className="text-sm tabular-nums">{overtime?.clock_out ? formatTime(overtime.clock_out) : dash}</TableCell>}
-        {showOtBreak && <TableCell className="text-sm tabular-nums text-muted-foreground">{overtime?.clock_in ? `${overtime.break_minutes}m` : dash}</TableCell>}
-        {showDuration && <TableCell className="text-sm tabular-nums">{duration != null ? formatMinutes(duration) : dash}</TableCell>}
+        {showClockIn && <TableCell className="pxl-datatable__td--nowrap">{formatTime(record.clock_in) || "—"}</TableCell>}
+        {showClockOut && <TableCell className="pxl-datatable__td--nowrap">{formatTime(record.clock_out) || "—"}</TableCell>}
+        {showBreak && <TableCell align="right">{record.clock_in ? `${record.break_minutes}m` : "—"}</TableCell>}
+        {showOtClockIn && (
+          <TableCell className="pxl-datatable__td--nowrap">{overtime?.clock_in ? formatTime(overtime.clock_in) : "—"}</TableCell>
+        )}
+        {showOtClockOut && (
+          <TableCell className="pxl-datatable__td--nowrap">{overtime?.clock_out ? formatTime(overtime.clock_out) : "—"}</TableCell>
+        )}
+        {showOtBreak && <TableCell align="right">{overtime?.clock_in ? `${overtime.break_minutes}m` : "—"}</TableCell>}
+        {showDuration && (
+          <TableCell align="right" className="pxl-datatable__td--nowrap">
+            {duration != null ? formatMinutes(duration) : "—"}
+          </TableCell>
+        )}
         {showStatus && (
           <TableCell>
             {statuses.length === 0 ? (
-              dash
+              "—"
             ) : (
-              <div className="flex flex-wrap gap-1">
-                {statuses.map((s) => {
-                  const meta = STATUS_META[s];
-                  return (
-                    <Badge key={s} variant={meta.variant} className={meta.className}>{meta.label}</Badge>
-                  );
-                })}
-              </div>
+              <span style={{ display: "inline-flex", flexWrap: "wrap", gap: "var(--mp-spacing-1)" }}>
+                {statuses.map((s) => (
+                  <Badge key={s} color={badgeColor(s)}>
+                    {STATUS_LABEL[s] ?? s}
+                  </Badge>
+                ))}
+              </span>
             )}
           </TableCell>
         )}
-        {showNote && (
-          <TableCell className="text-sm text-muted-foreground whitespace-normal">{record.note || dash}</TableCell>
-        )}
+        {showNote && <TableCell>{record.note || "—"}</TableCell>}
         {showSource && (
-          <TableCell className="text-sm">
-            <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-              {record.source === "mobile" ? <Smartphone className="size-3.5" /> : <Monitor className="size-3.5" />}
+          <TableCell>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-1)" }}>
+              {record.source === "mobile" ? <Smartphone size={16} aria-hidden="true" /> : <Monitor size={16} aria-hidden="true" />}
               {record.source === "mobile" ? "Mobile" : "Web"}
             </span>
           </TableCell>
         )}
         {showLocation && (
-          <TableCell className="text-sm">
+          <TableCell>
             {record.clock_in_ip || (record.clock_in_lat != null && record.clock_in_lng != null) ? (
-              <div className="space-y-0.5">
-                {record.clock_in_ip && <div className="font-mono text-xs text-muted-foreground">{record.clock_in_ip}</div>}
+              <>
+                {record.clock_in_ip && (
+                  <Text as="span" style={{ display: "block" }}>
+                    {record.clock_in_ip}
+                  </Text>
+                )}
                 {record.clock_in_lat != null && record.clock_in_lng != null && (
-                  <a
+                  <TextLink
                     href={`https://maps.google.com/?q=${record.clock_in_lat},${record.clock_in_lng}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
                   >
-                    <MapPin className="size-3" /> View on map
-                  </a>
+                    View on map
+                  </TextLink>
                 )}
-              </div>
+              </>
             ) : (
-              <span className="text-muted-foreground">{dash}</span>
+              "—"
             )}
           </TableCell>
         )}
-        {showRecordedBy && (
-          <TableCell className="text-sm">{updaterName(record.creator)}</TableCell>
-        )}
+        {showRecordedBy && <TableCell>{updaterName(record.creator)}</TableCell>}
         {showLastUpdated && (
-          <TableCell className="text-sm tabular-nums text-muted-foreground">
-            {formatDateTime(record.updated_at)}
+          <TableCell className="pxl-datatable__td--nowrap">
+            <span style={secondary}>{formatDateTime(record.updated_at)}</span>
           </TableCell>
         )}
-        <TableCell className="p-0" />
         {canWrite && (
-          <TableCell className={STICKY_ACTION_CELL}>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" iconOnly className="size-8">
-                  <MoreHorizontal className="size-4" />
-                  <span className="sr-only">Open menu</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => setEditOpen(true)}>Edit</DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onSelect={() => setDeleteOpen(true)}
-                  className="text-destructive focus:text-destructive"
-                >
-                  Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+          <TableCell align="right" onClick={stop}>
+            <RowActions
+              label={`Actions for ${crewName}`}
+              groups={[
+                [{ label: "Edit", onClick: () => setEditOpen(true) }],
+                [{ label: "Delete", onClick: () => setDeleteOpen(true) }],
+              ]}
+            />
           </TableCell>
         )}
       </TableRow>
@@ -235,7 +235,7 @@ export function AttendanceTableRow({
         <ShiftEditDialog
           shifts={formData.shifts}
           currentShiftId={record.shifts?.id ?? null}
-          contextLabel={`${record.employees?.name ?? "Crew"} · ${formatDate(record.work_date)}`}
+          contextLabel={`${crewName} · ${formatDate(record.work_date)}`}
           open={shiftEditOpen}
           onOpenChange={setShiftEditOpen}
           onSave={(sid) => updateAttendanceShift(record.id, sid)}
@@ -244,24 +244,15 @@ export function AttendanceTableRow({
       )}
 
       {canWrite && (
-        <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Delete attendance record?</DialogTitle>
-              <DialogDescription>
-                This will remove {record.employees?.name}&rsquo;s attendance for {formatDate(record.work_date)}. This action cannot be undone.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button variant="ghost">Cancel</Button>
-              </DialogClose>
-              <Button isDisabled={pending} onClick={handleDelete}>
-                {pending ? "Deleting..." : "Delete"}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <DeleteConfirmModal
+          isOpen={deleteOpen}
+          onClose={() => setDeleteOpen(false)}
+          onConfirm={handleDelete}
+          isLoading={pending}
+          object="attendance"
+          description={`This removes ${crewName}'s attendance for ${formatDate(record.work_date)}. Deleted attendance cannot be restored.`}
+          confirmLabel="Delete attendance"
+        />
       )}
     </>
   );

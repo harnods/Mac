@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition, type CSSProperties } from "react";
 import {
+  Button,
   Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  Text,
+} from "@/pixel";
 import { ShiftEditDialog } from "@/components/employees/shift-edit-dialog";
 import { getScheduleRange, setSchedule } from "@/app/actions/schedule";
 import { payrollPeriod, currentPeriodAnchor } from "@/lib/payroll";
@@ -27,6 +31,18 @@ function eachDay(startISO: string, endISO: string) {
   while (cur <= end) { out.push(toISO(cur)); cur.setDate(cur.getDate() + 1); }
   return out;
 }
+
+/** The crew column stays put while the days scroll sideways. */
+const stickyHead: CSSProperties = { left: 0, zIndex: 2 };
+const stickyCell: CSSProperties = {
+  position: "sticky",
+  left: 0,
+  zIndex: 1,
+  background: "var(--mp-colors-background-stage)",
+  borderRight: "var(--mp-border-widths-sm) solid var(--mp-colors-border-default)",
+};
+const danger: CSSProperties = { color: "var(--mp-colors-text-danger)" };
+const secondary: CSSProperties = { color: "var(--mp-colors-text-secondary)" };
 
 /** Short cell label for a shift. */
 function shiftShort(s: ShiftOpt | undefined) {
@@ -116,37 +132,44 @@ export function ScheduleGrid({
   }
 
   return (
-    <div className="space-y-3">
-      <Select value={anchorKey} onValueChange={setAnchorKey}>
-        <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
-        <SelectContent>
-          {monthOptions.map((o) => <SelectItem key={o.key} value={o.key}>{o.label}</SelectItem>)}
-        </SelectContent>
-      </Select>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+      <div style={{ width: "var(--mp-sizes-56)" }}>
+        <Select
+          aria-label="Payroll period"
+          value={anchorKey}
+          onChange={(e) => setAnchorKey(e.target.value)}
+          options={monthOptions.map((o) => ({ value: o.key, label: o.label }))}
+          isFullWidth
+        />
+      </div>
 
-      <div className={`border table-outer rounded-lg overflow-x-auto ${pending ? "opacity-60" : ""}`}>
-        <table className="border-collapse text-sm">
-          <thead>
-            <tr className="bg-muted">
-              <th className="sticky left-0 z-30 bg-muted border-b border-r px-3 py-2 text-left font-medium w-[180px] min-w-[180px]">Crew</th>
+      <div style={{ opacity: pending ? 0.6 : 1 }}>
+        <Table aria-label="Shift schedule">
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell style={stickyHead}>Crew</TableHeaderCell>
               {days.map((day) => {
                 const { wd, dm } = label(day);
                 const isToday = day === today;
                 return (
-                  <th key={day} className={`border-b border-l px-2 py-1.5 text-center font-medium w-[78px] min-w-[78px] ${isToday ? "bg-foreground text-background" : ""}`}>
-                    <div className={`text-[11px] ${isToday ? "text-background/80" : "text-muted-foreground"}`}>{wd}</div>
-                    <div className="tabular-nums">{dm}</div>
-                  </th>
+                  <TableHeaderCell
+                    key={day}
+                    align="center"
+                    aria-current={isToday ? "date" : undefined}
+                    style={isToday ? { color: "var(--mp-colors-text-selected)" } : undefined}
+                  >
+                    {isToday ? "Today" : wd} {dm}
+                  </TableHeaderCell>
                 );
               })}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHead>
+          <TableBody>
             {visibleCrew.map((c) => (
-              <tr key={c.id} className="border-b last:border-b-0">
-                <td className="sticky left-0 z-20 bg-background border-r px-3 py-1.5 font-medium w-[180px] min-w-[180px] max-w-[180px]">
-                  <div className="max-w-[156px] truncate" title={c.name}>{c.name}</div>
-                </td>
+              <TableRow key={c.id}>
+                <TableCell className="pxl-datatable__td--nowrap" style={stickyCell}>
+                  {c.name}
+                </TableCell>
                 {days.map((day) => {
                   // Not schedulable before join date or after they stopped working.
                   const beforeJoin = !!c.join_date && day < c.join_date;
@@ -154,35 +177,47 @@ export function ScheduleGrid({
                   const afterStop = !!stop && day > stop;
                   if (beforeJoin || afterStop) {
                     return (
-                      <td key={day} className="border-l p-0 text-center align-middle bg-muted/40">
-                        <div className="h-11 w-full" title={beforeJoin ? "Before join date" : "No longer active"} />
-                      </td>
+                      <TableCell
+                        key={day}
+                        align="center"
+                        aria-label={beforeJoin ? "Before join date" : "No longer active"}
+                        style={{ background: "var(--mp-colors-background-neutral-subtle)" }}
+                      />
                     );
                   }
                   const sid = cells.get(`${c.id}|${day}`) ?? null;
                   const s = sid ? shiftById.get(sid) : undefined;
-                  const off = s && !s.start_time && !s.end_time;
+                  const off = !!s && !s.start_time && !s.end_time;
+                  const text = shiftShort(s);
                   return (
-                    <td key={day} className="border-l p-0 text-center align-middle">
-                      <button
-                        type="button"
-                        disabled={!canWrite}
-                        onClick={() => setEdit({ employeeId: c.id, day, shiftId: sid })}
-                        className={`h-11 w-full px-1 text-[11px] leading-tight tabular-nums transition-colors ${canWrite ? "hover:bg-accent cursor-pointer" : "cursor-default"} ${off ? "text-red-600 dark:text-red-400" : ""}`}
-                        title={s?.name ?? "No shift"}
-                      >
-                        {shiftShort(s) ?? <span className="text-muted-foreground">—</span>}
-                      </button>
-                    </td>
+                    <TableCell key={day} align="center" className="pxl-datatable__td--nowrap">
+                      {canWrite ? (
+                        <Button
+                          variant="textLink"
+                          aria-label={`${c.name}, ${day}: ${s?.name ?? "No shift"}. Change shift`}
+                          onClick={() => setEdit({ employeeId: c.id, day, shiftId: sid })}
+                        >
+                          <span style={off ? danger : text ? undefined : secondary}>{text ?? "—"}</span>
+                        </Button>
+                      ) : (
+                        <Text as="span" style={off ? danger : text ? undefined : secondary}>
+                          {text ?? "—"}
+                        </Text>
+                      )}
+                    </TableCell>
                   );
                 })}
-              </tr>
+              </TableRow>
             ))}
             {visibleCrew.length === 0 && (
-              <tr><td className="px-3 py-8 text-center text-muted-foreground" colSpan={days.length + 1}>No crew.</td></tr>
+              <TableRow>
+                <TableCell colSpan={days.length + 1}>
+                  <Text style={secondary}>No crew.</Text>
+                </TableCell>
+              </TableRow>
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
 
       {canWrite && (

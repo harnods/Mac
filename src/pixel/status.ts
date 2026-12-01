@@ -51,6 +51,7 @@ const BADGE_COLOR: Record<string, BadgeColor> = {
   interview: "information",
   offer: "warning",
   preview: "warning",
+  // a built-in record that can't be edited (e.g. the Day off shift)
   default: "announcement",
 };
 

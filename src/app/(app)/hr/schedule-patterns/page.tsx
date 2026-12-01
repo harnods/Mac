@@ -2,6 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
 import { updaterName } from "@/lib/format";
+import { Button, Page } from "@/pixel";
+import { Plus } from "@/pixel/icons";
 import type { Updater } from "@/lib/supabase/types";
 import { SchedulePatternsManager, type PatternRow, type PatternLog } from "@/components/employees/schedule-patterns-manager";
 
@@ -54,8 +56,17 @@ export default async function SchedulePatternsPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <Page
+      title="Schedule patterns"
+      actions={
+        isAdmin ? (
+          <Button href="/hr/schedule/new" leftIcon={<Plus size={20} aria-hidden="true" />}>
+            New shift schedule
+          </Button>
+        ) : undefined
+      }
+    >
       <SchedulePatternsManager patterns={patterns} logsByPattern={logsByPattern} isAdmin={isAdmin} />
-    </div>
+    </Page>
   );
 }

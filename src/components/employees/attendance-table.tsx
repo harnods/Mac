@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  Table,
-  TableBody,
-  TableHead,
-  TableHeader,
-  TableRow,
-  STICKY_ACTION_HEAD,
-} from "@/components/ui/table";
+import { Table, TableBody, TableHead, TableHeaderCell, TableRow } from "@/pixel";
 import { useColumnVisibility, type ColumnDef } from "@/hooks/use-column-visibility";
 import { AttendanceTableRow } from "@/components/employees/attendance-table-row";
 import type { AttendanceFormData } from "@/app/actions/attendance";
@@ -34,62 +27,72 @@ export const ATTENDANCE_COLUMNS: ColumnDef[] = [
   { key: "lastUpdated", label: "Last updated" },
 ];
 
-export function AttendanceTable({ list, overtimeByEmp = {}, canWrite, formData, grace }: { list: AttendanceWithRelations[]; overtimeByEmp?: Record<string, OvertimeSummary>; canWrite: boolean; formData: AttendanceFormData; grace?: AttendanceGrace }) {
+/** One day's attendance as a Pixel Table. */
+export function AttendanceTable({
+  list,
+  overtimeByEmp = {},
+  canWrite,
+  formData,
+  grace,
+}: {
+  list: AttendanceWithRelations[];
+  overtimeByEmp?: Record<string, OvertimeSummary>;
+  canWrite: boolean;
+  formData: AttendanceFormData;
+  grace?: AttendanceGrace;
+}) {
   const { isVisible } = useColumnVisibility("attendance", ATTENDANCE_COLUMNS);
 
   return (
-    <div className="border table-outer rounded-lg overflow-x-auto">
-      <Table className="w-auto min-w-full table-fixed">
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-[200px]">Crew</TableHead>
-            {isVisible("date") && <TableHead className="w-[140px]">Date</TableHead>}
-            {isVisible("shift") && <TableHead className="w-[120px]">Shift</TableHead>}
-            {isVisible("clockIn") && <TableHead className="w-[110px]">Clock in</TableHead>}
-            {isVisible("clockOut") && <TableHead className="w-[110px]">Clock out</TableHead>}
-            {isVisible("breakDuration") && <TableHead className="w-[100px]">Break</TableHead>}
-            {isVisible("otClockIn") && <TableHead className="w-[130px]">Overtime clock in</TableHead>}
-            {isVisible("otClockOut") && <TableHead className="w-[130px]">Overtime clock out</TableHead>}
-            {isVisible("otBreak") && <TableHead className="w-[120px]">Overtime break</TableHead>}
-            {isVisible("duration") && <TableHead className="w-[120px]">Duration</TableHead>}
-            {isVisible("status") && <TableHead className="w-[160px]">Status</TableHead>}
-            {isVisible("note") && <TableHead className="w-[200px]">Note</TableHead>}
-            {isVisible("source") && <TableHead className="w-[110px]">Source</TableHead>}
-            {isVisible("location") && <TableHead className="w-[220px]">Location (IP / GPS)</TableHead>}
-            {isVisible("recordedBy") && <TableHead className="w-[150px]">Recorded by</TableHead>}
-            {isVisible("lastUpdated") && <TableHead className="w-[180px]">Last updated</TableHead>}
-            <TableHead className="p-0" />
-            {canWrite && <TableHead className={`w-12 ${STICKY_ACTION_HEAD}`} />}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {list.map((record) => (
-            <AttendanceTableRow
-              key={record.id}
-              record={record}
-              overtime={overtimeByEmp[record.employee_id] ?? null}
-              canWrite={canWrite}
-              formData={formData}
-              grace={grace}
-              showDate={isVisible("date")}
-              showShift={isVisible("shift")}
-              showClockIn={isVisible("clockIn")}
-              showClockOut={isVisible("clockOut")}
-              showBreak={isVisible("breakDuration")}
-              showOtClockIn={isVisible("otClockIn")}
-              showOtClockOut={isVisible("otClockOut")}
-              showOtBreak={isVisible("otBreak")}
-              showDuration={isVisible("duration")}
-              showStatus={isVisible("status")}
-              showNote={isVisible("note")}
-              showSource={isVisible("source")}
-              showLocation={isVisible("location")}
-              showRecordedBy={isVisible("recordedBy")}
-              showLastUpdated={isVisible("lastUpdated")}
-            />
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+    <Table>
+      <TableHead>
+        <TableRow>
+          <TableHeaderCell>Crew</TableHeaderCell>
+          {isVisible("date") && <TableHeaderCell>Date</TableHeaderCell>}
+          {isVisible("shift") && <TableHeaderCell>Shift</TableHeaderCell>}
+          {isVisible("clockIn") && <TableHeaderCell>Clock in</TableHeaderCell>}
+          {isVisible("clockOut") && <TableHeaderCell>Clock out</TableHeaderCell>}
+          {isVisible("breakDuration") && <TableHeaderCell align="right">Break</TableHeaderCell>}
+          {isVisible("otClockIn") && <TableHeaderCell>Overtime clock in</TableHeaderCell>}
+          {isVisible("otClockOut") && <TableHeaderCell>Overtime clock out</TableHeaderCell>}
+          {isVisible("otBreak") && <TableHeaderCell align="right">Overtime break</TableHeaderCell>}
+          {isVisible("duration") && <TableHeaderCell align="right">Duration</TableHeaderCell>}
+          {isVisible("status") && <TableHeaderCell>Status</TableHeaderCell>}
+          {isVisible("note") && <TableHeaderCell>Note</TableHeaderCell>}
+          {isVisible("source") && <TableHeaderCell>Source</TableHeaderCell>}
+          {isVisible("location") && <TableHeaderCell>Location (IP / GPS)</TableHeaderCell>}
+          {isVisible("recordedBy") && <TableHeaderCell>Recorded by</TableHeaderCell>}
+          {isVisible("lastUpdated") && <TableHeaderCell>Last updated</TableHeaderCell>}
+          {canWrite && <TableHeaderCell aria-label="Actions" />}
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {list.map((record) => (
+          <AttendanceTableRow
+            key={record.id}
+            record={record}
+            overtime={overtimeByEmp[record.employee_id] ?? null}
+            canWrite={canWrite}
+            formData={formData}
+            grace={grace}
+            showDate={isVisible("date")}
+            showShift={isVisible("shift")}
+            showClockIn={isVisible("clockIn")}
+            showClockOut={isVisible("clockOut")}
+            showBreak={isVisible("breakDuration")}
+            showOtClockIn={isVisible("otClockIn")}
+            showOtClockOut={isVisible("otClockOut")}
+            showOtBreak={isVisible("otBreak")}
+            showDuration={isVisible("duration")}
+            showStatus={isVisible("status")}
+            showNote={isVisible("note")}
+            showSource={isVisible("source")}
+            showLocation={isVisible("location")}
+            showRecordedBy={isVisible("recordedBy")}
+            showLastUpdated={isVisible("lastUpdated")}
+          />
+        ))}
+      </TableBody>
+    </Table>
   );
 }

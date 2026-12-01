@@ -2,71 +2,98 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Check } from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { Badge, Button, Input, Popover, PopoverListItem, Text, badgeColor } from "@/pixel";
+import { ChevronDown } from "@/pixel/icons";
 
 export type CrewOption = { id: string; name: string; status: "active" | "inactive" | "resigned" };
 
-const STATUS_BADGE: Record<string, { label: string; className: string }> = {
-  inactive: { label: "Inactive", className: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" },
-  resigned: { label: "Resigned", className: "" },
+const STATUS_LABEL: Record<CrewOption["status"], string> = {
+  active: "Active",
+  inactive: "Inactive",
+  resigned: "Resigned",
 };
 
-export function CrewSwitcher({ currentId, name, crew }: { currentId: string; name: string; crew: CrewOption[] }) {
+/**
+ * Jump to another crew from the detail page's title bar: a secondary
+ * "Switch crew" button opening a searchable Popover list. With no search it
+ * lists active crew; searching spans inactive and resigned crew too.
+ */
+export function CrewSwitcher({ currentId, crew }: { currentId: string; name?: string; crew: CrewOption[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
   const q = query.trim().toLowerCase();
-  // Default (no search) shows only active crew; searching spans everyone.
   const list = (q ? crew.filter((c) => c.name.toLowerCase().includes(q)) : crew.filter((c) => c.status === "active"))
     .slice()
     .sort((a, b) => a.name.localeCompare(b.name));
 
+  function close() {
+    setOpen(false);
+    setQuery("");
+  }
+
   return (
-    <Popover open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQuery(""); }}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          className="group flex items-center gap-1.5 rounded-md text-2xl font-semibold tracking-tight outline-none hover:text-foreground/80"
-          aria-label="Switch crew"
+    <Popover
+      isOpen={open}
+      onClose={close}
+      placement="bottom-end"
+      minWidth={288}
+      trigger={
+        <Button
+          variant="secondary"
+          rightIcon={<ChevronDown size={16} aria-hidden="true" />}
+          aria-expanded={open}
+          onClick={() => (open ? close() : setOpen(true))}
         >
-          {name}
-          <ChevronDown className="size-5 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-72 p-0">
-        <Command shouldFilter={false}>
-          <CommandInput placeholder="Search crew..." value={query} onValueChange={setQuery} />
-          <CommandList>
-            <CommandEmpty>No crew found.</CommandEmpty>
-            <CommandGroup heading={q ? "All crew" : "Active crew"}>
-              {list.map((c) => {
-                const badge = STATUS_BADGE[c.status];
-                return (
-                  <CommandItem
-                    key={c.id}
-                    value={c.id}
-                    onSelect={() => {
-                      setOpen(false);
-                      setQuery("");
-                      if (c.id !== currentId) router.push(`/hr/crew/${c.id}`);
-                    }}
-                    className="flex items-center gap-2"
-                  >
-                    <Check className={cn("size-4 shrink-0", c.id === currentId ? "opacity-100" : "opacity-0")} />
-                    <span className="flex-1 truncate">{c.name}</span>
-                    {badge && <Badge variant="secondary" className={cn("shrink-0", badge.className)}>{badge.label}</Badge>}
-                  </CommandItem>
-                );
-              })}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
+          Switch crew
+        </Button>
+      }
+    >
+      <div style={{ padding: "var(--mp-spacing-2) var(--mp-spacing-3)" }}>
+        <Input
+          variant="search"
+          aria-label="Search crew"
+          value={query}
+          autoFocus
+          isFullWidth
+          onChange={(e) => setQuery(e.target.value)}
+          onClear={() => setQuery("")}
+        />
+      </div>
+      <div style={{ maxHeight: "var(--mp-sizes-65)", overflowY: "auto" }}>
+        {list.length === 0 ? (
+          <div style={{ padding: "var(--mp-spacing-2) var(--mp-spacing-4)" }}>
+            <Text size="body-small" style={{ color: "var(--mp-colors-text-secondary)" }}>
+              No crew found
+            </Text>
+          </div>
+        ) : (
+          list.map((c) => (
+            <PopoverListItem
+              key={c.id}
+              isActive={c.id === currentId}
+              onClick={() => {
+                close();
+                if (c.id !== currentId) router.push(`/hr/crew/${c.id}`);
+              }}
+            >
+              <span
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "var(--mp-spacing-2)",
+                  width: "100%",
+                }}
+              >
+                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.name}</span>
+                {c.status !== "active" && <Badge color={badgeColor(c.status)}>{STATUS_LABEL[c.status]}</Badge>}
+              </span>
+            </PopoverListItem>
+          ))
+        )}
+      </div>
     </Popover>
   );
 }

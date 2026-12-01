@@ -1,35 +1,28 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
-import { toast } from "@/pixel";
-import { Button } from "@/pixel";
-import { Label } from "@/components/ui/label";
+import { useState, useTransition, type FormEvent } from "react";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  Autocomplete,
+  Banner,
+  Button,
+  ButtonGroup,
+  FormControl,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Text,
+  toast,
+} from "@/pixel";
 
 type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
 type ShiftOption = { id: string; name: string; start_time: string | null; end_time: string | null; active?: boolean };
 
-const NO_SHIFT = "__none__";
-
 function shiftLabel(s: ShiftOption) {
-  return s.start_time && s.end_time
-    ? `${s.name} (${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)})`
-    : s.name;
+  const base = s.start_time && s.end_time ? `${s.name} (${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)})` : s.name;
+  return s.active === false ? `${base} · Inactive` : base;
 }
 
 /** No-time default shifts (Day off / No schedule / Unpaid) first, then the rest
@@ -44,6 +37,7 @@ function sortShifts(shifts: ShiftOption[]) {
   );
 }
 
+/** Pick the shift for one crew on one day (attendance, crew detail, schedule grid). */
 export function ShiftEditDialog({
   shifts,
   currentShiftId,
@@ -61,17 +55,28 @@ export function ShiftEditDialog({
   onSave: (shiftId: string | null) => Promise<ActionResult>;
   onSaved?: () => void;
 }) {
-  const [value, setValue] = useState(currentShiftId ?? NO_SHIFT);
+  const [value, setValue] = useState<string | null>(currentShiftId);
+  const [serverError, setServerError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  useEffect(() => {
-    if (open) setValue(currentShiftId ?? NO_SHIFT);
-  }, [open, currentShiftId]);
+  // Reset the pick to the cell's shift each time the dialog opens.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setValue(currentShiftId);
+      setServerError(null);
+    }
+  }
 
-  function handleSave() {
+  function handleSave(e: FormEvent) {
+    e.preventDefault();
     start(async () => {
-      const res = await onSave(value === NO_SHIFT ? null : value);
-      if (!res.ok) { toast.error(res.error); return; }
+      const res = await onSave(value);
+      if (!res.ok) {
+        setServerError(res.error);
+        return;
+      }
       toast.success("Shift updated");
       onOpenChange(false);
       onSaved?.();
@@ -79,43 +84,40 @@ export function ShiftEditDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Change shift</DialogTitle>
-          <DialogDescription>
-            {contextLabel ?? "Pick a shift for this day. Choose Day off if the crew isn't working."}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-2">
-          <Label htmlFor="shift-select">Shift</Label>
-          <Select value={value} onValueChange={setValue}>
-            <SelectTrigger id="shift-select" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {sortShifts(shifts).map((s) => (
-                <SelectItem key={s.id} value={s.id}>
-                  <span className="flex flex-col">
-                    <span>{shiftLabel(s)}</span>
-                    {s.active === false && (
-                      <span className="text-xs text-muted-foreground">Inactive</span>
-                    )}
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="ghost">Cancel</Button>
-          </DialogClose>
-          <Button onClick={handleSave} isDisabled={pending}>
-            {pending ? "Saving..." : "Save"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <Modal isOpen={open} onClose={() => onOpenChange(false)} size="md" isCloseOnEsc={false} isCloseOnOverlayClick={false}>
+      <ModalContent>
+        <ModalHeader>
+          Change shift
+          <ModalCloseButton />
+        </ModalHeader>
+        <form onSubmit={handleSave} noValidate>
+          <ModalBody>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+              {serverError && <Banner variant="danger">{serverError}</Banner>}
+              <Text>{contextLabel ?? "Pick a shift for this day. Choose Day off if the crew isn't working."}</Text>
+              <FormControl label="Shift">
+                <Autocomplete
+                  placeholder="Shift"
+                  value={value}
+                  onChange={setValue}
+                  isClearable
+                  options={sortShifts(shifts).map((s) => ({ value: s.id, label: shiftLabel(s) }))}
+                />
+              </FormControl>
+            </div>
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" isLoading={pending}>
+                Save changes
+              </Button>
+            </ButtonGroup>
+          </ModalFooter>
+        </form>
+      </ModalContent>
+    </Modal>
   );
 }
