@@ -1,8 +1,16 @@
-import Link from "next/link";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { AccessDenied } from "@/components/access-denied";
-import { ChartColumn } from "lucide-react";
+import {
+  Button,
+  EmptyState,
+  Page,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "@/pixel";
 
 export const dynamic = "force-dynamic";
 
@@ -24,25 +32,33 @@ const REPORTS: { label: string; description: string; href: string; perm: typeof 
 export default async function ReportsPage() {
   const profile = await getCurrentProfile();
   const visible = REPORTS.filter((r) => can(profile, r.perm));
-  if (visible.length === 0) return <AccessDenied label="Reports" />;
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold tracking-tight">Reports</h1>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {visible.map((r) => (
-          <Link
-            key={r.href}
-            href={r.href}
-            className="rounded-lg border p-4 transition-colors hover:bg-accent/50"
-          >
-            <div className="flex items-center gap-2 font-medium">
-              <ChartColumn className="size-4 text-muted-foreground" /> {r.label}
-            </div>
-            <p className="mt-1 text-sm text-muted-foreground">{r.description}</p>
-          </Link>
-        ))}
-      </div>
-    </div>
+    <Page title="Reports">
+      {visible.length === 0 ? (
+        <EmptyState title="No access" description="Your role can't view any report. Ask an admin for access." />
+      ) : (
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>Report</TableHeaderCell>
+              <TableHeaderCell>Description</TableHeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {visible.map((r) => (
+              <TableRow key={r.href}>
+                <TableCell className="pxl-datatable__td--nowrap">
+                  <Button variant="textLink" href={r.href}>
+                    {r.label}
+                  </Button>
+                </TableCell>
+                <TableCell>{r.description}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+    </Page>
   );
 }

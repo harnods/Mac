@@ -1,17 +1,14 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Button } from "@/pixel";
-import { Plus } from "lucide-react";
+import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
+import { Plus } from "@/pixel/icons";
 import { PurchasesFilter } from "@/components/purchasing/purchases-filter";
 import { PurchasesTable } from "@/components/purchasing/purchases-table";
 import type { Updater } from "@/lib/supabase/types";
-import { PaginationBar, parsePageSize, DEFAULT_PAGE_SIZE } from "@/components/ui/pagination-bar";
 
 export const dynamic = "force-dynamic";
-
 
 type PurchaseRecord = {
   id: string;
@@ -23,6 +20,9 @@ type PurchaseRecord = {
   purchase_purchase_requests: { purchase_request_id: string }[];
   purchase_items: { id: string }[];
 };
+
+const LIST_PATH = "/purchasing/purchases";
+const NEW_PATH = "/purchasing/purchases/new";
 
 export default async function PurchasesPage({
   searchParams,
@@ -38,6 +38,7 @@ export default async function PurchasesPage({
   const profile = await getCurrentProfile();
   const isAdmin = can(profile, P.PURCHASING_PURCHASE);
   const supabase = await createClient();
+  const isFiltered = !!q.trim();
 
   let query = supabase
     .from("purchases")
@@ -49,42 +50,59 @@ export default async function PurchasesPage({
 
   const { data, count } = await query;
   const list = (data ?? []) as unknown as PurchaseRecord[];
-  const totalPages = Math.ceil((count ?? 0) / PAGE_SIZE);
-
-  const buildHref = (p: number, size: number = PAGE_SIZE) => {
-    const sp = new URLSearchParams();
-    if (q.trim()) sp.set("q", q.trim());
-    if (size !== DEFAULT_PAGE_SIZE) sp.set("size", String(size));
-    if (p > 1) sp.set("page", String(p));
-    return `?${sp.toString()}`;
-  };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Purchases</h1>
-        {isAdmin && (
-          <Button href="/purchasing/purchases/new">
-              <Plus className="size-4" /> Add purchase
-            </Button>
+    <Page
+      title="Purchases"
+      actions={
+        isAdmin ? (
+          <Button href={NEW_PATH} leftIcon={<Plus size={20} aria-hidden="true" />}>
+            New purchase
+          </Button>
+        ) : undefined
+      }
+    >
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+        {list.length === 0 && !isFiltered ? (
+          <EmptyState
+            title="No purchases"
+            description="Purchases will appear here."
+            action={
+              isAdmin ? (
+                <Button variant="secondary" href={NEW_PATH} leftIcon={<Plus size={20} aria-hidden="true" />}>
+                  New purchase
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <>
+            <Suspense fallback={null}>
+              <PurchasesFilter />
+            </Suspense>
+
+            {list.length === 0 ? (
+              <EmptyState
+                inline
+                title="No results found"
+                description="Try another search."
+                action={
+                  <Button variant="secondary" href={LIST_PATH}>
+                    Clear all filters
+                  </Button>
+                }
+              />
+            ) : (
+              <div>
+                <PurchasesTable list={list} />
+                <Suspense fallback={null}>
+                  <UrlPagination page={page} total={count ?? 0} perPage={PAGE_SIZE} />
+                </Suspense>
+              </div>
+            )}
+          </>
         )}
       </div>
-
-      <Suspense fallback={null}>
-        <PurchasesFilter />
-      </Suspense>
-
-      {list.length === 0 ? (
-        <div className="border rounded-lg p-10 text-center text-sm text-muted-foreground">
-          No purchases yet.
-          {isAdmin && (
-            <>{" "}<Link href="/purchasing/purchases/new" className="underline">Add one</Link>.</>
-          )}
-        </div>
-      ) : (
-        <PurchasesTable list={list} />
-      )}
-      <PaginationBar page={page} totalPages={totalPages} pageSize={PAGE_SIZE} buildHref={buildHref} buildSizeHref={(s) => buildHref(1, s)} />
-    </div>
+    </Page>
   );
 }

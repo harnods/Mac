@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { AccessDenied } from "@/components/access-denied";
+import { EmptyState, Page } from "@/pixel";
 import { TelegramSettings, type LinkedAccountRow, type SupplierGroupRow } from "@/components/telegram/telegram-settings";
 import { getWebhookStatus } from "@/app/actions/telegram";
 
@@ -9,7 +9,13 @@ export const dynamic = "force-dynamic";
 
 export default async function TelegramSettingsPage() {
   const profile = await getCurrentProfile();
-  if (!can(profile, P.PURCHASING_PURCHASE)) return <AccessDenied label="Telegram" />;
+  if (!can(profile, P.PURCHASING_PURCHASE)) {
+    return (
+      <Page title="Telegram">
+        <EmptyState title="No access" description="Your role can't view this page. Ask an admin for access." />
+      </Page>
+    );
+  }
 
   const supabase = await createClient();
   const [status, { data: chats }, { data: settings }, { data: suppliers }, { data: accounts }] = await Promise.all([
@@ -38,20 +44,22 @@ export default async function TelegramSettingsPage() {
   const mine = accountRows.find((a) => a.profileId === profile!.id);
 
   return (
-    <TelegramSettings
-      status={status ?? { configured: false, username: null, webhookUrl: null, expectedUrl: null, pending: 0, lastError: null }}
-      groups={((chats ?? []) as { chat_id: number; title: string | null }[]).map((c) => ({
-        chatId: Number(c.chat_id),
-        title: c.title ?? `Grup ${c.chat_id}`,
-      }))}
-      prChatId={settings?.pr_chat_id != null ? Number(settings.pr_chat_id) : null}
-      suppliers={((suppliers ?? []) as { id: string; name: string; telegram_chat_id: number | null }[]).map((s): SupplierGroupRow => ({
-        id: s.id,
-        name: s.name,
-        chatId: s.telegram_chat_id != null ? Number(s.telegram_chat_id) : null,
-      }))}
-      accounts={accountRows}
-      myTelegram={mine ? mine.telegram : null}
-    />
+    <Page title="Telegram">
+      <TelegramSettings
+        status={status ?? { configured: false, username: null, webhookUrl: null, expectedUrl: null, pending: 0, lastError: null }}
+        groups={((chats ?? []) as { chat_id: number; title: string | null }[]).map((c) => ({
+          chatId: Number(c.chat_id),
+          title: c.title ?? `Grup ${c.chat_id}`,
+        }))}
+        prChatId={settings?.pr_chat_id != null ? Number(settings.pr_chat_id) : null}
+        suppliers={((suppliers ?? []) as { id: string; name: string; telegram_chat_id: number | null }[]).map((s): SupplierGroupRow => ({
+          id: s.id,
+          name: s.name,
+          chatId: s.telegram_chat_id != null ? Number(s.telegram_chat_id) : null,
+        }))}
+        accounts={accountRows}
+        myTelegram={mine ? mine.telegram : null}
+      />
+    </Page>
   );
 }

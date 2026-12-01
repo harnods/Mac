@@ -2,38 +2,41 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast, ComboboxTrigger } from "@/pixel";
-import { Plus, Trash2, Check, ChevronsUpDown } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { DecimalInput } from "@/components/ui/decimal-input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import {
+  Autocomplete,
+  Banner,
+  Button,
+  FormActions,
+  FormControl,
+  FormLayout,
+  FormRow,
+  FormSection,
+  Icon,
+  Input,
   Table,
   TableBody,
   TableCell,
   TableHead,
-  TableHeader,
+  TableHeaderCell,
   TableRow,
-} from "@/components/ui/table";
-import { compatibleUnits, formatNum, parseDecimal } from "@/lib/units";
+  Text,
+  Textarea,
+  Tooltip,
+  toast,
+} from "@/pixel";
+import { Trash2 } from "@/pixel/icons";
+import { cleanDecimal } from "@/components/shared/decimal";
+import { compatibleUnits, parseDecimal } from "@/lib/units";
 import { formatRp } from "@/lib/format";
 import { createSalesEntry } from "@/app/actions/sales";
+import { ChecklistPicker } from "@/components/purchasing/checklist-picker";
+import { TotalsList } from "@/components/purchasing/transaction-summary";
+import { SalesPaymentsField, newPaymentLine, type PaymentLine } from "@/components/sales/sales-payments-field";
 
 const SERVICE_CHARGE_RATE = 0.05;
 const TAX_RATE = 0.10;
+const SHIFT_MAX = 60;
+const NOTES_MAX = 500;
 
 type Product = { id: string; name: string; unit: string; sell_price: number | null };
 type Row = { key: string; product_id: string | null; qty: string; unit: string | null };
@@ -46,6 +49,14 @@ function newRow(): Row {
   return { key: crypto.randomUUID(), product_id: null, qty: "", unit: null };
 }
 
+const note = { color: "var(--mp-colors-text-secondary)" };
+
+/**
+ * Record a sales entry (docs/patterns/Form.md): details, the products sold
+ * (a Pixel Table of picker / qty / unit rows), the live sales summary with the
+ * discount, the payment split, then ghost Cancel · primary Save. Errors show
+ * inline; a server error in a Banner.
+ */
 export function SalesForm({ products, paymentMethods }: { products: Product[]; paymentMethods: string[] }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -55,9 +66,9 @@ export function SalesForm({ products, paymentMethods }: { products: Product[]; p
   const [discountText, setDiscountText] = useState("");
   const [notes, setNotes] = useState("");
   const [rows, setRows] = useState<Row[]>([newRow()]);
-  const [payments, setPayments] = useState<{ key: string; method: string; amount: string }[]>([
-    { key: crypto.randomUUID(), method: "", amount: "" },
-  ]);
+  const [payments, setPayments] = useState<PaymentLine[]>([newPaymentLine()]);
+  const [submitted, setSubmitted] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const priceOf = (id: string | null) => Number(products.find((p) => p.id === id)?.sell_price ?? 0);
   const grossSales = rows.reduce((sum, r) => (r.product_id && r.qty ? sum + parseDecimal(r.qty) * priceOf(r.product_id) : sum), 0);
@@ -70,6 +81,10 @@ export function SalesForm({ products, paymentMethods }: { products: Product[]; p
   const allocated = filledPayments.reduce((s, p) => s + parseDecimal(p.amount), 0);
   const paymentsBalanced = filledPayments.length === 0 || Math.round(allocated) === Math.round(netSales);
 
+  const validRows = rows.filter((r) => r.product_id && r.qty && r.unit);
+  const productsError = submitted && validRows.length === 0 ? "You must add at least one product with a qty" : null;
+  const paymentsError = submitted && !paymentsBalanced ? "Payment total must equal net sales" : null;
+
   function removeRow(key: string) {
     setRows((p) => (p.length > 1 ? p.filter((r) => r.key !== key) : p));
   }
@@ -77,7 +92,7 @@ export function SalesForm({ products, paymentMethods }: { products: Product[]; p
     setRows((p) => p.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   }
 
-  // Toggling from a row's dropdown: an unselected product fills the row when it
+  // Toggling from a row's picker: an unselected product fills the row when it
   // is still blank, otherwise it becomes a new row. Unselecting drops its row.
   function toggleProductForRow(rowKey: string, id: string) {
     setRows((prev) => {
@@ -102,9 +117,10 @@ export function SalesForm({ products, paymentMethods }: { products: Product[]; p
   }
 
   function handleSubmit() {
-    const validRows = rows.filter((r) => r.product_id && r.qty && r.unit);
-    if (!validRows.length) { toast.error("Add at least one product with a quantity"); return; }
-    if (!paymentsBalanced) { toast.error("Payment total must equal net sales"); return; }
+    setSubmitted(true);
+    setServerError(null);
+    // rule/btn-no-disabled-validation: Save stays clickable; errors show inline.
+    if (!validRows.length || !paymentsBalanced) return;
 
     start(async () => {
       const res = await createSalesEntry({
@@ -120,277 +136,208 @@ export function SalesForm({ products, paymentMethods }: { products: Product[]; p
         })),
       });
 
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        setServerError(res.error);
+        return;
+      }
       toast.success("Sales entry recorded");
       router.push(`/sales/${res.id}`);
     });
   }
 
   const totalItems = rows.filter((r) => r.product_id && r.qty).length;
-  const selectedProductIds = rows
-    .map((r) => r.product_id)
-    .filter((id): id is string => Boolean(id));
+  const selectedProductIds = new Set(rows.map((r) => r.product_id).filter((id): id is string => Boolean(id)));
 
   return (
-    <div className="flex flex-col flex-1 gap-6">
-      {/* Header fields */}
-      <section className="space-y-4">
-        <h2 className="text-sm font-semibold">Details</h2>
-        <div className="max-w-lg space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="entry-date">Date</Label>
-              <Input
-                id="entry-date"
-                type="date"
-                value={entryDate}
-                onChange={(e) => setEntryDate(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="shift">Shift</Label>
-              <Input
-                id="shift"
-                value={shift}
-                onChange={(e) => setShift(e.target.value)}
-                placeholder="e.g. Morning, Evening"
-                maxLength={60}
-              />
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="notes">Notes</Label>
-            <Textarea
-              id="notes"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={2}
-              maxLength={500}
-            />
-          </div>
-        </div>
-      </section>
+    <FormLayout
+      onSubmit={(e) => {
+        e.preventDefault();
+        handleSubmit();
+      }}
+    >
+      {serverError && <Banner variant="danger">{serverError}</Banner>}
 
-      {/* Products sold */}
-      <section className="space-y-4">
-        <h2 className="text-sm font-semibold">Products sold</h2>
-        <div className="border table-outer rounded-lg overflow-x-auto">
-          <Table className="w-auto min-w-full table-fixed">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-8">#</TableHead>
-                <TableHead className="w-[240px]">Product</TableHead>
-                <TableHead className="w-[160px]">Qty sold</TableHead>
-                <TableHead className="w-[160px]">Unit</TableHead>
-                <TableHead className="w-8" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row, idx) => (
-                <SalesRowField
-                  key={row.key}
-                  row={row}
-                  index={idx}
-                  products={products}
-                  selectedIds={selectedProductIds}
-                  onProductToggle={(id) => toggleProductForRow(row.key, id)}
-                  onQtyChange={(qty) => updateRow(row.key, { qty })}
-                  onUnitChange={(unit) => updateRow(row.key, { unit })}
-                  onRemove={rows.length > 1 ? () => removeRow(row.key) : undefined}
+      <FormSection title="Details">
+        <FormRow>
+          <FormControl label="Date" htmlFor="entry-date">
+            <Input id="entry-date" type="date" value={entryDate} onChange={(e) => setEntryDate(e.target.value)} isFullWidth />
+          </FormControl>
+          <FormControl label="Shift" htmlFor="shift" maxLength={SHIFT_MAX} valueLength={shift.length}>
+            <Input id="shift" value={shift} onChange={(e) => setShift(e.target.value)} maxLength={SHIFT_MAX} isFullWidth />
+          </FormControl>
+        </FormRow>
+        <FormControl label="Notes" htmlFor="notes" maxLength={NOTES_MAX} valueLength={notes.length}>
+          <Textarea
+            id="notes"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            rows={2}
+            maxLength={NOTES_MAX}
+            isFullWidth
+          />
+        </FormControl>
+      </FormSection>
+
+      <FormSection title="Products sold">
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell align="right">No.</TableHeaderCell>
+              <TableHeaderCell>Product</TableHeaderCell>
+              <TableHeaderCell>Qty sold</TableHeaderCell>
+              <TableHeaderCell>Unit</TableHeaderCell>
+              <TableHeaderCell aria-label="Remove" />
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {rows.map((row, idx) => (
+              <SalesRowField
+                key={row.key}
+                row={row}
+                index={idx}
+                products={products}
+                isSelected={(id) => selectedProductIds.has(id)}
+                onProductToggle={(id) => toggleProductForRow(row.key, id)}
+                onQtyChange={(qty) => updateRow(row.key, { qty })}
+                onUnitChange={(unit) => updateRow(row.key, { unit })}
+                onRemove={rows.length > 1 ? () => removeRow(row.key) : undefined}
+              />
+            ))}
+          </TableBody>
+        </Table>
+        {productsError && (
+          <Text size="body-small" role="alert" style={{ color: "var(--mp-colors-text-danger)" }}>
+            {productsError}
+          </Text>
+        )}
+        <div>
+          <Button type="button" variant="secondary" onClick={addRow}>
+            Add product
+          </Button>
+        </div>
+        {totalItems > 0 && (
+          <Text size="body-small" style={note}>
+            {totalItems} product{totalItems !== 1 ? "s" : ""} — stock will be deducted from ingredients and prep items
+            based on each product&apos;s recipe.
+          </Text>
+        )}
+      </FormSection>
+
+      <FormSection title="Sales summary">
+        <TotalsList
+          subtotalFirst
+          rows={[
+            { label: "Gross sales", value: formatRp(grossSales) },
+            {
+              label: "Total discount",
+              value: (
+                <Input
+                  aria-label="Total discount"
+                  inputMode="decimal"
+                  value={discountText}
+                  onChange={(e) => setDiscountText(cleanDecimal(e.target.value))}
+                  style={{ width: "var(--mp-spacing-40)", textAlign: "right" }}
                 />
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-
-        <Button type="button" variant="secondary" onClick={addRow}>
-          <Plus className="size-4" /> Add product
-        </Button>
-      </section>
-
-      {/* Money summary */}
-      <section className="space-y-3 max-w-sm">
-        <h2 className="text-sm font-semibold">Sales summary</h2>
-        <div className="space-y-2 rounded-lg border p-4 text-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Gross sales</span>
-            <span className="tabular-nums font-medium">{formatRp(grossSales)}</span>
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            <Label htmlFor="discount" className="text-muted-foreground font-normal">Total discount</Label>
-            <div className="w-40">
-              <DecimalInput id="discount" value={discountText} onValueChange={setDiscountText} className="h-9 text-right" />
-            </div>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Service charge (5%)</span>
-            <span className="tabular-nums">{formatRp(serviceCharge)}</span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Tax (PB1 10%)</span>
-            <span className="tabular-nums">{formatRp(taxTotal)}</span>
-          </div>
-          <div className="flex items-center justify-between border-t pt-2">
-            <span className="font-medium">Net sales</span>
-            <span className="tabular-nums font-semibold">{formatRp(netSales)}</span>
-          </div>
-        </div>
-        <p className="text-xs text-muted-foreground">
+              ),
+            },
+            { label: "Service charge (5%)", value: formatRp(serviceCharge) },
+            { label: "Tax (PB1 10%)", value: formatRp(taxTotal) },
+          ]}
+          total={{ label: "Net sales", value: formatRp(netSales) }}
+        />
+        <Text size="body-small" style={note}>
           Service charge is 5% of gross (before discount); tax is 10% of gross − discount + service charge.
-        </p>
-      </section>
+        </Text>
+      </FormSection>
 
-      {/* Payment split */}
-      <section className="space-y-3 max-w-md">
-        <h2 className="text-sm font-semibold">Payment methods</h2>
-        <div className="space-y-2">
-          {payments.map((p) => (
-            <div key={p.key} className="flex items-center gap-2">
-              <Select value={p.method || undefined} onValueChange={(v) => setPayments((prev) => prev.map((x) => (x.key === p.key ? { ...x, method: v } : x)))}>
-                <SelectTrigger className="flex-1"><SelectValue placeholder="Select payment method" /></SelectTrigger>
-                <SelectContent>
-                  {paymentMethods.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
-                </SelectContent>
-              </Select>
-              <div className="w-40">
-                <DecimalInput
-                  value={p.amount}
-                  onValueChange={(v) => setPayments((prev) => prev.map((x) => (x.key === p.key ? { ...x, amount: v } : x)))}
-                  className="h-10 text-right"
-                />
-              </div>
-              <Button type="button" variant="ghost" iconOnly className="shrink-0 text-destructive hover:text-destructive" onClick={() => setPayments((prev) => (prev.length > 1 ? prev.filter((x) => x.key !== p.key) : prev))}
-              >
-                <Trash2 className="size-4" />
-              </Button>
-            </div>
-          ))}
-        </div>
-        <Button type="button" variant="secondary" onClick={() => setPayments((prev) => [...prev, { key: crypto.randomUUID(), method: "", amount: "" }])}>
-          <Plus className="size-4" /> Add payment method
-        </Button>
-      </section>
+      <FormSection title="Payment">
+        <SalesPaymentsField payments={payments} onChange={setPayments} methods={paymentMethods} error={paymentsError} />
+      </FormSection>
 
-      {/* Stock note */}
-      {totalItems > 0 && (
-        <p className="text-sm text-muted-foreground">
-          {totalItems} product{totalItems !== 1 ? "s" : ""} — stock will be deducted from ingredients and prep items based on each product&apos;s recipe.
-        </p>
-      )}
-
-      {/* Actions */}
-      <div className="flex justify-end gap-2">
-        <Button variant="ghost" onClick={() => router.push("/sales")} isDisabled={pending}>
+      <FormActions>
+        <Button type="button" variant="ghost" onClick={() => router.push("/sales")}>
           Cancel
         </Button>
-        <Button onClick={handleSubmit} isDisabled={pending}>
-          {pending ? "Recording..." : "Record sales"}
+        <Button type="submit" isLoading={pending}>
+          Save
         </Button>
-      </div>
-    </div>
+      </FormActions>
+    </FormLayout>
   );
 }
 
 function SalesRowField({
-  row, index, products, selectedIds, onProductToggle, onQtyChange, onUnitChange, onRemove,
+  row, index, products, isSelected, onProductToggle, onQtyChange, onUnitChange, onRemove,
 }: {
   row: Row;
   index: number;
   products: Product[];
-  selectedIds: string[];
+  isSelected: (id: string) => boolean;
   onProductToggle: (id: string) => void;
   onQtyChange: (qty: string) => void;
   onUnitChange: (unit: string) => void;
   onRemove?: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [unitOpen, setUnitOpen] = useState(false);
-
-  const selected = new Set(selectedIds);
   const selectedProduct = products.find((p) => p.id === row.product_id) ?? null;
   const units = selectedProduct ? compatibleUnits(selectedProduct.unit) : [];
+  const n = index + 1;
 
   return (
     <TableRow>
-      <TableCell className="text-muted-foreground text-sm tabular-nums">{index + 1}</TableCell>
+      <TableCell align="right">{n}</TableCell>
 
       <TableCell>
-        <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger asChild>
-            <ComboboxTrigger type="button" className="w-full justify-between font-normal">
-              <span className={cn("truncate", !selectedProduct && "text-muted-foreground")}>
-                {selectedProduct ? selectedProduct.name : "Select product"}
-              </span>
-              <ChevronsUpDown className="size-4 opacity-50 shrink-0 ml-1" />
-            </ComboboxTrigger>
-          </PopoverTrigger>
-          <PopoverContent className="w-72 p-0" align="start">
-            <Command>
-              <CommandInput placeholder="Search products..." />
-              <CommandList>
-                <CommandEmpty>No products found.</CommandEmpty>
-                <CommandGroup>
-                  {products.map((p) => (
-                    <CommandItem key={p.id} value={p.name} onSelect={() => onProductToggle(p.id)}>
-                      <span
-                        className={cn(
-                          "flex size-4 shrink-0 items-center justify-center rounded-sm border",
-                          selected.has(p.id)
-                            ? "border-primary bg-primary text-primary-foreground"
-                            : "border-border"
-                        )}
-                      >
-                        {selected.has(p.id) && <Check className="size-3" />}
-                      </span>
-                      <span className="truncate">{p.name}</span>
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
+        <div style={{ minWidth: "var(--mp-spacing-64)" }}>
+          <ChecklistPicker
+            ariaLabel={`Product, row ${n}`}
+            placeholder="Product"
+            label={selectedProduct?.name ?? null}
+            searchLabel="Search products"
+            emptyText="No products found"
+            isOpen={open}
+            onOpenChange={setOpen}
+            options={products.map((p) => ({ value: p.id, label: p.name }))}
+            checked={isSelected}
+            onToggle={onProductToggle}
+          />
+        </div>
       </TableCell>
 
       <TableCell>
-        <DecimalInput
-          min="0" step="any"
+        <Input
+          aria-label={`Qty sold, row ${n}`}
+          inputMode="decimal"
           value={row.qty}
-          onValueChange={(v) => onQtyChange(v)}
-          className="w-full"
+          onChange={(e) => onQtyChange(cleanDecimal(e.target.value))}
+          style={{ width: "var(--mp-spacing-24)" }}
         />
       </TableCell>
 
       <TableCell>
-        <Popover open={unitOpen} onOpenChange={setUnitOpen}>
-          <PopoverTrigger asChild>
-            <ComboboxTrigger type="button" isDisabled={!selectedProduct} className="w-full justify-between font-normal px-2">
-              <span className={cn(!row.unit && "text-muted-foreground")}>{row.unit ?? "Unit"}</span>
-              <ChevronsUpDown className="size-3.5 opacity-50 shrink-0" />
-            </ComboboxTrigger>
-          </PopoverTrigger>
-          <PopoverContent className="w-36 p-0" align="start">
-            <Command>
-              <CommandList>
-                <CommandGroup>
-                  {units.map((u) => (
-                    <CommandItem key={u} value={u}
-                      onSelect={() => { onUnitChange(u); setUnitOpen(false); }}>
-                      <Check className={cn("size-4", row.unit === u ? "opacity-100" : "opacity-0")} />
-                      {u}
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
+        <div style={{ width: "var(--mp-spacing-32)" }}>
+          <Autocomplete
+            aria-label={`Unit, row ${n}`}
+            placeholder="Unit"
+            value={row.unit}
+            onChange={(v) => v && onUnitChange(v)}
+            isSearchable={false}
+            isDisabled={!selectedProduct}
+            options={units.map((u) => ({ value: u, label: u }))}
+          />
+        </div>
       </TableCell>
 
-      <TableCell className="px-2">
-        <Button type="button" variant="ghost" iconOnly onClick={onRemove} isDisabled={!onRemove} className="text-muted-foreground">
-          <Trash2 className="size-4" />
-        </Button>
+      <TableCell align="right">
+        {onRemove && (
+          <Tooltip content="Remove product">
+            <Button type="button" variant="ghost" iconOnly aria-label={`Remove row ${n}`} onClick={onRemove}>
+              <Icon size="sm">
+                <Trash2 />
+              </Icon>
+            </Button>
+          </Tooltip>
+        )}
       </TableCell>
     </TableRow>
   );

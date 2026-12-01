@@ -2,24 +2,27 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast, ComboboxTrigger } from "@/pixel";
-import { Trash2, Check, ChevronsUpDown, GripVertical } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Button } from "@/pixel";
-import { DecimalInput } from "@/components/ui/decimal-input";
-import { Textarea } from "@/components/ui/textarea";
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { unitOptionsForItem } from "@/lib/units";
+  Autocomplete,
+  Banner,
+  Button,
+  FormActions,
+  FormControl,
+  FormLayout,
+  FormSection,
+  Icon,
+  Input,
+  Text,
+  Textarea,
+  Tooltip,
+  toast,
+} from "@/pixel";
+import { GripVertical, Trash2 } from "@/pixel/icons";
+import { cleanDecimal } from "@/components/shared/decimal";
 import { ItemQty } from "@/components/shared/item-qty";
+import { unitOptionsForItem } from "@/lib/units";
 import { createPurchaseRequest, updatePurchaseRequest } from "@/app/actions/purchasing";
+import { ChecklistPicker } from "@/components/purchasing/checklist-picker";
 import {
   DndContext,
   closestCenter,
@@ -65,6 +68,13 @@ type Props = {
   initialRows?: { item_id: string; qty: string; unit: string }[];
 };
 
+const NOTE_MAX = 500;
+
+/**
+ * Create or edit a purchase request (docs/patterns/Form.md): the item rows
+ * (multi-pick, drag to reorder, qty + unit, current stock under each), a
+ * note, then ghost Cancel · secondary Save as draft · primary Submit request.
+ */
 export function PurchaseRequestForm({ items, requestId, initialNote, initialRows }: Props) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -75,6 +85,7 @@ export function PurchaseRequestForm({ items, requestId, initialNote, initialRows
       : [newRow()]
   );
   const [draftMode, setDraftMode] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
 
   function removeRow(key: string) {
     setRows((prev) => prev.filter((r) => r.key !== key));
@@ -84,17 +95,7 @@ export function PurchaseRequestForm({ items, requestId, initialNote, initialRows
     setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   }
 
-  function handleItemSelect(key: string, itemId: string) {
-    const item = items.find((i) => i.id === itemId);
-    updateRow(key, { item_id: itemId, unit: item?.unit ?? null });
-    // Ensure trailing empty row
-    setRows((prev) => {
-      const last = prev[prev.length - 1];
-      return last.item_id && last.key !== key ? [...prev, newRow()] : prev;
-    });
-  }
-
-  // Called when multi-select picker closes with selected item IDs
+  // Called when the multi-select picker confirms its selected item IDs.
   function handleMultiItemSelect(key: string, itemIds: string[]) {
     if (itemIds.length === 0) return;
     // Filter out items already used in other rows
@@ -102,27 +103,21 @@ export function PurchaseRequestForm({ items, requestId, initialNote, initialRows
     const filtered = itemIds.filter((id) => !otherUsed.has(id));
     if (filtered.length === 0) return;
     const [first, ...rest] = filtered;
-    // Set first item on current row
     const firstItem = items.find((i) => i.id === first);
-    updateRow(key, { item_id: first, unit: firstItem?.unit ?? null });
-    // Add new rows for remaining items
-    if (rest.length > 0) {
-      setRows((prev) => {
-        const idx = prev.findIndex((r) => r.key === key);
-        const newRows = rest.map((id) => {
-          const it = items.find((i) => i.id === id);
-          return { ...newRow(), item_id: id, unit: it?.unit ?? null };
-        });
-        const updated = [...prev.slice(0, idx + 1), ...newRows, ...prev.slice(idx + 1)];
-        // Ensure there's always a trailing empty row
-        const last = updated[updated.length - 1];
-        if (last.item_id) updated.push(newRow());
-        return updated;
+    setRows((prev) => {
+      const idx = prev.findIndex((r) => r.key === key);
+      const updated = prev.map((r) => (r.key === key ? { ...r, item_id: first, unit: firstItem?.unit ?? null } : r));
+      const newRows = rest.map((id) => {
+        const it = items.find((i) => i.id === id);
+        return { ...newRow(), item_id: id, unit: it?.unit ?? null };
       });
-    }
+      const next = [...updated.slice(0, idx + 1), ...newRows, ...updated.slice(idx + 1)];
+      // Always keep a trailing empty row to add the next item.
+      if (next[next.length - 1].item_id) next.push(newRow());
+      return next;
+    });
   }
 
-  // DnD setup
   const sensors = useSensors(useSensor(PointerSensor));
 
   function handleDragEnd(event: DragEndEvent) {
@@ -136,8 +131,9 @@ export function PurchaseRequestForm({ items, requestId, initialNote, initialRows
     }
   }
 
-  function submit(e: React.FormEvent, asDraft: boolean) {
-    e.preventDefault();
+  function submit(asDraft: boolean) {
+    setDraftMode(asDraft);
+    setServerError(null);
     const payload = {
       note: note.trim() || undefined,
       items: rows
@@ -153,7 +149,10 @@ export function PurchaseRequestForm({ items, requestId, initialNote, initialRows
       const res = requestId
         ? await updatePurchaseRequest(requestId, payload)
         : await createPurchaseRequest(payload);
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        setServerError(res.error);
+        return;
+      }
       toast.success(asDraft ? "Draft saved" : "Purchase request submitted");
       router.push(`/purchasing/requests/${res.id ?? requestId}`);
       router.refresh();
@@ -161,10 +160,16 @@ export function PurchaseRequestForm({ items, requestId, initialNote, initialRows
   }
 
   return (
-    <form onSubmit={(e) => submit(e, draftMode)} className="flex flex-col flex-1 gap-6">
-      <section className="space-y-4">
-        <h2 className="text-sm font-semibold">Items to purchase</h2>
-        <div className="space-y-6">
+    <FormLayout
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit(false);
+      }}
+    >
+      {serverError && <Banner variant="danger">{serverError}</Banner>}
+
+      <FormSection title="Items to purchase">
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
             <SortableContext items={rows.map((r) => r.key)} strategy={verticalListSortingStrategy}>
               {rows.map((row, idx) => {
@@ -181,7 +186,6 @@ export function PurchaseRequestForm({ items, requestId, initialNote, initialRows
                     index={idx}
                     canDrag={!isTrailingEmpty}
                     items={items.filter((i) => !usedItemIds.has(i.id) || i.id === row.item_id)}
-                    onItemSelect={(id) => handleItemSelect(row.key, id)}
                     onMultiItemSelect={(ids) => handleMultiItemSelect(row.key, ids)}
                     onQtyChange={(qty) => updateRow(row.key, { qty })}
                     onUnitChange={(unit) => updateRow(row.key, { unit })}
@@ -192,33 +196,33 @@ export function PurchaseRequestForm({ items, requestId, initialNote, initialRows
             </SortableContext>
           </DndContext>
         </div>
-      </section>
+      </FormSection>
 
-      <section className="space-y-4">
-        <h2 className="text-sm font-semibold">Note</h2>
-        <Textarea
-          id="note"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          rows={3}
-          maxLength={500}
-        />
-      </section>
+      <FormSection>
+        <FormControl label="Note" htmlFor="note" maxLength={NOTE_MAX} valueLength={note.length}>
+          <Textarea
+            id="note"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            rows={3}
+            maxLength={NOTE_MAX}
+            isFullWidth
+          />
+        </FormControl>
+      </FormSection>
 
-      <div className="flex justify-end gap-2">
+      <FormActions>
         <Button type="button" variant="ghost" onClick={() => router.back()}>
           Cancel
         </Button>
-        <Button type="submit" variant="secondary" isDisabled={pending} onClick={() => setDraftMode(true)}
-        >
-          {pending && draftMode ? "Saving..." : "Save as draft"}
+        <Button type="button" variant="secondary" isLoading={pending && draftMode} onClick={() => submit(true)}>
+          Save as draft
         </Button>
-        <Button type="submit" isDisabled={pending} onClick={() => setDraftMode(false)}
-        >
-          {pending && !draftMode ? "Submitting..." : "Submit request"}
+        <Button type="submit" isLoading={pending && !draftMode}>
+          Submit request
         </Button>
-      </div>
-    </form>
+      </FormActions>
+    </FormLayout>
   );
 }
 
@@ -228,7 +232,6 @@ function RequestRowField({
   index,
   canDrag,
   items,
-  onItemSelect,
   onMultiItemSelect,
   onQtyChange,
   onUnitChange,
@@ -239,38 +242,24 @@ function RequestRowField({
   index: number;
   canDrag: boolean;
   items: ItemStock[];
-  onItemSelect: (id: string) => void;
   onMultiItemSelect: (ids: string[]) => void;
   onQtyChange: (qty: string) => void;
   onUnitChange: (unit: string) => void;
   onRemove?: () => void;
 }) {
   const [itemOpen, setItemOpen] = useState(false);
-  const [unitOpen, setUnitOpen] = useState(false);
   const [pendingIds, setPendingIds] = useState<string[]>([]);
 
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.5 : 1,
-  };
 
   function handleOpenChange(open: boolean) {
-    if (open) {
-      // Pre-select current item if any
-      setPendingIds(row.item_id ? [row.item_id] : []);
-    } else {
-      // On close: cancel (don't apply pending)
-      setPendingIds([]);
-    }
+    // Opening pre-selects the row's item; closing without "Add" cancels.
+    setPendingIds(open && row.item_id ? [row.item_id] : []);
     setItemOpen(open);
   }
 
   function toggleItem(itemId: string) {
-    setPendingIds((prev) =>
-      prev.includes(itemId) ? prev.filter((x) => x !== itemId) : [...prev, itemId]
-    );
+    setPendingIds((prev) => (prev.includes(itemId) ? prev.filter((x) => x !== itemId) : [...prev, itemId]));
   }
 
   function confirmSelection() {
@@ -282,127 +271,129 @@ function RequestRowField({
   const selectedItem = items.find((i) => i.id === row.item_id) ?? null;
   // Include the item's custom conversion units (box, karton, …) in the picker.
   const units = selectedItem ? unitOptionsForItem(selectedItem) : [];
-  const displayUnit = row.unit ?? selectedItem?.unit ?? null;
+  const n = index + 1;
 
   return (
-    <div ref={setNodeRef} style={style} className="space-y-1">
-      <div className="flex items-center gap-2">
-        {/* Drag handle */}
+    <div
+      ref={setNodeRef}
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.5 : 1,
+        display: "flex",
+        flexDirection: "column",
+        gap: "var(--mp-spacing-1)",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
         {canDrag ? (
-          <button
-            type="button"
-            {...attributes}
-            {...listeners}
-            className="cursor-grab text-muted-foreground hover:text-foreground shrink-0 touch-none"
-            tabIndex={-1}
-            aria-label="Drag to reorder"
-          >
-            <GripVertical className="size-4" />
-          </button>
+          <Tooltip content="Drag to reorder">
+            <Button
+              type="button"
+              variant="ghost"
+              iconOnly
+              aria-label={`Drag row ${n} to reorder`}
+              {...attributes}
+              {...listeners}
+              tabIndex={-1}
+              style={{ cursor: "grab", touchAction: "none", flexShrink: 0 }}
+            >
+              <Icon size="sm">
+                <GripVertical />
+              </Icon>
+            </Button>
+          </Tooltip>
         ) : (
-          <div className="size-4 shrink-0" />
+          <span aria-hidden="true" style={{ width: "var(--mp-sizes-9)", flexShrink: 0 }} />
         )}
 
-        <span className="text-sm text-muted-foreground w-5 text-right shrink-0">{index + 1}.</span>
+        <Text as="span" style={{ width: "var(--mp-spacing-6)", textAlign: "right", flexShrink: 0 }}>
+          {n}.
+        </Text>
 
-        {/* Item picker — multi-select */}
-        <Popover open={itemOpen} onOpenChange={handleOpenChange}>
-          <PopoverTrigger asChild>
-            <ComboboxTrigger type="button" className="flex-1 justify-between font-normal min-w-0"
-            >
-              <span className={cn("truncate", !selectedItem && "text-muted-foreground")}>
-                {selectedItem ? selectedItem.name : "Select item"}
-              </span>
-              <ChevronsUpDown className="size-4 opacity-50 shrink-0 ml-1" />
-            </ComboboxTrigger>
-          </PopoverTrigger>
-          <PopoverContent className="w-72 p-0" align="start">
-            <Command>
-              <CommandInput placeholder="Search items..." />
-              <CommandList>
-                <CommandEmpty>No items found.</CommandEmpty>
-                <CommandGroup>
-                  {items.map((item) => (
-                    <CommandItem
-                      key={item.id}
-                      value={item.name}
-                      onSelect={() => toggleItem(item.id)}
-                      className="flex items-center gap-2 py-1.5"
-                    >
-                      <Check className={cn("size-4 shrink-0", pendingIds.includes(item.id) ? "opacity-100" : "opacity-0")} />
-                      <span className="flex-1 truncate">{item.name}</span>
-                      <span className="w-16 text-xs text-muted-foreground capitalize text-right shrink-0">{item.type}</span>
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-            <div className="border-t p-2">
-              <Button type="button" className="w-full" isDisabled={pendingIds.length === 0} onClick={confirmSelection}
-              >
-                {pendingIds.length > 0 ? `Add ${pendingIds.length} item${pendingIds.length > 1 ? "s" : ""}` : "Select items"}
-              </Button>
-            </div>
-          </PopoverContent>
-        </Popover>
+        {/* Item picker — pick several, each fills its own row */}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <ChecklistPicker
+            ariaLabel={`Item, row ${n}`}
+            placeholder="Item"
+            label={selectedItem?.name ?? null}
+            searchLabel="Search items"
+            emptyText="No items found"
+            isOpen={itemOpen}
+            onOpenChange={handleOpenChange}
+            options={items.map((i) => ({ value: i.id, label: i.name, description: i.type }))}
+            checked={(v) => pendingIds.includes(v)}
+            onToggle={toggleItem}
+            footer={
+              <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                <Button type="button" onClick={confirmSelection}>
+                  {pendingIds.length > 0
+                    ? `Add ${pendingIds.length} item${pendingIds.length > 1 ? "s" : ""}`
+                    : "Add items"}
+                </Button>
+              </div>
+            }
+          />
+        </div>
 
         {/* Qty */}
-        <DecimalInput
-          min="0"
-          step="any"
+        <Input
+          aria-label={`Qty, row ${n}`}
+          inputMode="decimal"
           value={row.qty}
-          onValueChange={(v) => onQtyChange(v)}
-          className="w-24 shrink-0"
+          onChange={(e) => onQtyChange(cleanDecimal(e.target.value))}
+          style={{ width: "var(--mp-spacing-24)", flexShrink: 0 }}
         />
 
         {/* Unit */}
-        <Popover open={unitOpen} onOpenChange={setUnitOpen}>
-          <PopoverTrigger asChild>
-            <ComboboxTrigger type="button" isDisabled={!selectedItem} className="w-24 shrink-0 justify-between font-normal px-2"
-            >
-              <span className={cn(!row.unit && "text-muted-foreground")}>
-                {row.unit ?? "Unit"}
-              </span>
-              <ChevronsUpDown className="size-3.5 opacity-50 shrink-0" />
-            </ComboboxTrigger>
-          </PopoverTrigger>
-          <PopoverContent className="w-36 p-0" align="start">
-            <Command>
-              <CommandList>
-                <CommandGroup>
-                  {units.map((u) => (
-                    <CommandItem
-                      key={u}
-                      value={u}
-                      onSelect={() => { onUnitChange(u); setUnitOpen(false); }}
-                    >
-                      <Check className={cn("size-4", row.unit === u ? "opacity-100" : "opacity-0")} />
-                      {u}
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
+        <div style={{ width: "var(--mp-spacing-32)", flexShrink: 0 }}>
+          <Autocomplete
+            aria-label={`Unit, row ${n}`}
+            placeholder="Unit"
+            value={row.unit}
+            onChange={(v) => v && onUnitChange(v)}
+            isSearchable={false}
+            isDisabled={!selectedItem}
+            options={units.map((u) => ({ value: u, label: u }))}
+          />
+        </div>
 
         {/* Remove */}
-        <Button type="button" variant="ghost" iconOnly onClick={onRemove} isDisabled={!onRemove} className="shrink-0 text-muted-foreground"
-        >
-          <Trash2 className="size-4" />
-        </Button>
+        {onRemove ? (
+          <Tooltip content="Remove item">
+            <Button type="button" variant="ghost" iconOnly aria-label={`Remove row ${n}`} onClick={onRemove}>
+              <Icon size="sm">
+                <Trash2 />
+              </Icon>
+            </Button>
+          </Tooltip>
+        ) : (
+          <span aria-hidden="true" style={{ width: "var(--mp-sizes-9)", flexShrink: 0 }} />
+        )}
       </div>
 
-      {/* Current stock — rolled up to the largest packaging unit, independent of
-          the row's chosen unit. */}
+      {/* Current stock — rolled up to the largest packaging unit, independent
+          of the row's chosen unit. */}
       {selectedItem && (
-        <div className="ml-14 flex gap-4 text-xs text-muted-foreground">
-          <span>On hand: <span className="tabular-nums font-medium text-foreground"><ItemQty baseValue={Number(selectedItem.on_hand)} unit={selectedItem.unit} conversions={selectedItem.item_unit_conversions} /></span></span>
-          <span>Reserved: <span className="tabular-nums font-medium text-foreground"><ItemQty baseValue={Number(selectedItem.reserved)} unit={selectedItem.unit} conversions={selectedItem.item_unit_conversions} /></span></span>
-          <span>Available: <span className="tabular-nums font-medium text-foreground"><ItemQty baseValue={Number(selectedItem.on_hand) - Number(selectedItem.reserved)} unit={selectedItem.unit} conversions={selectedItem.item_unit_conversions} /></span></span>
-        </div>
+        <Text
+          size="body-small"
+          style={{
+            color: "var(--mp-colors-text-secondary)",
+            paddingLeft: "calc(var(--mp-sizes-9) + var(--mp-spacing-6) + var(--mp-spacing-4))",
+          }}
+        >
+          On hand:{" "}
+          <ItemQty baseValue={Number(selectedItem.on_hand)} unit={selectedItem.unit} conversions={selectedItem.item_unit_conversions} />
+          {" · "}Reserved:{" "}
+          <ItemQty baseValue={Number(selectedItem.reserved)} unit={selectedItem.unit} conversions={selectedItem.item_unit_conversions} />
+          {" · "}Available:{" "}
+          <ItemQty
+            baseValue={Number(selectedItem.on_hand) - Number(selectedItem.reserved)}
+            unit={selectedItem.unit}
+            conversions={selectedItem.item_unit_conversions}
+          />
+        </Text>
       )}
-
     </div>
   );
 }

@@ -1,18 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import { MoreHorizontal } from "lucide-react";
-import { Button } from "@/pixel";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { TableCell, STICKY_ACTION_CELL } from "@/components/ui/table";
-import { ClickableTableRow } from "@/components/ui/clickable-table-row";
+import { useState, type MouseEvent } from "react";
+import { useRouter } from "next/navigation";
+import { Button, RowActions, TableCell, TableRow, Text } from "@/pixel";
 import { formatId, formatDate, updaterName } from "@/lib/format";
 import { SalesEntryDeleteDialog } from "./sales-entry-delete-dialog";
 import type { Updater } from "@/lib/supabase/types";
@@ -31,6 +21,8 @@ type Props = {
   showRecordedBy?: boolean;
 };
 
+const stop = (e: MouseEvent) => e.stopPropagation();
+
 export function SalesEntryRow({
   id,
   entryDate,
@@ -44,54 +36,45 @@ export function SalesEntryRow({
   showNotes = true,
   showRecordedBy = true,
 }: Props) {
+  const router = useRouter();
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const href = `/sales/${id}`;
+  const number = formatId(id);
 
   return (
     <>
-      <ClickableTableRow href={`/sales/${id}`}>
-        <TableCell className="font-medium tabular-nums">
-          <Link href={`/sales/${id}`} onClick={(e) => e.stopPropagation()} className="hover:underline">
-            {formatId(id)}
-          </Link>
+      {/* The whole row opens the entry; the link and the menu stop the click. */}
+      <TableRow interactive onClick={() => router.push(href)}>
+        <TableCell className="pxl-datatable__td--nowrap">
+          <Button variant="textLink" href={href} onClick={stop}>
+            {number}
+          </Button>
         </TableCell>
-        {showDate && <TableCell className="text-sm">{formatDate(entryDate)}</TableCell>}
-        {showProducts && <TableCell className="tabular-nums text-sm">{itemCount}</TableCell>}
-        {showNotes && (
-          <TableCell className="text-sm truncate">
-            {notes ?? <span className="text-muted-foreground">—</span>}
-          </TableCell>
-        )}
+        {showDate && <TableCell className="pxl-datatable__td--nowrap">{formatDate(entryDate)}</TableCell>}
+        {showProducts && <TableCell align="right">{itemCount}</TableCell>}
+        {showNotes && <TableCell>{notes ?? "—"}</TableCell>}
         {showRecordedBy && (
-          <TableCell className="text-sm">
-            <div>{updaterName(creator)}</div>
-            <div className="text-xs text-muted-foreground">{formatDate(createdAt)}</div>
+          <TableCell className="pxl-datatable__td--nowrap">
+            <Text as="span">{updaterName(creator)}</Text>
+            <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+              {formatDate(createdAt)}
+            </Text>
           </TableCell>
         )}
-        <TableCell />
-        <TableCell className={STICKY_ACTION_CELL}>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" iconOnly className="size-8">
-                <MoreHorizontal className="size-4" />
-                <span className="sr-only">Open menu</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem asChild>
-                <Link href={`/sales/${id}`}>View details</Link>
-              </DropdownMenuItem>
-              {canDelete && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => setDeleteOpen(true)}>Delete</DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+        <TableCell align="right" onClick={stop}>
+          <RowActions
+            label={`Actions for ${number}`}
+            groups={[
+              [{ label: "View details", href }],
+              [{ label: "Delete", onClick: () => setDeleteOpen(true), hidden: !canDelete }],
+            ]}
+          />
         </TableCell>
-      </ClickableTableRow>
+      </TableRow>
 
-      <SalesEntryDeleteDialog id={id} open={deleteOpen} onOpenChange={setDeleteOpen} />
+      {canDelete && (
+        <SalesEntryDeleteDialog id={id} number={number} open={deleteOpen} onOpenChange={setDeleteOpen} />
+      )}
     </>
   );
 }

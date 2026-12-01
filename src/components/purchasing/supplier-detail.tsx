@@ -1,30 +1,37 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import Link from "next/link";
+import { useState, useTransition, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { Check, MessageCircle, MoreHorizontal, Plus } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
 import {
-  Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
-} from "@/components/ui/command";
-import {
-  Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow, STICKY_ACTION_HEAD, STICKY_ACTION_CELL,
-} from "@/components/ui/table";
-import { ClickableTableRow } from "@/components/ui/clickable-table-row";
-import { DetailActionsMenu } from "@/components/ui/detail-actions-menu";
-import { DetailBackButton } from "@/components/employees/detail-back-button";
-import { SupplierFormDialog, SupplierDeleteDialog } from "@/components/purchasing/supplier-dialogs";
+  Badge,
+  Banner,
+  Button,
+  ButtonGroup,
+  Checkbox,
+  DetailBody,
+  DetailSection,
+  EmptyState,
+  FormControl,
+  InfoList,
+  Input,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  RowActions,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  Text,
+  TextLink,
+  badgeColor,
+  toast,
+} from "@/pixel";
 import { addItemSuppliers, removeItemSupplier, setPrimaryItemSupplier } from "@/app/actions/item-suppliers";
 import { formatDate } from "@/lib/format";
 import { waLink } from "@/lib/whatsapp";
@@ -43,25 +50,31 @@ export type SupplierIngredientRow = {
 
 type IngredientOption = { id: string; name: string; categoryName: string | null };
 
+const stop = (e: MouseEvent) => e.stopPropagation();
+const secondary = { color: "var(--mp-colors-text-secondary)" };
+
+/**
+ * The supplier detail body (details-page-format.md § C, master data): the
+ * supplier info rows, then its ingredients in a Pixel Table with search,
+ * "Add ingredients", Set as primary and Remove. The title bar (with Edit /
+ * Delete) is the page's.
+ */
 export function SupplierDetail({
   supplier,
   ingredients,
   ingredientOptions,
-  canEditSupplier,
   canEditIngredients,
 }: {
   supplier: SupplierWithPics;
   ingredients: SupplierIngredientRow[];
   ingredientOptions: IngredientOption[];
-  canEditSupplier: boolean;
   canEditIngredients: boolean;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [editOpen, setEditOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [removing, setRemoving] = useState<SupplierIngredientRow | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
   const [q, setQ] = useState("");
 
   const filtered = ingredients.filter((r) => {
@@ -72,171 +85,151 @@ export function SupplierDetail({
   function makePrimary(row: SupplierIngredientRow) {
     start(async () => {
       const res = await setPrimaryItemSupplier(row.itemId, supplier.id);
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        // A menu action failing on the server: no field to show it next to.
+        toast.error(res.error); // pixel-police-allow-toast-error
+        return;
+      }
       toast.success(`${supplier.name} is now the primary supplier for ${row.name}`);
       router.refresh();
     });
+  }
+
+  function closeRemove() {
+    setRemoving(null);
+    setRemoveError(null);
   }
 
   function remove() {
     if (!removing) return;
     start(async () => {
       const res = await removeItemSupplier(removing.itemId, supplier.id);
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        setRemoveError(res.error);
+        return;
+      }
       toast.success(`${removing.name} removed`);
-      setRemoving(null);
+      closeRemove();
       router.refresh();
     });
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <DetailBackButton href="/purchasing/suppliers" />
-          <h1 className="text-2xl font-semibold tracking-tight">{supplier.name}</h1>
-        </div>
-        {canEditSupplier && (
-          <DetailActionsMenu>
-            <DropdownMenuItem onSelect={() => setEditOpen(true)}>Edit</DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => setDeleteOpen(true)}>Delete</DropdownMenuItem>
-          </DetailActionsMenu>
-        )}
-      </div>
+    <DetailBody>
+      <DetailSection title="Supplier info">
+        <InfoList
+          rows={[
+            {
+              label: "PIC",
+              value:
+                supplier.supplier_pics.length === 0
+                  ? null
+                  : supplier.supplier_pics.map((p) => (
+                      <span key={p.id} style={{ display: "flex", flexWrap: "wrap", columnGap: "var(--mp-spacing-2)" }}>
+                        <span>{p.name}</span>
+                        {p.whatsapp && (
+                          <TextLink href={waLink(p.whatsapp)} target="_blank" rel="noopener noreferrer">
+                            {p.whatsapp}
+                          </TextLink>
+                        )}
+                      </span>
+                    )),
+            },
+          ]}
+        />
+      </DetailSection>
 
-      <div className="space-y-2 max-w-2xl">
-        <h2 className="text-sm font-medium">PIC</h2>
-        {supplier.supplier_pics.length === 0 ? (
-          <p className="text-sm text-muted-foreground">—</p>
-        ) : (
-          <ul className="space-y-1">
-            {supplier.supplier_pics.map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center gap-x-2 text-sm">
-                <span>{p.name}</span>
-                {p.whatsapp && (
-                  <a
-                    href={waLink(p.whatsapp)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs text-primary hover:underline tabular-nums"
-                  >
-                    <MessageCircle className="size-3" /> {p.whatsapp}
-                  </a>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-medium">
-            Ingredients <span className="text-muted-foreground tabular-nums">({ingredients.length})</span>
-          </h2>
-          <div className="flex items-center gap-2">
-            <Input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search ingredients"
-              className="w-64"
-            />
+      <DetailSection
+        title={`Ingredients (${ingredients.length})`}
+        actions={
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-3)" }}>
+            {ingredients.length > 0 && (
+              <Input
+                variant="search"
+                aria-label="Search ingredients"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                onClear={() => setQ("")}
+                style={{ minWidth: "var(--mp-spacing-64)" }}
+              />
+            )}
             {canEditIngredients && (
-              <Button onClick={() => setAddOpen(true)}>
-                <Plus className="size-4" /> Add ingredients
+              <Button variant="secondary" onClick={() => setAddOpen(true)}>
+                Add ingredients
               </Button>
             )}
           </div>
-        </div>
-
+        }
+      >
         {ingredients.length === 0 ? (
-          <div className="border rounded-lg p-10 text-center text-sm text-muted-foreground">
-            No ingredients linked to this supplier yet.
-          </div>
+          <Text style={secondary}>No ingredients linked to this supplier yet.</Text>
         ) : filtered.length === 0 ? (
-          <div className="border rounded-lg p-10 text-center text-sm text-muted-foreground">
-            No ingredients match your search.
-          </div>
+          <EmptyState
+            inline
+            title="No results found"
+            description="Try another search."
+            action={
+              <Button variant="secondary" onClick={() => setQ("")}>
+                Clear all filters
+              </Button>
+            }
+          />
         ) : (
-          <div className="border table-outer rounded-lg overflow-x-auto">
-            <Table className="w-auto min-w-full table-fixed">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-64">Ingredient</TableHead>
-                  <TableHead className="w-40">Category</TableHead>
-                  <TableHead className="w-56">Primary supplier</TableHead>
-                  <TableHead className="w-44">Last updated</TableHead>
-                  <TableHead className="w-0 p-0" />
-                  <TableHead className={`w-12 ${STICKY_ACTION_HEAD}`} />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.map((r) => (
-                  <ClickableTableRow key={r.itemId} href={`/inventory/ingredients/${r.itemId}`}>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell>Ingredient</TableHeaderCell>
+                <TableHeaderCell>Category</TableHeaderCell>
+                <TableHeaderCell>Primary supplier</TableHeaderCell>
+                <TableHeaderCell>Last updated</TableHeaderCell>
+                <TableHeaderCell aria-label="Actions" />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {filtered.map((r) => {
+                const href = `/inventory/ingredients/${r.itemId}`;
+                return (
+                  <TableRow key={r.itemId} interactive onClick={() => router.push(href)}>
                     <TableCell>
-                      <Link href={`/inventory/ingredients/${r.itemId}`} className="font-medium hover:underline">
+                      <Button variant="textLink" href={href} onClick={stop}>
                         {r.name}
-                      </Link>
+                      </Button>
                     </TableCell>
-                    <TableCell className="text-sm">{r.categoryName ?? "Uncategorized"}</TableCell>
+                    <TableCell>{r.categoryName ?? "Uncategorized"}</TableCell>
                     <TableCell>
-                      {r.isPrimary ? (
-                        <Badge variant="secondary">Primary</Badge>
-                      ) : (
-                        <span className="text-sm text-muted-foreground">{r.primarySupplierName ?? "—"}</span>
+                      {r.isPrimary ? <Badge color={badgeColor("active")}>Primary</Badge> : (r.primarySupplierName ?? "—")}
+                    </TableCell>
+                    <TableCell className="pxl-datatable__td--nowrap">
+                      <Text as="span">{formatDate(r.updatedAt)}</Text>
+                      {r.updaterLabel && (
+                        <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+                          {r.updaterLabel}
+                        </Text>
                       )}
                     </TableCell>
-                    <TableCell>
-                      <div className="text-sm">{formatDate(r.updatedAt)}</div>
-                      {r.updaterLabel && <div className="text-xs text-muted-foreground">{r.updaterLabel}</div>}
+                    <TableCell align="right" onClick={stop}>
+                      <RowActions
+                        label={`Actions for ${r.name}`}
+                        groups={[
+                          [
+                            { label: "View ingredient", href },
+                            {
+                              label: "Set as primary",
+                              onClick: () => makePrimary(r),
+                              hidden: !canEditIngredients || r.isPrimary || pending,
+                            },
+                          ],
+                          [{ label: "Remove", onClick: () => setRemoving(r), hidden: !canEditIngredients }],
+                        ]}
+                      />
                     </TableCell>
-                    <TableCell />
-                    <TableCell className={STICKY_ACTION_CELL}>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" iconOnly className="size-8">
-                            <MoreHorizontal className="size-4" />
-                            <span className="sr-only">Open menu</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem asChild>
-                            <Link href={`/inventory/ingredients/${r.itemId}`}>View ingredient</Link>
-                          </DropdownMenuItem>
-                          {canEditIngredients && !r.isPrimary && (
-                            <DropdownMenuItem disabled={pending} onSelect={() => makePrimary(r)}>
-                              Set as primary
-                            </DropdownMenuItem>
-                          )}
-                          {canEditIngredients && (
-                            <>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem onSelect={() => setRemoving(r)}>Remove</DropdownMenuItem>
-                            </>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </ClickableTableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
         )}
-      </div>
-
-      {canEditSupplier && (
-        <>
-          <SupplierFormDialog open={editOpen} onOpenChange={setEditOpen} supplier={supplier} />
-          <SupplierDeleteDialog
-            supplier={supplier}
-            open={deleteOpen}
-            onOpenChange={setDeleteOpen}
-            redirectAfter="/purchasing/suppliers"
-          />
-        </>
-      )}
+      </DetailSection>
 
       {canEditIngredients && (
         <AddIngredientsDialog
@@ -247,23 +240,36 @@ export function SupplierDetail({
         />
       )}
 
-      <Dialog open={!!removing} onOpenChange={(o) => !o && setRemoving(null)}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Remove {removing?.name}?</DialogTitle>
-            <DialogDescription>
-              {removing?.isPrimary
-                ? `${supplier.name} is the primary supplier for this ingredient. Its next supplier (if any) will become primary.`
-                : `${removing?.name} will no longer be linked to ${supplier.name}.`}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setRemoving(null)}>Cancel</Button>
-            <Button onClick={remove} isDisabled={pending}>{pending ? "Removing…" : "Remove"}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+      {/* Remove the link — confirm first (rule/btn-danger-confirm) */}
+      <Modal isOpen={!!removing} onClose={closeRemove} size="md">
+        <ModalContent>
+          <ModalHeader>
+            Remove {removing?.name}?
+            <ModalCloseButton />
+          </ModalHeader>
+          <ModalBody>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
+              {removeError && <Banner variant="danger">{removeError}</Banner>}
+              <Text>
+                {removing?.isPrimary
+                  ? `${supplier.name} is the primary supplier for this ingredient. Its next supplier (if any) will become primary.`
+                  : `${removing?.name} will no longer be linked to ${supplier.name}.`}
+              </Text>
+            </div>
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button variant="ghost" onClick={closeRemove}>
+                Cancel
+              </Button>
+              <Button variant="danger" onClick={remove} isLoading={pending}>
+                Remove ingredient
+              </Button>
+            </ButtonGroup>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
+    </DetailBody>
   );
 }
 
@@ -282,8 +288,25 @@ function AddIngredientsDialog({
   const router = useRouter();
   const [pending, start] = useTransition();
   const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [search, setSearch] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
+
+  const term = search.trim().toLowerCase();
+  const visible = term
+    ? options.filter((o) => `${o.name} ${o.categoryName ?? ""}`.toLowerCase().includes(term))
+    : options;
+
+  function close() {
+    setPicked(new Set());
+    setSearch("");
+    setError(null);
+    setServerError(null);
+    onOpenChange(false);
+  }
 
   function toggle(id: string) {
+    setError(null);
     setPicked((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -293,53 +316,81 @@ function AddIngredientsDialog({
   }
 
   function submit() {
+    if (picked.size === 0) {
+      setError("You must select at least one ingredient");
+      return;
+    }
     start(async () => {
       const res = await addItemSuppliers({ itemIds: [...picked], supplierIds: [supplierId] });
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        setServerError(res.error);
+        return;
+      }
       toast.success(`${res.added ?? picked.size} ingredient${(res.added ?? picked.size) === 1 ? "" : "s"} added`);
-      setPicked(new Set());
-      onOpenChange(false);
+      close();
       router.refresh();
     });
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) setPicked(new Set()); }}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Add ingredients</DialogTitle>
-          <DialogDescription>
-            Ingredients without a supplier yet will get this supplier as their primary.
-          </DialogDescription>
-        </DialogHeader>
-        <Command className="border rounded-md">
-          <CommandInput placeholder="Search ingredients" />
-          <CommandList className="max-h-72">
-            <CommandEmpty>
-              {options.length === 0 ? "All ingredients are already linked." : "No ingredients found."}
-            </CommandEmpty>
-            <CommandGroup>
-              {options.map((o) => (
-                <CommandItem key={o.id} value={`${o.name} ${o.categoryName ?? ""} ${o.id}`} onSelect={() => toggle(o.id)}>
-                  <Check className={cn("size-4", picked.has(o.id) ? "opacity-100" : "opacity-0")} />
-                  <span className="flex-1 truncate">{o.name}</span>
-                  {o.categoryName && <span className="text-xs text-muted-foreground">{o.categoryName}</span>}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-        <DialogFooter>
-          <DialogClose asChild><Button type="button" variant="ghost">Cancel</Button></DialogClose>
-          <Button onClick={submit} isDisabled={pending || picked.size === 0}>
-            {pending
-              ? "Adding…"
-              : picked.size === 0
-                ? "Add ingredients"
-                : `Add ${picked.size} ingredient${picked.size === 1 ? "" : "s"}`}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <Modal isOpen={open} onClose={close} size="md">
+      <ModalContent>
+        <ModalHeader>
+          Add ingredients
+          <ModalCloseButton />
+        </ModalHeader>
+        <ModalBody>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
+            {serverError && <Banner variant="danger">{serverError}</Banner>}
+            <Text style={secondary}>Ingredients without a supplier yet will get this supplier as their primary.</Text>
+            <Input
+              variant="search"
+              aria-label="Search ingredients"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onClear={() => setSearch("")}
+              isFullWidth
+            />
+            <FormControl isInvalid={!!error} errorMessage={error}>
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "var(--mp-spacing-2)",
+                  maxHeight: "var(--mp-sizes-65)",
+                  overflowY: "auto",
+                }}
+              >
+                {visible.length === 0 ? (
+                  <Text style={secondary}>
+                    {options.length === 0 ? "All ingredients are already linked." : "No ingredients found."}
+                  </Text>
+                ) : (
+                  visible.map((o) => (
+                    <Checkbox
+                      key={o.id}
+                      label={o.name}
+                      description={o.categoryName ?? undefined}
+                      checked={picked.has(o.id)}
+                      onChange={() => toggle(o.id)}
+                    />
+                  ))
+                )}
+              </div>
+            </FormControl>
+          </div>
+        </ModalBody>
+        <ModalFooter>
+          <ButtonGroup footer>
+            <Button type="button" variant="ghost" onClick={close}>
+              Cancel
+            </Button>
+            <Button onClick={submit} isLoading={pending}>
+              {picked.size === 0 ? "Add ingredients" : `Add ${picked.size} ingredient${picked.size === 1 ? "" : "s"}`}
+            </Button>
+          </ButtonGroup>
+        </ModalFooter>
+      </ModalContent>
+    </Modal>
   );
 }

@@ -1,15 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { Input } from "@/components/ui/input";
 import {
+  EmptyState,
+  Input,
   Table,
   TableBody,
   TableCell,
   TableHead,
-  TableHeader,
+  TableHeaderCell,
   TableRow,
-} from "@/components/ui/table";
+  Text,
+} from "@/pixel";
 import { Qty } from "@/components/shared/qty";
 
 type SalesEntryItem = {
@@ -19,50 +21,53 @@ type SalesEntryItem = {
   product: { id: string; name: string } | null;
 };
 
+/**
+ * A sales entry's products (details-page-format.md § A.5): a right-aligned
+ * search above a read-only Pixel Table.
+ */
 export function SalesEntryItemsTable({ items }: { items: SalesEntryItem[] }) {
   const [q, setQ] = useState("");
   const filtered = items.filter((item) => (item.product?.name ?? "").toLowerCase().includes(q.toLowerCase()));
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-end">
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+      <div style={{ display: "flex", justifyContent: "flex-end" }}>
         <Input
-          placeholder="Search products..."
+          variant="search"
+          aria-label="Search products"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          className="w-full sm:w-56"
+          onClear={() => setQ("")}
+          style={{ minWidth: "var(--mp-spacing-64)" }}
         />
       </div>
       {filtered.length === 0 ? (
-        <p className="text-sm text-muted-foreground py-2">No matching products.</p>
+        <EmptyState inline title="No results found" description="Try another search." />
       ) : (
-        <div className="border table-outer rounded-lg overflow-x-auto">
-          <Table className="w-auto min-w-full table-fixed">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-8">#</TableHead>
-                <TableHead className="w-[240px]">Product</TableHead>
-                <TableHead className="w-[160px]">Qty sold</TableHead>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell align="right">No.</TableHeaderCell>
+              <TableHeaderCell>Product</TableHeaderCell>
+              <TableHeaderCell align="right">Qty sold</TableHeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {filtered.map((item, idx) => (
+              <TableRow key={item.id}>
+                <TableCell align="right">{idx + 1}</TableCell>
+                <TableCell>{item.product?.name ?? "—"}</TableCell>
+                <TableCell align="right" className="pxl-datatable__td--nowrap">
+                  <Qty value={item.qty} unit={item.unit} />
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((item, idx) => (
-                <TableRow key={item.id}>
-                  <TableCell className="text-muted-foreground text-sm tabular-nums">
-                    {idx + 1}
-                  </TableCell>
-                  <TableCell className="text-sm font-medium truncate">
-                    {item.product?.name ?? "—"}
-                  </TableCell>
-                  <TableCell className="tabular-nums text-sm">
-                    <Qty value={item.qty} unit={item.unit} />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+            ))}
+          </TableBody>
+        </Table>
       )}
+      <Text size="body-small" style={{ color: "var(--mp-colors-text-secondary)" }}>
+        Showing {filtered.length} of {items.length} products
+      </Text>
     </div>
   );
 }

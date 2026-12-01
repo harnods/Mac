@@ -2,9 +2,12 @@
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useTransition } from "react";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { FilterBar, Input } from "@/pixel";
 
+/**
+ * A report's filter bar: the From / To dates, synced to ?from= and ?to= so
+ * the server page computes the figures for that range.
+ */
 export function ReportDateFilter({ from, to }: { from: string; to: string }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -19,15 +22,25 @@ export function ReportDateFilter({ from, to }: { from: string; to: string }) {
   }
 
   return (
-    <div className="flex items-end gap-2">
-      <div className="space-y-1">
-        <Label htmlFor="from" className="text-xs text-muted-foreground">From</Label>
-        <Input id="from" type="date" defaultValue={from} onChange={(e) => setParam("from", e.target.value)} className="h-9 w-[150px]" />
-      </div>
-      <div className="space-y-1">
-        <Label htmlFor="to" className="text-xs text-muted-foreground">To</Label>
-        <Input id="to" type="date" defaultValue={to} onChange={(e) => setParam("to", e.target.value)} className="h-9 w-[150px]" />
-      </div>
-    </div>
+    <FilterBar
+      left={
+        <>
+          <Input
+            type="date"
+            aria-label="From date"
+            prefix="From"
+            defaultValue={from}
+            onChange={(e) => setParam("from", e.target.value)}
+          />
+          <Input
+            type="date"
+            aria-label="To date"
+            prefix="To"
+            defaultValue={to}
+            onChange={(e) => setParam("to", e.target.value)}
+          />
+        </>
+      }
+    />
   );
 }

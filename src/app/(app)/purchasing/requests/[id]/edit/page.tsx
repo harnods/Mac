@@ -1,10 +1,8 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Button } from "@/pixel";
-import { ArrowLeft } from "lucide-react";
+import { Page } from "@/pixel";
 import { PurchaseRequestForm } from "@/components/purchasing/purchase-request-form";
 
 export const dynamic = "force-dynamic";
@@ -47,17 +45,16 @@ export default async function EditPurchaseRequestPage({
   }));
 
   return (
-    <div className="flex flex-col flex-1 gap-6 max-w-4xl">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" iconOnly className="-ml-2" href={`/purchasing/requests/${id}`}><ArrowLeft className="size-4" /></Button>
-        <h1 className="text-2xl font-semibold tracking-tight">Edit draft request</h1>
-      </div>
+    <Page
+      title="Edit purchase request"
+      breadcrumb={[{ label: "Purchase requests", href: "/purchasing/requests" }]}
+    >
       <PurchaseRequestForm
         items={itemsData ?? []}
         requestId={id}
         initialNote={req.note ?? ""}
         initialRows={initialRows}
       />
-    </div>
+    </Page>
   );
 }

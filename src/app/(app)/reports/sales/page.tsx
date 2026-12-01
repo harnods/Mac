@@ -1,18 +1,33 @@
+import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P, canViewCost } from "@/lib/permissions";
-import { AccessDenied } from "@/components/access-denied";
 import { convert } from "@/lib/units";
 import { effectiveUnitCost } from "@/lib/cogs";
 import { formatRp } from "@/lib/format";
 import { Qty } from "@/components/shared/qty";
 import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from "@/components/ui/table";
+  Accordion,
+  Banner,
+  DetailBody,
+  DetailSection,
+  EmptyState,
+  Page,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "@/pixel";
 import { ReportDateFilter } from "@/components/reports/report-date-filter";
-import { CollapsibleSection } from "@/components/ui/collapsible-section";
+import { ReportFigures } from "@/components/reports/report-figures";
+import { ReportDailyChart } from "@/components/reports/report-daily-chart";
 
 export const dynamic = "force-dynamic";
+
+const TITLE = "Sales report";
+const CRUMBS = [{ label: "Reports", href: "/reports" }];
 
 function isoDaysAgo(days: number): string {
   const d = new Date();
@@ -46,7 +61,13 @@ export default async function SalesReportPage({
   searchParams: Promise<{ from?: string; to?: string }>;
 }) {
   const profile = await getCurrentProfile();
-  if (!can(profile, P.SALES_READ)) return <AccessDenied label="Sales report" />;
+  if (!can(profile, P.SALES_READ)) {
+    return (
+      <Page title={TITLE} breadcrumb={CRUMBS}>
+        <EmptyState title="No access" description="Your role can't view this page. Ask an admin for access." />
+      </Page>
+    );
+  }
   const viewCost = canViewCost(profile);
 
   const sp = await searchParams;
@@ -155,127 +176,136 @@ export default async function SalesReportPage({
   const cogsComplete = ingredientUsage.every((u) => u.cost != null);
   const margin = summary.net > 0 ? ((summary.net - totalCogs) / summary.net) * 100 : null;
 
-  const tile = (label: string, value: string, sub?: string) => (
-    <div className="rounded-lg border p-4">
-      <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
-      <div className="mt-1 text-xl font-semibold tabular-nums">{value}</div>
-      {sub && <div className="text-xs text-muted-foreground mt-0.5">{sub}</div>}
-    </div>
-  );
+  // Net sales per day, oldest first, for the chart.
+  const netByDay = new Map<string, number>();
+  for (const e of entries) netByDay.set(e.entry_date, (netByDay.get(e.entry_date) ?? 0) + Number(e.net_sales));
+  const dailyNet = [...netByDay.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([date, value]) => ({ date, value }));
+
+  const ingredientTable =
+    ingredientUsage.length === 0 ? (
+      <EmptyState inline title="No sales in this range" description="Try another date range." />
+    ) : (
+      <Table>
+        <TableHead>
+          <TableRow>
+            <TableHeaderCell>Ingredient / prep item</TableHeaderCell>
+            <TableHeaderCell align="right">Qty used</TableHeaderCell>
+            {viewCost && <TableHeaderCell align="right">Est. cost</TableHeaderCell>}
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {ingredientUsage.map((u) => (
+            <TableRow key={u.name}>
+              <TableCell>{u.name}</TableCell>
+              <TableCell align="right" className="pxl-datatable__td--nowrap">
+                <Qty value={u.qty} unit={u.unit} />
+              </TableCell>
+              {viewCost && (
+                <TableCell align="right" className="pxl-datatable__td--nowrap">
+                  {u.cost != null ? formatRp(u.cost) : "—"}
+                </TableCell>
+              )}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    );
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Sales report</h1>
-        <ReportDateFilter from={from} to={to} />
-      </div>
+    <Page title={TITLE} breadcrumb={CRUMBS}>
+      <DetailBody>
+        <Suspense fallback={null}>
+          <ReportDateFilter from={from} to={to} />
+        </Suspense>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        {tile("Net sales", formatRp(summary.net))}
-        {tile("Gross sales", formatRp(summary.gross))}
-        {tile("Discount", formatRp(summary.discount))}
-        {tile("Service charge", formatRp(summary.sc))}
-        {tile("Tax (PB1)", formatRp(summary.tax))}
-        {tile("Entries", String(entries.length), `${daysWithSales} day(s)`)}
-      </div>
+        <ReportFigures
+          figures={[
+            { label: "Net sales", value: formatRp(summary.net) },
+            { label: "Gross sales", value: formatRp(summary.gross) },
+            { label: "Discount", value: formatRp(summary.discount) },
+            { label: "Service charge", value: formatRp(summary.sc) },
+            { label: "Tax (PB1)", value: formatRp(summary.tax) },
+            { label: "Entries", value: String(entries.length), note: `${daysWithSales} day(s)` },
+            {
+              label: "Est. COGS",
+              value: cogsComplete ? formatRp(totalCogs) : `${formatRp(totalCogs)}*`,
+              note: cogsComplete ? undefined : "*some ingredients missing cost",
+              hidden: !viewCost,
+            },
+            { label: "Est. gross profit", value: formatRp(summary.net - totalCogs), hidden: !viewCost },
+            { label: "Est. margin", value: margin != null ? `${margin.toFixed(1)}%` : "—", hidden: !viewCost },
+          ]}
+        />
 
-      {viewCost && (
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-          {tile("Est. COGS", cogsComplete ? formatRp(totalCogs) : `${formatRp(totalCogs)}*`, cogsComplete ? undefined : "*some ingredients missing cost")}
-          {tile("Est. gross profit", formatRp(summary.net - totalCogs))}
-          {tile("Est. margin", margin != null ? `${margin.toFixed(1)}%` : "—")}
-        </div>
-      )}
+        {dailyNet.length > 1 && <ReportDailyChart title="Net sales by day" days={dailyNet} />}
 
-      <section className="space-y-2">
-        <h2 className="text-base font-semibold">Payment reconciliation</h2>
-        {reconciliation.length === 0 ? (
-          <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">No payment splits recorded in this range.</div>
-        ) : (
-          <div className="table-outer overflow-x-auto rounded-lg border">
-            <Table className="w-auto min-w-full">
-              <TableHeader>
+        <DetailSection title="Payment reconciliation">
+          {reconciliation.length === 0 ? (
+            <EmptyState inline title="No payment splits" description="No payment splits recorded in this range." />
+          ) : (
+            <Table>
+              <TableHead>
                 <TableRow>
-                  <TableHead className="w-[280px]">Payment method</TableHead>
-                  <TableHead className="text-right w-[180px]">Amount</TableHead>
+                  <TableHeaderCell>Payment method</TableHeaderCell>
+                  <TableHeaderCell align="right">Amount</TableHeaderCell>
                 </TableRow>
-              </TableHeader>
+              </TableHead>
               <TableBody>
                 {reconciliation.map((r) => (
                   <TableRow key={r.method}>
-                    <TableCell className="font-medium">{r.method}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatRp(r.amount)}</TableCell>
+                    <TableCell>{r.method}</TableCell>
+                    <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(r.amount)}</TableCell>
                   </TableRow>
                 ))}
                 <TableRow>
-                  <TableCell className="font-semibold">Total collected</TableCell>
-                  <TableCell className="text-right tabular-nums font-semibold">{formatRp(reconciledTotal)}</TableCell>
+                  <TableCell>Total collected</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(reconciledTotal)}</TableCell>
                 </TableRow>
               </TableBody>
             </Table>
-          </div>
-        )}
-        {reconciliation.length > 0 && Math.round(reconciledTotal) !== Math.round(summary.net) && (
-          <p className="text-xs text-destructive">
-            Collected {formatRp(reconciledTotal)} vs net sales {formatRp(summary.net)} — {formatRp(Math.abs(reconciledTotal - summary.net))} unreconciled (some entries may have no payment split).
-          </p>
-        )}
-      </section>
+          )}
+          {reconciliation.length > 0 && Math.round(reconciledTotal) !== Math.round(summary.net) && (
+            <Banner variant="warning">
+              Collected {formatRp(reconciledTotal)} vs net sales {formatRp(summary.net)} —{" "}
+              {formatRp(Math.abs(reconciledTotal - summary.net))} unreconciled (some entries may have no payment split).
+            </Banner>
+          )}
+        </DetailSection>
 
-      <CollapsibleSection title="Ingredient usage (from recipes)">
-        {ingredientUsage.length === 0 ? (
-          <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">No sales in this range.</div>
-        ) : (
-          <div className="table-outer overflow-x-auto rounded-lg border">
-            <Table className="w-auto min-w-full">
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[280px]">Ingredient / prep item</TableHead>
-                  <TableHead className="text-right w-[160px]">Qty used</TableHead>
-                  {viewCost && <TableHead className="text-right w-[160px]">Est. cost</TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {ingredientUsage.map((u) => (
-                  <TableRow key={u.name}>
-                    <TableCell className="font-medium">{u.name}</TableCell>
-                    <TableCell className="text-right tabular-nums"><Qty value={u.qty} unit={u.unit} /></TableCell>
-                    {viewCost && <TableCell className="text-right tabular-nums">{u.cost != null ? formatRp(u.cost) : <span className="text-muted-foreground">—</span>}</TableCell>}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-      </CollapsibleSection>
+        <Accordion
+          headingLevel={2}
+          items={[{ value: "usage", title: "Ingredient usage (from recipes)", content: ingredientTable }]}
+        />
 
-      <section className="space-y-2">
-        <h2 className="text-base font-semibold">Top products</h2>
-        {topProducts.length === 0 ? (
-          <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">No products sold in this range.</div>
-        ) : (
-          <div className="table-outer overflow-x-auto rounded-lg border">
-            <Table className="w-auto min-w-full">
-              <TableHeader>
+        <DetailSection title="Top products">
+          {topProducts.length === 0 ? (
+            <EmptyState inline title="No products sold" description="No products sold in this range." />
+          ) : (
+            <Table>
+              <TableHead>
                 <TableRow>
-                  <TableHead className="w-[280px]">Product</TableHead>
-                  <TableHead className="text-right w-[140px]">Qty sold</TableHead>
-                  <TableHead className="text-right w-[160px]">Revenue</TableHead>
+                  <TableHeaderCell>Product</TableHeaderCell>
+                  <TableHeaderCell align="right">Qty sold</TableHeaderCell>
+                  <TableHeaderCell align="right">Revenue</TableHeaderCell>
                 </TableRow>
-              </TableHeader>
+              </TableHead>
               <TableBody>
                 {topProducts.map((p) => (
                   <TableRow key={p.name}>
-                    <TableCell className="font-medium">{p.name}</TableCell>
-                    <TableCell className="text-right tabular-nums"><Qty value={p.qty} unit={p.unit} /></TableCell>
-                    <TableCell className="text-right tabular-nums">{formatRp(p.revenue)}</TableCell>
+                    <TableCell>{p.name}</TableCell>
+                    <TableCell align="right" className="pxl-datatable__td--nowrap">
+                      <Qty value={p.qty} unit={p.unit} />
+                    </TableCell>
+                    <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(p.revenue)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          </div>
-        )}
-      </section>
-    </div>
+          )}
+        </DetailSection>
+      </DetailBody>
+    </Page>
   );
 }

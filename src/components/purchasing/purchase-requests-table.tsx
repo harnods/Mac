@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  Table,
-  TableBody,
-  TableHead,
-  TableHeader,
-  TableRow,
-  STICKY_ACTION_HEAD,
-} from "@/components/ui/table";
+import { Table, TableBody, TableHead, TableHeaderCell, TableRow } from "@/pixel";
 import { useColumnVisibility, type ColumnDef } from "@/hooks/use-column-visibility";
 import { PurchaseRequestRow, type RequestRowItem } from "@/components/purchasing/purchase-request-row";
 import type { PurchaseRequestStatus, Updater } from "@/lib/supabase/types";
@@ -30,6 +23,11 @@ export const PURCHASE_REQUEST_COLUMNS: ColumnDef[] = [
   { key: "note", label: "Note" },
 ];
 
+/**
+ * The purchase request list as a Pixel Table. Each row expands in place to
+ * its items, where approvers set qty and supplier and approve or reject each
+ * item (there is no separate request detail page).
+ */
 export function PurchaseRequestsTable({
   list,
   isAdmin,
@@ -43,52 +41,49 @@ export function PurchaseRequestsTable({
 }) {
   const { isVisible } = useColumnVisibility("purchase-requests", PURCHASE_REQUEST_COLUMNS);
 
-  // Columns spanned by the expanded detail panel.
+  // Columns spanned by the expanded items panel.
   const colSpan =
-    2 + // ID + chevron spacer
+    2 + // expand toggle + number
     [isVisible("status"), isVisible("requestor"), isVisible("requestDate"), isVisible("items"), isVisible("note")].filter(Boolean).length +
-    2; // spacer + actions
+    1; // actions
 
   return (
-    <div className="border table-outer rounded-lg overflow-x-auto">
-      <Table className="w-auto min-w-full table-fixed">
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-8 p-0" />
-            <TableHead className="w-[150px]">ID</TableHead>
-            {isVisible("status") && <TableHead className="w-[130px]">Status</TableHead>}
-            {isVisible("requestor") && <TableHead className="w-[180px]">Requestor</TableHead>}
-            {isVisible("requestDate") && <TableHead className="w-[150px]">Request date</TableHead>}
-            {isVisible("items") && <TableHead className="w-[100px]">Items</TableHead>}
-            {isVisible("note") && <TableHead className="w-[220px]">Note</TableHead>}
-            <TableHead className="w-0 p-0" />
-            <TableHead className={`w-12 ${STICKY_ACTION_HEAD}`} />
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {list.map((r) => (
-            <PurchaseRequestRow
-              key={r.id}
-              id={r.id}
-              status={r.status}
-              items={r.purchase_request_items}
-              note={r.note}
-              creator={r.creator}
-              createdAt={r.created_at}
-              isAdmin={isAdmin}
-              canApprove={isAdmin}
-              suppliers={suppliers}
-              isOwn={r.created_by === currentProfileId}
-              colSpan={colSpan}
-              showStatus={isVisible("status")}
-              showRequestor={isVisible("requestor")}
-              showRequestDate={isVisible("requestDate")}
-              showItems={isVisible("items")}
-              showNote={isVisible("note")}
-            />
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+    <Table>
+      <TableHead>
+        <TableRow>
+          <TableHeaderCell aria-label="Expand" />
+          <TableHeaderCell>Number</TableHeaderCell>
+          {isVisible("status") && <TableHeaderCell>Status</TableHeaderCell>}
+          {isVisible("requestor") && <TableHeaderCell>Requestor</TableHeaderCell>}
+          {isVisible("requestDate") && <TableHeaderCell>Request date</TableHeaderCell>}
+          {isVisible("items") && <TableHeaderCell align="right">Items</TableHeaderCell>}
+          {isVisible("note") && <TableHeaderCell>Note</TableHeaderCell>}
+          <TableHeaderCell aria-label="Actions" />
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {list.map((r) => (
+          <PurchaseRequestRow
+            key={r.id}
+            id={r.id}
+            status={r.status}
+            items={r.purchase_request_items}
+            note={r.note}
+            creator={r.creator}
+            createdAt={r.created_at}
+            isAdmin={isAdmin}
+            canApprove={isAdmin}
+            suppliers={suppliers}
+            isOwn={r.created_by === currentProfileId}
+            colSpan={colSpan}
+            showStatus={isVisible("status")}
+            showRequestor={isVisible("requestor")}
+            showRequestDate={isVisible("requestDate")}
+            showItems={isVisible("items")}
+            showNote={isVisible("note")}
+          />
+        ))}
+      </TableBody>
+    </Table>
   );
 }
