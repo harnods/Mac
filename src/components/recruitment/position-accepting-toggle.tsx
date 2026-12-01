@@ -2,11 +2,10 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { Switch } from "@/components/ui/switch";
+import { Toggle, toast } from "@/pixel";
 import { setPositionAcceptingApplications } from "@/app/actions/recruitment";
 
-/** In-table on/off switch: when off, candidates can't pick this position on the
+/** In-table on/off toggle: when off, candidates can't pick this position on the
  *  public apply form. Persists immediately and refreshes the row. */
 export function PositionAcceptingToggle({ id, name, accepting }: { id: string; name: string; accepting: boolean }) {
   const [pending, start] = useTransition();
@@ -15,16 +14,20 @@ export function PositionAcceptingToggle({ id, name, accepting }: { id: string; n
   function handleToggle(checked: boolean) {
     start(async () => {
       const res = await setPositionAcceptingApplications(id, checked);
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        // The toggle has no field to show an error under.
+        toast.error(res.error); // pixel-police-allow-toast-error
+        return;
+      }
       toast.success(checked ? `${name} is now open for applications` : `${name} is closed for applications`);
       router.refresh();
     });
   }
 
   return (
-    <Switch
+    <Toggle
       checked={accepting}
-      onCheckedChange={handleToggle}
+      onChange={(e) => handleToggle(e.target.checked)}
       disabled={pending}
       aria-label={accepting ? `${name} is open for applications` : `${name} is closed for applications`}
       onClick={(e) => e.stopPropagation()}

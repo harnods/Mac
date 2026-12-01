@@ -1,29 +1,23 @@
 "use client";
 
-import { useState, useTransition, useEffect } from "react";
+import { useState, useTransition, useEffect, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import {
+  Banner,
+  Button,
+  ButtonGroup,
+  Drawer,
+  DrawerBody,
+  DrawerCloseButton,
+  DrawerFooter,
+  DrawerHeader,
+  FormControl,
+  Input,
   Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetClose,
-  SheetBody,
-  SheetFooter,
-} from "@/components/ui/sheet";
+  Toggle,
+  toast,
+} from "@/pixel";
+import { cleanDecimal } from "@/components/shared/decimal";
 import { createOvertimeCompensation, updateOvertimeCompensation } from "@/app/actions/overtime";
 
 export type OvertimePrefill = {
@@ -37,6 +31,9 @@ export type OvertimePrefill = {
 };
 
 type JobLevel = { id: string; name: string };
+type Errors = { name?: string; level?: string; date?: string };
+
+const toNumber = (v: string) => (v === "" ? 0 : Number(v.replace(",", ".")));
 
 export function OvertimeCompDrawer({
   open,
@@ -61,104 +58,158 @@ export function OvertimeCompDrawer({
   const [capHours, setCapHours] = useState(true);
   const [maxHours, setMaxHours] = useState("4.5");
   const [effectiveDate, setEffectiveDate] = useState(today);
+  const [errors, setErrors] = useState<Errors>({});
+  const [serverError, setServerError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
+    /* eslint-disable react-hooks/set-state-in-effect -- re-seed the form on open */
     setName(prefill?.name ?? "");
     setJobLevelId(prefill?.job_level_id ?? "");
     setAmount(prefill ? String(prefill.amount_per_hour) : "");
     setCapHours(prefill?.cap_hours ?? true);
     setMaxHours(prefill ? String(prefill.max_hours_per_day) : "4.5");
     setEffectiveDate(prefill?.effective_date ?? today);
+    setErrors({});
+    setServerError(null);
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, [open, prefill, today]);
 
-  function handleSubmit(e: React.FormEvent) {
+  const close = () => onOpenChange(false);
+
+  function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!name.trim()) { toast.error("Name is required"); return; }
-    if (!jobLevelId) { toast.error("Job level is required"); return; }
+    const next: Errors = {};
+    if (!name.trim()) next.name = "You must fill in name";
+    if (!jobLevelId) next.level = "You must select job level";
+    if (!effectiveDate) next.date = "You must fill in effective date";
+    setErrors(next);
+    if (Object.keys(next).length) return;
+    setServerError(null);
     start(async () => {
       const input = {
         name: name.trim(),
         job_level_id: jobLevelId,
-        amount_per_hour: amount === "" ? 0 : Number(amount),
+        amount_per_hour: toNumber(amount),
         cap_hours: capHours,
-        max_hours_per_day: maxHours === "" ? 0 : Number(maxHours),
+        max_hours_per_day: toNumber(maxHours),
         effective_date: effectiveDate,
       };
       const res = isEdit
         ? await updateOvertimeCompensation(prefill.id, input)
         : await createOvertimeCompensation(input);
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        setServerError(res.error);
+        return;
+      }
       toast.success(isEdit ? "Overtime compensation updated" : "Overtime compensation created");
-      onOpenChange(false);
+      close();
       router.refresh();
     });
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent>
-        <SheetHeader>
-          <SheetTitle>{isEdit ? "Edit overtime compensation" : "Add overtime compensation"}</SheetTitle>
-          <SheetClose />
-        </SheetHeader>
-        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <SheetBody className="space-y-5">
-            <div className="space-y-2">
-              <Label htmlFor="ot-name">Name</Label>
-              <Input id="ot-name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="ot-level">Job level</Label>
-              <Select value={jobLevelId} onValueChange={setJobLevelId}>
-                <SelectTrigger id="ot-level" className="w-full"><SelectValue placeholder="Select job level" /></SelectTrigger>
-                <SelectContent>
-                  {jobLevels.map((l) => (
-                    <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-muted-foreground">Overtime compensation is set per job level.</p>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="ot-amount">Amount per hour</Label>
-              <InputGroup className="h-10">
-                <InputGroupAddon align="inline-start"><InputGroupText>Rp</InputGroupText></InputGroupAddon>
-                <InputGroupInput id="ot-amount" type="number" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} />
-                <InputGroupAddon align="inline-end"><InputGroupText>/hour</InputGroupText></InputGroupAddon>
-              </InputGroup>
-            </div>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-4">
-                <Label htmlFor="ot-cap">Cap overtime hours counted</Label>
-                <Switch id="ot-cap" checked={capHours} onCheckedChange={setCapHours} />
-              </div>
-              {capHours ? (
-                <div className="pt-1">
-                  <InputGroup className="h-10 w-48">
-                    <InputGroupInput id="ot-max" type="number" min="0" step="0.5" value={maxHours} onChange={(e) => setMaxHours(e.target.value)} />
-                    <InputGroupAddon align="inline-end"><InputGroupText>hrs/day</InputGroupText></InputGroupAddon>
-                  </InputGroup>
-                  <p className="mt-1 text-xs text-muted-foreground">Overtime beyond this many hours per day is not counted. Default 4.5.</p>
-                </div>
-              ) : (
-                <p className="text-xs text-muted-foreground">All overtime hours are counted.</p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="ot-effective">Effective date</Label>
-              <Input id="ot-effective" type="date" value={effectiveDate} onChange={(e) => setEffectiveDate(e.target.value)} className="w-full" />
-              {isEdit && (
-                <p className="text-xs text-muted-foreground">A new effective date adds a new entry to this compensation&rsquo;s history.</p>
-              )}
-            </div>
-          </SheetBody>
-          <SheetFooter className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" isDisabled={pending}>{pending ? "Saving..." : isEdit ? "Save changes" : "Save"}</Button>
-          </SheetFooter>
-        </form>
-      </SheetContent>
-    </Sheet>
+    <Drawer isOpen={open} onClose={close} isCloseOnEsc={false} isCloseOnOverlayClick={false}>
+      <DrawerHeader>
+        {isEdit ? "Edit overtime compensation" : "New overtime compensation"}
+        <DrawerCloseButton onClose={close} />
+      </DrawerHeader>
+      <form onSubmit={handleSubmit} noValidate style={{ display: "contents" }}>
+        <DrawerBody>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+            {serverError && <Banner variant="danger">{serverError}</Banner>}
+            <FormControl label="Name" htmlFor="ot-name" isRequired isInvalid={!!errors.name} errorMessage={errors.name}>
+              <Input
+                id="ot-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                isInvalid={!!errors.name}
+                isFullWidth
+                autoFocus
+              />
+            </FormControl>
+            <FormControl
+              label="Job level"
+              htmlFor="ot-level"
+              isRequired
+              isInvalid={!!errors.level}
+              errorMessage={errors.level}
+              helpText="Overtime compensation is set per job level."
+            >
+              <Select
+                id="ot-level"
+                value={jobLevelId}
+                onChange={(e) => setJobLevelId(e.target.value)}
+                placeholder="Select job level"
+                options={jobLevels.map((l) => ({ value: l.id, label: l.name }))}
+                isInvalid={!!errors.level}
+                isFullWidth
+              />
+            </FormControl>
+            <FormControl label="Amount per hour" htmlFor="ot-amount">
+              <Input
+                id="ot-amount"
+                inputMode="numeric"
+                prefix="Rp"
+                suffix="/hour"
+                value={amount}
+                onChange={(e) => setAmount(cleanDecimal(e.target.value, true))}
+                isFullWidth
+              />
+            </FormControl>
+            <Toggle
+              id="ot-cap"
+              checked={capHours}
+              onChange={(e) => setCapHours(e.target.checked)}
+              label="Cap overtime hours counted"
+              description={capHours ? undefined : "All overtime hours are counted."}
+            />
+            {capHours && (
+              <FormControl
+                label="Max overtime"
+                htmlFor="ot-max"
+                helpText="Overtime beyond this many hours per day is not counted. Default 4.5."
+              >
+                <Input
+                  id="ot-max"
+                  inputMode="decimal"
+                  suffix="hrs/day"
+                  value={maxHours}
+                  onChange={(e) => setMaxHours(cleanDecimal(e.target.value))}
+                  isFullWidth
+                />
+              </FormControl>
+            )}
+            <FormControl
+              label="Effective date"
+              htmlFor="ot-effective"
+              isRequired
+              isInvalid={!!errors.date}
+              errorMessage={errors.date}
+              helpText={isEdit ? "A new effective date adds a new entry to this compensation’s history." : undefined}
+            >
+              <Input
+                id="ot-effective"
+                type="date"
+                value={effectiveDate}
+                onChange={(e) => setEffectiveDate(e.target.value)}
+                isInvalid={!!errors.date}
+                isFullWidth
+              />
+            </FormControl>
+          </div>
+        </DrawerBody>
+        <DrawerFooter>
+          <ButtonGroup footer>
+            <Button type="button" variant="ghost" onClick={close}>
+              Cancel
+            </Button>
+            <Button type="submit" isLoading={pending}>
+              {isEdit ? "Save changes" : "Save"}
+            </Button>
+          </ButtonGroup>
+        </DrawerFooter>
+      </form>
+    </Drawer>
   );
 }

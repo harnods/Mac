@@ -1,53 +1,91 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { Button } from "@/pixel";
-import { Textarea } from "@/components/ui/textarea";
+import { Banner, Button, ButtonGroup, DetailSection, FormControl, Text, Textarea, toast } from "@/pixel";
 import { formatDateTime } from "@/lib/format";
 import { addCandidateComment, type CandidateComment } from "@/app/actions/recruitment";
 
+const muted = { color: "var(--mp-colors-text-secondary)" } as const;
+
+/** Notes about a candidate: add one, then the list (newest as the server orders them). */
 export function CandidateComments({ candidateId, comments }: { candidateId: string; comments: CandidateComment[] }) {
   const router = useRouter();
   const [body, setBody] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  function add() {
-    if (!body.trim()) return;
+  function add(e: FormEvent) {
+    e.preventDefault();
+    if (!body.trim()) {
+      setError("You must fill in comment");
+      return;
+    }
+    setError(null);
+    setServerError(null);
     start(async () => {
       const res = await addCandidateComment(candidateId, body);
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        setServerError(res.error);
+        return;
+      }
       setBody("");
+      toast.success("Comment added");
       router.refresh();
     });
   }
 
   return (
-    <div className="space-y-3">
-      <h2 className="text-sm font-semibold">Comments</h2>
-      <div className="space-y-2">
-        <Textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Add a note about this candidate…" />
-        <div className="flex justify-end">
-          <Button onClick={add} isDisabled={pending || !body.trim()}>{pending ? "Adding..." : "Add comment"}</Button>
-        </div>
-      </div>
+    <DetailSection title="Comments">
+      <form
+        onSubmit={add}
+        noValidate
+        style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}
+      >
+        {serverError && <Banner variant="danger">{serverError}</Banner>}
+        <FormControl label="New comment" htmlFor="candidate-comment" isInvalid={!!error} errorMessage={error}>
+          <Textarea
+            id="candidate-comment"
+            rows={3}
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            isInvalid={!!error}
+            isFullWidth
+          />
+        </FormControl>
+        <ButtonGroup footer>
+          <Button type="submit" variant="secondary" isLoading={pending}>
+            Add comment
+          </Button>
+        </ButtonGroup>
+      </form>
 
       {comments.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No comments yet.</p>
+        <Text as="span" style={muted}>
+          No comments yet.
+        </Text>
       ) : (
-        <ul className="space-y-3">
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
           {comments.map((c) => (
-            <li key={c.id} className="rounded-lg border p-3">
-              <div className="mb-1 flex items-baseline justify-between gap-3 text-xs text-muted-foreground">
-                <span className="font-medium text-foreground">{c.author ?? "—"}</span>
-                <span>{formatDateTime(c.created_at)}</span>
+            <div key={c.id} style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-1)" }}>
+              <div
+                style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "var(--mp-spacing-3)" }}
+              >
+                <Text as="span" weight="semiBold">
+                  {c.author ?? "—"}
+                </Text>
+                <Text as="span" size="body-small" style={muted}>
+                  {formatDateTime(c.created_at)}
+                </Text>
               </div>
-              <p className="whitespace-pre-wrap text-sm">{c.body}</p>
-            </li>
+              <Text as="p" size="body" style={{ whiteSpace: "pre-wrap" }}>
+                {c.body}
+              </Text>
+            </div>
           ))}
-        </ul>
+        </div>
       )}
-    </div>
+    </DetailSection>
   );
 }

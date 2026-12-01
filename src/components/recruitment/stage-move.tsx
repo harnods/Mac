@@ -2,22 +2,42 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import {
-  Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
+  Button,
+  ButtonGroup,
+  Checkbox,
+  FormControl,
+  FormRow,
+  Input,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Select,
+  Text,
+  Textarea,
+  toast,
+} from "@/pixel";
 import { HIRING_STAGE_LABEL as STAGE_LABEL, type HiringStage } from "@/lib/recruitment";
 import { setCandidateStage, hireCandidate, type HireComponent } from "@/app/actions/recruitment";
 
 type CompRow = { checked: boolean; amount: string; rate_unit: "day" | "week" | "month" };
 export type StageTarget = { id: string; name: string; stage: HiringStage };
+
+const RATE_OPTIONS = [
+  { value: "day", label: "per day" },
+  { value: "week", label: "per week" },
+  { value: "month", label: "per month" },
+];
+
+const muted = { display: "block", color: "var(--mp-colors-text-secondary)" } as const;
+/** Digits only, shown with id-ID thousands separators. */
+const money = (raw: string) => {
+  const d = raw.replace(/[^0-9]/g, "");
+  return d ? Number(d).toLocaleString("id-ID") : "";
+};
 
 /** Stage changes shared by the pipeline board and the candidate detail page.
  *  Rejected asks for an optional reason, Hired asks for salary + payroll
@@ -35,7 +55,11 @@ export function useStageMove(hireComponents: HireComponent[]) {
     if (stage === c.stage && stage !== "rejected") return;
     start(async () => {
       const res = await setCandidateStage(c.id, stage, reason);
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        // A board drop or menu move has no field to show the failure under.
+        toast.error(res.error); // pixel-police-allow-toast-error
+        return;
+      }
       toast.success(`Moved to ${STAGE_LABEL[stage]}`);
       router.refresh();
     });
@@ -75,96 +99,132 @@ export function useStageMove(hireComponents: HireComponent[]) {
     setHireFor(null);
     start(async () => {
       const res = await hireCandidate(c.id, { basicSalary: basic, allowances });
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        // The hire modal has already closed; nothing left to show it next to.
+        toast.error(res.error); // pixel-police-allow-toast-error
+        return;
+      }
       toast.success(`${c.name} hired — added to crew`);
       router.refresh();
     });
   }
 
+  const setRow = (id: string, row: CompRow) => setComp((s) => ({ ...s, [id]: row }));
+
   const dialogs = (
     <>
       {/* Reject reason (optional) */}
-      <Dialog open={!!rejectFor} onOpenChange={(o) => !o && setRejectFor(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Reject {rejectFor?.name}?</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-1.5">
-            <label htmlFor="reject-reason" className="text-sm text-muted-foreground">Reason (optional)</label>
-            <Textarea id="reject-reason" rows={3} value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} />
-          </div>
-          <DialogFooter>
-            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
-            <Button isDisabled={pending} onClick={confirmReject}>Reject</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <Modal isOpen={!!rejectFor} onClose={() => setRejectFor(null)} size="md">
+        <ModalContent>
+          <ModalHeader>
+            Reject {rejectFor?.name}?
+            <ModalCloseButton />
+          </ModalHeader>
+          <ModalBody>
+            <FormControl label="Reason (optional)" htmlFor="reject-reason">
+              <Textarea
+                id="reject-reason"
+                rows={3}
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                isFullWidth
+              />
+            </FormControl>
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button variant="ghost" onClick={() => setRejectFor(null)}>
+                Cancel
+              </Button>
+              <Button variant="danger" isLoading={pending} onClick={confirmReject}>
+                Reject candidate
+              </Button>
+            </ButtonGroup>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
 
       {/* Hire — set basic salary + payroll components, then create crew */}
-      <Dialog open={!!hireFor} onOpenChange={(o) => !o && setHireFor(null)}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Hire {hireFor?.name}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="hire-salary">Basic salary (Rp)</Label>
-              <Input
-                id="hire-salary"
-                inputMode="numeric"
-                value={basicSalary}
-                onChange={(e) => { const d = e.target.value.replace(/[^0-9]/g, ""); setBasicSalary(d ? Number(d).toLocaleString("id-ID") : ""); }}
-              />
-            </div>
+      <Modal isOpen={!!hireFor} onClose={() => setHireFor(null)} size="lg">
+        <ModalContent>
+          <ModalHeader>
+            Hire {hireFor?.name}
+            <ModalCloseButton />
+          </ModalHeader>
+          <ModalBody>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+              <FormControl label="Basic salary" htmlFor="hire-salary">
+                <Input
+                  id="hire-salary"
+                  inputMode="numeric"
+                  prefix="Rp"
+                  value={basicSalary}
+                  onChange={(e) => setBasicSalary(money(e.target.value))}
+                  isFullWidth
+                />
+              </FormControl>
 
-            <div className="space-y-2">
-              <Label>Payroll components</Label>
-              {hireComponents.length === 0 && <p className="text-sm text-muted-foreground">No components defined.</p>}
-              <div className="space-y-2">
-                {hireComponents.map((h) => {
-                  const row = comp[h.id] ?? { checked: false, amount: "", rate_unit: "month" as const };
-                  return (
-                    <div key={h.id} className="rounded-lg border p-2.5">
-                      <label className="flex cursor-pointer items-center gap-2 text-sm">
-                        <input
-                          type="checkbox"
-                          className="accent-primary"
-                          checked={row.checked}
-                          onChange={(e) => setComp((s) => ({ ...s, [h.id]: { ...row, checked: e.target.checked } }))}
-                        />
-                        <span className="font-medium">{h.name}</span>
-                        <span className="text-xs text-muted-foreground">{h.type === "deduction" ? "Deduction" : "Earning"}{h.isFormula ? " · formula" : ""}</span>
-                      </label>
-                      {row.checked && !h.isFormula && (
-                        <div className="mt-2 flex items-center gap-2">
-                          <div className="relative flex-1">
-                            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">Rp</span>
-                            <Input inputMode="numeric" className="h-9 pl-9" value={row.amount}
-                              onChange={(e) => { const d = e.target.value.replace(/[^0-9]/g, ""); setComp((s) => ({ ...s, [h.id]: { ...row, amount: d ? Number(d).toLocaleString("id-ID") : "" } })); }} />
-                          </div>
-                          <Select value={row.rate_unit} onValueChange={(v) => setComp((s) => ({ ...s, [h.id]: { ...row, rate_unit: v as CompRow["rate_unit"] } }))}>
-                            <SelectTrigger className="h-9 w-28 shrink-0"><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="day">per day</SelectItem>
-                              <SelectItem value="week">per week</SelectItem>
-                              <SelectItem value="month">per month</SelectItem>
-                            </SelectContent>
-                          </Select>
+              <FormControl label="Payroll components">
+                {hireComponents.length === 0 ? (
+                  <Text as="span" size="body-small" style={muted}>
+                    No components defined.
+                  </Text>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
+                    {hireComponents.map((h) => {
+                      const row = comp[h.id] ?? { checked: false, amount: "", rate_unit: "month" as const };
+                      return (
+                        <div key={h.id} style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-2)" }}>
+                          <Checkbox
+                            checked={row.checked}
+                            onChange={(e) => setRow(h.id, { ...row, checked: e.target.checked })}
+                            label={h.name}
+                            description={`${h.type === "deduction" ? "Deduction" : "Earning"}${h.isFormula ? " · formula" : ""}`}
+                          />
+                          {row.checked && !h.isFormula && (
+                            <FormRow>
+                              <Input
+                                aria-label={`${h.name} amount`}
+                                inputMode="numeric"
+                                prefix="Rp"
+                                value={row.amount}
+                                onChange={(e) => setRow(h.id, { ...row, amount: money(e.target.value) })}
+                                isFullWidth
+                              />
+                              <Select
+                                aria-label={`${h.name} rate`}
+                                value={row.rate_unit}
+                                onChange={(e) => setRow(h.id, { ...row, rate_unit: e.target.value as CompRow["rate_unit"] })}
+                                options={RATE_OPTIONS}
+                                isFullWidth
+                              />
+                            </FormRow>
+                          )}
+                          {row.checked && h.isFormula && (
+                            <Text as="span" size="body-small" style={muted}>
+                              Auto — computed by formula at payroll run.
+                            </Text>
+                          )}
                         </div>
-                      )}
-                      {row.checked && h.isFormula && <p className="mt-1 pl-6 text-xs text-muted-foreground">Auto — computed by formula at payroll run.</p>}
-                    </div>
-                  );
-                })}
-              </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </FormControl>
             </div>
-          </div>
-          <DialogFooter>
-            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
-            <Button isDisabled={pending} onClick={confirmHire}>Hire &amp; add to crew</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button variant="ghost" onClick={() => setHireFor(null)}>
+                Cancel
+              </Button>
+              <Button isLoading={pending} onClick={confirmHire}>
+                Hire &amp; add to crew
+              </Button>
+            </ButtonGroup>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
     </>
   );
 

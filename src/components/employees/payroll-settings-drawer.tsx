@@ -1,28 +1,22 @@
 "use client";
 
-import { useState, useTransition, useEffect } from "react";
+import { useState, useTransition, useEffect, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import {
+  Banner,
+  Button,
+  ButtonGroup,
+  Drawer,
+  DrawerBody,
+  DrawerCloseButton,
+  DrawerFooter,
+  DrawerHeader,
+  FormControl,
+  Input,
   Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetClose,
-  SheetBody,
-  SheetFooter,
-} from "@/components/ui/sheet";
+  Toggle,
+  toast,
+} from "@/pixel";
 import { updatePayrollSettings } from "@/app/actions/payroll";
 import { ordinal } from "@/lib/payroll-settings";
 
@@ -35,20 +29,7 @@ export type SettingsPrefill = {
   deduct_absence_from_salary: boolean;
 };
 
-const DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => i + 1);
-
-function DaySelect({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger id={id} className="w-full"><SelectValue /></SelectTrigger>
-      <SelectContent className="max-h-72">
-        {DAY_OPTIONS.map((d) => (
-          <SelectItem key={d} value={String(d)}>{ordinal(d)}</SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
+const DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: ordinal(i + 1) }));
 
 export function PayrollSettingsDrawer({
   open,
@@ -69,20 +50,33 @@ export function PayrollSettingsDrawer({
   const [cutoffEnd, setCutoffEnd] = useState("20");
   const [payday, setPayday] = useState("27");
   const [deductAbsence, setDeductAbsence] = useState(false);
+  const [dateError, setDateError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
 
   // Reset the form each time the drawer opens, from the current values.
   useEffect(() => {
     if (!open) return;
+    /* eslint-disable react-hooks/set-state-in-effect -- re-seed the form on open */
     setEffectiveDate(prefill.effective_date.slice(0, 10));
     setCutoffStart(String(prefill.cutoff_start_day));
     setCutoffEnd(String(prefill.cutoff_end_day));
     setPayday(String(prefill.payday));
     setDeductAbsence(prefill.deduct_absence_from_salary);
+    setDateError(null);
+    setServerError(null);
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, [open, prefill, today]);
 
-  function handleSubmit(e: React.FormEvent) {
+  const close = () => onOpenChange(false);
+
+  function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!effectiveDate) { toast.error("Effective date is required"); return; }
+    if (!effectiveDate) {
+      setDateError("You must fill in effective date");
+      return;
+    }
+    setDateError(null);
+    setServerError(null);
     start(async () => {
       const res = await updatePayrollSettings({
         effective_date: effectiveDate,
@@ -91,63 +85,102 @@ export function PayrollSettingsDrawer({
         payday: Number(payday),
         deduct_absence_from_salary: deductAbsence,
       });
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        setServerError(res.error);
+        return;
+      }
       toast.success("Payroll settings saved");
-      onOpenChange(false);
+      close();
       router.refresh();
     });
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent>
-        <SheetHeader>
-          <SheetTitle>Edit payroll settings</SheetTitle>
-          <SheetClose />
-        </SheetHeader>
-        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <SheetBody className="space-y-5">
-            <div className="space-y-2">
-              <Label htmlFor="ps-effective">Effective date</Label>
-              <Input id="ps-effective" type="date" value={effectiveDate} onChange={(e) => setEffectiveDate(e.target.value)} className="w-full" />
-              <p className="text-xs text-muted-foreground">
-                Keeping the same date updates the current settings. A new effective date adds a new entry to the history.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="ps-cutoff-start">Cutoff start day</Label>
-              <DaySelect id="ps-cutoff-start" value={cutoffStart} onChange={setCutoffStart} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="ps-cutoff-end">Cutoff end day</Label>
-              <DaySelect id="ps-cutoff-end" value={cutoffEnd} onChange={setCutoffEnd} />
-              <p className="text-xs text-muted-foreground">
-                Each period runs from the {ordinal(Number(cutoffStart))} to the {ordinal(Number(cutoffEnd))} of the next month.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="ps-payday">Payday</Label>
-              <DaySelect id="ps-payday" value={payday} onChange={setPayday} />
-              <p className="text-xs text-muted-foreground">If a month has fewer days, payday falls on the last day of that month.</p>
-            </div>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-4">
-                <Label htmlFor="ps-deduct">Deduct absence from basic salary</Label>
-                <Switch id="ps-deduct" checked={deductAbsence} onCheckedChange={setDeductAbsence} />
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {deductAbsence
+    <Drawer isOpen={open} onClose={close} isCloseOnEsc={false} isCloseOnOverlayClick={false}>
+      <DrawerHeader>
+        Edit payroll settings
+        <DrawerCloseButton onClose={close} />
+      </DrawerHeader>
+      <form onSubmit={handleSubmit} noValidate style={{ display: "contents" }}>
+        <DrawerBody>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+            {serverError && <Banner variant="danger">{serverError}</Banner>}
+            <FormControl
+              label="Effective date"
+              htmlFor="ps-effective"
+              isRequired
+              isInvalid={!!dateError}
+              errorMessage={dateError}
+              helpText="Keeping the same date updates the current settings. A new effective date adds a new entry to the history."
+            >
+              <Input
+                id="ps-effective"
+                type="date"
+                value={effectiveDate}
+                onChange={(e) => setEffectiveDate(e.target.value)}
+                isInvalid={!!dateError}
+                isFullWidth
+              />
+            </FormControl>
+            <FormControl label="Cutoff start day" htmlFor="ps-cutoff-start">
+              <Select
+                id="ps-cutoff-start"
+                value={cutoffStart}
+                onChange={(e) => setCutoffStart(e.target.value)}
+                options={DAY_OPTIONS}
+                isFullWidth
+              />
+            </FormControl>
+            <FormControl
+              label="Cutoff end day"
+              htmlFor="ps-cutoff-end"
+              helpText={`Each period runs from the ${ordinal(Number(cutoffStart))} to the ${ordinal(Number(cutoffEnd))} of the next month.`}
+            >
+              <Select
+                id="ps-cutoff-end"
+                value={cutoffEnd}
+                onChange={(e) => setCutoffEnd(e.target.value)}
+                options={DAY_OPTIONS}
+                isFullWidth
+              />
+            </FormControl>
+            <FormControl
+              label="Payday"
+              htmlFor="ps-payday"
+              helpText="If a month has fewer days, payday falls on the last day of that month."
+            >
+              <Select
+                id="ps-payday"
+                value={payday}
+                onChange={(e) => setPayday(e.target.value)}
+                options={DAY_OPTIONS}
+                isFullWidth
+              />
+            </FormControl>
+            <Toggle
+              id="ps-deduct"
+              checked={deductAbsence}
+              onChange={(e) => setDeductAbsence(e.target.checked)}
+              label="Deduct absence from basic salary"
+              description={
+                deductAbsence
                   ? "Days absent (not a Day off) — permit, sick, or no-show — are deducted: basic salary ÷ working days in the period × days absent."
-                  : "Absent days are not deducted from basic salary."}
-              </p>
-            </div>
-          </SheetBody>
-          <SheetFooter className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" isDisabled={pending}>{pending ? "Saving..." : "Save changes"}</Button>
-          </SheetFooter>
-        </form>
-      </SheetContent>
-    </Sheet>
+                  : "Absent days are not deducted from basic salary."
+              }
+            />
+          </div>
+        </DrawerBody>
+        <DrawerFooter>
+          <ButtonGroup footer>
+            <Button type="button" variant="ghost" onClick={close}>
+              Cancel
+            </Button>
+            <Button type="submit" isLoading={pending}>
+              Save changes
+            </Button>
+          </ButtonGroup>
+        </DrawerFooter>
+      </form>
+    </Drawer>
   );
 }

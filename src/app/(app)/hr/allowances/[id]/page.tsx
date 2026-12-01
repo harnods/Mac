@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
+import { Badge, Page, badgeColor } from "@/pixel";
 import { getPayrollComponent } from "@/app/actions/employees";
 import { activeVersion } from "@/lib/payroll-component";
-import { DetailBackButton } from "@/components/employees/detail-back-button";
 import { PayrollComponentDetail } from "@/components/employees/payroll-component-detail";
 import { EditPayrollComponentButton } from "@/components/employees/edit-payroll-component-button";
 
@@ -25,15 +25,15 @@ export default async function PayrollComponentDetailPage({
   const current = activeVersion(versions, today);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <DetailBackButton href="/hr/allowances" />
-          <h1 className="text-2xl font-semibold tracking-tight">{component.name}</h1>
-        </div>
-        {isAdmin && (
+    <Page
+      title={component.name}
+      breadcrumb={[{ label: "Payroll components", href: "/hr/allowances" }]}
+      titleAdornment={component.is_default ? <Badge color={badgeColor("default")}>Default</Badge> : undefined}
+      actions={
+        isAdmin ? (
           <EditPayrollComponentButton
             today={today}
+            canDelete={!component.is_default}
             prefill={{
               id: component.id,
               name: component.name,
@@ -43,10 +43,10 @@ export default async function PayrollComponentDetailPage({
               formula_rate: current?.formula_rate ?? null,
             }}
           />
-        )}
-      </div>
-
+        ) : undefined
+      }
+    >
       <PayrollComponentDetail component={component} versions={versions} today={today} />
-    </div>
+    </Page>
   );
 }

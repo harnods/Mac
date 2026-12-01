@@ -2,9 +2,9 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
+import { Page } from "@/pixel";
 import { getOvertimeCompensation } from "@/app/actions/overtime";
 import { activeOvertimeVersion } from "@/lib/overtime";
-import { DetailBackButton } from "@/components/employees/detail-back-button";
 import { OvertimeCompDetail } from "@/components/employees/overtime-comp-detail";
 import { EditOvertimeCompButton } from "@/components/employees/edit-overtime-comp-button";
 
@@ -34,13 +34,11 @@ export default async function OvertimeCompDetailPage({
   const current = activeOvertimeVersion(versions, today);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <DetailBackButton href="/hr/overtime-settings" />
-          <h1 className="text-2xl font-semibold tracking-tight">{compensation.name}</h1>
-        </div>
-        {isAdmin && (
+    <Page
+      title={compensation.name}
+      breadcrumb={[{ label: "Overtime", href: "/hr/overtime-settings" }]}
+      actions={
+        isAdmin ? (
           <EditOvertimeCompButton
             jobLevels={jobLevels}
             today={today}
@@ -54,10 +52,10 @@ export default async function OvertimeCompDetailPage({
               effective_date: current?.effective_date ?? today,
             }}
           />
-        )}
-      </div>
-
+        ) : undefined
+      }
+    >
       <OvertimeCompDetail compensation={compensation} versions={versions} jobLevelName={jobLevelName} today={today} />
-    </div>
+    </Page>
   );
 }

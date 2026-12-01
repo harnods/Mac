@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { EmptyState, Page } from "@/pixel";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
 import { getAttendanceSettings } from "@/app/actions/attendance";
@@ -22,7 +24,11 @@ export default async function AttendanceReportPage({ searchParams }: { searchPar
   const { ym: ymParam } = await searchParams;
   const profile = await getCurrentProfile();
   if (!can(profile, P.EMPLOYEES_READ) && !can(profile, P.EMPLOYEES_WRITE)) {
-    return <p className="text-sm text-muted-foreground">You don&rsquo;t have access to attendance reports.</p>;
+    return (
+      <Page title="Attendance report">
+        <EmptyState title="No access" description="Your role can't view attendance reports. Ask an admin for access." />
+      </Page>
+    );
   }
   const supabase = await createClient();
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
@@ -177,15 +183,16 @@ export default async function AttendanceReportPage({ searchParams }: { searchPar
   });
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Attendance report</h1>
-      <AttendanceReportView
-        rows={rows}
-        departments={departments}
-        monthOptions={monthOptions}
-        ym={ym}
-        periodLabel={`${formatDate(period.start)} – ${formatDate(period.end)}`}
-      />
-    </div>
+    <Page title="Attendance report">
+      <Suspense fallback={null}>
+        <AttendanceReportView
+          rows={rows}
+          departments={departments}
+          monthOptions={monthOptions}
+          ym={ym}
+          periodLabel={`${formatDate(period.start)} – ${formatDate(period.end)}`}
+        />
+      </Suspense>
+    </Page>
   );
 }

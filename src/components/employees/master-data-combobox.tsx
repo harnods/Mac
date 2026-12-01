@@ -1,22 +1,26 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { toast, ComboboxTrigger } from "@/pixel";
-import { Check, ChevronsUpDown, Plus, X } from "lucide-react";
-import { cn } from "@/lib/utils";
 import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+  ComboboxTrigger,
+  Input,
+  Popover,
+  PopoverDivider,
+  PopoverListItem,
+  Text,
+  toast,
+} from "@/pixel";
+import { ChevronDown } from "@/pixel/icons";
 import type { ActionResult } from "@/app/actions/employees";
 
 type Option = { id: string; name: string };
 
+/**
+ * A type-to-create picker for HR master data (department, job level, job
+ * position). The closed field is the Pixel `ComboboxTrigger` (Autocomplete's
+ * own control); the menu is a Pixel `Popover` with a search field, the
+ * matching records and an "Add “…” as new …" row when nothing matches exactly.
+ */
 export function MasterDataCombobox({
   options: initial,
   value,
@@ -24,6 +28,7 @@ export function MasterDataCombobox({
   placeholder,
   entityLabel,
   onCreate,
+  isInvalid = false,
 }: {
   options: Option[];
   value: string | null;
@@ -31,6 +36,7 @@ export function MasterDataCombobox({
   placeholder: string;
   entityLabel: string;
   onCreate: (name: string) => Promise<ActionResult>;
+  isInvalid?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -40,98 +46,116 @@ export function MasterDataCombobox({
   const selected = options.find((c) => c.id === value) ?? null;
   const trimmed = query.trim();
   const exactMatch = options.some((c) => c.name.toLowerCase() === trimmed.toLowerCase());
+  const shown = trimmed
+    ? options.filter((c) => c.name.toLowerCase().includes(trimmed.toLowerCase()))
+    : options;
+  const noun = entityLabel.toLowerCase();
+
+  function close() {
+    setOpen(false);
+    setQuery("");
+  }
 
   function handleCreate() {
-    if (!trimmed || exactMatch) return;
+    if (!trimmed || exactMatch || pending) return;
     start(async () => {
       const res = await onCreate(trimmed);
       if (!res.ok) {
-        toast.error(res.error);
+        // A failed create has no form field of its own to sit under.
+        toast.error(res.error); // pixel-police-allow-toast-error
         return;
       }
       const created: Option = { id: res.id!, name: trimmed };
       setOptions((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
       onChange(created.id);
-      setQuery("");
-      setOpen(false);
-      toast.success(`${entityLabel} “${trimmed}” added`);
+      close();
+      toast.success(`${entityLabel} added`);
     });
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <ComboboxTrigger type="button" aria-expanded={open} className="w-full justify-between font-normal"
-        >
-          <span className={cn(!selected && "text-muted-foreground")}>
-            {selected ? selected.name : placeholder}
-          </span>
-          <div className="flex items-center gap-1">
-            {selected && (
-              <span
-                role="button"
-                tabIndex={0}
-                aria-label={`Clear ${entityLabel.toLowerCase()}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onChange(null);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    onChange(null);
-                  }
-                }}
-                className="hover:bg-accent rounded-sm p-0.5 cursor-pointer"
-              >
-                <X className="size-3.5 text-muted-foreground" />
+    // A grid cell stretches the Popover's inline-block wrapper to the field width.
+    <div style={{ display: "grid" }}>
+      <Popover
+        isOpen={open}
+        onClose={close}
+        placement="bottom-start"
+        minWidth={280}
+        trigger={
+          <div className="pxl-autocomplete pxl-autocomplete--full">
+            <ComboboxTrigger
+              aria-expanded={open}
+              aria-haspopup="listbox"
+              aria-label={entityLabel}
+              isInvalid={isInvalid}
+              onClick={() => (open ? close() : setOpen(true))}
+            >
+              <span className="pxl-autocomplete__value" data-placeholder={!selected}>
+                {selected ? selected.name : placeholder}
               </span>
-            )}
-            <ChevronsUpDown className="size-4 opacity-50" />
+              <span className="pxl-autocomplete__icons">
+                <ChevronDown size={16} aria-hidden="true" className="pxl-autocomplete__icon" />
+              </span>
+            </ComboboxTrigger>
           </div>
-        </ComboboxTrigger>
-      </PopoverTrigger>
-      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-        <Command shouldFilter>
-          <CommandInput placeholder="" value={query} onValueChange={setQuery} />
-          <CommandList>
-            {options.length === 0 && !trimmed && (
-              <CommandEmpty>Type to create one.</CommandEmpty>
-            )}
-            {trimmed && !exactMatch && (
-              <CommandGroup>
-                <CommandItem
-                  value={`__create__${trimmed}`}
-                  onSelect={handleCreate}
-                  disabled={pending}
-                  className="text-primary"
-                >
-                  <Plus className="size-4" />
-                  Add “{trimmed}” as new {entityLabel.toLowerCase()}
-                </CommandItem>
-              </CommandGroup>
-            )}
-            {options.length > 0 && (
-              <CommandGroup>
-                {options.map((c) => (
-                  <CommandItem
-                    key={c.id}
-                    value={c.name}
-                    onSelect={() => {
-                      onChange(c.id);
-                      setOpen(false);
-                    }}
-                  >
-                    <Check className={cn("size-4", value === c.id ? "opacity-100" : "opacity-0")} />
-                    {c.name}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            )}
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+        }
+      >
+        <div style={{ width: "100%", padding: "0 var(--mp-spacing-3) var(--mp-spacing-2)" }}>
+          <Input
+            variant="search"
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onClear={() => setQuery("")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                if (shown.length === 1 && exactMatch) {
+                  onChange(shown[0].id);
+                  close();
+                } else handleCreate();
+              }
+            }}
+            aria-label={`Search ${noun}`}
+            isFullWidth
+          />
+        </div>
+        {trimmed && !exactMatch && (
+          <PopoverListItem onClick={handleCreate} disabled={pending}>
+            Add “{trimmed}” as new {noun}
+          </PopoverListItem>
+        )}
+        {shown.map((c) => (
+          <PopoverListItem
+            key={c.id}
+            isActive={value === c.id}
+            onClick={() => {
+              onChange(c.id);
+              close();
+            }}
+          >
+            {c.name}
+          </PopoverListItem>
+        ))}
+        {options.length === 0 && !trimmed && (
+          <div style={{ width: "100%", padding: "var(--mp-spacing-2) var(--mp-spacing-3)" }}>
+            <Text size="label-small">Type to create one.</Text>
+          </div>
+        )}
+        {selected && (
+          <>
+            <PopoverDivider />
+            <PopoverListItem
+              onClick={() => {
+                onChange(null);
+                close();
+              }}
+            >
+              Clear {noun}
+            </PopoverListItem>
+          </>
+        )}
+      </Popover>
+    </div>
   );
 }

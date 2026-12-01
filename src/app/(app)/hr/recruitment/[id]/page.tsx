@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { DetailBackButton } from "@/components/employees/detail-back-button";
+import { Page } from "@/pixel";
 import { getPositionDetail, getHireComponents } from "@/app/actions/recruitment";
 import { HiringPipeline } from "@/components/recruitment/hiring-pipeline";
 
@@ -17,18 +17,14 @@ export default async function RecruitmentPositionPage({ params }: { params: Prom
   const { position, candidates } = data;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <DetailBackButton href="/hr/recruitment" />
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{position.name}</h1>
-          <p className="text-sm text-muted-foreground">
-            {position.department ?? "—"} · {candidates.length} candidate{candidates.length === 1 ? "" : "s"}
-          </p>
-        </div>
-      </div>
-
-      <HiringPipeline candidates={candidates} isAdmin={isAdmin} openingId={position.id} hireComponents={hireComponents} />
-    </div>
+    <Page title={position.name} breadcrumb={[{ label: "Recruitment", href: "/hr/recruitment" }]}>
+      <HiringPipeline
+        candidates={candidates}
+        isAdmin={isAdmin}
+        openingId={position.id}
+        hireComponents={hireComponents}
+        summary={`${position.department ?? "—"} · ${candidates.length} candidate${candidates.length === 1 ? "" : "s"}`}
+      />
+    </Page>
   );
 }

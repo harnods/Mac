@@ -1,13 +1,20 @@
+import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
+import { Button, EmptyState, FilterBar, Page, UrlSearchInput } from "@/pixel";
 import { AllowancesManager, type ComponentRow } from "@/components/employees/allowances-manager";
 import { AddPayrollComponentButton } from "@/components/employees/add-payroll-component-button";
 import type { Allowance, PayrollComponentVersion } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
 
-export default async function PayrollComponentsPage() {
+export default async function PayrollComponentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const { q = "" } = await searchParams;
   const profile = await getCurrentProfile();
   const isAdmin = can(profile, P.EMPLOYEES_WRITE);
   const supabase = await createClient();
@@ -20,19 +27,47 @@ export default async function PayrollComponentsPage() {
 
   const components = (comps ?? []) as Allowance[];
   const versions = (vers ?? []) as PayrollComponentVersion[];
-  const items: ComponentRow[] = components.map((component) => ({
+  const all: ComponentRow[] = components.map((component) => ({
     component,
     versions: versions.filter((v) => v.component_id === component.id),
   }));
+  const needle = q.trim().toLowerCase();
+  const items = needle ? all.filter((r) => r.component.name.toLowerCase().includes(needle)) : all;
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Payroll components</h1>
-        {isAdmin && <AddPayrollComponentButton today={today} />}
+    <Page
+      title="Payroll components"
+      actions={isAdmin ? <AddPayrollComponentButton today={today} /> : undefined}
+    >
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+        {all.length === 0 ? (
+          <EmptyState
+            title="No payroll components"
+            description="Payroll components will appear here."
+            action={isAdmin ? <AddPayrollComponentButton today={today} variant="secondary" /> : undefined}
+          />
+        ) : (
+          <>
+            <Suspense fallback={null}>
+              <FilterBar right={<UrlSearchInput label="Search payroll components" />} />
+            </Suspense>
+            {items.length === 0 ? (
+              <EmptyState
+                inline
+                title="No results found"
+                description="Try another search."
+                action={
+                  <Button variant="secondary" href="/hr/allowances">
+                    Clear all filters
+                  </Button>
+                }
+              />
+            ) : (
+              <AllowancesManager items={items} isAdmin={isAdmin} today={today} />
+            )}
+          </>
+        )}
       </div>
-
-      <AllowancesManager items={items} isAdmin={isAdmin} today={today} />
-    </div>
+    </Page>
   );
 }

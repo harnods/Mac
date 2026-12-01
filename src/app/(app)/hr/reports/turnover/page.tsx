@@ -1,13 +1,20 @@
 import { createClient } from "@/lib/supabase/server";
 import { Suspense } from "react";
 import {
+  ContentList,
+  DetailBody,
+  DetailSection,
+  EmptyState,
+  FilterBar,
+  Page,
   Table,
   TableBody,
   TableCell,
   TableHead,
-  TableHeader,
+  TableHeaderCell,
   TableRow,
-} from "@/components/ui/table";
+  Text,
+} from "@/pixel";
 import { ReportYearFilter } from "@/components/employees/report-year-filter";
 import { TurnoverTrendChart } from "@/components/employees/turnover-trend-chart";
 import { turnoverForYear, leaversInYear, formatPercent, type TurnoverEmployee } from "@/lib/turnover";
@@ -15,13 +22,19 @@ import { formatDate, durationSince } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
+/** A summary figure: label, the number, and a small secondary note. */
 function Stat({ label, value, hint }: { label: string; value: React.ReactNode; hint?: string }) {
   return (
-    <div className="rounded-lg border p-4">
-      <div className="text-sm text-muted-foreground">{label}</div>
-      <div className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{value}</div>
-      {hint && <div className="mt-0.5 text-xs text-muted-foreground">{hint}</div>}
-    </div>
+    <ContentList label={label}>
+      <Text as="span" size="h2" weight="semiBold" style={{ display: "block" }}>
+        {value}
+      </Text>
+      {hint && (
+        <Text as="span" size="body-small" style={{ display: "block", color: "var(--mp-colors-text-secondary)" }}>
+          {hint}
+        </Text>
+      )}
+    </ContentList>
   );
 }
 
@@ -72,96 +85,113 @@ export default async function TurnoverReportPage({
   const leavers = leaversInYear(emps, year);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Turnover report</h1>
-        <Suspense fallback={null}>
-          <ReportYearFilter years={years} value={year} />
-        </Suspense>
-      </div>
-
-      {/* Summary */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="Active crew" value={summary.activeNow} hint="As of today" />
-        <Stat label="Joined" value={summary.joined} hint={`In ${year}`} />
-        <Stat label="Left" value={summary.left} hint={`In ${year}`} />
-        <Stat label="Turnover rate" value={formatPercent(summary.turnover)} hint={`${year}, of avg headcount`} />
-      </div>
-
-      {/* Monthly breakdown */}
-      <div className="space-y-4">
-        <h2 className="text-base font-semibold">Monthly breakdown</h2>
-        {summary.months.length > 0 && (
-          <TurnoverTrendChart data={summary.months.map((m) => ({ label: m.label, end: m.end }))} />
-        )}
-        <div className="border table-outer rounded-lg overflow-x-auto">
-          <Table className="w-auto min-w-full table-fixed">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[120px]">Month</TableHead>
-                <TableHead className="w-[120px] text-right">Start</TableHead>
-                <TableHead className="w-[120px] text-right">Joined</TableHead>
-                <TableHead className="w-[120px] text-right">Left</TableHead>
-                <TableHead className="w-[120px] text-right">End</TableHead>
-                <TableHead className="w-[140px] text-right">Turnover</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {summary.months.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="py-8 text-center text-sm text-muted-foreground">No data for {year} yet.</TableCell>
-                </TableRow>
-              ) : (
-                summary.months.map((m) => (
-                  <TableRow key={m.label}>
-                    <TableCell className="text-sm">{m.label}</TableCell>
-                    <TableCell className="text-sm tabular-nums text-right">{m.start}</TableCell>
-                    <TableCell className="text-sm tabular-nums text-right text-emerald-600">{m.joined ? `+${m.joined}` : "—"}</TableCell>
-                    <TableCell className="text-sm tabular-nums text-right text-destructive">{m.left ? `−${m.left}` : "—"}</TableCell>
-                    <TableCell className="text-sm tabular-nums text-right">{m.end}</TableCell>
-                    <TableCell className="text-sm tabular-nums text-right">{formatPercent(m.turnover)}</TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+    <Page title="Turnover report">
+      <DetailBody>
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+          <FilterBar
+            left={
+              <Suspense fallback={null}>
+                <ReportYearFilter years={years} value={year} />
+              </Suspense>
+            }
+          />
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(var(--mp-spacing-40), 1fr))",
+              gap: "var(--mp-spacing-6)",
+            }}
+          >
+            <Stat label="Active crew" value={summary.activeNow} hint="As of today" />
+            <Stat label="Joined" value={summary.joined} hint={`In ${year}`} />
+            <Stat label="Left" value={summary.left} hint={`In ${year}`} />
+            <Stat label="Turnover rate" value={formatPercent(summary.turnover)} hint={`${year}, of avg headcount`} />
+          </div>
         </div>
-      </div>
 
-      {/* Leavers */}
-      <div>
-        <h2 className="mb-2 text-base font-semibold">Leavers in {year}</h2>
-        <div className="border table-outer rounded-lg overflow-x-auto">
-          <Table className="w-auto min-w-full table-fixed">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[220px]">Name</TableHead>
-                <TableHead className="w-[160px]">Department</TableHead>
-                <TableHead className="w-[150px]">Join date</TableHead>
-                <TableHead className="w-[150px]">Last day</TableHead>
-                <TableHead className="w-[160px]">Tenure</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {leavers.length === 0 ? (
+        <DetailSection title="Monthly breakdown">
+          {summary.months.length === 0 ? (
+            <EmptyState inline title={`No data for ${year} yet`} description="Pick another year." />
+          ) : (
+            <>
+              <TurnoverTrendChart data={summary.months.map((m) => ({ label: m.label, end: m.end }))} />
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableHeaderCell>Month</TableHeaderCell>
+                    <TableHeaderCell align="right">Start</TableHeaderCell>
+                    <TableHeaderCell align="right">Joined</TableHeaderCell>
+                    <TableHeaderCell align="right">Left</TableHeaderCell>
+                    <TableHeaderCell align="right">End</TableHeaderCell>
+                    <TableHeaderCell align="right">Turnover</TableHeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {summary.months.map((m) => (
+                    <TableRow key={m.label}>
+                      <TableCell>{m.label}</TableCell>
+                      <TableCell align="right">{m.start}</TableCell>
+                      <TableCell align="right">
+                        {m.joined ? (
+                          <Text as="span" style={{ color: "var(--mp-colors-text-success)" }}>
+                            +{m.joined}
+                          </Text>
+                        ) : (
+                          "—"
+                        )}
+                      </TableCell>
+                      <TableCell align="right">
+                        {m.left ? (
+                          <Text as="span" style={{ color: "var(--mp-colors-text-danger)" }}>
+                            −{m.left}
+                          </Text>
+                        ) : (
+                          "—"
+                        )}
+                      </TableCell>
+                      <TableCell align="right">{m.end}</TableCell>
+                      <TableCell align="right">{formatPercent(m.turnover)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </>
+          )}
+        </DetailSection>
+
+        <DetailSection title={`Leavers in ${year}`}>
+          {leavers.length === 0 ? (
+            <EmptyState inline title={`No leavers in ${year}`} />
+          ) : (
+            <Table>
+              <TableHead>
                 <TableRow>
-                  <TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">No leavers in {year}.</TableCell>
+                  <TableHeaderCell>Name</TableHeaderCell>
+                  <TableHeaderCell>Department</TableHeaderCell>
+                  <TableHeaderCell>Join date</TableHeaderCell>
+                  <TableHeaderCell>Last day</TableHeaderCell>
+                  <TableHeaderCell>Tenure</TableHeaderCell>
                 </TableRow>
-              ) : (
-                leavers.map((e) => (
+              </TableHead>
+              <TableBody>
+                {leavers.map((e) => (
                   <TableRow key={e.id}>
-                    <TableCell className="font-medium">{e.name}</TableCell>
-                    <TableCell className="text-sm">{e.department ?? <span className="text-muted-foreground">—</span>}</TableCell>
-                    <TableCell className="text-sm">{e.join_date ? formatDate(e.join_date) : <span className="text-muted-foreground">—</span>}</TableCell>
-                    <TableCell className="text-sm">{e.leave_date ? formatDate(e.leave_date) : <span className="text-muted-foreground">—</span>}</TableCell>
-                    <TableCell className="text-sm">{e.join_date && e.leave_date ? durationSince(e.join_date, e.leave_date) : <span className="text-muted-foreground">—</span>}</TableCell>
+                    <TableCell>{e.name}</TableCell>
+                    <TableCell>{e.department ?? "—"}</TableCell>
+                    <TableCell className="pxl-datatable__td--nowrap">
+                      {e.join_date ? formatDate(e.join_date) : "—"}
+                    </TableCell>
+                    <TableCell className="pxl-datatable__td--nowrap">
+                      {e.leave_date ? formatDate(e.leave_date) : "—"}
+                    </TableCell>
+                    <TableCell>{e.join_date && e.leave_date ? durationSince(e.join_date, e.leave_date) : "—"}</TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
-      </div>
-    </div>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </DetailSection>
+      </DetailBody>
+    </Page>
   );
 }

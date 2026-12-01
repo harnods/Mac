@@ -1,5 +1,6 @@
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
+import { Page } from "@/pixel";
 import { getPayrollSettingsVersions } from "@/app/actions/payroll";
 import { activeSettingsVersion } from "@/lib/payroll-settings";
 import { PayrollSettingsDetail } from "@/components/employees/payroll-settings-detail";
@@ -15,10 +16,10 @@ export default async function PayrollSettingsPage() {
   const current = activeSettingsVersion(versions, today);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Payroll</h1>
-        {isAdmin && (
+    <Page
+      title="Payroll"
+      actions={
+        isAdmin ? (
           <EditPayrollSettingsButton
             today={today}
             prefill={{
@@ -30,10 +31,10 @@ export default async function PayrollSettingsPage() {
               deduct_absence_from_salary: current?.deduct_absence_from_salary ?? false,
             }}
           />
-        )}
-      </div>
-
+        ) : undefined
+      }
+    >
       <PayrollSettingsDetail versions={versions} today={today} />
-    </div>
+    </Page>
   );
 }

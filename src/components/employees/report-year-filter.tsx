@@ -2,14 +2,9 @@
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useTransition } from "react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select } from "@/pixel";
 
+/** The report's year picker (?year=), for the filter bar. */
 export function ReportYearFilter({ years, value }: { years: number[]; value: number }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -23,13 +18,11 @@ export function ReportYearFilter({ years, value }: { years: number[]; value: num
   }
 
   return (
-    <Select value={String(value)} onValueChange={push}>
-      <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
-      <SelectContent>
-        {years.map((y) => (
-          <SelectItem key={y} value={String(y)}>{y}</SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <Select
+      aria-label="Year"
+      value={String(value)}
+      onChange={(e) => push(e.target.value)}
+      options={years.map((y) => ({ value: String(y), label: String(y) }))}
+    />
   );
 }
