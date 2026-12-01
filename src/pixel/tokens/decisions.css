@@ -44,19 +44,20 @@
      bold border Pixel fields use when focused. */
   --pxl-focus-ring-color: var(--pxl-border-bold);
 
-  /* ── Envoy / slate scheme (decision tokens, warm) ──────────────────────────
-     Named after the design-token paths (background.surface.envoy.bold,
-     background.slate.*, border.slate.default). Decision tokens, NOT --mp
-     palette tokens, so white panels keep their own neutral greys and only the
-     shell + sidebar pick up these warm tones. Dark mode re-points them below. */
+  /* ── Shell scheme: neutral grey, as erp-app (ErpSidebar) ───────────────────
+     The shell (header frame, sidebars, page-title bar) sits on
+     background.surface (slate-100). On that grey ground a hover is one step
+     darker (neutral-subtle-hovered, slate-200) and the active item is
+     neutral-pressed (slate-200) — never Envoy's warm beige. The token names
+     are kept so every rule that reads them follows. */
   /* Shell + header base = background.surface.bold (#3A022D), the same plum the
      body paints, so the header, frame and page read as one colour. */
   --pxl-background-surface-envoy-bold: var(--mp-colors-background-surface-bold);
-  --pxl-background-slate-selected: #efeae5; /* sidebar nav active */
-  --pxl-background-slate-pressed: #efeae5; /* sidebar nav pressed */
-  --pxl-background-slate-hovered: #f5f1ed; /* sidebar nav hover */
-  --pxl-background-slate-container: #faf7f4; /* container ground */
-  --pxl-border-slate-default: #efeae5; /* sidebar nav border + stage outline */
+  --pxl-background-slate-selected: var(--mp-colors-background-neutral-pressed); /* sidebar nav active */
+  --pxl-background-slate-pressed: var(--mp-colors-background-neutral-subtle-pressed); /* sidebar nav pressed */
+  --pxl-background-slate-hovered: var(--mp-colors-background-neutral-subtle-hovered); /* sidebar nav hover */
+  --pxl-background-slate-container: var(--mp-colors-background-surface); /* container ground */
+  --pxl-border-slate-default: var(--mp-colors-border-default); /* sidebar nav border + stage outline */
 
   /* Base layout frame (Pixel Figma master): dark page behind a rounded container. */
   --pxl-page-bg: var(--pxl-background-surface-envoy-bold);
@@ -66,7 +67,7 @@
   --pxl-header-search-bg: color-mix(in srgb, var(--pxl-background-surface-envoy-bold), #fff 8%);
   /* Placeholder, search icon and ⌘K hint inside that pill: white at 50%. */
   --pxl-header-search-fg: rgb(255 255 255 / 50%);
-  --pxl-segmented-selected-bg: #e2e8f0; /* selected segment fill (no semantic token equals it) */
+  --pxl-segmented-selected-bg: var(--mp-colors-background-neutral-pressed); /* selected segment fill */
 
   /* Back-compat aliases → the slate tokens above, so every existing usage picks
      up the named token in one place. */
@@ -96,8 +97,10 @@
   /* Generic interactive states — the DEFAULT meaning of hover/selected/pressed
      shared across controls, list rows, menu items, tabs, etc. Repoint one line
      to restyle that state everywhere. */
+  /* On white (stage, cards, menus, tables): neutral-hovered. On a grey surface
+     the same tokens are re-pointed one step darker — see "Grey surfaces" below. */
   --pxl-interactive-hover-bg: var(--mp-colors-background-neutral-hovered);
-  --pxl-interactive-subtle-hover-bg: var(--mp-colors-background-warm-hovered);
+  --pxl-interactive-subtle-hover-bg: var(--mp-colors-background-neutral-subtle-hovered);
 
   /* Selected states (tabs, tags, options, segmented control, stepper). */
   --pxl-selected-bg: var(--mp-colors-background-brand-selected);
@@ -158,4 +161,23 @@
      decision (2026-10-19): #FFC801 has no Pixel primitive, so it lives here once. */
   --pxl-header-count-bg: #ffc801;
   --pxl-header-count-fg: var(--mp-colors-text-warning-inverse);
+}
+
+/* ── Grey surfaces ───────────────────────────────────────────────────────────
+   neutral-hovered and the grey surface are the same slate-100, so a white-
+   surface hover would vanish on grey. Anything painted grey re-points the
+   hover tokens one step darker (neutral-subtle-hovered, slate-200), as erp-app
+   does; the white stage inside the shell takes the white-surface values back. */
+.pxl-layout__container,
+.pxl-drawer-header,
+.pxl-datatable__head,
+.pxl-datatable__row--selected {
+  --pxl-interactive-hover-bg: var(--mp-colors-background-neutral-subtle-hovered);
+  --pxl-btn-ghost-hover-bg: var(--mp-colors-background-neutral-subtle-hovered);
+  --pxl-btn-secondary-hover-bg: var(--mp-colors-background-neutral-subtle-hovered);
+}
+.pxl-layout__stage {
+  --pxl-interactive-hover-bg: var(--mp-colors-background-neutral-hovered);
+  --pxl-btn-ghost-hover-bg: var(--mp-colors-background-neutral-hovered);
+  --pxl-btn-secondary-hover-bg: var(--mp-colors-background-neutral-hovered);
 }

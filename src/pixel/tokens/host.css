@@ -16,7 +16,6 @@
   --mp-text-default: var(--mp-colors-text-default);
   --mp-text-subtle: var(--mp-colors-text-secondary);
   --mp-background-neutral-hovered: var(--mp-colors-background-neutral-hovered);
-  --mp-colors-background-warm-hovered: #f5f1ed;
   --mp-spacing-0-5: 0.125rem;
 }
 

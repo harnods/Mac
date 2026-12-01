@@ -5390,15 +5390,17 @@ button.pxl-upload-list__name:hover {
   padding: var(--mp-spacing-2) 0;
 }
 
+/* erp-app ErpSidebar: hover = neutral-subtle-hovered + link-blue label/icon;
+   active = neutral-pressed + semibold link-blue label + the green filled icon. */
 .pxl-nav1__item:hover:not(.pxl-nav1__item--active) {
   background: var(--pxl-background-slate-hovered);
-  color: var(--mp-colors-text-default, var(--mp-text-default));
+  color: var(--mp-colors-text-link);
 }
 
 /* Active: slate fill, default text (no brand/link colour). */
 .pxl-nav1__item--active {
   background: var(--pxl-nav-selected-bg);
-  color: var(--mp-colors-text-default, var(--mp-text-default));
+  color: var(--mp-colors-text-link);
 }
 
 .pxl-nav1__item--active .pxl-nav1__label {
@@ -5408,10 +5410,9 @@ button.pxl-upload-list__name:hover {
 /* The active item's icon is the `-fill` variant tinted with `icon.selected`
    (green) — distinct from the item's `text.link` LABEL colour, so the mask must
    not inherit `currentColor` here. */
-/* Active level-1 icon uses the logo plum (icon.logo, #3A022D) — matching the
-   brand shell frame — rather than the generic selected-icon green. */
+/* Active level-1 icon: the selected green (icon.selected), as erp-app. */
 .pxl-nav1__item--active .pxl-nav1__icon {
-  background-color: var(--mp-colors-icon-logo);
+  background-color: var(--pxl-selected-icon);
 }
 
 .pxl-nav1__icon {
@@ -5649,7 +5650,7 @@ button.pxl-upload-list__name:hover {
 
 .pxl-nav2__item:hover:not(.pxl-nav2__item--active) {
   background: var(--pxl-background-slate-hovered);
-  color: var(--mp-colors-text-default, var(--mp-text-default));
+  color: var(--mp-colors-text-link);
 }
 
 .pxl-nav2__item--child {
@@ -5659,7 +5660,7 @@ button.pxl-upload-list__name:hover {
 /* Active: slate fill + default text, matching level-1 (no brand/link blue). */
 .pxl-nav2__item--active {
   background: var(--pxl-nav-selected-bg);
-  color: var(--mp-colors-text-default, var(--mp-text-default));
+  color: var(--mp-colors-text-link);
   font-weight: var(--mp-font-weights-semi-bold);
 }
 
@@ -5868,15 +5869,8 @@ button.pxl-upload-list__name:hover {
   color: var(--mp-colors-text-secondary);
 }
 
-/* The page-title bar sits on the shell's own ground, so its buttons hover a shade darker
-   in that hue, the same shade as the nav's loading blocks (slate-selected, which follows
-   the shell colour): never the generic grey (owner, 2026-11-10). Only the hover tokens
-   are repointed; a menu opened from here is portaled out and keeps its own. */
-.pxl-pagetitle {
-  --pxl-interactive-hover-bg: var(--pxl-background-slate-selected);
-  --pxl-btn-ghost-hover-bg: var(--pxl-background-slate-selected);
-  --pxl-btn-secondary-hover-bg: var(--pxl-background-slate-selected);
-}
+/* The page-title bar sits on the grey shell surface: its hovers come from the
+   "Grey surfaces" rule in tokens/decisions.css (one step darker grey). */
 
 .pxl-pagetitle__actions {
   display: flex;
