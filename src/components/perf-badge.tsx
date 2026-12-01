@@ -28,19 +28,39 @@ export function PerfBadge({ serverMs }: { serverMs?: number }) {
     return () => document.removeEventListener("click", onClick, true);
   }, []);
 
-  const tone = (ms: number) =>
-    ms < 300 ? "text-emerald-600" : ms < 800 ? "text-amber-600" : "text-red-600";
+  const tone = (ms: number) => ({
+    color:
+      ms < 300
+        ? "var(--mp-colors-text-success)"
+        : ms < 800
+          ? "var(--mp-colors-text-warning)"
+          : "var(--mp-colors-text-danger)",
+  });
 
   return (
-    <div className="fixed bottom-1 right-2 z-[60] select-none pointer-events-none font-mono text-[10px] leading-tight text-muted-foreground/70 text-right">
+    <div
+      style={{
+        position: "fixed",
+        bottom: "var(--mp-spacing-1)",
+        right: "var(--mp-spacing-2)",
+        zIndex: 60,
+        pointerEvents: "none",
+        userSelect: "none",
+        textAlign: "right",
+        fontFamily: "var(--mp-fonts-mono)",
+        fontSize: "var(--pxl-type-xs-size)",
+        lineHeight: "var(--pxl-type-xs-leading)",
+        color: "var(--mp-colors-text-secondary)",
+      }}
+    >
       {nav != null && (
         <div>
-          nav <span className={tone(nav)}>{Math.round(nav)}ms</span>
+          nav <span style={tone(nav)}>{Math.round(nav)}ms</span>
         </div>
       )}
       {serverMs != null && (
         <div>
-          server <span className={tone(serverMs)}>{serverMs}ms</span>
+          server <span style={tone(serverMs)}>{serverMs}ms</span>
         </div>
       )}
     </div>

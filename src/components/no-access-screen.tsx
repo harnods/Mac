@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/pixel";
-import { ShieldAlert } from "lucide-react";
+import { Button, EmptyState } from "@/pixel";
 
 // Shown when a signed-in account has no app access at all (neither back office
 // nor crew app). Signs the user out so they can't linger in a gated shell.
@@ -16,15 +15,16 @@ export function NoAccessScreen() {
   }, []);
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-muted/30 px-6 text-center">
-      <ShieldAlert className="size-10 text-muted-foreground" />
-      <div className="space-y-1">
-        <h1 className="text-lg font-semibold">No access</h1>
-        <p className="max-w-sm text-sm text-muted-foreground">
-          Your account doesn&apos;t have access to any app yet. Please contact an administrator to be granted access.
-        </p>
-      </div>
-      <Button as="a" variant="secondary" isDisabled={!signedOut} href="/login">Back to sign in</Button>
+    <div style={{ minHeight: "100dvh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <EmptyState
+        title="No access"
+        description="Your account doesn't have access to any app yet. Ask an admin to grant you access."
+        action={
+          <Button variant="secondary" href="/login" isLoading={!signedOut}>
+            Back to sign in
+          </Button>
+        }
+      />
     </div>
   );
 }
