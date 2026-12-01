@@ -2,15 +2,14 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Badge } from "@/components/ui/badge";
-import { Lock } from "lucide-react";
-import { DetailBackButton } from "@/components/employees/detail-back-button";
+import { Avatar, Badge, DetailBody, DetailSection, InfoList, Page, Tag, Text, TextLink, badgeColor } from "@/pixel";
 import { formatDate, formatDateTime, formatRp, updaterName, yearsSince, durationSince } from "@/lib/format";
 import { EmployeeDetailActions } from "@/components/employees/employee-detail-actions";
 import { CrewLoginButton } from "@/components/employees/crew-login-button";
 import { CompensationSection } from "@/components/employees/compensation-section";
 import { EmployeeDetailTabs } from "@/components/employees/employee-detail-tabs";
 import { CrewSwitcher } from "@/components/employees/crew-switcher";
+import { crewStatus } from "@/components/employees/employee-table-row";
 import { getPayrollSettings } from "@/app/actions/payroll";
 import { getAttendanceSettings } from "@/app/actions/attendance";
 import { getCrewPayslips } from "@/app/actions/payroll-run";
@@ -23,14 +22,21 @@ const GENDER_LABEL: Record<string, string> = {
   female: "Female",
 };
 
-const COMP_DOTS = <span className="tracking-widest text-muted-foreground">••••••</span>;
+const secondary = { color: "var(--mp-colors-text-secondary)" };
 
-function DetailRow({ label, value }: { label: string; value: React.ReactNode }) {
+/** Masked salary for viewers without the compensation permission. */
+const COMP_DOTS = (
+  <Text as="span" style={{ ...secondary, letterSpacing: "0.2em" }}>
+    ••••••
+  </Text>
+);
+
+/** A value followed by a secondary note, e.g. "12 Jan 1998 · 27 years old". */
+function WithNote({ value, note }: { value: string; note: string }) {
   return (
-    <div className="grid grid-cols-1 gap-1 py-2 sm:grid-cols-3 sm:gap-4">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="text-sm sm:col-span-2">{value || "—"}</dd>
-    </div>
+    <Text as="span">
+      {value} <span style={secondary}>· {note}</span>
+    </Text>
   );
 }
 
@@ -110,39 +116,31 @@ export default async function EmployeeDetailPage({
     break_minutes: number; hours: number; reason_in: string | null; reason_out: string | null;
     reason: string | null; status: "pending" | "approved" | "rejected";
   }[];
-  const initials = emp.name
-    .split(/\s+/)
-    .map((part) => part[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
+  const status = crewStatus(emp);
 
   return (
-    <div className="space-y-8">
-      {/* Title — full width (12 columns, to the far right) */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <DetailBackButton href="/hr/crew" />
+    <Page
+      title={emp.name}
+      breadcrumb={[{ label: "Crew", href: "/hr/crew" }]}
+      leading={<Avatar src={emp.photo_url ?? undefined} alt={emp.name} fallback={emp.name} size="lg" />}
+      titleAdornment={<Badge color={badgeColor(status.key)}>{status.label}</Badge>}
+      actions={
+        <>
           <CrewSwitcher currentId={id} name={emp.name} crew={crewOptions} />
-          {isResigned && <Badge variant="secondary">Resigned</Badge>}
-          {!isResigned && !emp.active && (
-            <Badge variant="secondary" className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">Inactive</Badge>
+          {isAdmin && (
+            <EmployeeDetailActions
+              id={id}
+              name={emp.name}
+              canDelete={!emp.mac_user?.is_owner}
+              active={emp.active}
+              terminationDate={emp.termination_date}
+              lastDay={emp.last_day}
+            />
           )}
-        </div>
-        {isAdmin && (
-          <EmployeeDetailActions
-            id={id}
-            name={emp.name}
-            canDelete={!emp.mac_user?.is_owner}
-            active={emp.active}
-            terminationDate={emp.termination_date}
-            lastDay={emp.last_day}
-          />
-        )}
-      </div>
-
-      {/* Tabs — Crew profile holds the detail content; other modules TBD */}
+        </>
+      }
+    >
+      {/* Tabs — Crew profile holds the detail content; the rest are related records */}
       <EmployeeDetailTabs
         employeeId={id}
         joinDate={emp.join_date}
@@ -158,141 +156,121 @@ export default async function EmployeeDetailPage({
         payslips={payslips}
         overtime={overtime}
       >
-      {/* Body — 12 columns: info on the left (6), profile pic after it */}
-      <div className="grid grid-cols-12 gap-8">
-        <div className="col-span-12 space-y-8 lg:col-span-6">
-      {/* Employee info */}
-      <section className="space-y-2">
-        <h2 className="text-base font-semibold">Employee info</h2>
-        <dl>
-          <DetailRow label="Name" value={emp.name} />
-          <DetailRow label="Email" value={emp.email} />
-          <DetailRow
-            label="WhatsApp no"
-            value={emp.phone ? (
-              <a
-                href={`https://wa.me/${emp.phone.replace(/\D/g, "")}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary hover:underline"
-              >
-                {emp.phone}
-              </a>
-            ) : null}
-          />
-          <DetailRow
-            label="Birthdate"
-            value={emp.birthdate ? (
-              <span className="inline-flex items-center gap-2">
-                {formatDate(emp.birthdate)}
-                <Badge variant="secondary">{yearsSince(emp.birthdate)} years old</Badge>
-              </span>
-            ) : null}
-          />
-          <DetailRow label="NIK" value={emp.nik} />
-          <DetailRow label="Gender" value={emp.gender ? GENDER_LABEL[emp.gender] : null} />
-          <DetailRow label="Address" value={<span className="whitespace-pre-wrap">{emp.address}</span>} />
-        </dl>
-      </section>
+        <div style={{ maxWidth: "var(--form-max-width)" }}>
+          <DetailBody>
+            <DetailSection title="Employee info">
+              <InfoList
+                rows={[
+                  { label: "Name", value: emp.name },
+                  { label: "Email", value: emp.email },
+                  {
+                    label: "WhatsApp no",
+                    value: emp.phone ? (
+                      <TextLink
+                        href={`https://wa.me/${emp.phone.replace(/\D/g, "")}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {emp.phone}
+                      </TextLink>
+                    ) : null,
+                  },
+                  {
+                    label: "Birthdate",
+                    value: emp.birthdate ? (
+                      <WithNote value={formatDate(emp.birthdate)} note={`${yearsSince(emp.birthdate)} years old`} />
+                    ) : null,
+                  },
+                  { label: "NIK", value: emp.nik },
+                  { label: "Gender", value: emp.gender ? GENDER_LABEL[emp.gender] : null },
+                  {
+                    label: "Address",
+                    value: emp.address ? <span style={{ whiteSpace: "pre-wrap" }}>{emp.address}</span> : null,
+                  },
+                ]}
+              />
+            </DetailSection>
 
-      {/* Employment info */}
-      <section className="space-y-2">
-        <h2 className="text-base font-semibold">Employment info</h2>
-        <dl>
-          <DetailRow
-            label="Join date"
-            value={emp.join_date ? (
-              <span className="inline-flex items-center gap-2">
-                {formatDate(emp.join_date)}
-                <Badge variant="secondary">{durationSince(emp.join_date, emp.last_day ?? emp.termination_date)}</Badge>
-              </span>
-            ) : null}
-          />
-          {isResigned && (
-            <>
-              <DetailRow label="Termination date" value={emp.termination_date ? formatDate(emp.termination_date) : null} />
-              <DetailRow label="Last day" value={emp.last_day ? formatDate(emp.last_day) : null} />
-            </>
-          )}
-          <DetailRow label="Department" value={emp.departments?.name} />
-          <DetailRow label="Job position" value={emp.job_positions?.name} />
-          <DetailRow label="Job level" value={emp.job_levels?.name} />
-          <DetailRow label="Employment status" value={emp.employment_statuses?.name} />
-        </dl>
-      </section>
+            <DetailSection title="Employment info">
+              <InfoList
+                rows={[
+                  {
+                    label: "Join date",
+                    value: emp.join_date ? (
+                      <WithNote
+                        value={formatDate(emp.join_date)}
+                        note={durationSince(emp.join_date, emp.last_day ?? emp.termination_date)}
+                      />
+                    ) : null,
+                  },
+                  {
+                    label: "Termination date",
+                    value: emp.termination_date ? formatDate(emp.termination_date) : null,
+                    hidden: !isResigned,
+                  },
+                  { label: "Last day", value: emp.last_day ? formatDate(emp.last_day) : null, hidden: !isResigned },
+                  { label: "Department", value: emp.departments?.name },
+                  { label: "Job position", value: emp.job_positions?.name },
+                  { label: "Job level", value: emp.job_levels?.name },
+                  { label: "Employment status", value: emp.employment_statuses?.name },
+                ]}
+              />
+            </DetailSection>
 
-      {/* Crew login */}
-      <section className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold">Crew login</h2>
-          {isAdmin && !emp.mac_user?.is_owner && (
-            <CrewLoginButton employeeId={id} currentEmail={emp.mac_user?.email ?? null} />
-          )}
-        </div>
-        <dl>
-          <DetailRow label="Login email" value={emp.mac_user?.email ?? null} />
-        </dl>
-      </section>
+            <DetailSection
+              title="Crew login"
+              actions={
+                isAdmin && !emp.mac_user?.is_owner ? (
+                  <CrewLoginButton employeeId={id} currentEmail={emp.mac_user?.email ?? null} />
+                ) : undefined
+              }
+            >
+              <InfoList rows={[{ label: "Login email", value: emp.mac_user?.email ?? null }]} />
+            </DetailSection>
 
-      {/* Bank info */}
-      <section className="space-y-2">
-        <h2 className="text-base font-semibold">Bank info</h2>
-        <dl>
-          <DetailRow label="Bank name" value={emp.bank_name} />
-          <DetailRow label="Bank account number" value={emp.bank_account_no} />
-          <DetailRow label="Account holder name" value={emp.account_holder_name} />
-        </dl>
-      </section>
+            <DetailSection title="Bank info">
+              <InfoList
+                rows={[
+                  { label: "Bank name", value: emp.bank_name },
+                  { label: "Bank account number", value: emp.bank_account_no },
+                  { label: "Account holder name", value: emp.account_holder_name },
+                ]}
+              />
+            </DetailSection>
 
-      {/* Compensation — sensitive; masked behind an eye toggle, and only for authorized viewers */}
-      {canViewCompensation ? (
-        <CompensationSection
-          basicSalary={emp.basic_salary != null ? `${formatRp(emp.basic_salary)} ${salaryUnit}` : null}
-          allowances={(emp.allowances ?? []).map((a) => {
-            const meta = allowanceMeta(a.allowance_id);
-            const name = meta?.name ?? "Component";
-            const isDeduction = meta?.type === "deduction";
-            if (formulaIds.has(a.allowance_id)) {
-              return { name, amount: "Auto — formula", deduction: isDeduction };
-            }
-            const unit = a.rate_unit ?? "month";
-            const perAtt = unit === "day" && a.per_attendance ? " · per attendance" : "";
-            return { name, amount: `${formatRp(a.amount)} ${UNIT_LABEL[unit] ?? "/month"}${perAtt}`, deduction: isDeduction };
-          })}
-        />
-      ) : (
-        <section className="space-y-2">
-          <div className="flex items-center gap-2">
-            <h2 className="text-base font-semibold">Compensation</h2>
-            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-              <Lock className="size-3" /> Restricted
-            </span>
-          </div>
-          <dl>
-            <DetailRow label="Basic salary" value={COMP_DOTS} />
-            <DetailRow label="Payroll components" value={COMP_DOTS} />
-          </dl>
-        </section>
-      )}
-
-          <p className="text-xs text-muted-foreground">
-            Last updated by {updaterName(emp.updater)} at {formatDateTime(emp.updated_at)}
-          </p>
-        </div>
-
-        {/* Profile pic — right after the 6-column info (starts at column 7) */}
-        <div className="col-span-12 lg:col-span-6 lg:col-start-7">
-          <div className="flex size-[120px] items-center justify-center overflow-hidden rounded-xl border bg-muted">
-            {emp.photo_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={emp.photo_url} alt={emp.name} className="size-full object-cover" />
+            {/* Compensation — sensitive; masked behind an eye toggle, and only for authorized viewers */}
+            {canViewCompensation ? (
+              <CompensationSection
+                basicSalary={emp.basic_salary != null ? `${formatRp(emp.basic_salary)} ${salaryUnit}` : null}
+                allowances={(emp.allowances ?? []).map((a) => {
+                  const meta = allowanceMeta(a.allowance_id);
+                  const name = meta?.name ?? "Component";
+                  const isDeduction = meta?.type === "deduction";
+                  if (formulaIds.has(a.allowance_id)) {
+                    return { name, amount: "Auto — formula", deduction: isDeduction };
+                  }
+                  const unit = a.rate_unit ?? "month";
+                  const perAtt = unit === "day" && a.per_attendance ? " · per attendance" : "";
+                  return { name, amount: `${formatRp(a.amount)} ${UNIT_LABEL[unit] ?? "/month"}${perAtt}`, deduction: isDeduction };
+                })}
+              />
             ) : (
-              <span className="text-3xl font-medium text-muted-foreground">{initials || "?"}</span>
+              <DetailSection title="Compensation" actions={<Tag>Restricted</Tag>}>
+                <InfoList
+                  rows={[
+                    { label: "Basic salary", value: COMP_DOTS },
+                    { label: "Payroll components", value: COMP_DOTS },
+                  ]}
+                />
+              </DetailSection>
             )}
-          </div>
+
+            <Text size="body-small" style={secondary}>
+              Last updated by {updaterName(emp.updater)} at {formatDateTime(emp.updated_at)}
+            </Text>
+          </DetailBody>
         </div>
-      </div>
       </EmployeeDetailTabs>
-    </div>
+    </Page>
   );
 }

@@ -2,8 +2,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Button } from "@/pixel";
-import { Plus } from "lucide-react";
+import { Banner, Button, EmptyState, Page } from "@/pixel";
 import { AttendanceDateBar } from "@/components/employees/attendance-date-bar";
 import { AttendanceFilter } from "@/components/employees/attendance-filter";
 import { AttendanceTable } from "@/components/employees/attendance-table";
@@ -80,41 +79,54 @@ export default async function AttendancePage({
   const emptyFormData = { crew: [], shifts: [] };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Attendance</h1>
+    <Page
+      title="Attendance"
+      actions={
+        canWrite && formData ? <AttendanceFormDialog formData={formData} triggerLabel="New attendance" /> : undefined
+      }
+    >
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
         {debug === "1" && (
-          <span className="rounded bg-yellow-100 px-2 py-1 font-mono text-xs text-yellow-900">
-            role={String(profile?.role)} · viewAs={String(profile?.viewingAsRole)} · canWrite={String(canWrite)} · formData={String(!!formData)} · perms={profile?.permissions?.length ?? "null"} · empWrite={String(profile?.permissions?.includes("employees:write"))}
-          </span>
+          <Banner variant="warning">
+            role={String(profile?.role)} · viewAs={String(profile?.viewingAsRole)} · canWrite={String(canWrite)} · formData=
+            {String(!!formData)} · perms={profile?.permissions?.length ?? "null"} · empWrite=
+            {String(profile?.permissions?.includes("employees:write"))}
+          </Banner>
         )}
-        {canWrite && formData && (
-          <AttendanceFormDialog
-            formData={formData}
-            trigger={
-              <Button>
-                <Plus className="size-4" /> Add attendance
-              </Button>
-            }
+
+        <Suspense fallback={null}>
+          <AttendanceDateBar selectedDate={date} today={today} />
+        </Suspense>
+
+        <Suspense fallback={null}>
+          <AttendanceFilter />
+        </Suspense>
+
+        {list.length === 0 ? (
+          q.trim() ? (
+            <EmptyState
+              inline
+              title="No results found"
+              description="No crew match your search on this day."
+              action={
+                <Button variant="secondary" href={`/hr/attendance?date=${date}`}>
+                  Clear all filters
+                </Button>
+              }
+            />
+          ) : (
+            <EmptyState title="No attendance" description="Attendance recorded on this day will appear here." />
+          )
+        ) : (
+          <AttendanceTable
+            list={list}
+            overtimeByEmp={overtimeByEmp}
+            canWrite={canWrite}
+            formData={formData ?? emptyFormData}
+            grace={grace}
           />
         )}
       </div>
-
-      <Suspense fallback={null}>
-        <AttendanceDateBar selectedDate={date} today={today} />
-      </Suspense>
-
-      <Suspense fallback={null}>
-        <AttendanceFilter />
-      </Suspense>
-
-      {list.length === 0 ? (
-        <div className="border rounded-lg p-10 text-center text-sm text-muted-foreground">
-          {q.trim() ? "No crew match your search on this day." : "No attendance recorded on this day."}
-        </div>
-      ) : (
-        <AttendanceTable list={list} overtimeByEmp={overtimeByEmp} canWrite={canWrite} formData={formData ?? emptyFormData} grace={grace} />
-      )}
-    </div>
+    </Page>
   );
 }

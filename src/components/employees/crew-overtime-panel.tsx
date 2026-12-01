@@ -1,14 +1,17 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
 import {
+  Badge,
+  EmptyState,
   Table,
   TableBody,
   TableCell,
   TableHead,
-  TableHeader,
+  TableHeaderCell,
   TableRow,
-} from "@/components/ui/table";
+  Text,
+  badgeColor,
+} from "@/pixel";
 import { formatDate } from "@/lib/format";
 import { formatTime, formatMinutes } from "@/lib/attendance";
 
@@ -25,58 +28,69 @@ export type CrewOvertimeRow = {
   status: "pending" | "approved" | "rejected";
 };
 
-const STATUS_META: Record<string, { label: string; className: string }> = {
-  pending: { label: "Pending", className: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" },
-  approved: { label: "Approved", className: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" },
-  rejected: { label: "Rejected", className: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400" },
+export const OVERTIME_STATUS_LABEL: Record<CrewOvertimeRow["status"], string> = {
+  pending: "Pending",
+  approved: "Approved",
+  rejected: "Rejected",
 };
 
-const dash = <span className="text-muted-foreground">—</span>;
+/** "In: …" / "Out: …" reason lines for an overtime row. */
+export function OvertimeReasons({ reasonIn, reasonOut }: { reasonIn: string | null; reasonOut: string | null }) {
+  if (!reasonIn && !reasonOut) return <>—</>;
+  return (
+    <>
+      {reasonIn && (
+        <Text as="span" style={{ display: "block" }}>
+          In: {reasonIn}
+        </Text>
+      )}
+      {reasonOut && (
+        <Text as="span" style={{ display: "block" }}>
+          Out: {reasonOut}
+        </Text>
+      )}
+    </>
+  );
+}
 
+/** The crew detail's Overtime tab: this crew's overtime requests, newest first. */
 export function CrewOvertimePanel({ overtime }: { overtime: CrewOvertimeRow[] }) {
   if (overtime.length === 0) {
-    return <div className="py-12 text-center text-sm text-muted-foreground">No overtime records yet.</div>;
+    return <EmptyState title="No overtime" description="Overtime will appear here." />;
   }
 
   return (
-    <div className="border table-outer rounded-lg overflow-x-auto">
-      <Table className="w-auto min-w-full table-fixed">
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-[140px]">Date</TableHead>
-            <TableHead className="w-[100px]">Clock in</TableHead>
-            <TableHead className="w-[100px]">Clock out</TableHead>
-            <TableHead className="w-[90px]">Break</TableHead>
-            <TableHead className="w-[110px]">Duration</TableHead>
-            <TableHead className="w-[260px]">Reason</TableHead>
-            <TableHead className="w-[120px]">Status</TableHead>
+    <Table>
+      <TableHead>
+        <TableRow>
+          <TableHeaderCell>Date</TableHeaderCell>
+          <TableHeaderCell>Clock in</TableHeaderCell>
+          <TableHeaderCell>Clock out</TableHeaderCell>
+          <TableHeaderCell align="right">Break</TableHeaderCell>
+          <TableHeaderCell align="right">Duration</TableHeaderCell>
+          <TableHeaderCell>Reason</TableHeaderCell>
+          <TableHeaderCell>Status</TableHeaderCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {overtime.map((r) => (
+          <TableRow key={r.id}>
+            <TableCell className="pxl-datatable__td--nowrap">{formatDate(r.work_date)}</TableCell>
+            <TableCell className="pxl-datatable__td--nowrap">{formatTime(r.clock_in) || "—"}</TableCell>
+            <TableCell className="pxl-datatable__td--nowrap">{formatTime(r.clock_out) || "—"}</TableCell>
+            <TableCell align="right">{r.clock_in ? `${r.break_minutes}m` : "—"}</TableCell>
+            <TableCell align="right" className="pxl-datatable__td--nowrap">
+              {r.hours ? formatMinutes(Math.round(r.hours * 60)) : "—"}
+            </TableCell>
+            <TableCell>
+              <OvertimeReasons reasonIn={r.reason_in ?? r.reason} reasonOut={r.reason_out} />
+            </TableCell>
+            <TableCell>
+              <Badge color={badgeColor(r.status)}>{OVERTIME_STATUS_LABEL[r.status]}</Badge>
+            </TableCell>
           </TableRow>
-        </TableHeader>
-        <TableBody>
-          {overtime.map((r) => {
-            const meta = STATUS_META[r.status];
-            const reasonIn = r.reason_in ?? r.reason;
-            return (
-              <TableRow key={r.id}>
-                <TableCell className="text-sm">{formatDate(r.work_date)}</TableCell>
-                <TableCell className="text-sm tabular-nums">{formatTime(r.clock_in) || dash}</TableCell>
-                <TableCell className="text-sm tabular-nums">{formatTime(r.clock_out) || dash}</TableCell>
-                <TableCell className="text-sm tabular-nums text-muted-foreground">{r.clock_in ? `${r.break_minutes}m` : dash}</TableCell>
-                <TableCell className="text-sm tabular-nums">{r.hours ? formatMinutes(Math.round(r.hours * 60)) : dash}</TableCell>
-                <TableCell className="text-sm text-muted-foreground whitespace-normal">
-                  {reasonIn || r.reason_out ? (
-                    <div className="space-y-0.5">
-                      {reasonIn && <div><span className="text-foreground/70">In:</span> {reasonIn}</div>}
-                      {r.reason_out && <div><span className="text-foreground/70">Out:</span> {r.reason_out}</div>}
-                    </div>
-                  ) : dash}
-                </TableCell>
-                <TableCell><Badge variant="secondary" className={meta.className}>{meta.label}</Badge></TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-    </div>
+        ))}
+      </TableBody>
+    </Table>
   );
 }

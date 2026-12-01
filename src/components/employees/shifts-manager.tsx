@@ -1,49 +1,49 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type FormEvent, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { MoreHorizontal, Plus, X } from "lucide-react";
-import { Button } from "@/pixel";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
+  Autocomplete,
+  Badge,
+  Banner,
+  Button,
+  ButtonGroup,
+  DeleteConfirmModal,
+  EmptyState,
+  FilterBar,
+  FormControl,
+  FormRow,
+  Input,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  RowActions,
   Table,
   TableBody,
   TableCell,
   TableHead,
-  TableHeader,
+  TableHeaderCell,
   TableRow,
-  STICKY_ACTION_HEAD,
-  STICKY_ACTION_CELL,
-} from "@/components/ui/table";
+  Text,
+  badgeColor,
+  toast,
+} from "@/pixel";
+import { Plus } from "@/pixel/icons";
+import { cleanDecimal } from "@/components/shared/decimal";
 import { createShift, updateShift, deleteShift, setShiftActive } from "@/app/actions/shifts";
 import type { Shift } from "@/lib/supabase/types";
 
 const LOCKED_SHIFTS = ["Day off", "Unpaid", "No schedule"];
+
+const STATUS_OPTIONS = [
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "Inactive" },
+];
+
+const stop = (e: MouseEvent) => e.stopPropagation();
 
 /** "07:00:00" -> "07:00" */
 function hhmm(t: string | null) {
@@ -58,32 +58,154 @@ function breakLabel(min: number) {
   return [h ? `${h}h` : "", m ? `${m}m` : ""].filter(Boolean).join(" ");
 }
 
-type ModalState =
-  | { type: "add" }
-  | { type: "edit"; shift: Shift }
-  | { type: "delete"; shift: Shift }
-  | { type: "deactivate"; shift: Shift }
-  | null;
+/** Create (no `shift`) or edit a shift: name, start, end, break. */
+function ShiftFormModal({ shift, open, onClose }: { shift?: Shift; open: boolean; onClose: () => void }) {
+  const router = useRouter();
+  const isEdit = !!shift;
+  const [pending, start] = useTransition();
+  const [name, setName] = useState("");
+  const [startTime, setStartTime] = useState("");
+  const [endTime, setEndTime] = useState("");
+  const [breakMinutes, setBreakMinutes] = useState("0");
+  const [errors, setErrors] = useState<{ name?: string; start?: string; end?: string }>({});
+  const [serverError, setServerError] = useState<string | null>(null);
 
+  // Load the shift's values (or blanks) each time the modal opens.
+  const [wasOpen, setWasOpen] = useState(false);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setName(shift?.name ?? "");
+      setStartTime(hhmm(shift?.start_time ?? null));
+      setEndTime(hhmm(shift?.end_time ?? null));
+      setBreakMinutes(String(shift?.break_minutes ?? 0));
+      setErrors({});
+      setServerError(null);
+    }
+  }
+
+  function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    const next: typeof errors = {};
+    if (!name.trim()) next.name = "You must fill in shift name";
+    if (!startTime) next.start = "You must fill in start time";
+    if (!endTime) next.end = "You must fill in end time";
+    setErrors(next);
+    if (next.name || next.start || next.end) return;
+    start(async () => {
+      const input = { name: name.trim(), start_time: startTime, end_time: endTime, break_minutes: Number(breakMinutes) || 0 };
+      const res = shift ? await updateShift(shift.id, input) : await createShift(input);
+      if (!res.ok) {
+        setServerError(res.error);
+        return;
+      }
+      toast.success(isEdit ? "Shift updated" : "Shift created");
+      onClose();
+      router.refresh();
+    });
+  }
+
+  return (
+    <Modal isOpen={open} onClose={onClose} size="md" isCloseOnEsc={false} isCloseOnOverlayClick={false}>
+      <ModalContent>
+        <ModalHeader>
+          {isEdit ? "Edit shift" : "New shift"}
+          <ModalCloseButton />
+        </ModalHeader>
+        <form onSubmit={handleSubmit} noValidate>
+          <ModalBody>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+              {serverError && <Banner variant="danger">{serverError}</Banner>}
+              <Text>
+                Name the shift and set when it starts, ends, and how long the break is. The break can be taken anytime
+                within the shift hours.
+              </Text>
+              <FormControl label="Shift name" htmlFor="shift-name" isRequired isInvalid={!!errors.name} errorMessage={errors.name}>
+                <Input
+                  id="shift-name"
+                  value={name}
+                  isFullWidth
+                  autoFocus
+                  isInvalid={!!errors.name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </FormControl>
+              <FormRow>
+                <FormControl label="Start time" htmlFor="shift-start" isRequired isInvalid={!!errors.start} errorMessage={errors.start}>
+                  <Input
+                    id="shift-start"
+                    type="time"
+                    value={startTime}
+                    isFullWidth
+                    isInvalid={!!errors.start}
+                    onChange={(e) => setStartTime(e.target.value)}
+                  />
+                </FormControl>
+                <FormControl label="End time" htmlFor="shift-end" isRequired isInvalid={!!errors.end} errorMessage={errors.end}>
+                  <Input
+                    id="shift-end"
+                    type="time"
+                    value={endTime}
+                    isFullWidth
+                    isInvalid={!!errors.end}
+                    onChange={(e) => setEndTime(e.target.value)}
+                  />
+                </FormControl>
+              </FormRow>
+              <FormControl label="Break (minutes)" htmlFor="shift-break">
+                <Input
+                  id="shift-break"
+                  inputMode="numeric"
+                  value={breakMinutes}
+                  isFullWidth
+                  onChange={(e) => setBreakMinutes(cleanDecimal(e.target.value, true))}
+                />
+              </FormControl>
+            </div>
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button type="button" variant="ghost" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button type="submit" isLoading={pending}>
+                {isEdit ? "Save changes" : "Save"}
+              </Button>
+            </ButtonGroup>
+          </ModalFooter>
+        </form>
+      </ModalContent>
+    </Modal>
+  );
+}
+
+/** "New shift": the title bar's create button with its own form modal. */
+export function NewShiftButton({ variant = "primary" }: { variant?: "primary" | "secondary" }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant={variant} leftIcon={<Plus size={20} aria-hidden="true" />} onClick={() => setOpen(true)}>
+        New shift
+      </Button>
+      <ShiftFormModal open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+type ModalState = { type: "edit"; shift: Shift } | { type: "delete"; shift: Shift } | { type: "deactivate"; shift: Shift } | null;
+
+/** The shifts list: status + search filters, the table, and its row actions. */
 export function ShiftsManager({ shifts, isAdmin }: { shifts: Shift[]; isAdmin: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [modal, setModal] = useState<ModalState>(null);
 
-  const [name, setName] = useState("");
-  const [startTime, setStartTime] = useState("");
-  const [endTime, setEndTime] = useState("");
-  const [breakMinutes, setBreakMinutes] = useState("0");
-
   // Filter bar state (client-side; the shift list is small).
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+  const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const hasFilter = statusFilter !== "all" || query.trim() !== "";
   const visibleShifts = shifts
     .filter((s) => {
-      const statusOk =
-        statusFilter === "all" ||
-        (statusFilter === "active" ? s.active !== false : s.active === false);
+      const statusOk = !statusFilter || (statusFilter === "active" ? s.active !== false : s.active === false);
       const nameOk = s.name.toLowerCase().includes(query.trim().toLowerCase());
       return statusOk && nameOk;
     })
@@ -95,44 +217,16 @@ export function ShiftsManager({ shifts, isAdmin }: { shifts: Shift[]; isAdmin: b
         (a.start_time ?? "").localeCompare(b.start_time ?? ""),
     );
 
-  const isForm = modal?.type === "add" || modal?.type === "edit";
-  const isEdit = modal?.type === "edit";
-
-  function openAdd() {
-    setName(""); setStartTime(""); setEndTime(""); setBreakMinutes("0");
-    setModal({ type: "add" });
-  }
-
-  function openEdit(shift: Shift) {
-    setName(shift.name);
-    setStartTime(hhmm(shift.start_time));
-    setEndTime(hhmm(shift.end_time));
-    setBreakMinutes(String(shift.break_minutes ?? 0));
-    setModal({ type: "edit", shift });
-  }
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!name.trim()) { toast.error("Shift name is required"); return; }
-    if (!startTime) { toast.error("Start time is required"); return; }
-    if (!endTime) { toast.error("End time is required"); return; }
-    start(async () => {
-      const input = { name: name.trim(), start_time: startTime, end_time: endTime, break_minutes: Number(breakMinutes) || 0 };
-      const res = modal?.type === "edit"
-        ? await updateShift(modal.shift.id, input)
-        : await createShift(input);
-      if (!res.ok) { toast.error(res.error); return; }
-      toast.success(isEdit ? "Shift updated" : "Shift created");
-      setModal(null);
-      router.refresh();
-    });
-  }
-
   function handleDelete() {
     if (modal?.type !== "delete") return;
+    const id = modal.shift.id;
     start(async () => {
-      const res = await deleteShift(modal.shift.id);
-      if (!res.ok) { toast.error(res.error); return; }
+      const res = await deleteShift(id);
+      if (!res.ok) {
+        // The delete itself failed — no field to show it next to.
+        toast.error(res.error); // pixel-police-allow-toast-error
+        return;
+      }
       toast.success("Shift deleted");
       setModal(null);
       router.refresh();
@@ -142,207 +236,178 @@ export function ShiftsManager({ shifts, isAdmin }: { shifts: Shift[]; isAdmin: b
   function setActive(shift: Shift, active: boolean) {
     start(async () => {
       const res = await setShiftActive(shift.id, active);
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        // No field to show it next to: a system failure (rule/toast-success-only).
+        toast.error(res.error); // pixel-police-allow-toast-error
+        return;
+      }
       toast.success(active ? "Shift activated" : "Shift marked inactive");
       setModal(null);
       router.refresh();
     });
   }
 
+  if (shifts.length === 0) {
+    return (
+      <EmptyState
+        title="No shifts"
+        description="Shifts will appear here."
+        action={isAdmin ? <NewShiftButton variant="secondary" /> : undefined}
+      />
+    );
+  }
+
   return (
-    <>
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Shifts</h1>
-        {isAdmin && (
-          <Button onClick={openAdd}>
-            <Plus className="size-4" /> Add shift
-          </Button>
-        )}
-      </div>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+      <FilterBar
+        left={
+          <Autocomplete
+            placeholder="Status"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            isSearchable={false}
+            isClearable
+            options={STATUS_OPTIONS}
+          />
+        }
+        right={
+          <Input
+            variant="search"
+            aria-label="Search shifts"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onClear={() => setQuery("")}
+            style={{ minWidth: "var(--mp-sizes-56)" }}
+          />
+        }
+      />
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}>
-            <SelectTrigger className="w-36">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All statuses</SelectItem>
-              <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="inactive">Inactive</SelectItem>
-            </SelectContent>
-          </Select>
-          {hasFilter && (
-            <Button variant="ghost" onClick={() => { setStatusFilter("all"); setQuery(""); }} className="text-muted-foreground"
+      {visibleShifts.length === 0 ? (
+        <EmptyState
+          inline
+          title="No results found"
+          description="Try another search or status."
+          action={
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setStatusFilter(null);
+                setQuery("");
+              }}
             >
-              <X className="size-4" /> Clear
+              Clear all filters
             </Button>
-          )}
-        </div>
-        <Input
-          placeholder="Search shifts..."
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="w-full sm:w-56"
+          }
         />
-      </div>
-
-      <div className="border table-outer rounded-lg overflow-x-auto">
-        <Table className="w-auto min-w-full table-fixed">
-          <TableHeader>
+      ) : (
+        <Table>
+          <TableHead>
             <TableRow>
-              <TableHead className="w-[240px]">Shift name</TableHead>
-              <TableHead className="w-[140px]">Start time</TableHead>
-              <TableHead className="w-[140px]">End time</TableHead>
-              <TableHead className="w-[140px]">Break</TableHead>
-              <TableHead className="w-[120px]">Status</TableHead>
-              {isAdmin && <TableHead className="p-0" />}
-              {isAdmin && <TableHead className={`w-12 ${STICKY_ACTION_HEAD}`} />}
+              <TableHeaderCell>Shift name</TableHeaderCell>
+              <TableHeaderCell>Start time</TableHeaderCell>
+              <TableHeaderCell>End time</TableHeaderCell>
+              <TableHeaderCell>Break</TableHeaderCell>
+              <TableHeaderCell>Status</TableHeaderCell>
+              {isAdmin && <TableHeaderCell aria-label="Actions" />}
             </TableRow>
-          </TableHeader>
+          </TableHead>
           <TableBody>
-            {visibleShifts.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={isAdmin ? 7 : 5} className="text-center text-sm text-muted-foreground py-8">
-                  {shifts.length === 0 ? "No shifts yet." : "No shifts match your filter."}
-                </TableCell>
-              </TableRow>
-            )}
             {visibleShifts.map((shift) => {
               const dayOff = !shift.start_time && !shift.end_time;
               const locked = LOCKED_SHIFTS.includes(shift.name);
               return (
-              <TableRow key={shift.id}>
-                <TableCell className="font-medium truncate">
-                  <span className="inline-flex items-center gap-2">
-                    {shift.name}
-                    {locked && <Badge variant="secondary">Default</Badge>}
-                  </span>
-                </TableCell>
-                <TableCell className="text-sm tabular-nums">{shift.start_time ? hhmm(shift.start_time) : <span className="text-muted-foreground">—</span>}</TableCell>
-                <TableCell className="text-sm tabular-nums">{shift.end_time ? hhmm(shift.end_time) : <span className="text-muted-foreground">—</span>}</TableCell>
-                <TableCell className="text-sm">{dayOff ? <span className="text-muted-foreground">—</span> : breakLabel(shift.break_minutes ?? 0)}</TableCell>
-                <TableCell>
-                  {locked ? (
-                    <span className="text-muted-foreground">—</span>
-                  ) : shift.active === false ? (
-                    <Badge variant="secondary" className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">Inactive</Badge>
-                  ) : (
-                    <Badge variant="success">Active</Badge>
-                  )}
-                </TableCell>
-                {isAdmin && <TableCell className="p-0" />}
-                {isAdmin && (
-                  <TableCell className={STICKY_ACTION_CELL}>
-                    {!locked && (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" iconOnly className="size-8">
-                          <MoreHorizontal className="size-4" />
-                          <span className="sr-only">Open menu</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-auto">
-                        <DropdownMenuItem onSelect={() => openEdit(shift)}>Edit</DropdownMenuItem>
-                        {shift.active === false ? (
-                          <DropdownMenuItem onSelect={() => setActive(shift, true)}>Mark as active</DropdownMenuItem>
-                        ) : (
-                          <DropdownMenuItem onSelect={() => setModal({ type: "deactivate", shift })}>Mark as inactive</DropdownMenuItem>
-                        )}
-                        <DropdownMenuItem onSelect={() => setModal({ type: "delete", shift })}>Delete</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                <TableRow key={shift.id}>
+                  <TableCell>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                      {shift.name}
+                      {locked && <Badge color={badgeColor("default")}>Default</Badge>}
+                    </span>
+                  </TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap">{shift.start_time ? hhmm(shift.start_time) : "—"}</TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap">{shift.end_time ? hhmm(shift.end_time) : "—"}</TableCell>
+                  <TableCell>{dayOff ? "—" : breakLabel(shift.break_minutes ?? 0)}</TableCell>
+                  <TableCell>
+                    {locked ? (
+                      "—"
+                    ) : shift.active === false ? (
+                      <Badge color={badgeColor("inactive")}>Inactive</Badge>
+                    ) : (
+                      <Badge color={badgeColor("active")}>Active</Badge>
                     )}
                   </TableCell>
-                )}
-              </TableRow>
+                  {isAdmin && (
+                    <TableCell align="right" onClick={stop}>
+                      {!locked && (
+                        <RowActions
+                          label={`Actions for ${shift.name}`}
+                          groups={[
+                            [
+                              { label: "Edit", onClick: () => setModal({ type: "edit", shift }) },
+                              shift.active === false
+                                ? { label: "Mark as active", onClick: () => !pending && setActive(shift, true) }
+                                : { label: "Mark as inactive", onClick: () => setModal({ type: "deactivate", shift }) },
+                            ],
+                            [{ label: "Delete", onClick: () => setModal({ type: "delete", shift }) }],
+                          ]}
+                        />
+                      )}
+                    </TableCell>
+                  )}
+                </TableRow>
               );
             })}
           </TableBody>
         </Table>
-      </div>
+      )}
 
-      {/* Add / edit dialog */}
-      <Dialog open={isForm} onOpenChange={(o) => !o && setModal(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{isEdit ? "Edit shift" : "Add shift"}</DialogTitle>
-            <DialogDescription>
-              Name the shift and set when it starts, ends, and how long the break is. The break can be taken anytime within the shift hours.
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="shift-name">Shift name</Label>
-              <Input id="shift-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Opening" autoFocus />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="shift-start">Start time</Label>
-                <Input id="shift-start" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="shift-end">End time</Label>
-                <Input id="shift-end" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="shift-break">Break (minutes)</Label>
-              <Input id="shift-break" type="number" min="0" step="5" value={breakMinutes} onChange={(e) => setBreakMinutes(e.target.value)} className="w-40" />
-            </div>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button type="button" variant="ghost">Cancel</Button>
-              </DialogClose>
-              <Button type="submit" isDisabled={pending}>
-                {pending ? "Saving..." : isEdit ? "Save changes" : "Add shift"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <ShiftFormModal
+        shift={modal?.type === "edit" ? modal.shift : undefined}
+        open={modal?.type === "edit"}
+        onClose={() => setModal(null)}
+      />
 
-      {/* Delete dialog */}
-      <Dialog open={modal?.type === "delete"} onOpenChange={(o) => !o && setModal(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete &ldquo;{modal?.type === "delete" ? modal.shift.name : ""}&rdquo;?</DialogTitle>
-            <DialogDescription>
-              This shift will no longer be available for attendance. This action cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="ghost">Cancel</Button>
-            </DialogClose>
-            <Button isDisabled={pending} onClick={handleDelete}>
-              {pending ? "Deleting..." : "Delete"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DeleteConfirmModal
+        isOpen={modal?.type === "delete"}
+        onClose={() => setModal(null)}
+        onConfirm={handleDelete}
+        isLoading={pending}
+        object="shift"
+        title={`Delete ${modal?.type === "delete" ? modal.shift.name : "shift"}?`}
+        description="This shift will no longer be available for attendance. Deleted shifts cannot be restored."
+        confirmLabel="Delete shift"
+      />
 
       {/* Deactivate confirmation */}
-      <Dialog open={modal?.type === "deactivate"} onOpenChange={(o) => !o && setModal(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Mark &ldquo;{modal?.type === "deactivate" ? modal.shift.name : ""}&rdquo; inactive?</DialogTitle>
-            <DialogDescription>
-              Crew won&rsquo;t see this shift when clocking in on me.machimoto. Existing
-              attendance already using it stays unchanged, and you can reactivate it anytime.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="ghost">Cancel</Button>
-            </DialogClose>
-            <Button isDisabled={pending} onClick={() => modal?.type === "deactivate" && setActive(modal.shift, false)}
-            >
-              {pending ? "Saving..." : "Mark inactive"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
+      <Modal
+        isOpen={modal?.type === "deactivate"}
+        onClose={() => setModal(null)}
+        size="md"
+        isCloseOnEsc={false}
+        isCloseOnOverlayClick={false}
+      >
+        <ModalContent>
+          <ModalHeader>
+            Mark {modal?.type === "deactivate" ? modal.shift.name : "shift"} inactive?
+            <ModalCloseButton />
+          </ModalHeader>
+          <ModalBody>
+            <Text>
+              Crew won&rsquo;t see this shift when clocking in on me.machimoto. Existing attendance already using it stays
+              unchanged, and you can reactivate it anytime.
+            </Text>
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button variant="ghost" onClick={() => setModal(null)}>
+                Cancel
+              </Button>
+              <Button isLoading={pending} onClick={() => modal?.type === "deactivate" && setActive(modal.shift, false)}>
+                Mark inactive
+              </Button>
+            </ButtonGroup>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
+    </div>
   );
 }

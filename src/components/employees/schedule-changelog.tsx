@@ -1,47 +1,42 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { Accordion, Text } from "@/pixel";
 import { formatDateTime, formatWeekdayDate, updaterName } from "@/lib/format";
 import type { ScheduleLog } from "@/app/actions/schedule";
 
-export function ScheduleChangelog({ logs }: { logs: ScheduleLog[] }) {
-  const [open, setOpen] = useState(false);
+const secondary = { color: "var(--mp-colors-text-secondary)" };
 
+/** Manual per-day schedule edits, newest first, folded under one Accordion item. */
+export function ScheduleChangelog({ logs }: { logs: ScheduleLog[] }) {
   return (
-    <div className="border table-outer rounded-lg">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-medium"
-      >
-        <ChevronRight className={`size-4 text-muted-foreground transition-transform ${open ? "rotate-90" : ""}`} />
-        Change log
-        <span className="text-muted-foreground">({logs.length})</span>
-      </button>
-      {open && (
-        <div className="border-t px-3 py-3">
-          {logs.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No manual schedule edits yet.</p>
-          ) : (
-            <ul className="space-y-2.5">
-              {logs.map((l) => (
-                <li key={l.id} className="text-sm">
-                  <span className="font-medium">{l.employeeName ?? "Crew"}</span>
-                  <span className="text-muted-foreground"> · {formatWeekdayDate(l.work_date)}</span>
-                  <span className="block text-muted-foreground">
-                    {l.from_shift ?? "None"} <span className="text-muted-foreground">→</span>{" "}
-                    <span className="text-foreground">{l.to_shift ?? "None"}</span>
-                  </span>
-                  <span className="block text-xs text-muted-foreground">
-                    by {updaterName(l.actor)} · <span className="tabular-nums">{formatDateTime(l.created_at)}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-    </div>
+    <Accordion
+      headingLevel={2}
+      items={[
+        {
+          value: "changelog",
+          title: `Change log (${logs.length})`,
+          content:
+            logs.length === 0 ? (
+              <Text style={secondary}>No manual schedule edits yet.</Text>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+                {logs.map((l) => (
+                  <div key={l.id}>
+                    <Text as="span" style={{ display: "block" }}>
+                      {l.employeeName ?? "Crew"} <span style={secondary}>· {formatWeekdayDate(l.work_date)}</span>
+                    </Text>
+                    <Text as="span" style={{ display: "block" }}>
+                      <span style={secondary}>{l.from_shift ?? "None"} →</span> {l.to_shift ?? "None"}
+                    </Text>
+                    <Text as="span" size="body-small" style={{ display: "block", ...secondary }}>
+                      by {updaterName(l.actor)} · {formatDateTime(l.created_at)}
+                    </Text>
+                  </div>
+                ))}
+              </div>
+            ),
+        },
+      ]}
+    />
   );
 }

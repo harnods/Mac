@@ -37,6 +37,12 @@ const BADGE_COLOR: Record<string, BadgeColor> = {
   not_working: "announcement",
   // refused / failed
   rejected: "critical",
+  // attendance (HR): on time vs late / leaving early
+  present: "completed",
+  late: "warning",
+  "early-leave": "warning",
+  // a built-in record that can't be edited (e.g. the Day off shift)
+  default: "announcement",
 };
 
 export function badgeColor(status: string): BadgeColor {

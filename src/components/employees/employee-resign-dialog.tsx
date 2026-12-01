@@ -1,22 +1,25 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  Banner,
+  Button,
+  ButtonGroup,
+  FormControl,
+  Input,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Text,
+  toast,
+} from "@/pixel";
 import { resignEmployee } from "@/app/actions/employees";
 
+/** Mark a crew as resigned: the termination date and the last working day. */
 export function EmployeeResignDialog({
   id,
   name,
@@ -36,57 +39,90 @@ export function EmployeeResignDialog({
   const [pending, start] = useTransition();
   const [terminationDate, setTerminationDate] = useState(initialTermination ?? "");
   const [lastDay, setLastDay] = useState(initialLastDay ?? "");
+  const [errors, setErrors] = useState<{ termination?: string; lastDay?: string }>({});
+  const [serverError, setServerError] = useState<string | null>(null);
 
-  function handleResign() {
-    if (!terminationDate) { toast.error("Termination date is required"); return; }
-    if (!lastDay) { toast.error("Last day is required"); return; }
+  function close() {
+    setErrors({});
+    setServerError(null);
+    onOpenChange(false);
+  }
+
+  function handleResign(e: FormEvent) {
+    e.preventDefault();
+    const next: typeof errors = {};
+    if (!terminationDate) next.termination = "You must fill in termination date";
+    if (!lastDay) next.lastDay = "You must fill in last day";
+    setErrors(next);
+    if (next.termination || next.lastDay) return;
     start(async () => {
       const res = await resignEmployee(id, { termination_date: terminationDate, last_day: lastDay });
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        setServerError(res.error);
+        return;
+      }
       toast.success(`${name} marked as resigned`);
-      onOpenChange(false);
+      close();
       router.refresh();
     });
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Resign &ldquo;{name}&rdquo;?</DialogTitle>
-          <DialogDescription>
-            Mark this crew as resigned. Set the termination date and last working day.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="termination-date">Termination date</Label>
-            <Input
-              id="termination-date"
-              type="date"
-              value={terminationDate}
-              onChange={(e) => setTerminationDate(e.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="last-day">Last day</Label>
-            <Input
-              id="last-day"
-              type="date"
-              value={lastDay}
-              onChange={(e) => setLastDay(e.target.value)}
-            />
-          </div>
-        </div>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="ghost">Cancel</Button>
-          </DialogClose>
-          <Button onClick={handleResign} isDisabled={pending}>
-            {pending ? "Saving..." : "Confirm resign"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <Modal isOpen={open} onClose={close} size="md" isCloseOnEsc={false} isCloseOnOverlayClick={false}>
+      <ModalContent>
+        <ModalHeader>
+          Resign {name}?
+          <ModalCloseButton />
+        </ModalHeader>
+        <form onSubmit={handleResign} noValidate>
+          <ModalBody>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+              {serverError && <Banner variant="danger">{serverError}</Banner>}
+              <Text>Mark this crew as resigned. Set the termination date and last working day.</Text>
+              <FormControl
+                label="Termination date"
+                htmlFor="termination-date"
+                isRequired
+                isInvalid={!!errors.termination}
+                errorMessage={errors.termination}
+              >
+                <Input
+                  id="termination-date"
+                  type="date"
+                  value={terminationDate}
+                  isInvalid={!!errors.termination}
+                  onChange={(e) => setTerminationDate(e.target.value)}
+                />
+              </FormControl>
+              <FormControl
+                label="Last day"
+                htmlFor="last-day"
+                isRequired
+                isInvalid={!!errors.lastDay}
+                errorMessage={errors.lastDay}
+              >
+                <Input
+                  id="last-day"
+                  type="date"
+                  value={lastDay}
+                  isInvalid={!!errors.lastDay}
+                  onChange={(e) => setLastDay(e.target.value)}
+                />
+              </FormControl>
+            </div>
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button type="button" variant="ghost" onClick={close}>
+                Cancel
+              </Button>
+              <Button type="submit" isLoading={pending}>
+                Resign crew
+              </Button>
+            </ButtonGroup>
+          </ModalFooter>
+        </form>
+      </ModalContent>
+    </Modal>
   );
 }

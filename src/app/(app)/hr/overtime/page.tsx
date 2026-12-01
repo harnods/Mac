@@ -1,8 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
+import { Page } from "@/pixel";
 import { getOvertimeRequests } from "@/app/actions/overtime-request";
-import { OvertimeRequestManager } from "@/components/employees/overtime-request-manager";
+import { NewOvertimeButton, OvertimeRequestManager } from "@/components/employees/overtime-request-manager";
 
 export const dynamic = "force-dynamic";
 
@@ -18,11 +19,8 @@ export default async function OvertimePage() {
   const crew = (crewData ?? []) as { id: string; name: string }[];
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Overtime</h1>
-      </div>
+    <Page title="Overtime" actions={isAdmin ? <NewOvertimeButton crew={crew} /> : undefined}>
       <OvertimeRequestManager requests={requests} crew={crew} isAdmin={isAdmin} />
-    </div>
+    </Page>
   );
 }

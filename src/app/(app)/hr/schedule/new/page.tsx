@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { DetailBackButton } from "@/components/employees/detail-back-button";
+import { Page } from "@/pixel";
 import { RosterBuilder } from "@/components/employees/roster-builder";
 
 export const dynamic = "force-dynamic";
@@ -33,12 +33,8 @@ export default async function NewSchedulePage() {
   const shifts = (shiftRows ?? []) as { id: string; name: string; start_time: string | null; end_time: string | null; active: boolean }[];
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <DetailBackButton href="/hr/schedule" />
-        <h1 className="text-2xl font-semibold tracking-tight">New shift schedule</h1>
-      </div>
+    <Page title="New shift schedule" breadcrumb={[{ label: "Schedule patterns", href: "/hr/schedule-patterns" }]}>
       <RosterBuilder crew={crew} shifts={shifts} />
-    </div>
+    </Page>
   );
 }

@@ -1,7 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { ShiftsManager } from "@/components/employees/shifts-manager";
+import { Page } from "@/pixel";
+import { NewShiftButton, ShiftsManager } from "@/components/employees/shifts-manager";
 import type { Shift } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
@@ -18,8 +19,8 @@ export default async function ShiftsPage() {
   const shifts = (data ?? []) as Shift[];
 
   return (
-    <div className="space-y-4">
+    <Page title="Shifts" actions={isAdmin ? <NewShiftButton /> : undefined}>
       <ShiftsManager shifts={shifts} isAdmin={isAdmin} />
-    </div>
+    </Page>
   );
 }

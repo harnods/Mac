@@ -1,38 +1,35 @@
 "use client";
 
-import { useState, useTransition, type ReactNode } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+  Autocomplete,
+  Banner,
+  Button,
+  ButtonGroup,
+  FormControl,
+  FormRow,
+  Input,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Textarea,
+  toast,
+} from "@/pixel";
+import { Plus } from "@/pixel/icons";
+import { cleanDecimal } from "@/components/shared/decimal";
 import { createAttendance, updateAttendance } from "@/app/actions/attendance";
 import type { AttendanceFormData } from "@/app/actions/attendance";
 import type { AttendanceWithRelations } from "@/lib/supabase/types";
 
-const NO_SHIFT = "__none__";
-
 type Props = {
   formData: AttendanceFormData;
   record?: AttendanceWithRelations;
-  trigger?: ReactNode;
+  /** Renders its own "New …" button that opens the dialog (the list page's title bar). */
+  triggerLabel?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 };
@@ -42,17 +39,19 @@ function todayJakarta() {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
 }
 
-export function AttendanceFormDialog({ formData, record, trigger, open: controlledOpen, onOpenChange }: Props) {
+/** Record or edit one crew's attendance for a day. */
+export function AttendanceFormDialog({ formData, record, triggerLabel, open: controlledOpen, onOpenChange }: Props) {
   const router = useRouter();
   const isEdit = !!record;
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const open = controlledOpen ?? uncontrolledOpen;
   const setOpen = onOpenChange ?? setUncontrolledOpen;
   const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [crewError, setCrewError] = useState<string | null>(null);
 
-  const [employeeId, setEmployeeId] = useState(record?.employee_id ?? "");
-  const [shiftId, setShiftId] = useState(record?.shift_id ?? NO_SHIFT);
+  const [employeeId, setEmployeeId] = useState<string | null>(record?.employee_id ?? null);
+  const [shiftId, setShiftId] = useState<string | null>(record?.shift_id ?? null);
   const [workDate, setWorkDate] = useState(record?.work_date ?? todayJakarta());
   const [clockIn, setClockIn] = useState(record?.clock_in?.slice(0, 5) ?? "");
   const [clockOut, setClockOut] = useState(record?.clock_out?.slice(0, 5) ?? "");
@@ -60,10 +59,11 @@ export function AttendanceFormDialog({ formData, record, trigger, open: controll
   const [note, setNote] = useState(record?.note ?? "");
 
   function reset() {
-    setError(null);
+    setServerError(null);
+    setCrewError(null);
     if (isEdit) return;
-    setEmployeeId("");
-    setShiftId(NO_SHIFT);
+    setEmployeeId(null);
+    setShiftId(null);
     setWorkDate(todayJakarta());
     setClockIn("");
     setClockOut("");
@@ -71,13 +71,22 @@ export function AttendanceFormDialog({ formData, record, trigger, open: controll
     setNote("");
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  function close() {
+    setOpen(false);
+    reset();
+  }
+
+  function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
+    setServerError(null);
+    if (!employeeId) {
+      setCrewError("You must select crew");
+      return;
+    }
     start(async () => {
       const input = {
         employee_id: employeeId,
-        shift_id: shiftId === NO_SHIFT ? null : shiftId,
+        shift_id: shiftId,
         work_date: workDate,
         clock_in: clockIn,
         clock_out: clockOut,
@@ -85,7 +94,10 @@ export function AttendanceFormDialog({ formData, record, trigger, open: controll
         note,
       };
       const res = isEdit ? await updateAttendance(record.id, input) : await createAttendance(input);
-      if (!res.ok) { setError(res.error); return; }
+      if (!res.ok) {
+        setServerError(res.error);
+        return;
+      }
       toast.success(isEdit ? "Attendance updated" : "Attendance recorded");
       reset();
       setOpen(false);
@@ -94,89 +106,89 @@ export function AttendanceFormDialog({ formData, record, trigger, open: controll
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset(); }}>
-      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit attendance" : "Add attendance"}</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {error && (
-            <div
-              role="alert"
-              className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-            >
-              {error}
-            </div>
-          )}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="col-span-2 space-y-2">
-              <Label htmlFor="att-crew">Crew</Label>
-              <Select value={employeeId} onValueChange={setEmployeeId}>
-                <SelectTrigger id="att-crew" className="w-full">
-                  <SelectValue placeholder="Select crew" />
-                </SelectTrigger>
-                <SelectContent>
-                  {formData.crew.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="att-date">Date</Label>
-              <Input id="att-date" type="date" value={workDate} onChange={(e) => setWorkDate(e.target.value)} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="att-shift">Shift</Label>
-              <Select value={shiftId} onValueChange={setShiftId}>
-                <SelectTrigger id="att-shift" className="w-full">
-                  <SelectValue placeholder="No shift" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NO_SHIFT}>No shift</SelectItem>
-                  {formData.shifts.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {s.start_time && s.end_time
-                        ? `${s.name} (${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)})`
-                        : s.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="att-in">Clock in</Label>
-              <Input id="att-in" type="time" value={clockIn} onChange={(e) => setClockIn(e.target.value)} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="att-out">Clock out</Label>
-              <Input id="att-out" type="time" value={clockOut} onChange={(e) => setClockOut(e.target.value)} />
-            </div>
-
-            <div className="col-span-2 space-y-2">
-              <Label htmlFor="att-break">Break (minutes)</Label>
-              <Input id="att-break" type="number" min={0} value={breakMinutes} onChange={(e) => setBreakMinutes(e.target.value)} />
-            </div>
-
-            <div className="col-span-2 space-y-2">
-              <Label htmlFor="att-note">Note</Label>
-              <Textarea id="att-note" value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="Optional" />
-            </div>
-          </div>
-
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button type="button" variant="ghost">Cancel</Button>
-            </DialogClose>
-            <Button type="submit" isDisabled={pending}>
-              {pending ? "Saving..." : isEdit ? "Save changes" : "Save"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <>
+      {triggerLabel && (
+        <Button leftIcon={<Plus size={20} aria-hidden="true" />} onClick={() => setOpen(true)}>
+          {triggerLabel}
+        </Button>
+      )}
+      <Modal isOpen={open} onClose={close} size="md" isCloseOnEsc={false} isCloseOnOverlayClick={false}>
+        <ModalContent>
+          <ModalHeader>
+            {isEdit ? "Edit attendance" : "New attendance"}
+            <ModalCloseButton />
+          </ModalHeader>
+          <form onSubmit={handleSubmit} noValidate>
+            <ModalBody>
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+                {serverError && <Banner variant="danger">{serverError}</Banner>}
+                <FormControl label="Crew" isRequired isInvalid={!!crewError} errorMessage={crewError}>
+                  <Autocomplete
+                    placeholder="Select crew"
+                    value={employeeId}
+                    isInvalid={!!crewError}
+                    onChange={(v) => {
+                      setEmployeeId(v);
+                      setCrewError(null);
+                    }}
+                    options={formData.crew.map((c) => ({ value: c.id, label: c.name }))}
+                  />
+                </FormControl>
+                <FormRow>
+                  <FormControl label="Date" htmlFor="att-date">
+                    <Input id="att-date" type="date" value={workDate} isFullWidth onChange={(e) => setWorkDate(e.target.value)} />
+                  </FormControl>
+                  <FormControl label="Shift">
+                    <Autocomplete
+                      placeholder="No shift"
+                      value={shiftId}
+                      isClearable
+                      onChange={setShiftId}
+                      options={formData.shifts.map((s) => ({
+                        value: s.id,
+                        label:
+                          s.start_time && s.end_time
+                            ? `${s.name} (${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)})`
+                            : s.name,
+                      }))}
+                    />
+                  </FormControl>
+                </FormRow>
+                <FormRow>
+                  <FormControl label="Clock in" htmlFor="att-in">
+                    <Input id="att-in" type="time" value={clockIn} isFullWidth onChange={(e) => setClockIn(e.target.value)} />
+                  </FormControl>
+                  <FormControl label="Clock out" htmlFor="att-out">
+                    <Input id="att-out" type="time" value={clockOut} isFullWidth onChange={(e) => setClockOut(e.target.value)} />
+                  </FormControl>
+                </FormRow>
+                <FormControl label="Break (minutes)" htmlFor="att-break">
+                  <Input
+                    id="att-break"
+                    inputMode="numeric"
+                    value={breakMinutes}
+                    isFullWidth
+                    onChange={(e) => setBreakMinutes(cleanDecimal(e.target.value, true))}
+                  />
+                </FormControl>
+                <FormControl label="Note" htmlFor="att-note">
+                  <Textarea id="att-note" value={note} rows={2} isFullWidth onChange={(e) => setNote(e.target.value)} />
+                </FormControl>
+              </div>
+            </ModalBody>
+            <ModalFooter>
+              <ButtonGroup footer>
+                <Button type="button" variant="ghost" onClick={close}>
+                  Cancel
+                </Button>
+                <Button type="submit" isLoading={pending}>
+                  {isEdit ? "Save changes" : "Save"}
+                </Button>
+              </ButtonGroup>
+            </ModalFooter>
+          </form>
+        </ModalContent>
+      </Modal>
+    </>
   );
 }

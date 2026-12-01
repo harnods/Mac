@@ -1,76 +1,103 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+  Button,
+  ButtonGroup,
+  FormControl,
+  Input,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Text,
+  toast,
+} from "@/pixel";
 import { setCrewLogin } from "@/app/actions/employees";
 
+/** Set or change the email a crew signs in to the crew app with. */
 export function CrewLoginButton({ employeeId, currentEmail }: { employeeId: string; currentEmail: string | null }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState(currentEmail ?? "");
-  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
 
-  async function save() {
-    setPending(true);
-    const res = await setCrewLogin(employeeId, email.trim());
-    setPending(false);
-    if (!res.ok) {
-      toast.error(res.error);
-      return;
-    }
-    toast.success(currentEmail ? "Login diperbarui" : "Login dibuat");
-    setOpen(false);
-    router.refresh();
+  function openModal() {
+    setEmail(currentEmail ?? "");
+    setError(null);
+    setOpen(true);
+  }
+
+  function save(e: FormEvent) {
+    e.preventDefault();
+    start(async () => {
+      const res = await setCrewLogin(employeeId, email.trim());
+      if (!res.ok) {
+        // The action validates the email: show its reason under the field.
+        setError(res.error);
+        return;
+      }
+      toast.success(currentEmail ? "Login diperbarui" : "Login dibuat");
+      setOpen(false);
+      router.refresh();
+    });
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="secondary" onClick={() => setEmail(currentEmail ?? "")}>
-          {currentEmail ? "Change login" : "Set login"}
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>{currentEmail ? "Change crew login" : "Set crew login"}</DialogTitle>
-          <DialogDescription>
-            Email untuk login crew di me.machimoto.cafe. Password direset ke{" "}
-            <span className="font-medium">crew-2026</span> dan wajib diganti saat login berikutnya.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-2">
-          <Label htmlFor="crew-login-email">Login email</Label>
-          <Input
-            id="crew-login-email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="crew@email.com"
-          />
-        </div>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="ghost">Cancel</Button>
-          </DialogClose>
-          <Button onClick={save} isDisabled={pending}>
-            {pending ? "Saving..." : "Save"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <>
+      <Button variant="secondary" onClick={openModal}>
+        {currentEmail ? "Change login" : "Set login"}
+      </Button>
+      <Modal isOpen={open} onClose={() => setOpen(false)} size="md" isCloseOnEsc={false} isCloseOnOverlayClick={false}>
+        <ModalContent>
+          <ModalHeader>
+            {currentEmail ? "Change crew login" : "Set crew login"}
+            <ModalCloseButton />
+          </ModalHeader>
+          <form onSubmit={save} noValidate>
+            <ModalBody>
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+                <Text>
+                  Email untuk login crew di me.machimoto.cafe. Password direset ke crew-2026 dan wajib diganti saat
+                  login berikutnya.
+                </Text>
+                <FormControl
+                  label="Login email"
+                  htmlFor="crew-login-email"
+                  isInvalid={!!error}
+                  errorMessage={error}
+                >
+                  <Input
+                    id="crew-login-email"
+                    type="email"
+                    value={email}
+                    isFullWidth
+                    isInvalid={!!error}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      setError(null);
+                    }}
+                  />
+                </FormControl>
+              </div>
+            </ModalBody>
+            <ModalFooter>
+              <ButtonGroup footer>
+                <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" isLoading={pending}>
+                  Save
+                </Button>
+              </ButtonGroup>
+            </ModalFooter>
+          </form>
+        </ModalContent>
+      </Modal>
+    </>
   );
 }

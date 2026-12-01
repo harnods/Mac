@@ -1,23 +1,22 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
 import {
+  Badge,
+  Button,
+  Icon,
+  Select,
   Table,
   TableBody,
   TableCell,
   TableHead,
-  TableHeader,
+  TableHeaderCell,
   TableRow,
-} from "@/components/ui/table";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { Pencil } from "lucide-react";
+  Text,
+  Tooltip,
+  badgeColor,
+} from "@/pixel";
+import { Pencil } from "@/pixel/icons";
 import { ShiftEditDialog } from "@/components/employees/shift-edit-dialog";
 import { getEmployeeAttendance, assignAttendanceShift } from "@/app/actions/attendance";
 import { payrollPeriod, currentPeriodAnchor } from "@/lib/payroll";
@@ -25,14 +24,13 @@ import { attendanceStatuses, workDurationMinutes, formatMinutes, formatTime } fr
 import { formatWeekdayDate } from "@/lib/format";
 import type { AttendanceWithRelations } from "@/lib/supabase/types";
 
-const STATUS_META: Record<string, { label: string; variant: "success" | "secondary"; className?: string }> = {
-  present: { label: "Present", variant: "success" },
-  late: { label: "Late", variant: "secondary", className: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" },
-  "early-leave": { label: "Early leave", variant: "secondary", className: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400" },
+const STATUS_LABEL: Record<string, string> = {
+  present: "Present",
+  late: "Late",
+  "early-leave": "Early leave",
 };
 
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const dash = <span className="text-muted-foreground">—</span>;
 
 /** Mandatory days off every crew gets per payroll period (subtracted from the
  *  calendar days to get working days). */
@@ -195,70 +193,60 @@ export function CrewAttendancePanel({
   }, [rows, period.start, period.end]);
 
   return (
-    <div className="space-y-3">
-      <Select value={anchorKey} onValueChange={setAnchorKey}>
-        <SelectTrigger className="w-44">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {monthOptions.map((o) => (
-            <SelectItem key={o.key} value={o.key}>{o.label}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      <div className={`grid gap-2 sm:grid-cols-3 ${pending ? "opacity-60" : ""}`}>
-        {/* Box 1 — working days */}
-        <div className="flex flex-col justify-center rounded-lg border p-3">
-          <div className="text-xs text-muted-foreground">Working days</div>
-          <div className="mt-0.5 text-3xl font-semibold tabular-nums">{stats.workingDays}</div>
-          <div className="mt-0.5 text-[11px] text-muted-foreground">21st–20th − 4 days off</div>
-        </div>
-
-        {/* Box 2 — attendance breakdown */}
-        <div className="grid grid-cols-2 gap-3 rounded-lg border p-3">
-          {([
-            { label: "Present", value: stats.present },
-            { label: "Day offs", value: stats.dayOff },
-            { label: "Unpaid", value: stats.absent },
-            { label: "Incomplete", value: stats.incomplete },
-          ] as const).map((s) => (
-            <div key={s.label}>
-              <div className="text-xs text-muted-foreground">{s.label}</div>
-              <div className="mt-0.5 text-2xl font-semibold tabular-nums">{s.value}</div>
-            </div>
-          ))}
-        </div>
-
-        {/* Box 3 — punctuality */}
-        <div className="grid grid-cols-3 gap-3 rounded-lg border p-3">
-          {([
-            { label: "On time", value: stats.onTime },
-            { label: "Late", value: stats.late },
-            { label: "Early leave", value: stats.early },
-          ] as const).map((s) => (
-            <div key={s.label}>
-              <div className="text-xs text-muted-foreground">{s.label}</div>
-              <div className="mt-0.5 text-2xl font-semibold tabular-nums">{s.value}</div>
-            </div>
-          ))}
-        </div>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+      <div style={{ width: "var(--mp-sizes-56)" }}>
+        <Select
+          aria-label="Payroll period"
+          value={anchorKey}
+          onChange={(e) => setAnchorKey(e.target.value)}
+          options={monthOptions.map((o) => ({ value: o.key, label: o.label }))}
+          isFullWidth
+        />
       </div>
 
-      <div className={`border table-outer rounded-lg overflow-x-auto ${pending ? "opacity-60" : ""}`}>
-        <Table className="w-auto min-w-full table-fixed">
-          <TableHeader>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(var(--mp-sizes-56), 1fr))",
+          gap: "var(--mp-spacing-3)",
+          opacity: pending ? 0.6 : 1,
+        }}
+      >
+        {/* Box 1 — working days */}
+        <StatBox>
+          <Stat label="Working days" value={stats.workingDays} caption="21st–20th − 4 days off" />
+        </StatBox>
+
+        {/* Box 2 — attendance breakdown */}
+        <StatBox columns={2}>
+          <Stat label="Present" value={stats.present} />
+          <Stat label="Day offs" value={stats.dayOff} />
+          <Stat label="Unpaid" value={stats.absent} />
+          <Stat label="Incomplete" value={stats.incomplete} />
+        </StatBox>
+
+        {/* Box 3 — punctuality */}
+        <StatBox columns={3}>
+          <Stat label="On time" value={stats.onTime} />
+          <Stat label="Late" value={stats.late} />
+          <Stat label="Early leave" value={stats.early} />
+        </StatBox>
+      </div>
+
+      <div style={{ opacity: pending ? 0.6 : 1 }}>
+        <Table>
+          <TableHead>
             <TableRow>
-              <TableHead className="w-[170px]">Date</TableHead>
-              <TableHead className="w-[120px]">Shift</TableHead>
-              <TableHead className="w-[110px]">Clock in</TableHead>
-              <TableHead className="w-[110px]">Clock out</TableHead>
-              <TableHead className="w-[100px]">Break</TableHead>
-              <TableHead className="w-[120px]">Duration</TableHead>
-              <TableHead className="w-[160px]">Status</TableHead>
-              <TableHead className="w-[200px]">Note</TableHead>
+              <TableHeaderCell>Date</TableHeaderCell>
+              <TableHeaderCell>Shift</TableHeaderCell>
+              <TableHeaderCell>Clock in</TableHeaderCell>
+              <TableHeaderCell>Clock out</TableHeaderCell>
+              <TableHeaderCell align="right">Break</TableHeaderCell>
+              <TableHeaderCell align="right">Duration</TableHeaderCell>
+              <TableHeaderCell>Status</TableHeaderCell>
+              <TableHeaderCell>Note</TableHeaderCell>
             </TableRow>
-          </TableHeader>
+          </TableHead>
           <TableBody>
             {displayRows.map(({ day, rec, key, showDate }) => {
               const statuses = rec ? attendanceStatuses(rec, { lateGraceMinutes, lateToleranceDirection, earlyLeaveGraceMinutes }) : [];
@@ -267,54 +255,72 @@ export function CrewAttendancePanel({
               const beforeJoin = !!joinDate && day < joinDate;
               const afterStop = !!stopDate && day > stopDate;
               const outside = beforeJoin || afterStop;
+              const danger = isDayOff ? { color: "var(--mp-colors-text-danger)" } : undefined;
               return (
-                <TableRow key={key} className={outside ? "opacity-50" : ""}>
-                  <TableCell className={`text-sm ${isDayOff ? "text-red-600 dark:text-red-400" : ""}`}>{showDate ? formatWeekdayDate(day) : ""}</TableCell>
-                  <TableCell className="text-sm">
-                    {outside ? (
-                      <span className="text-xs text-muted-foreground">{beforeJoin ? "Before join date" : "No longer active"}</span>
-                    ) : (
-                    <div className="group/shift flex items-start justify-between gap-1">
-                      <div>
-                        {rec?.shifts ? (
-                          <>
-                            <div className={isDayOff ? "text-red-600 dark:text-red-400" : ""}>{rec.shifts.name}</div>
-                            {rec.shifts.start_time && rec.shifts.end_time && (
-                              <div className="text-xs text-muted-foreground tabular-nums">
-                                {formatTime(rec.shifts.start_time)}–{formatTime(rec.shifts.end_time)}
-                              </div>
-                            )}
-                          </>
-                        ) : dash}
-                      </div>
-                      {canWrite && (
-                        <button
-                          type="button"
-                          onClick={() => setEditState({ day, shiftId: rec?.shifts?.id ?? null })}
-                          aria-label="Edit shift"
-                          className="mt-0.5 shrink-0 rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-accent hover:text-foreground group-hover/shift:opacity-100"
-                        >
-                          <Pencil className="size-3.5" />
-                        </button>
-                      )}
-                    </div>
-                    )}
+                <TableRow key={key} style={outside ? { opacity: 0.5 } : undefined}>
+                  <TableCell className="pxl-datatable__td--nowrap" style={danger}>
+                    {showDate ? formatWeekdayDate(day) : ""}
                   </TableCell>
-                  <TableCell className="text-sm tabular-nums">{formatTime(rec?.clock_in) || dash}</TableCell>
-                  <TableCell className="text-sm tabular-nums">{formatTime(rec?.clock_out) || dash}</TableCell>
-                  <TableCell className="text-sm tabular-nums text-muted-foreground">{rec?.clock_in ? `${rec.break_minutes}m` : dash}</TableCell>
-                  <TableCell className="text-sm tabular-nums">{duration != null ? formatMinutes(duration) : dash}</TableCell>
                   <TableCell>
-                    {statuses.length === 0 ? dash : (
-                      <div className="flex flex-wrap gap-1">
-                        {statuses.map((s) => {
-                          const meta = STATUS_META[s];
-                          return <Badge key={s} variant={meta.variant} className={meta.className}>{meta.label}</Badge>;
-                        })}
+                    {outside ? (
+                      <Text size="body-small" style={{ color: "var(--mp-colors-text-secondary)" }}>
+                        {beforeJoin ? "Before join date" : "No longer active"}
+                      </Text>
+                    ) : (
+                      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "var(--mp-spacing-2)" }}>
+                        <div>
+                          {rec?.shifts ? (
+                            <>
+                              <Text as="span" style={{ display: "block", ...danger }}>
+                                {rec.shifts.name}
+                              </Text>
+                              {rec.shifts.start_time && rec.shifts.end_time && (
+                                <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+                                  {formatTime(rec.shifts.start_time)}–{formatTime(rec.shifts.end_time)}
+                                </Text>
+                              )}
+                            </>
+                          ) : (
+                            "—"
+                          )}
+                        </div>
+                        {canWrite && (
+                          <Tooltip content="Change shift">
+                            <Button
+                              variant="ghost"
+                              iconOnly
+                              aria-label={`Change shift for ${formatWeekdayDate(day)}`}
+                              onClick={() => setEditState({ day, shiftId: rec?.shifts?.id ?? null })}
+                            >
+                              <Icon size="sm">
+                                <Pencil />
+                              </Icon>
+                            </Button>
+                          </Tooltip>
+                        )}
                       </div>
                     )}
                   </TableCell>
-                  <TableCell className="text-sm text-muted-foreground whitespace-normal">{rec?.note || dash}</TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap">{formatTime(rec?.clock_in) || "—"}</TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap">{formatTime(rec?.clock_out) || "—"}</TableCell>
+                  <TableCell align="right">{rec?.clock_in ? `${rec.break_minutes}m` : "—"}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    {duration != null ? formatMinutes(duration) : "—"}
+                  </TableCell>
+                  <TableCell>
+                    {statuses.length === 0 ? (
+                      "—"
+                    ) : (
+                      <span style={{ display: "inline-flex", flexWrap: "wrap", gap: "var(--mp-spacing-1)" }}>
+                        {statuses.map((s) => (
+                          <Badge key={s} color={badgeColor(s)}>
+                            {STATUS_LABEL[s] ?? s}
+                          </Badge>
+                        ))}
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell>{rec?.note || "—"}</TableCell>
                 </TableRow>
               );
             })}
@@ -332,6 +338,44 @@ export function CrewAttendancePanel({
           onSave={(sid) => assignAttendanceShift(employeeId, editState!.day, sid)}
           onSaved={() => { setEditState(null); setReloadKey((k) => k + 1); }}
         />
+      )}
+    </div>
+  );
+}
+
+/** One bordered stats box; its figures sit in `columns` columns. */
+function StatBox({ columns = 1, children }: { columns?: number; children: ReactNode }) {
+  return (
+    <div
+      style={{
+        display: "grid",
+        gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+        alignContent: "center",
+        gap: "var(--mp-spacing-3)",
+        padding: "var(--mp-spacing-3)",
+        border: "var(--mp-border-widths-sm) solid var(--mp-colors-border-default)",
+        borderRadius: "var(--pxl-radius-md)",
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** A labelled figure: 12px label, the number at the h2 size, optional caption. */
+function Stat({ label, value, caption }: { label: string; value: number; caption?: string }) {
+  return (
+    <div>
+      <Text as="span" size="body-small" style={{ display: "block", color: "var(--mp-colors-text-secondary)" }}>
+        {label}
+      </Text>
+      <Text as="span" size="h2" weight="semiBold" style={{ display: "block" }}>
+        {value}
+      </Text>
+      {caption && (
+        <Text as="span" size="body-small" style={{ display: "block", color: "var(--mp-colors-text-secondary)" }}>
+          {caption}
+        </Text>
       )}
     </div>
   );

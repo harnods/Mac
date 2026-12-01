@@ -1,22 +1,29 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { cn } from "@/lib/utils";
-import { Button, buttonClassName } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
-import { MasterDataCombobox } from "@/components/employees/master-data-combobox";
 import {
+  Banner,
+  Button,
+  Checkbox,
+  Dropzone,
+  FormActions,
+  FormControl,
+  FormLayout,
+  FormRow,
+  FormSection,
+  Icon,
+  Input,
+  Radio,
   Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Text,
+  Textarea,
+  Tooltip,
+  toast,
+} from "@/pixel";
+import { Trash2 } from "@/pixel/icons";
+import { MasterDataCombobox } from "@/components/employees/master-data-combobox";
+import { cleanDecimal } from "@/components/shared/decimal";
 import {
   createEmployee,
   updateEmployee,
@@ -25,7 +32,6 @@ import {
   createJobLevel,
   createEmploymentStatus,
 } from "@/app/actions/employees";
-import { ImagePlus, Trash2, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { compressImage } from "@/lib/compress-image";
 import type { Department, JobPosition, EmploymentStatus, JobLevel, Employee, Allowance, EmployeeAllowance } from "@/lib/supabase/types";
@@ -42,12 +48,33 @@ type Props = {
   onCancel?: () => void;
 };
 
+type FieldKey =
+  | "name"
+  | "email"
+  | "phone"
+  | "joinDate"
+  | "department"
+  | "jobPosition"
+  | "jobLevel"
+  | "employmentStatus"
+  | "photo";
+
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
-function Required() {
-  return <span className="text-destructive">*</span>;
-}
+const SALARY_UNIT_OPTIONS = [
+  { value: "day", label: "per day" },
+  { value: "month", label: "per month" },
+];
+const RATE_UNIT_OPTIONS = [
+  { value: "day", label: "per day" },
+  { value: "week", label: "per week" },
+  { value: "month", label: "per month" },
+];
 
+const secondary = { color: "var(--mp-colors-text-secondary)" };
+const stack = { display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" } as const;
+
+/** Create / edit a crew (docs/patterns/Form.md): stacked sections, inline errors. */
 export function EmployeeForm({
   departments,
   jobPositions,
@@ -91,6 +118,10 @@ export function EmployeeForm({
     })),
   );
   const [loginEmail, setLoginEmail] = useState("");
+  const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
+  const [serverError, setServerError] = useState<string | null>(null);
+
+  const clearError = (key: FieldKey) => setErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev));
 
   // Basic salary is per month; part-time crew can choose per day or per month.
   const statusName = employmentStatuses.find((s) => s.id === employmentStatusId)?.name.toLowerCase() ?? "";
@@ -102,12 +133,21 @@ export function EmployeeForm({
   const formulaSet = new Set(formulaComponentIds);
   const availableToAdd = addableAllowances.filter((a) => !usedIds.has(a.id));
 
-  async function handlePhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
+  const updateRow = (i: number, patch: Partial<EmployeeAllowance>) =>
+    setAllowanceRows((rows) => rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+
+  async function handlePhotoFiles(files: File[]) {
+    const file = files[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) { toast.error("Please select an image file"); return; }
-    if (file.size > MAX_IMAGE_BYTES) { toast.error("Image must be under 10MB"); return; }
+    clearError("photo");
+    if (!file.type.startsWith("image/")) {
+      setErrors((prev) => ({ ...prev, photo: "Choose an image file (PNG, JPG or WebP)" }));
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setErrors((prev) => ({ ...prev, photo: "Photo cannot exceed 10 MB" }));
+      return;
+    }
 
     setUploadingPhoto(true);
     try {
@@ -117,27 +157,35 @@ export function EmployeeForm({
       const { error } = await supabase.storage
         .from("crew-photos")
         .upload(path, compressed, { upsert: true, contentType: "image/jpeg" });
-      if (error) { toast.error(error.message); return; }
+      if (error) {
+        setErrors((prev) => ({ ...prev, photo: error.message }));
+        return;
+      }
       const { data } = supabase.storage.from("crew-photos").getPublicUrl(path);
       setPhotoUrl(data.publicUrl);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not upload the photo");
+      setErrors((prev) => ({ ...prev, photo: err instanceof Error ? err.message : "Could not upload the photo" }));
     } finally {
       setUploadingPhoto(false);
     }
   }
 
-  function submit(e: React.FormEvent) {
+  function submit(e: FormEvent) {
     e.preventDefault();
+    setServerError(null);
 
-    if (!name.trim()) { toast.error("Name is required"); return; }
-    if (!email.trim()) { toast.error("Email is required"); return; }
-    if (!phone.trim()) { toast.error("WhatsApp no is required"); return; }
-    if (!joinDate) { toast.error("Join date is required"); return; }
-    if (!departmentId) { toast.error("Department is required"); return; }
-    if (!jobPositionId) { toast.error("Job position is required"); return; }
-    if (!jobLevelId) { toast.error("Job level is required"); return; }
-    if (!employmentStatusId) { toast.error("Employment status is required"); return; }
+    // rule/form-errors-inline: every missing required field says so under itself.
+    const next: Partial<Record<FieldKey, string>> = {};
+    if (!name.trim()) next.name = "You must fill in name";
+    if (!email.trim()) next.email = "You must fill in email";
+    if (!phone.trim()) next.phone = "You must fill in WhatsApp no";
+    if (!joinDate) next.joinDate = "You must fill in join date";
+    if (!departmentId) next.department = "You must select department";
+    if (!jobPositionId) next.jobPosition = "You must select job position";
+    if (!jobLevelId) next.jobLevel = "You must select job level";
+    if (!employmentStatusId) next.employmentStatus = "You must select employment status";
+    setErrors(next);
+    if (Object.keys(next).length > 0) return;
 
     start(async () => {
       const payload = {
@@ -171,13 +219,14 @@ export function EmployeeForm({
         login_email: isEdit ? "" : loginEmail.trim(),
       };
 
-      const res = isEdit
-        ? await updateEmployee(employee!.id, payload)
-        : await createEmployee(payload);
+      const res = isEdit ? await updateEmployee(employee!.id, payload) : await createEmployee(payload);
 
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        setServerError(res.error);
+        return;
+      }
 
-      toast.success(isEdit ? "Saved" : "Crew created");
+      toast.success(isEdit ? "Changes saved" : "Crew created");
       router.refresh();
       if (onSuccess) {
         onSuccess();
@@ -190,361 +239,386 @@ export function EmployeeForm({
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-6">
-      <div className="flex flex-col gap-8 md:flex-row md:gap-10">
-        {/* Left: the 6-column form */}
-        <div className="order-2 flex min-w-0 flex-1 flex-col gap-8 md:order-1">
-          {/* Employee info */}
-          <section className="space-y-4">
-            <h2 className="text-sm font-semibold">Employee info</h2>
-            <div className="grid grid-cols-6 gap-4">
-              <div className="col-span-6 space-y-2">
-                <Label htmlFor="name">Name <Required /></Label>
-                <Input id="name" value={name} onChange={(e) => setName(e.target.value)} />
-              </div>
+    <FormLayout onSubmit={submit}>
+      {serverError && <Banner variant="danger">{serverError}</Banner>}
 
-              <div className="col-span-6 space-y-2 sm:col-span-3">
-                <Label htmlFor="email">Email <Required /></Label>
-                <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-              </div>
+      <FormSection title="Employee info">
+        <FormControl label="Photo" isInvalid={!!errors.photo} errorMessage={errors.photo} helpText="Auto-compressed on upload.">
+          <Dropzone
+            accept="image/png,image/jpeg,image/webp"
+            onFilesSelected={handlePhotoFiles}
+            isDisabled={uploadingPhoto}
+            isInvalid={!!errors.photo}
+            preview={photoUrl ? { url: photoUrl, name: name || "Crew photo" } : null}
+            onClearPreview={() => setPhotoUrl(null)}
+            placeholder={uploadingPhoto ? "Uploading…" : "Drag & drop a photo, or click to browse"}
+          />
+        </FormControl>
 
-              <div className="col-span-6 space-y-2 sm:col-span-3">
-                <Label htmlFor="phone">WhatsApp no <Required /></Label>
-                <Input
-                  id="phone"
-                  type="text"
-                  inputMode="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                />
-              </div>
+        <FormControl label="Name" htmlFor="name" isRequired isInvalid={!!errors.name} errorMessage={errors.name}>
+          <Input
+            id="name"
+            value={name}
+            isFullWidth
+            isInvalid={!!errors.name}
+            onChange={(e) => {
+              setName(e.target.value);
+              clearError("name");
+            }}
+          />
+        </FormControl>
 
-              <div className="col-span-6 space-y-2 sm:col-span-3">
-                <Label htmlFor="birthdate">Birthdate</Label>
-                <Input id="birthdate" type="date" value={birthdate} onChange={(e) => setBirthdate(e.target.value)} />
-              </div>
+        <FormRow>
+          <FormControl label="Email" htmlFor="email" isRequired isInvalid={!!errors.email} errorMessage={errors.email}>
+            <Input
+              id="email"
+              type="email"
+              value={email}
+              isFullWidth
+              isInvalid={!!errors.email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                clearError("email");
+              }}
+            />
+          </FormControl>
+          <FormControl label="WhatsApp no" htmlFor="phone" isRequired isInvalid={!!errors.phone} errorMessage={errors.phone}>
+            <Input
+              id="phone"
+              type="text"
+              inputMode="tel"
+              value={phone}
+              isFullWidth
+              isInvalid={!!errors.phone}
+              onChange={(e) => {
+                setPhone(e.target.value);
+                clearError("phone");
+              }}
+            />
+          </FormControl>
+        </FormRow>
 
-              <div className="col-span-6 space-y-2 sm:col-span-3">
-                <Label htmlFor="nik">NIK</Label>
-                <Input id="nik" type="text" value={nik} onChange={(e) => setNik(e.target.value)} />
-              </div>
+        <FormRow>
+          <FormControl label="Birthdate" htmlFor="birthdate">
+            <Input id="birthdate" type="date" value={birthdate} isFullWidth onChange={(e) => setBirthdate(e.target.value)} />
+          </FormControl>
+          <FormControl label="NIK" htmlFor="nik">
+            <Input id="nik" type="text" value={nik} isFullWidth onChange={(e) => setNik(e.target.value)} />
+          </FormControl>
+        </FormRow>
 
-              <div className="col-span-6 space-y-2">
-                <Label>Gender</Label>
-                <div className="flex h-8 items-center gap-6">
-                  {(["male", "female"] as const).map((g) => (
-                    <label key={g} className="flex cursor-pointer select-none items-center gap-2 text-sm">
-                      <input
-                        type="radio"
-                        name="gender"
-                        value={g}
-                        checked={gender === g}
-                        onChange={() => setGender(g)}
-                        className="accent-primary"
-                      />
-                      {g === "male" ? "Male" : "Female"}
-                    </label>
-                  ))}
-                </div>
-              </div>
+        <FormControl label="Gender">
+          <div role="radiogroup" aria-label="Gender" style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-6)" }}>
+            {(["male", "female"] as const).map((g) => (
+              <Radio
+                key={g}
+                name="gender"
+                value={g}
+                checked={gender === g}
+                onChange={() => setGender(g)}
+                label={g === "male" ? "Male" : "Female"}
+              />
+            ))}
+          </div>
+        </FormControl>
 
-              <div className="col-span-6 space-y-2">
-                <Label htmlFor="address">Address</Label>
-                <Textarea id="address" value={address} onChange={(e) => setAddress(e.target.value)} rows={3} />
-              </div>
-            </div>
-          </section>
+        <FormControl label="Address" htmlFor="address">
+          <Textarea id="address" value={address} rows={3} isFullWidth onChange={(e) => setAddress(e.target.value)} />
+        </FormControl>
+      </FormSection>
 
-          {/* Employment info */}
-          <section className="space-y-4">
-            <h2 className="text-sm font-semibold">Employment info</h2>
-            <div className="grid grid-cols-6 gap-4">
-              <div className="col-span-6 space-y-2 sm:col-span-3">
-                <Label htmlFor="join-date">Join date <Required /></Label>
-                <Input id="join-date" type="date" value={joinDate} onChange={(e) => setJoinDate(e.target.value)} />
-              </div>
+      <FormSection title="Employment info">
+        <FormRow>
+          <FormControl label="Join date" htmlFor="join-date" isRequired isInvalid={!!errors.joinDate} errorMessage={errors.joinDate}>
+            <Input
+              id="join-date"
+              type="date"
+              value={joinDate}
+              isFullWidth
+              isInvalid={!!errors.joinDate}
+              onChange={(e) => {
+                setJoinDate(e.target.value);
+                clearError("joinDate");
+              }}
+            />
+          </FormControl>
+          <FormControl label="Job position" isRequired isInvalid={!!errors.jobPosition} errorMessage={errors.jobPosition}>
+            <MasterDataCombobox
+              options={jobPositions}
+              value={jobPositionId}
+              onChange={(id) => {
+                setJobPositionId(id);
+                clearError("jobPosition");
+                // Department follows the position's department.
+                const pos = jobPositions.find((p) => p.id === id);
+                if (pos?.department_id) {
+                  setDepartmentId(pos.department_id);
+                  clearError("department");
+                }
+              }}
+              placeholder="Select position"
+              entityLabel="Job position"
+              onCreate={(dataName) => createJobPosition({ name: dataName, department_id: departmentId })}
+            />
+          </FormControl>
+        </FormRow>
 
-              <div className="col-span-6 space-y-2 sm:col-span-3">
-                <Label>Job position <Required /></Label>
-                <MasterDataCombobox
-                  options={jobPositions}
-                  value={jobPositionId}
-                  onChange={(id) => {
-                    setJobPositionId(id);
-                    // Department follows the position's department.
-                    const pos = jobPositions.find((p) => p.id === id);
-                    if (pos?.department_id) setDepartmentId(pos.department_id);
-                  }}
-                  placeholder="Select position"
-                  entityLabel="Job position"
-                  onCreate={(dataName) => createJobPosition({ name: dataName, department_id: departmentId })}
-                />
-              </div>
+        <FormRow>
+          <FormControl label="Department" isRequired isInvalid={!!errors.department} errorMessage={errors.department}>
+            <MasterDataCombobox
+              options={departments}
+              value={departmentId}
+              onChange={(id) => {
+                setDepartmentId(id);
+                clearError("department");
+              }}
+              placeholder="Select department"
+              entityLabel="Department"
+              onCreate={(dataName) => createDepartment({ name: dataName })}
+            />
+          </FormControl>
+          <FormControl label="Job level" isRequired isInvalid={!!errors.jobLevel} errorMessage={errors.jobLevel}>
+            <MasterDataCombobox
+              options={jobLevels}
+              value={jobLevelId}
+              onChange={(id) => {
+                setJobLevelId(id);
+                clearError("jobLevel");
+              }}
+              placeholder="Select level"
+              entityLabel="Job level"
+              onCreate={(dataName) => createJobLevel({ name: dataName })}
+            />
+          </FormControl>
+        </FormRow>
 
-              <div className="col-span-6 space-y-2 sm:col-span-3">
-                <Label>Department <Required /></Label>
-                <MasterDataCombobox
-                  options={departments}
-                  value={departmentId}
-                  onChange={setDepartmentId}
-                  placeholder="Select department"
-                  entityLabel="Department"
-                  onCreate={(dataName) => createDepartment({ name: dataName })}
-                />
-              </div>
+        <FormRow>
+          <FormControl
+            label="Employment status"
+            isRequired
+            isInvalid={!!errors.employmentStatus}
+            errorMessage={errors.employmentStatus}
+          >
+            <MasterDataCombobox
+              options={employmentStatuses}
+              value={employmentStatusId}
+              onChange={(id) => {
+                setEmploymentStatusId(id);
+                clearError("employmentStatus");
+              }}
+              placeholder="Select status"
+              entityLabel="Employment status"
+              onCreate={(dataName) => createEmploymentStatus({ name: dataName })}
+            />
+          </FormControl>
+        </FormRow>
+      </FormSection>
 
-              <div className="col-span-6 space-y-2 sm:col-span-3">
-                <Label>Job level <Required /></Label>
-                <MasterDataCombobox
-                  options={jobLevels}
-                  value={jobLevelId}
-                  onChange={setJobLevelId}
-                  placeholder="Select level"
-                  entityLabel="Job level"
-                  onCreate={(dataName) => createJobLevel({ name: dataName })}
-                />
-              </div>
+      {/* Crew login (create only — for existing crew, set it from the detail page) */}
+      {!isEdit && (
+        <FormSection title="Crew login">
+          <FormControl
+            label="Login email"
+            htmlFor="login-email"
+            helpText="Opsional — email untuk login crew di me.machimoto.cafe. Password awal crew-2026, wajib diganti saat login pertama. Bisa diisi belakangan dari halaman detail crew."
+          >
+            <Input
+              id="login-email"
+              type="email"
+              value={loginEmail}
+              isFullWidth
+              onChange={(e) => setLoginEmail(e.target.value)}
+            />
+          </FormControl>
+        </FormSection>
+      )}
 
-              <div className="col-span-6 space-y-2 sm:col-span-3">
-                <Label>Employment status <Required /></Label>
-                <MasterDataCombobox
-                  options={employmentStatuses}
-                  value={employmentStatusId}
-                  onChange={setEmploymentStatusId}
-                  placeholder="Select status"
-                  entityLabel="Employment status"
-                  onCreate={(dataName) => createEmploymentStatus({ name: dataName })}
-                />
-              </div>
-            </div>
-          </section>
+      <FormSection title="Bank info">
+        <FormRow>
+          <FormControl label="Bank name" htmlFor="bank-name">
+            <Input id="bank-name" value={bankName} isFullWidth onChange={(e) => setBankName(e.target.value)} />
+          </FormControl>
+          <FormControl label="Bank account number" htmlFor="bank-account-no">
+            <Input
+              id="bank-account-no"
+              inputMode="numeric"
+              value={bankAccountNo}
+              isFullWidth
+              onChange={(e) => setBankAccountNo(e.target.value)}
+            />
+          </FormControl>
+        </FormRow>
+        <FormControl label="Account holder name" htmlFor="account-holder">
+          <Input
+            id="account-holder"
+            value={accountHolderName}
+            isFullWidth
+            onChange={(e) => setAccountHolderName(e.target.value)}
+          />
+        </FormControl>
+      </FormSection>
 
-          {/* Crew login (create only — for existing crew, set it from the detail page) */}
-          {!isEdit && (
-            <section className="space-y-4">
-              <h2 className="text-sm font-semibold">Crew login</h2>
-              <div className="grid grid-cols-6 gap-4">
-                <div className="col-span-6 space-y-2 sm:col-span-3">
-                  <Label htmlFor="login-email">Login email</Label>
-                  <Input
-                    id="login-email"
-                    type="email"
-                    value={loginEmail}
-                    onChange={(e) => setLoginEmail(e.target.value)}
-                    placeholder="crew@email.com"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Opsional — email untuk login crew di me.machimoto.cafe. Password awal{" "}
-                    <span className="font-medium">crew-2026</span>, wajib diganti saat login pertama. Bisa diisi belakangan dari halaman detail crew.
-                  </p>
-                </div>
-              </div>
-            </section>
+      <FormSection title="Compensation">
+        {isPartTime ? (
+          <FormRow>
+            <FormControl label="Basic salary" htmlFor="basic-salary">
+              <Input
+                id="basic-salary"
+                inputMode="numeric"
+                prefix="Rp"
+                value={basicSalary}
+                isFullWidth
+                onChange={(e) => setBasicSalary(cleanDecimal(e.target.value, true))}
+              />
+            </FormControl>
+            <FormControl label="Salary basis" htmlFor="salary-unit">
+              <Select
+                id="salary-unit"
+                value={salaryUnit}
+                isFullWidth
+                onChange={(e) => setSalaryUnit(e.target.value as "day" | "month")}
+                options={SALARY_UNIT_OPTIONS}
+              />
+            </FormControl>
+          </FormRow>
+        ) : (
+          <FormControl label="Basic salary" htmlFor="basic-salary">
+            <Input
+              id="basic-salary"
+              inputMode="numeric"
+              prefix="Rp"
+              suffix="per month"
+              value={basicSalary}
+              isFullWidth
+              onChange={(e) => setBasicSalary(cleanDecimal(e.target.value, true))}
+            />
+          </FormControl>
+        )}
+
+        {/* Payroll components — flat groups separated by spacing (rule/form-repeat-no-box) */}
+        <div style={stack}>
+          <Text as="span" size="label" weight="semiBold">
+            Payroll components
+          </Text>
+          {allowanceRows.length === 0 && (
+            <Text size="body-small" style={secondary}>
+              No payroll components yet.
+            </Text>
           )}
-
-          {/* Bank info */}
-          <section className="space-y-4">
-            <h2 className="text-sm font-semibold">Bank info</h2>
-            <div className="grid grid-cols-6 gap-4">
-              <div className="col-span-6 space-y-2 sm:col-span-3">
-                <Label htmlFor="bank-name">Bank name</Label>
-                <Input id="bank-name" value={bankName} onChange={(e) => setBankName(e.target.value)} />
-              </div>
-              <div className="col-span-6 space-y-2 sm:col-span-3">
-                <Label htmlFor="bank-account-no">Bank account number</Label>
-                <Input id="bank-account-no" inputMode="numeric" value={bankAccountNo} onChange={(e) => setBankAccountNo(e.target.value)} />
-              </div>
-              <div className="col-span-6 space-y-2 sm:col-span-3">
-                <Label htmlFor="account-holder">Account holder name</Label>
-                <Input id="account-holder" value={accountHolderName} onChange={(e) => setAccountHolderName(e.target.value)} />
-              </div>
-            </div>
-          </section>
-
-          {/* Compensation */}
-          <section className="space-y-4">
-            <h2 className="text-sm font-semibold">Compensation</h2>
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="basic-salary">Basic salary</Label>
-                {isPartTime ? (
-                  <div className="flex items-center gap-2">
-                    <InputGroup className="h-10 flex-1">
-                      <InputGroupAddon align="inline-start"><InputGroupText>Rp</InputGroupText></InputGroupAddon>
-                      <InputGroupInput id="basic-salary" type="number" min="0" value={basicSalary} onChange={(e) => setBasicSalary(e.target.value)} />
-                    </InputGroup>
-                    <Select value={salaryUnit} onValueChange={(v) => setSalaryUnit(v as "day" | "month")}>
-                      <SelectTrigger className="w-36 shrink-0"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="day">per day</SelectItem>
-                        <SelectItem value="month">per month</SelectItem>
-                      </SelectContent>
-                    </Select>
+          {allowanceRows.map((row, i) => {
+            const opts = addableAllowances.filter((a) => a.id === row.allowance_id || !usedIds.has(a.id));
+            const isFormula = !!row.allowance_id && formulaSet.has(row.allowance_id);
+            const unit = row.rate_unit ?? "month";
+            const componentName = addableAllowances.find((a) => a.id === row.allowance_id)?.name ?? "component";
+            return (
+              <div key={i} style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+                <div style={{ display: "flex", alignItems: "flex-end", gap: "var(--mp-spacing-2)" }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <FormControl label={`Component ${i + 1}`} htmlFor={`component-${i}`}>
+                      <Select
+                        id={`component-${i}`}
+                        placeholder="Select component"
+                        value={row.allowance_id}
+                        isFullWidth
+                        onChange={(e) => updateRow(i, { allowance_id: e.target.value })}
+                        options={opts.map((a) => ({
+                          value: a.id,
+                          label: `${a.name} · ${a.type === "deduction" ? "Deduction" : "Earning"}`,
+                        }))}
+                      />
+                    </FormControl>
                   </div>
+                  <Tooltip content="Remove component">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      iconOnly
+                      aria-label={`Remove ${componentName}`}
+                      onClick={() => setAllowanceRows((rows) => rows.filter((_, j) => j !== i))}
+                    >
+                      <Icon size="sm">
+                        <Trash2 />
+                      </Icon>
+                    </Button>
+                  </Tooltip>
+                </div>
+
+                {isFormula ? (
+                  <Text size="body-small" style={secondary}>
+                    Auto calculated — this component has a formula, so its amount is computed at payroll run.
+                  </Text>
                 ) : (
-                  <InputGroup className="h-10">
-                    <InputGroupAddon align="inline-start"><InputGroupText>Rp</InputGroupText></InputGroupAddon>
-                    <InputGroupInput id="basic-salary" type="number" min="0" value={basicSalary} onChange={(e) => setBasicSalary(e.target.value)} />
-                    <InputGroupAddon align="inline-end"><InputGroupText>per month</InputGroupText></InputGroupAddon>
-                  </InputGroup>
-                )}
-              </div>
-
-              {/* Payroll components */}
-              <div className="space-y-2">
-                <Label>Payroll components</Label>
-                {allowanceRows.length === 0 && (
-                  <p className="text-xs text-muted-foreground">No payroll components yet.</p>
-                )}
-                {allowanceRows.map((row, i) => {
-                  const opts = addableAllowances.filter(
-                    (a) => a.id === row.allowance_id || !usedIds.has(a.id),
-                  );
-                  const isFormula = !!row.allowance_id && formulaSet.has(row.allowance_id);
-                  const unit = row.rate_unit ?? "month";
-                  return (
-                    <div key={i} className="space-y-3 rounded-lg border p-3">
-                      <div className="flex items-center gap-2">
+                  <>
+                    <FormRow>
+                      <FormControl label="Amount" htmlFor={`component-${i}-amount`}>
+                        <Input
+                          id={`component-${i}-amount`}
+                          inputMode="numeric"
+                          prefix="Rp"
+                          value={String(row.amount ?? "")}
+                          isFullWidth
+                          onChange={(e) => updateRow(i, { amount: Number(cleanDecimal(e.target.value, true)) || 0 })}
+                        />
+                      </FormControl>
+                      <FormControl label="Rate" htmlFor={`component-${i}-rate`}>
                         <Select
-                          value={row.allowance_id}
-                          onValueChange={(v) =>
-                            setAllowanceRows((rows) => rows.map((r, j) => (j === i ? { ...r, allowance_id: v } : r)))
-                          }
-                        >
-                          <SelectTrigger className="w-full"><SelectValue placeholder="Select component" /></SelectTrigger>
-                          <SelectContent>
-                            {opts.map((a) => (
-                              <SelectItem key={a.id} value={a.id}>
-                                {a.name}
-                                <span className="ml-1 text-muted-foreground">· {a.type === "deduction" ? "Deduction" : "Earning"}</span>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <Button type="button" variant="ghost" iconOnly className="size-8 shrink-0" onClick={() => setAllowanceRows((rows) => rows.filter((_, j) => j !== i))}>
-                          <Trash2 className="size-4" />
-                        </Button>
-                      </div>
-
-                      {isFormula ? (
-                        <p className="text-xs text-muted-foreground">
-                          Auto calculated — this component has a formula, so its amount is computed at payroll run.
-                        </p>
-                      ) : (
-                        <div className="space-y-2">
-                          <div className="flex items-center gap-2">
-                            <InputGroup className="h-10 flex-1">
-                              <InputGroupAddon align="inline-start"><InputGroupText>Rp</InputGroupText></InputGroupAddon>
-                              <InputGroupInput
-                                type="number"
-                                min="0"
-                                value={String(row.amount ?? "")}
-                                onChange={(e) =>
-                                  setAllowanceRows((rows) => rows.map((r, j) => (j === i ? { ...r, amount: Number(e.target.value) || 0 } : r)))
-                                }
-                              />
-                            </InputGroup>
-                            <Select
-                              value={unit}
-                              onValueChange={(v) =>
-                                setAllowanceRows((rows) => rows.map((r, j) => (j === i ? { ...r, rate_unit: v as "day" | "week" | "month" } : r)))
-                              }
-                            >
-                              <SelectTrigger className="w-36 shrink-0"><SelectValue /></SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="day">per day</SelectItem>
-                                <SelectItem value="week">per week</SelectItem>
-                                <SelectItem value="month">per month</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-                          {unit === "day" && (
-                            <div className="space-y-1">
-                              <label className="flex cursor-pointer select-none items-center gap-2 text-sm">
-                                <input
-                                  type="checkbox"
-                                  className="accent-primary"
-                                  checked={!!row.per_attendance}
-                                  onChange={(e) =>
-                                    setAllowanceRows((rows) => rows.map((r, j) => (j === i ? { ...r, per_attendance: e.target.checked } : r)))
-                                  }
-                                />
-                                Per attendance
-                              </label>
-                              <p className="text-xs text-muted-foreground">
-                                {row.per_attendance
-                                  ? "Paid only for days the crew clocked in. Absent days and day off earn nothing."
-                                  : "Paid for every working day in the period, regardless of attendance."}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-                <Button type="button" variant="secondary" isDisabled={availableToAdd.length === 0} onClick={() => setAllowanceRows((rows) => [...rows, { allowance_id: availableToAdd[0]?.id ?? "", amount: 0, rate_unit: "month", per_attendance: false }])}
-                >
-                  <Plus className="size-4" /> Add component
-                </Button>
-                {addableAllowances.length === 0 && (
-                  <p className="text-xs text-muted-foreground">Add payroll components in Settings → Payroll component.</p>
+                          id={`component-${i}-rate`}
+                          value={unit}
+                          isFullWidth
+                          onChange={(e) => updateRow(i, { rate_unit: e.target.value as "day" | "week" | "month" })}
+                          options={RATE_UNIT_OPTIONS}
+                        />
+                      </FormControl>
+                    </FormRow>
+                    {unit === "day" && (
+                      <Checkbox
+                        label="Per attendance"
+                        description={
+                          row.per_attendance
+                            ? "Paid only for days the crew clocked in. Absent days and day off earn nothing."
+                            : "Paid for every working day in the period, regardless of attendance."
+                        }
+                        checked={!!row.per_attendance}
+                        onChange={(e) => updateRow(i, { per_attendance: e.target.checked })}
+                      />
+                    )}
+                  </>
                 )}
               </div>
+            );
+          })}
+          {availableToAdd.length > 0 && (
+            <div>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() =>
+                  setAllowanceRows((rows) => [
+                    ...rows,
+                    { allowance_id: availableToAdd[0]?.id ?? "", amount: 0, rate_unit: "month", per_attendance: false },
+                  ])
+                }
+              >
+                Add component
+              </Button>
             </div>
-          </section>
-
-          {/* Actions — directly below the form, full width (6 columns) */}
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => onCancel ? onCancel() : router.back()}>
-              Cancel
-            </Button>
-            <Button type="submit" isDisabled={pending}>
-              {pending ? "Saving..." : isEdit ? "Save changes" : "Save"}
-            </Button>
-          </div>
+          )}
+          {addableAllowances.length === 0 && (
+            <Text size="body-small" style={secondary}>
+              Add payroll components in Settings → Payroll component.
+            </Text>
+          )}
         </div>
+      </FormSection>
 
-        {/* Photo — outside the 6-column grid, its own column */}
-        <div className="order-1 space-y-2 md:order-2 md:w-48 md:shrink-0">
-          <Label>Photo</Label>
-          <div className="flex flex-col items-start gap-3">
-            <div className="size-32 shrink-0 overflow-hidden rounded-lg border bg-muted flex items-center justify-center">
-              {photoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={photoUrl} alt={name || "Crew"} className="size-full object-cover" />
-              ) : (
-                <ImagePlus className="size-7 text-muted-foreground" />
-              )}
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="crew-photo" className="cursor-pointer">
-                <span className={cn(buttonClassName({ variant: "secondary" }), "cursor-pointer")}>
-                  {uploadingPhoto ? "Uploading..." : photoUrl ? "Change photo" : "Upload photo"}
-                </span>
-                <input
-                  id="crew-photo"
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  className="hidden"
-                  disabled={uploadingPhoto}
-                  onChange={handlePhotoChange}
-                />
-              </Label>
-              {photoUrl && (
-                <button
-                  type="button"
-                  onClick={() => setPhotoUrl(null)}
-                  className="text-left text-xs text-muted-foreground hover:text-foreground"
-                >
-                  Remove photo
-                </button>
-              )}
-            </div>
-            <p className="text-xs text-muted-foreground">Auto-compressed on upload.</p>
-          </div>
-        </div>
-      </div>
-    </form>
+      <FormActions>
+        <Button type="button" variant="ghost" onClick={() => (onCancel ? onCancel() : router.back())}>
+          Cancel
+        </Button>
+        <Button type="submit" isLoading={pending || uploadingPhoto}>
+          {isEdit ? "Save changes" : "Save"}
+        </Button>
+      </FormActions>
+    </FormLayout>
   );
 }

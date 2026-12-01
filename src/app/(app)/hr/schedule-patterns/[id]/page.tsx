@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
 import { getRosterPattern } from "@/app/actions/schedule";
-import { DetailBackButton } from "@/components/employees/detail-back-button";
+import { Page } from "@/pixel";
 import { RosterBuilder } from "@/components/employees/roster-builder";
 
 export const dynamic = "force-dynamic";
@@ -43,11 +43,7 @@ export default async function EditSchedulePatternPage({ params }: { params: Prom
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <DetailBackButton href="/hr/schedule-patterns" />
-        <h1 className="text-2xl font-semibold tracking-tight">Edit shift schedule</h1>
-      </div>
+    <Page title="Edit shift schedule" breadcrumb={[{ label: "Schedule patterns", href: "/hr/schedule-patterns" }]}>
       <RosterBuilder
         crew={crew}
         shifts={shifts}
@@ -56,6 +52,6 @@ export default async function EditSchedulePatternPage({ params }: { params: Prom
         initialEffective={detail.effective_date}
         initialCells={initialCells}
       />
-    </div>
+    </Page>
   );
 }

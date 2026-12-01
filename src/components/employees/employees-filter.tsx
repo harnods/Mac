@@ -1,97 +1,72 @@
 "use client";
 
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { useTransition, useCallback } from "react";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Button } from "@/pixel";
-import { X } from "lucide-react";
-import { ColumnsMenu } from "@/pixel";
+import { useTransition } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Autocomplete, ColumnsMenu, FilterBar, UrlFilterSelect, UrlSearchInput } from "@/pixel";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { EMPLOYEE_COLUMNS } from "@/components/employees/employee-table";
 
-const ALL = "__all__";
+const STATUS_OPTIONS = [
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "Inactive" },
+  { value: "resigned", label: "Resigned" },
+];
 
-export function EmployeesFilter({
-  departments,
-}: {
-  departments: { id: string; name: string }[];
-}) {
+/**
+ * The crew list's filter bar (docs/patterns/ErpFilterBar.md): Department and
+ * Status quick filters on the left; column settings and search on the right.
+ * State lives in the URL (?dept=, ?status=, ?q=) so the server page filters.
+ *
+ * Status keeps its old URL contract: no `?status` means Active (the default
+ * view), so the field shows Active then; clearing it shows every status
+ * (`?status=all`) and the placeholder reads "Status".
+ */
+export function EmployeesFilter({ departments }: { departments: { id: string; name: string }[] }) {
   const { isVisible, toggle } = useColumnVisibility("employees", EMPLOYEE_COLUMNS);
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const [, start] = useTransition();
 
-  const q = params.get("q") ?? "";
-  const dept = params.get("dept") ?? ALL;
-  const status = params.get("status") ?? "active";
-  const hasFilter = q !== "" || dept !== ALL || status !== "active";
+  const raw = params.get("status") ?? "active";
+  const status = STATUS_OPTIONS.some((o) => o.value === raw) ? raw : null;
 
-  const push = useCallback(
-    (next: Record<string, string>) => {
-      const sp = new URLSearchParams(params.toString());
-      for (const [k, v] of Object.entries(next)) {
-        if (v === "" || v === ALL) sp.delete(k);
-        else sp.set(k, v);
-      }
-      sp.delete("page");
-      start(() => router.replace(`${pathname}?${sp.toString()}`, { scroll: false }));
-    },
-    [params, pathname, router],
-  );
+  function setStatus(next: string | null) {
+    const sp = new URLSearchParams(params.toString());
+    if (next === "active") sp.delete("status");
+    else sp.set("status", next ?? "all");
+    sp.delete("page");
+    const qs = sp.toString();
+    start(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false }));
+  }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        {departments.length > 0 && (
-          <Select value={dept} onValueChange={(v) => push({ dept: v })}>
-            <SelectTrigger className="w-44">
-              <SelectValue placeholder="All departments" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>All departments</SelectItem>
-              {departments.map((d) => (
-                <SelectItem key={d.id} value={d.id}>
-                  {d.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-        <Select value={status} onValueChange={(v) => push({ status: v === "active" ? "" : v })}>
-          <SelectTrigger className="w-36">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="active">Active</SelectItem>
-            <SelectItem value="inactive">Inactive</SelectItem>
-            <SelectItem value="resigned">Resigned</SelectItem>
-            <SelectItem value="all">All statuses</SelectItem>
-          </SelectContent>
-        </Select>
-        {hasFilter && (
-          <Button variant="ghost" onClick={() => push({ q: "", dept: ALL, status: "" })} className="text-muted-foreground"
-          >
-            <X className="size-4" /> Clear
-          </Button>
-        )}
-      </div>
-      <div className="flex items-center gap-2 w-full sm:w-auto">
-        <ColumnsMenu columns={EMPLOYEE_COLUMNS} isVisible={isVisible} toggle={toggle} />
-        <Input
-          placeholder="Search crew..."
-          defaultValue={q}
-          onChange={(e) => push({ q: e.target.value })}
-          className="w-full sm:w-56"
-        />
-      </div>
-    </div>
+    <FilterBar
+      left={
+        <>
+          {departments.length > 0 && (
+            <UrlFilterSelect
+              param="dept"
+              placeholder="Department"
+              options={departments.map((d) => ({ value: d.id, label: d.name }))}
+            />
+          )}
+          <Autocomplete
+            placeholder="Status"
+            value={status}
+            onChange={setStatus}
+            isSearchable={false}
+            isClearable
+            options={STATUS_OPTIONS}
+          />
+        </>
+      }
+      right={
+        <>
+          <ColumnsMenu columns={EMPLOYEE_COLUMNS} isVisible={isVisible} toggle={toggle} />
+          <UrlSearchInput label="Search crew" />
+        </>
+      }
+    />
   );
 }

@@ -2,19 +2,10 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { Button } from "@/pixel";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { DeleteConfirmModal, toast } from "@/pixel";
 import { deleteEmployee } from "@/app/actions/employees";
 
+/** Confirm before deleting one crew (rule/btn-danger-confirm). */
 export function EmployeeDeleteDialog({
   id,
   name,
@@ -34,8 +25,12 @@ export function EmployeeDeleteDialog({
   function handleDelete() {
     start(async () => {
       const res = await deleteEmployee(id);
-      if (!res.ok) { toast.error(res.error); return; }
-      toast.success("Employee deleted");
+      if (!res.ok) {
+        // The delete itself failed — no field to show it next to.
+        toast.error(res.error); // pixel-police-allow-toast-error
+        return;
+      }
+      toast.success("Crew deleted");
       onOpenChange(false);
       if (redirectAfter) router.push(redirectAfter);
       else router.refresh();
@@ -43,24 +38,15 @@ export function EmployeeDeleteDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Delete &ldquo;{name}&rdquo;?</DialogTitle>
-          <DialogDescription>
-            This employee will be removed from all lists. The record is soft-deleted
-            and can be restored if needed.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="ghost">Cancel</Button>
-          </DialogClose>
-          <Button variant="danger" onClick={handleDelete} isDisabled={pending}>
-            {pending ? "Deleting..." : "Delete"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <DeleteConfirmModal
+      isOpen={open}
+      onClose={() => onOpenChange(false)}
+      onConfirm={handleDelete}
+      isLoading={pending}
+      object="crew"
+      title={`Delete ${name}?`}
+      description="This crew will be removed from all lists. The record is kept and can be restored if needed."
+      confirmLabel="Delete crew"
+    />
   );
 }
