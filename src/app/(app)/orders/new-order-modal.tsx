@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Printer, QrCode, SquarePen } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { buildTableQrDocket } from "@/lib/escpos";
 import { getPairedPrinters, printToPaired } from "@/lib/printer";

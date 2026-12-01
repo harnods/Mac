@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Bluetooth, BluetoothConnected, Plus, Printer, Trash2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import {
   DEVICE_INFO_SERVICE,
   OPTIONAL_SERVICES,

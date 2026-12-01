@@ -3,7 +3,6 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/pixel";
-import { UploadCloud } from "@/components/pixel/icons";
 import type { ItemTypeSlug } from "@/lib/item-types";
 
 // Lazy-load the dialog (and its heavy `xlsx` dependency) only when the user
@@ -18,7 +17,7 @@ export function ImportItemsButton({ itemTypeSlug }: { itemTypeSlug: ItemTypeSlug
 
   return (
     <>
-      <Button variant="secondary" leftIcon={<UploadCloud size={20} />} onClick={() => setOpen(true)}>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
         Import
       </Button>
       {open && (

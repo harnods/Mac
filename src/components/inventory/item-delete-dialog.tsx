@@ -1,20 +1,23 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { toast } from "@/lib/toast";
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  Banner,
+  Button,
+  ButtonGroup,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Text,
+} from "@/components/pixel";
 import { deleteItem } from "@/app/actions/inventory";
 
+/** Confirm before deleting one item (rule/btn-danger-confirm). */
 export function ItemDeleteDialog({
   id,
   name,
@@ -30,36 +33,48 @@ export function ItemDeleteDialog({
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
+  const [serverError, setServerError] = useState<string | null>(null);
+
+  function close() {
+    setServerError(null);
+    onOpenChange(false);
+  }
 
   function handleDelete() {
     start(async () => {
       const res = await deleteItem(id);
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) { setServerError(res.error); return; }
       toast.success("Item deleted");
-      onOpenChange(false);
+      close();
       if (redirectAfter) router.push(redirectAfter);
       else router.refresh();
     });
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Delete "{name}"?</DialogTitle>
-          <DialogDescription>
-            This action cannot be undone. The item will be removed from inventory.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="ghost">Cancel</Button>
-          </DialogClose>
-          <Button variant="destructive" onClick={handleDelete} disabled={pending}>
-            {pending ? "Deleting..." : "Delete"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <Modal isOpen={open} onClose={close} size="md">
+      <ModalContent>
+        <ModalHeader>
+          Delete {name}?
+          <ModalCloseButton />
+        </ModalHeader>
+        <ModalBody>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
+            {serverError && <Banner variant="danger">{serverError}</Banner>}
+            <Text>Deleted items cannot be restored. The item is removed from inventory.</Text>
+          </div>
+        </ModalBody>
+        <ModalFooter>
+          <ButtonGroup footer>
+            <Button variant="ghost" onClick={close}>
+              Cancel
+            </Button>
+            <Button variant="danger" onClick={handleDelete} isLoading={pending}>
+              Delete item
+            </Button>
+          </ButtonGroup>
+        </ModalFooter>
+      </ModalContent>
+    </Modal>
   );
 }

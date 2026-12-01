@@ -1,27 +1,29 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
-import { Check, ChevronsUpDown } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { toast } from "@/lib/toast";
 import {
-  Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
-} from "@/components/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+  Autocomplete,
+  Banner,
+  Button,
+  ButtonGroup,
+  FormControl,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Toggle,
+} from "@/components/pixel";
 import { addItemSuppliers } from "@/app/actions/item-suppliers";
 
 export type SupplierOption = { id: string; name: string };
 
 /**
  * Link one supplier to one or more ingredients. Used from the ingredient list
- * (row kebab + bulk) and the ingredient detail "Suppliers" tab.
+ * (row menu + bulk) and the ingredient detail "Suppliers" tab.
  * Adding never removes existing suppliers; the first supplier of an ingredient
  * becomes its primary automatically.
  */
@@ -48,27 +50,35 @@ export function AddSupplierDialog({
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [supplierId, setSupplierId] = useState<string | null>(null);
   const [makePrimary, setMakePrimary] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const options = suppliers.filter((s) => !excludeSupplierIds.includes(s.id));
   const selected = options.find((s) => s.id === supplierId) ?? null;
 
-  function reset() {
+  function close() {
     setSupplierId(null);
     setMakePrimary(false);
+    setError(null);
+    setServerError(null);
+    onOpenChange(false);
   }
 
-  function submit() {
-    if (!supplierId) return;
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!supplierId) {
+      setError("Choose a supplier.");
+      return;
+    }
     start(async () => {
       const res = await addItemSuppliers({
         itemIds,
         supplierIds: [supplierId],
         makePrimary: allowPrimary && makePrimary,
       });
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) { setServerError(res.error); return; }
       const name = selected?.name ?? "Supplier";
       if (itemIds.length > 1) {
         const skipped = itemIds.length - (res.added ?? 0);
@@ -79,77 +89,63 @@ export function AddSupplierDialog({
       } else {
         toast.success(`${name} added`);
       }
-      reset();
-      onOpenChange(false);
+      close();
       onDone?.();
       router.refresh();
     });
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) reset(); }}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{title ?? "Add supplier"}</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label>Supplier</Label>
-            <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                  role="combobox"
-                  aria-expanded={pickerOpen}
-                  className="w-full justify-between font-normal"
-                >
-                  <span className={cn(!selected && "text-muted-foreground")}>
-                    {selected ? selected.name : "Select supplier"}
-                  </span>
-                  <ChevronsUpDown className="size-4 opacity-50" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-                <Command>
-                  <CommandInput placeholder="" />
-                  <CommandList>
-                    <CommandEmpty>
-                      {suppliers.length === 0 ? "No suppliers yet — add one in Purchasing → Suppliers." : "No suppliers found."}
-                    </CommandEmpty>
-                    <CommandGroup>
-                      {options.map((s) => (
-                        <CommandItem
-                          key={s.id}
-                          value={s.name}
-                          onSelect={() => { setSupplierId(s.id); setPickerOpen(false); }}
-                        >
-                          <Check className={cn("size-4", supplierId === s.id ? "opacity-100" : "opacity-0")} />
-                          {s.name}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
-          </div>
-
-          {allowPrimary && (
-            <div className="flex items-center justify-between gap-4">
-              <Label htmlFor="make-primary" className="font-normal">Set as primary supplier</Label>
-              <Switch id="make-primary" checked={makePrimary} onCheckedChange={setMakePrimary} />
+    <Modal isOpen={open} onClose={close} size="md">
+      <ModalContent>
+        <ModalHeader>
+          {title ?? "Add supplier"}
+          <ModalCloseButton />
+        </ModalHeader>
+        <form onSubmit={submit} noValidate>
+          <ModalBody>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+              {serverError && <Banner variant="danger">{serverError}</Banner>}
+              <FormControl label="Supplier" isInvalid={!!error} errorMessage={error}>
+                <Autocomplete
+                  placeholder="Supplier"
+                  value={supplierId}
+                  onChange={(v) => {
+                    setSupplierId(v);
+                    setError(null);
+                  }}
+                  isSearchable
+                  isFullWidth
+                  isInvalid={!!error}
+                  emptyText={
+                    suppliers.length === 0
+                      ? "No suppliers yet. Add one in Purchasing > Suppliers."
+                      : "No suppliers found"
+                  }
+                  options={options.map((s) => ({ value: s.id, label: s.name }))}
+                />
+              </FormControl>
+              {allowPrimary && (
+                <Toggle
+                  label="Set as primary supplier"
+                  checked={makePrimary}
+                  onChange={(e) => setMakePrimary(e.target.checked)}
+                />
+              )}
             </div>
-          )}
-
-          <DialogFooter>
-            <DialogClose asChild><Button type="button" variant="ghost">Cancel</Button></DialogClose>
-            <Button type="submit" disabled={pending || !supplierId}>
-              {pending ? "Adding…" : "Add supplier"}
-            </Button>
-          </DialogFooter>
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button type="button" variant="ghost" onClick={close}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" isLoading={pending}>
+                Add supplier
+              </Button>
+            </ButtonGroup>
+          </ModalFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+      </ModalContent>
+    </Modal>
   );
 }

@@ -1,26 +1,40 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Table, TableBody, TableHead, TableHeader, TableRow, STICKY_ACTION_HEAD,
-} from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import { Trash2, Pencil, X, Truck } from "lucide-react";
-import { toast } from "sonner";
+  Banner,
+  Button,
+  ButtonGroup,
+  Checkbox,
+  FormControl,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Popover,
+  PopoverListItem,
+  Select,
+  Table,
+  TableBody,
+  TableBulkBar,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  Text,
+} from "@/components/pixel";
+import { ChevronDown } from "@/components/pixel/icons";
+import { toast } from "@/lib/toast";
 import { ItemTableRow } from "./item-table-row";
 import { AddSupplierDialog, type SupplierOption } from "@/components/purchasing/add-supplier-dialog";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { getItemColumns } from "@/lib/item-columns";
 import { bulkDeleteItems, bulkUpdateItems } from "@/app/actions/inventory";
+import { ITEM_TYPE_CONFIG, type ItemTypeSlug, type StockMode } from "@/lib/item-types";
 import type { ItemWithCategory } from "@/lib/supabase/types";
-import type { ItemTypeSlug, StockMode } from "@/lib/item-types";
 
 type Category = { id: string; name: string };
 
@@ -45,17 +59,28 @@ type Props = {
 
 const NONE = "__none__";
 
+/**
+ * The item list as a Pixel Table: a leading checkbox column for admins, and
+ * while rows are selected the header row turns into the TableBulkBar (count +
+ * a size="sm" Bulk actions menu + Esc hint), as the reference table does
+ * (rule/table-select). Bulk Edit / Add supplier / Delete keep their old
+ * behaviour; each opens a Pixel Modal.
+ */
 export function ItemBulkTable({
   items, categories, locations = [], isAdmin, itemTypeSlug, showPhoto = false, showBrand = false, showCategory, showLocation = false, stockMode, showCost, showSellable, showDefaultCost, linkedRecipeProductIds, suppliers,
 }: Props) {
   const router = useRouter();
+  const config = ITEM_TYPE_CONFIG[itemTypeSlug];
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  // Items targeted by the "Add supplier" dialog: one row (kebab) or the bulk selection.
+  // Items targeted by the "Add supplier" dialog: one row (menu) or the bulk selection.
   const [supplierTarget, setSupplierTarget] = useState<{ ids: string[]; bulk: boolean } | null>(null);
+  const [bulkMenuOpen, setBulkMenuOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [editCategoryId, setEditCategoryId] = useState<string>("");
   const [editLocationId, setEditLocationId] = useState<string>("");
+  const [editError, setEditError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const columns = getItemColumns({
     showBrand, showCategory, showLocation, stockMode, showCost, showSellable, showDefaultCost,
@@ -66,23 +91,29 @@ export function ItemBulkTable({
   const allIds = items.map((i) => i.id);
   const allSelected = allIds.length > 0 && allIds.every((id) => selected.has(id));
   const someSelected = selected.size > 0;
+  const n = selected.size;
+  const noun = (count: number) => (count === 1 ? config.singular.toLowerCase() : config.label.toLowerCase());
+  const canEdit = (showCategory && categories.length > 0) || showLocation;
+
+  // Esc clears the selection (the bulk bar's hint), unless a modal is open.
+  useEffect(() => {
+    if (!someSelected || deleteOpen || editOpen || supplierTarget) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelected(new Set());
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [someSelected, deleteOpen, editOpen, supplierTarget]);
 
   function toggleAll() {
-    if (allSelected) {
-      setSelected(new Set());
-    } else {
-      setSelected(new Set(allIds));
-    }
+    setSelected(allSelected ? new Set() : new Set(allIds));
   }
 
   function toggleOne(id: string) {
     setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   }
@@ -90,12 +121,20 @@ export function ItemBulkTable({
   function handleBulkDelete() {
     startTransition(async () => {
       const res = await bulkDeleteItems([...selected]);
-      if (!res.ok) { toast.error(res.error); return; }
-      toast.success(`${selected.size} item${selected.size !== 1 ? "s" : ""} deleted`);
+      if (!res.ok) { setServerError(res.error); return; }
+      toast.success(`${n} ${noun(n)} deleted`);
       setSelected(new Set());
       setDeleteOpen(false);
       router.refresh();
     });
+  }
+
+  function openEdit() {
+    setEditCategoryId("");
+    setEditLocationId("");
+    setEditError(null);
+    setServerError(null);
+    setEditOpen(true);
   }
 
   function handleBulkEdit() {
@@ -104,118 +143,183 @@ export function ItemBulkTable({
     else if (editCategoryId) patch.category_id = editCategoryId;
     if (editLocationId === NONE) patch.location_id = null;
     else if (editLocationId) patch.location_id = editLocationId;
-    if (!Object.keys(patch).length) { toast.error("Nothing to change"); return; }
+    // rule/btn-no-disabled-validation: Save stays clickable; say why inline.
+    if (!Object.keys(patch).length) {
+      setEditError(
+        showCategory && showLocation
+          ? "Choose a category or location to change."
+          : showLocation
+            ? "Choose a location to change."
+            : "Choose a category to change.",
+      );
+      return;
+    }
 
     startTransition(async () => {
       const res = await bulkUpdateItems([...selected], patch);
-      if (!res.ok) { toast.error(res.error); return; }
-      toast.success(`${selected.size} item${selected.size !== 1 ? "s" : ""} updated`);
+      if (!res.ok) { setServerError(res.error); return; }
+      toast.success(`${n} ${noun(n)} updated`);
       setSelected(new Set());
       setEditOpen(false);
-      setEditCategoryId("");
-      setEditLocationId("");
       router.refresh();
     });
   }
 
+  const selectHeader = (
+    <span className="pxl-datatable__select" onClick={(e) => e.stopPropagation()}>
+      <Checkbox
+        aria-label="Select all rows"
+        checked={allSelected}
+        isIndeterminate={someSelected && !allSelected}
+        onChange={toggleAll}
+      />
+    </span>
+  );
+
+  // Column count, for the bulk bar's full-width header cell.
+  const visibleCount = [
+    isAdmin,
+    showPhoto,
+    true, // name
+    showBrand && isVisible("brand"),
+    showCategory && isVisible("category"),
+    showLocation && isVisible("location"),
+    stockMode === "full" && isVisible("onHand"),
+    stockMode === "full" && isVisible("reserved"),
+    stockMode !== "none" && isVisible("available"),
+    showCost && isVisible("lastCost"),
+    showCost && isVisible("avgCost"),
+    showDefaultCost && isVisible("defaultCost"),
+    showSellable && isVisible("sellable"),
+    showSellable && isVisible("sellingPrice"),
+    showSellable && isVisible("addOn"),
+    !!linkedRecipeProductIds && isVisible("recipe"),
+    isVisible("lastUpdated"),
+    true, // actions
+  ].filter(Boolean).length;
+
   return (
     <>
-      {/* Action bar */}
-      {someSelected && isAdmin && (
-        <div className="flex items-center gap-3 px-4 py-2.5 bg-primary/5 border rounded-lg text-sm">
-          <span className="font-medium">{selected.size} selected</span>
-          <button
-            onClick={() => setSelected(new Set())}
-            className="text-muted-foreground hover:text-foreground"
-          >
-            <X className="size-3.5" />
-          </button>
-          <div className="flex gap-2 ml-auto">
-            {((showCategory && categories.length > 0) || showLocation) && (
-              <Button size="sm" variant="outline" onClick={() => { setEditCategoryId(""); setEditLocationId(""); setEditOpen(true); }}>
-                <Pencil className="size-3.5" /> Edit
-              </Button>
-            )}
-            {suppliers && (
-              <Button size="sm" variant="outline" onClick={() => setSupplierTarget({ ids: [...selected], bulk: true })}>
-                <Truck className="size-3.5" /> Add supplier
-              </Button>
-            )}
-            <Button size="sm" variant="outline" onClick={() => setDeleteOpen(true)}>
-              <Trash2 className="size-3.5" /> Delete
-            </Button>
-          </div>
-        </div>
-      )}
-
-      <div className="border table-outer rounded-lg overflow-x-auto">
-        <Table className="w-auto min-w-full table-fixed">
-          <TableHeader>
-            <TableRow>
-              {isAdmin && (
-                <TableHead className="w-8 pl-2 pr-0">
-                  <label className="flex items-center justify-start w-full py-3 cursor-pointer">
-                    <input
-                      type="checkbox"
+      <Table>
+        <TableHead>
+          <TableRow>
+            {someSelected && isAdmin ? (
+              <TableHeaderCell colSpan={visibleCount}>
+                <TableBulkBar
+                  hint={
+                    <>
+                      Press <kbd className="pxl-datatable__kbd">Esc</kbd> to clear
+                    </>
+                  }
+                >
+                  {selectHeader}
+                  <span className="pxl-datatable__bulkbar-count">{n} selected</span>
+                  <Popover
+                    isOpen={bulkMenuOpen}
+                    onClose={() => setBulkMenuOpen(false)}
+                    placement="bottom-start"
+                    trigger={
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        rightIcon={<ChevronDown size={16} aria-hidden="true" />}
+                        aria-expanded={bulkMenuOpen}
+                        onClick={() => setBulkMenuOpen((o) => !o)}
+                      >
+                        Bulk actions
+                      </Button>
+                    }
+                  >
+                    {canEdit && (
+                      <PopoverListItem onClick={() => { setBulkMenuOpen(false); openEdit(); }}>
+                        Edit
+                      </PopoverListItem>
+                    )}
+                    {suppliers && (
+                      <PopoverListItem
+                        onClick={() => { setBulkMenuOpen(false); setSupplierTarget({ ids: [...selected], bulk: true }); }}
+                      >
+                        Add supplier
+                      </PopoverListItem>
+                    )}
+                    <PopoverListItem onClick={() => { setBulkMenuOpen(false); setServerError(null); setDeleteOpen(true); }}>
+                      Delete
+                    </PopoverListItem>
+                  </Popover>
+                </TableBulkBar>
+              </TableHeaderCell>
+            ) : (
+              <>
+                {isAdmin && (
+                  <TableHeaderCell className="pxl-datatable__select">
+                    <Checkbox
+                      aria-label="Select all rows"
                       checked={allSelected}
-                      ref={(el) => { if (el) el.indeterminate = someSelected && !allSelected; }}
+                      isIndeterminate={someSelected && !allSelected}
                       onChange={toggleAll}
-                      className="size-4 cursor-pointer"
                     />
-                  </label>
-                </TableHead>
-              )}
-              {showPhoto && <TableHead className="w-14" />}
-              <TableHead className="w-[240px]">Name</TableHead>
-              {showBrand && isVisible("brand") && <TableHead className="w-[160px]">Brand</TableHead>}
-              {showCategory && isVisible("category") && <TableHead className="w-[160px]">Category</TableHead>}
-              {showLocation && isVisible("location") && <TableHead className="w-[160px]">Location</TableHead>}
-              {stockMode === "full" && isVisible("onHand") && <TableHead className="w-[160px]">On hand</TableHead>}
-              {stockMode === "full" && isVisible("reserved") && <TableHead className="w-[160px]">Reserved</TableHead>}
-              {stockMode !== "none" && isVisible("available") && <TableHead className="w-[160px]">Available</TableHead>}
-              {showCost && isVisible("lastCost") && <TableHead className="w-[160px] text-right">Last cost</TableHead>}
-              {showCost && isVisible("avgCost") && <TableHead className="w-[160px] text-right">Avg. cost</TableHead>}
-              {showDefaultCost && isVisible("defaultCost") && <TableHead className="w-[160px] text-right">Default cost</TableHead>}
-              {showSellable && isVisible("sellable") && <TableHead className="w-[160px]">Sellable</TableHead>}
-              {showSellable && isVisible("sellingPrice") && <TableHead className="w-[160px] text-right">Selling price</TableHead>}
-              {showSellable && isVisible("addOn") && <TableHead className="w-[160px]">Add-on</TableHead>}
-              {linkedRecipeProductIds && isVisible("recipe") && <TableHead className="w-[160px]">Recipe</TableHead>}
-              {isVisible("lastUpdated") && <TableHead className="w-[160px]">Last updated</TableHead>}
-              <TableHead className="w-0 p-0" />
-              <TableHead className={`w-12 ${STICKY_ACTION_HEAD}`} />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {items.map((item) => (
-              <ItemTableRow
-                key={item.id}
-                item={item}
-                isAdmin={isAdmin}
-                itemTypeSlug={itemTypeSlug}
-                showPhoto={showPhoto}
-                showBrand={showBrand && isVisible("brand")}
-                showCategory={showCategory && isVisible("category")}
-                showLocation={showLocation && isVisible("location")}
-                showOnHand={stockMode === "full" && isVisible("onHand")}
-                showReserved={stockMode === "full" && isVisible("reserved")}
-                showAvailable={stockMode !== "none" && isVisible("available")}
-                showLastCost={showCost && isVisible("lastCost")}
-                showAvgCost={showCost && isVisible("avgCost")}
-                showDefaultCost={showDefaultCost && isVisible("defaultCost")}
-                showSellable={showSellable && isVisible("sellable")}
-                showSellingPrice={showSellable && isVisible("sellingPrice")}
-                showAddOn={showSellable && isVisible("addOn")}
-                showRecipe={isVisible("recipe")}
-                showLastUpdated={isVisible("lastUpdated")}
-                isSelected={selected.has(item.id)}
-                onToggleSelect={isAdmin ? () => toggleOne(item.id) : undefined}
-                hasRecipe={linkedRecipeProductIds ? linkedRecipeProductIds.has(item.id) : undefined}
-                onAddSupplier={suppliers && isAdmin ? () => setSupplierTarget({ ids: [item.id], bulk: false }) : undefined}
-              />
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+                  </TableHeaderCell>
+                )}
+                {showPhoto && <TableHeaderCell>Photo</TableHeaderCell>}
+                <TableHeaderCell>Name</TableHeaderCell>
+                {showBrand && isVisible("brand") && <TableHeaderCell>Brand</TableHeaderCell>}
+                {showCategory && isVisible("category") && <TableHeaderCell>Category</TableHeaderCell>}
+                {showLocation && isVisible("location") && <TableHeaderCell>Location</TableHeaderCell>}
+                {stockMode === "full" && isVisible("onHand") && <TableHeaderCell align="right">On hand</TableHeaderCell>}
+                {stockMode === "full" && isVisible("reserved") && <TableHeaderCell align="right">Reserved</TableHeaderCell>}
+                {stockMode !== "none" && isVisible("available") && <TableHeaderCell align="right">Available</TableHeaderCell>}
+                {showCost && isVisible("lastCost") && <TableHeaderCell align="right">Last cost</TableHeaderCell>}
+                {showCost && isVisible("avgCost") && <TableHeaderCell align="right">Avg. cost</TableHeaderCell>}
+                {showDefaultCost && isVisible("defaultCost") && <TableHeaderCell align="right">Default cost</TableHeaderCell>}
+                {showSellable && isVisible("sellable") && <TableHeaderCell>Sellable</TableHeaderCell>}
+                {showSellable && isVisible("sellingPrice") && <TableHeaderCell align="right">Selling price</TableHeaderCell>}
+                {showSellable && isVisible("addOn") && <TableHeaderCell>Add-on</TableHeaderCell>}
+                {linkedRecipeProductIds && isVisible("recipe") && <TableHeaderCell>Recipe</TableHeaderCell>}
+                {isVisible("lastUpdated") && <TableHeaderCell>Last updated</TableHeaderCell>}
+                <TableHeaderCell aria-label="Actions" />
+              </>
+            )}
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {items.map((item) => (
+            <ItemTableRow
+              key={item.id}
+              item={item}
+              isAdmin={isAdmin}
+              itemTypeSlug={itemTypeSlug}
+              showPhoto={showPhoto}
+              showBrand={showBrand && isVisible("brand")}
+              showCategory={showCategory && isVisible("category")}
+              showLocation={showLocation && isVisible("location")}
+              showOnHand={stockMode === "full" && isVisible("onHand")}
+              showReserved={stockMode === "full" && isVisible("reserved")}
+              showAvailable={stockMode !== "none" && isVisible("available")}
+              showLastCost={showCost && isVisible("lastCost")}
+              showAvgCost={showCost && isVisible("avgCost")}
+              showDefaultCost={showDefaultCost && isVisible("defaultCost")}
+              showSellable={showSellable && isVisible("sellable")}
+              showSellingPrice={showSellable && isVisible("sellingPrice")}
+              showAddOn={showSellable && isVisible("addOn")}
+              showRecipe={isVisible("recipe")}
+              showLastUpdated={isVisible("lastUpdated")}
+              isSelected={selected.has(item.id)}
+              onToggleSelect={isAdmin ? () => toggleOne(item.id) : undefined}
+              selectCell={
+                <TableCell className="pxl-datatable__select" onClick={(e) => e.stopPropagation()}>
+                  <Checkbox
+                    aria-label={`Select ${item.name}`}
+                    checked={selected.has(item.id)}
+                    onChange={() => toggleOne(item.id)}
+                  />
+                </TableCell>
+              }
+              hasRecipe={linkedRecipeProductIds ? linkedRecipeProductIds.has(item.id) : undefined}
+              onAddSupplier={suppliers && isAdmin ? () => setSupplierTarget({ ids: [item.id], bulk: false }) : undefined}
+            />
+          ))}
+        </TableBody>
+      </Table>
 
       {/* Add supplier — single row (with primary toggle) or bulk (add only) */}
       {suppliers && (
@@ -234,74 +338,100 @@ export function ItemBulkTable({
         />
       )}
 
-      {/* Bulk delete dialog */}
-      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Delete {selected.size} item{selected.size !== 1 ? "s" : ""}?</DialogTitle>
-          </DialogHeader>
-          <p className="text-sm text-muted-foreground">
-            This will soft-delete the selected items. They won&apos;t appear in lists but existing references will be preserved.
-          </p>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setDeleteOpen(false)}>Cancel</Button>
-            <Button onClick={handleBulkDelete} disabled={pending}>
-              {pending ? "Deleting…" : "Delete"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Bulk delete — confirm first (rule/btn-danger-confirm) */}
+      <Modal isOpen={deleteOpen} onClose={() => setDeleteOpen(false)} size="md">
+        <ModalContent>
+          <ModalHeader>
+            Delete {n} {noun(n)}?
+            <ModalCloseButton />
+          </ModalHeader>
+          <ModalBody>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
+              {serverError && <Banner variant="danger">{serverError}</Banner>}
+              <Text>
+                Deleted {noun(n)} no longer appear in lists. Recipes, purchases and stock history that use them
+                keep their records.
+              </Text>
+            </div>
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button variant="ghost" onClick={() => setDeleteOpen(false)}>
+                Cancel
+              </Button>
+              <Button variant="danger" onClick={handleBulkDelete} isLoading={pending}>
+                Delete {noun(n)}
+              </Button>
+            </ButtonGroup>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
 
-      {/* Bulk edit dialog */}
-      <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Edit {selected.size} item{selected.size !== 1 ? "s" : ""}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-1">
-            {showCategory && categories.length > 0 && (
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">Category</label>
-                <Select value={editCategoryId || "__unchanged__"} onValueChange={(v) => setEditCategoryId(v === "__unchanged__" ? "" : v)}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="— Keep unchanged —" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__unchanged__">— Keep unchanged —</SelectItem>
-                    <SelectItem value={NONE}>Uncategorized</SelectItem>
-                    {categories.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            {showLocation && (
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">Location</label>
-                <Select value={editLocationId || "__unchanged__"} onValueChange={(v) => setEditLocationId(v === "__unchanged__" ? "" : v)}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="— Keep unchanged —" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__unchanged__">— Keep unchanged —</SelectItem>
-                    <SelectItem value={NONE}>No location</SelectItem>
-                    {locations.map((l) => (
-                      <SelectItem key={l.id} value={l.id}>{l.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setEditOpen(false)}>Cancel</Button>
-            <Button onClick={handleBulkEdit} disabled={pending || (!editCategoryId && !editLocationId)}>
-              {pending ? "Saving…" : "Save changes"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Bulk edit */}
+      <Modal isOpen={editOpen} onClose={() => setEditOpen(false)} size="md">
+        <ModalContent>
+          <ModalHeader>
+            Edit {n} {noun(n)}
+            <ModalCloseButton />
+          </ModalHeader>
+          <ModalBody>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+              {serverError && <Banner variant="danger">{serverError}</Banner>}
+              {showCategory && categories.length > 0 && (
+                <FormControl
+                  label="Category"
+                  htmlFor="bulk-category"
+                  isInvalid={!!editError}
+                  errorMessage={editError}
+                >
+                  <Select
+                    id="bulk-category"
+                    isFullWidth
+                    isInvalid={!!editError}
+                    value={editCategoryId}
+                    onChange={(e) => { setEditCategoryId(e.target.value); setEditError(null); }}
+                    options={[
+                      { value: "", label: "Keep unchanged" },
+                      { value: NONE, label: "Uncategorized" },
+                      ...categories.map((c) => ({ value: c.id, label: c.name })),
+                    ]}
+                  />
+                </FormControl>
+              )}
+              {showLocation && (
+                <FormControl
+                  label="Location"
+                  htmlFor="bulk-location"
+                  isInvalid={!!editError && !(showCategory && categories.length > 0)}
+                  errorMessage={showCategory && categories.length > 0 ? undefined : editError}
+                >
+                  <Select
+                    id="bulk-location"
+                    isFullWidth
+                    value={editLocationId}
+                    onChange={(e) => { setEditLocationId(e.target.value); setEditError(null); }}
+                    options={[
+                      { value: "", label: "Keep unchanged" },
+                      { value: NONE, label: "No location" },
+                      ...locations.map((l) => ({ value: l.id, label: l.name })),
+                    ]}
+                  />
+                </FormControl>
+              )}
+            </div>
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button variant="ghost" onClick={() => setEditOpen(false)}>
+                Cancel
+              </Button>
+              <Button variant="primary" onClick={handleBulkEdit} isLoading={pending}>
+                Save changes
+              </Button>
+            </ButtonGroup>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
     </>
   );
 }

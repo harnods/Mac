@@ -2,24 +2,27 @@
 
 import { usePathname } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
-import { isMigratedRoute } from "@/components/shell/migrated-routes";
+import { Table, TableHead, TableHeaderCell, TableRow, TableSkeleton } from "@/components/pixel";
+import { migratedTitle } from "@/components/shell/migrated-routes";
 
 // Shown instantly on navigation to any (app) route while the server renders.
 // Turns a frozen "click and wait" into an immediate skeleton response.
-// Pixel pages own their title bar and stage, so the skeleton draws them too;
-// the shell wraps every other route in a stage itself.
+// Pixel pages get the Pixel table skeleton (three static rows,
+// rule/loading-skeleton); the shell draws their title bar and stage.
 export default function Loading() {
   const pathname = usePathname();
-  if (!isMigratedRoute(pathname)) return <ListSkeleton />;
+  if (!migratedTitle(pathname)) return <ListSkeleton />;
   return (
-    <>
-      <div className="pxl-pagetitle">
-        <Skeleton className="h-8 w-48" />
-      </div>
-      <div className="pxl-layout__stage">
-        <ListSkeleton />
-      </div>
-    </>
+    <Table aria-hidden="true">
+      <TableHead>
+        <TableRow>
+          {Array.from({ length: 6 }, (_, i) => (
+            <TableHeaderCell key={i} />
+          ))}
+        </TableRow>
+      </TableHead>
+      <TableSkeleton columns={6} />
+    </Table>
   );
 }
 

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { DetailActionsMenu } from "@/components/ui/detail-actions-menu";
 import { EmployeeDeleteDialog } from "@/components/employees/employee-delete-dialog";

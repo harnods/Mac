@@ -13,7 +13,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tag, Trash2, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { RecipeTableRowClient } from "./recipe-table-row";
 import { useColumnVisibility, type ColumnDef } from "@/hooks/use-column-visibility";
 import { bulkDeleteRecipes, bulkUpdateRecipeStation } from "@/app/actions/recipes";

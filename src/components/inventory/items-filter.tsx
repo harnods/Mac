@@ -1,25 +1,20 @@
 "use client";
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { useTransition, useCallback } from "react";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
-import { X } from "lucide-react";
+import { useTransition, useState } from "react";
+import { Autocomplete, Input } from "@/components/pixel";
 import { ColumnsMenu } from "@/components/ui/columns-menu";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { getItemColumns, type ItemColumnFlags } from "@/lib/item-columns";
 import type { Category } from "@/lib/supabase/types";
 import type { ItemTypeSlug } from "@/lib/item-types";
 
-const ALL = "__all__";
-
+/**
+ * Filter bar for the item lists (docs: ErpFilterBar.md). Left: the Category
+ * quick filter — placeholder is the filter name, real values only, clearable
+ * back to show-all. Right: column settings and the search field. State lives in
+ * the URL (?q=, ?cat=) so the server page filters, as before.
+ */
 export function ItemsFilter({
   categories,
   label = "items",
@@ -37,60 +32,71 @@ export function ItemsFilter({
   const pathname = usePathname();
   const params = useSearchParams();
   const [, start] = useTransition();
+  const push = (next: Record<string, string>) => {
+    const sp = new URLSearchParams(params.toString());
+    for (const [k, v] of Object.entries(next)) {
+      if (v === "") sp.delete(k);
+      else sp.set(k, v);
+    }
+    sp.delete("page");
+    start(() => router.replace(`${pathname}?${sp.toString()}`, { scroll: false }));
+  };
 
-  const q = params.get("q") ?? "";
-  const cat = params.get("cat") ?? ALL;
-  const hasFilter = q !== "" || (categories.length > 0 && cat !== ALL);
+  const urlQ = params.get("q") ?? "";
+  const [q, setQ] = useState(urlQ);
+  const [prevUrlQ, setPrevUrlQ] = useState(urlQ);
+  const [ownClear, setOwnClear] = useState(false);
+  const cat = params.get("cat");
 
-  const push = useCallback(
-    (next: Record<string, string>) => {
-      const sp = new URLSearchParams(params.toString());
-      for (const [k, v] of Object.entries(next)) {
-        if (v === "" || v === ALL) sp.delete(k);
-        else sp.set(k, v);
-      }
-      sp.delete("page");
-      start(() => router.replace(`${pathname}?${sp.toString()}`, { scroll: false }));
-    },
-    [params, pathname, router],
-  );
+  // "Clear all filters" (or any link that drops ?q=) empties the URL from
+  // outside this field; follow that change so the box doesn't keep stale text.
+  // Only a change TO empty counts (while typing, the URL lags the field), and
+  // not one this field caused itself (emptied, then typing again).
+  if (urlQ !== prevUrlQ) {
+    setPrevUrlQ(urlQ);
+    if (urlQ !== "") setOwnClear(false);
+    else if (ownClear) setOwnClear(false);
+    else setQ("");
+  }
+
+  const setSearch = (value: string) => {
+    setQ(value);
+    if (value === "") setOwnClear(true);
+    push({ q: value });
+  };
+
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <div className="flex flex-wrap items-center gap-2">
+    <div
+      style={{
+        display: "flex",
+        flexWrap: "wrap",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: "var(--mp-spacing-3)",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-3)", minWidth: 0 }}>
         {categories.length > 0 && (
-          <Select value={cat} onValueChange={(v) => push({ cat: v })}>
-            <SelectTrigger className="w-44">
-              <SelectValue placeholder="All categories" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>All categories</SelectItem>
-              {categories.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-        {hasFilter && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => push({ q: "", cat: ALL })}
-            className="text-muted-foreground"
-          >
-            <X className="size-4" /> Clear
-          </Button>
+          <Autocomplete
+            placeholder="Category"
+            value={cat}
+            onChange={(v) => push({ cat: v ?? "" })}
+            isSearchable
+            isClearable
+            options={categories.map((c) => ({ value: c.id, label: c.name }))}
+          />
         )}
       </div>
-      <div className="flex items-center gap-2 w-full sm:w-auto">
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-3)", minWidth: 0 }}>
         <ColumnsMenu columns={columns} isVisible={isVisible} toggle={toggle} />
         <Input
-          placeholder={`Search ${label}...`}
-          defaultValue={q}
-          onChange={(e) => push({ q: e.target.value })}
-          className="w-full sm:w-56"
+          variant="search"
+          value={q}
+          onChange={(e) => setSearch(e.target.value)}
+          onClear={() => setSearch("")}
+          aria-label={`Search ${label}`}
+          style={{ minWidth: 240, maxWidth: 320 }}
         />
       </div>
     </div>

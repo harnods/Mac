@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { closeOrderShift, openOrderShift } from "@/app/actions/orders";
-import { Button } from "@/components/ui/button";
+import { Badge, Banner, Button, Text } from "@/components/pixel";
+import { badgeColor } from "@/lib/status-badge";
 import { createClient } from "@/lib/supabase/client";
 import { formatDateTime } from "@/lib/format";
 import type { OrderShiftSummary } from "./order-shift-indicator";
@@ -14,12 +15,14 @@ function personName(person: { full_name: string | null; email: string } | null) 
   return person.full_name || person.email.split("@")[0];
 }
 
-export function OrderShiftSidebar() {
+/** `showTitle={false}` where the surrounding nav section already says "Shift". */
+export function OrderShiftSidebar({ showTitle = true }: { showTitle?: boolean } = {}) {
   const router = useRouter();
   const supabase = useRef(createClient());
   const [pending, startTransition] = useTransition();
   const [shift, setShift] = useState<OrderShiftSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const isOpen = !!shift && !shift.closed_at;
 
   const loadShift = useCallback(async () => {
@@ -56,28 +59,32 @@ export function OrderShiftSidebar() {
     startTransition(async () => {
       const res = action === "open" ? await openOrderShift() : await closeOrderShift();
       if (!res.ok) {
-        toast.error(res.error);
+        setError(res.error);
         return;
       }
+      setError(null);
       toast.success(action === "open" ? "Shift opened" : "Shift closed");
       await loadShift();
       router.refresh();
     });
   }
 
+  // Shown at the foot of the Orders navigation (level-1 footer, or under the
+  // level-2 submenu): status badge, who opened/closed it and when, and the
+  // one action that applies.
   return (
-    <div className="mx-2 mb-3 rounded-[8px] border border-[#e1e7f2] bg-white/55 p-3">
-      <div className="flex items-center justify-between gap-2">
-        <div className="text-sm font-semibold text-[#0a0a0a]">Shift</div>
-        <div className="flex items-center gap-1.5 text-xs font-medium text-[#0a0a0a]">
-          <span className={isOpen ? "size-2 rounded-full bg-emerald-500" : "size-2 rounded-full bg-slate-300"} />
-          {loading ? "Loading" : isOpen ? "Open" : "Closed"}
-        </div>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-2)" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--mp-spacing-2)" }}>
+        {showTitle && <Text weight="semiBold">Shift</Text>}
+        {!loading && (
+          <Badge variant="subtle" color={badgeColor(isOpen ? "open" : "closed")}>
+            {isOpen ? "Open" : "Closed"}
+          </Badge>
+        )}
       </div>
-
-      <div className="mt-2 min-h-10 text-xs leading-5 text-muted-foreground">
+      <Text size="body-small">
         {loading ? (
-          "Checking shift..."
+          "Checking shift…"
         ) : isOpen && shift ? (
           <>
             Opened by {personName(shift.opened_by)}
@@ -93,27 +100,20 @@ export function OrderShiftSidebar() {
         ) : (
           "No shift has been opened yet"
         )}
-      </div>
-
-      {isOpen ? (
-        <Button
-          size="sm"
-          variant="outline"
-          className="mt-3 h-8 w-full text-xs"
-          onClick={() => run("close")}
-          disabled={pending || loading}
-        >
-          {pending ? "Closing..." : "Close shift"}
-        </Button>
-      ) : (
-        <Button
-          size="sm"
-          className="mt-3 h-8 w-full text-xs"
-          onClick={() => run("open")}
-          disabled={pending || loading}
-        >
-          {pending ? "Opening..." : "Open shift"}
-        </Button>
+      </Text>
+      {error && <Banner variant="danger">{error}</Banner>}
+      {!loading && (
+        <div>
+          {isOpen ? (
+            <Button variant="secondary" onClick={() => run("close")} isLoading={pending}>
+              Close shift
+            </Button>
+          ) : (
+            <Button variant="primary" onClick={() => run("open")} isLoading={pending}>
+              Open shift
+            </Button>
+          )}
+        </div>
       )}
     </div>
   );

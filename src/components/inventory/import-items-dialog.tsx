@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/select";
 import { Upload, ClipboardPaste, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { importItems, getExistingItemNames } from "@/app/actions/inventory";
 import { ITEM_TYPE_CONFIG, type ItemTypeSlug } from "@/lib/item-types";
 import type { ImportRow, ConflictResolution } from "@/app/actions/inventory";

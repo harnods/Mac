@@ -2,19 +2,24 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
-import { Trash2 } from "lucide-react";
+import { toast } from "@/lib/toast";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+  Banner,
+  Button,
+  ButtonGroup,
+  FormControl,
+  Input,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Text,
+} from "@/components/pixel";
 import { clearAllData } from "@/app/actions/dev";
+
+const CONFIRM_WORD = "DELETE";
 
 export function ClearDataDialog({
   open,
@@ -26,26 +31,33 @@ export function ClearDataDialog({
   const router = useRouter();
   const [pending, start] = useTransition();
   const [confirm, setConfirm] = useState("");
-
-  const CONFIRM_WORD = "DELETE";
-  const confirmed = confirm === CONFIRM_WORD;
+  const [error, setError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
 
   function handleClose() {
     if (pending) return;
     setConfirm("");
+    setError(null);
+    setServerError(null);
     onOpenChange(false);
   }
 
   function handleClear() {
-    if (!confirmed) return;
+    // rule/btn-no-disabled-validation: the button stays clickable and the
+    // reason shows inline under the field.
+    if (confirm !== CONFIRM_WORD) {
+      setError(`Type ${CONFIRM_WORD} to confirm.`);
+      return;
+    }
     start(async () => {
       const res = await clearAllData();
       if (!res.ok) {
-        toast.error(res.error);
+        setServerError(res.error);
         return;
       }
       toast.success("All data cleared");
       setConfirm("");
+      setError(null);
       onOpenChange(false);
       router.push("/inventory");
       router.refresh();
@@ -53,52 +65,49 @@ export function ClearDataDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-destructive">
-            <Trash2 className="size-5" />
-            Clear all data
-          </DialogTitle>
-          <DialogDescription className="text-sm pt-1">
-            This will permanently delete all <strong>operational data</strong> —
-            inventory, recipes, prep orders, purchases, sales, and stock
-            movements. User accounts will not be affected.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="space-y-4 pt-2">
-          <div className="rounded-md border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-            This action <strong>cannot be undone</strong>. All data will be permanently lost.
+    <Modal isOpen={open} onClose={handleClose} size="md">
+      <ModalContent>
+        <ModalHeader>
+          Clear all data?
+          <ModalCloseButton />
+        </ModalHeader>
+        <ModalBody>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+            {serverError && <Banner variant="danger">{serverError}</Banner>}
+            <Text>
+              This permanently deletes all operational data: inventory, recipes, prep orders, purchases,
+              sales and stock movements. User accounts are not affected. Cleared data cannot be restored.
+            </Text>
+            <FormControl
+              label={`Type ${CONFIRM_WORD} to confirm`}
+              htmlFor="confirm-input"
+              isInvalid={!!error}
+              errorMessage={error}
+            >
+              <Input
+                id="confirm-input"
+                value={confirm}
+                isInvalid={!!error}
+                onChange={(e) => {
+                  setConfirm(e.target.value);
+                  setError(null);
+                }}
+                autoComplete="off"
+              />
+            </FormControl>
           </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="confirm-input">
-              Type <strong>{CONFIRM_WORD}</strong> to confirm
-            </Label>
-            <Input
-              id="confirm-input"
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              disabled={pending}
-              autoComplete="off"
-            />
-          </div>
-
-          <div className="flex justify-end gap-2 pt-1">
-            <Button variant="ghost" onClick={handleClose} disabled={pending}>
+        </ModalBody>
+        <ModalFooter>
+          <ButtonGroup footer>
+            <Button variant="ghost" onClick={handleClose}>
               Cancel
             </Button>
-            <Button
-              variant="destructive"
-              onClick={handleClear}
-              disabled={!confirmed || pending}
-            >
-              {pending ? "Clearing..." : "Clear all data"}
+            <Button variant="danger" onClick={handleClear} isLoading={pending}>
+              Clear all data
             </Button>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+          </ButtonGroup>
+        </ModalFooter>
+      </ModalContent>
+    </Modal>
   );
 }

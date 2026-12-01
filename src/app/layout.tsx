@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import { Geist, Inter, Geist_Mono } from "next/font/google";
-import { Toaster } from "@/components/ui/sonner";
+import { ToastHost } from "@/components/app-ui/toast-host";
 import "./pixel-tokens.css";
 import "./globals.css";
 import "@/components/pixel/pixel-library.css";
+import "@/components/app-ui/app-ui.css";
 
 const geistSans = Geist({
   variable: "--font-sans",
   subsets: ["latin"],
 });
 
-// Inter is Pixel 3's body font. shell.css switches --font-sans to it on pages
+// Inter is Pixel 3's body font. app-ui.css switches --font-sans to it on pages
 // that render the Pixel back-office shell; public pages keep Geist.
 const inter = Inter({
   variable: "--font-inter",
@@ -42,7 +43,7 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
         {children}
-        <Toaster richColors position="top-right" />
+        <ToastHost />
       </body>
     </html>
   );

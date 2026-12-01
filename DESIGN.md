@@ -3,6 +3,12 @@
 Panduan konsistensi UI/UX untuk semua halaman dan komponen di Machitori.
 Setiap fitur baru harus mengikuti rules ini tanpa perlu diingatkan kembali.
 
+> **Revamp ke Pixel 3 sedang berjalan.** Halaman back office yang sudah
+> dimigrasi (lihat `src/components/shell/migrated-routes.ts`) dan semua
+> halaman/komponen baru mengikuti **`docs/pixel/`** (Pixel 3 Enterprise,
+> komponen dari `src/components/pixel/`), bukan aturan di bawah. Aturan di
+> bawah hanya untuk halaman lama yang belum dimigrasi.
+
 ---
 
 ## Layout & Page Structure

@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { formatRp } from "@/lib/format";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { createOnlineOrder, type MenuCategory, type MenuItem } from "@/app/actions/online-order";
 
 export function TakeawayMenuClient({ categories }: { categories: MenuCategory[] }) {

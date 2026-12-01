@@ -1,0 +1,153 @@
+import { P, type PermissionKey } from "@/lib/permissions";
+
+/*
+ * The back-office menus (Orders, Store, HR) the Pixel shell renders. `icon` is
+ * a Pixel icon base name: public/pixel-icons/{icon}-{outline|fill}.svg.
+ * Leaves with `perm` are hidden from roles without that permission.
+ */
+
+type Leaf = { label: string; href: string; perm?: PermissionKey };
+type Heading = { heading: string };
+type Child = Leaf | "divider" | Heading;
+export type MenuNode =
+  | { label: string; icon: string; href: string; perm?: PermissionKey; children?: undefined }
+  | { label: string; icon: string; href?: undefined; children: Child[] };
+
+export const MENU: MenuNode[] = [
+  { label: "Products", icon: "products", href: "/inventory/products", perm: P.PRODUCTS_READ },
+  { label: "Recipes", icon: "book", href: "/recipes" },
+  {
+    label: "Inventory",
+    icon: "warehouse",
+    children: [
+      { label: "Ingredients", href: "/inventory/ingredients", perm: P.INGREDIENTS_READ },
+      { label: "Assets", href: "/inventory/supplies", perm: P.ASSETS_READ },
+      { label: "Prep items", href: "/inventory/prep-items", perm: P.PREP_ITEMS_READ },
+      "divider",
+      { label: "Stock adjustments", href: "/stock/adjustments", perm: P.STOCK_ADJUSTMENTS_READ },
+      { label: "Stock count", href: "/stock/counts", perm: P.STOCK_COUNTS_READ },
+      { label: "Daily stock count", href: "/stock/daily-counts", perm: P.DAILY_STOCK_COUNTS_READ },
+    ],
+  },
+  { label: "Prep orders", icon: "task-todo", href: "/prep-orders" },
+  {
+    label: "Purchasing",
+    icon: "cart",
+    children: [
+      { label: "Purchase requests", href: "/purchasing/requests" },
+      { label: "Purchases", href: "/purchasing/purchases" },
+      { label: "Suppliers", href: "/purchasing/suppliers" },
+      { label: "Telegram", href: "/purchasing/telegram", perm: P.PURCHASING_PURCHASE },
+    ],
+  },
+  { label: "Sales", icon: "sales", href: "/sales" },
+  {
+    label: "Reports",
+    icon: "reports",
+    children: [
+      { label: "Sales", href: "/reports/sales", perm: P.SALES_READ },
+      { label: "Service charge", href: "/reports/service-charge", perm: P.SALES_READ },
+    ],
+  },
+  {
+    label: "Settings",
+    icon: "settings",
+    children: [
+      { label: "Payment methods", href: "/settings/payment-methods", perm: P.SALES_READ },
+      { label: "Tables & QR", href: "/settings/tables" },
+      { label: "Loyalty points", href: "/settings/loyalty" },
+      "divider",
+      { label: "Ingredients categories", href: "/settings/categories/ingredients", perm: P.CATEGORIES_READ },
+      { label: "Asset categories", href: "/settings/categories/supplies", perm: P.CATEGORIES_READ },
+      { label: "Product categories", href: "/settings/categories/products", perm: P.CATEGORIES_READ },
+      { label: "Units", href: "/settings/units", perm: P.UNITS_READ },
+      { label: "Locations", href: "/settings/locations", perm: P.LOCATIONS_READ },
+    ],
+  },
+];
+
+export const HR_MENU: MenuNode[] = [
+  { label: "Crew", icon: "people", href: "/hr/crew" },
+  { label: "Attendance", icon: "time", href: "/hr/attendance" },
+  { label: "Schedule", icon: "schedule", href: "/hr/schedule" },
+  { label: "Overtime", icon: "time", href: "/hr/overtime" },
+  { label: "Time off", icon: "calendar", href: "/hr/time-off" },
+  { label: "Payroll", icon: "wallet", href: "/hr/payroll" },
+  { label: "Recruitment", icon: "id-card", href: "/hr/recruitment" },
+  {
+    label: "Reports",
+    icon: "reports",
+    children: [
+      { label: "Turnover", href: "/hr/reports/turnover" },
+      { label: "Attendance", href: "/hr/reports/attendance" },
+    ],
+  },
+  {
+    label: "Settings",
+    icon: "settings",
+    children: [
+      { label: "Roles & permissions", href: "/hr/settings/roles" },
+      "divider",
+      { label: "Job positions", href: "/hr/job-positions" },
+      { label: "Job levels", href: "/hr/job-levels" },
+      { label: "Employment type", href: "/hr/employment-statuses" },
+      { label: "Departments", href: "/hr/departments" },
+      "divider",
+      { label: "Shifts", href: "/hr/shifts" },
+      { label: "Schedule patterns", href: "/hr/schedule-patterns" },
+      { label: "Attendance", href: "/hr/attendance-settings" },
+      { label: "Overtime", href: "/hr/overtime-settings" },
+      "divider",
+      { label: "Payroll", href: "/hr/payroll-settings" },
+      { label: "Payroll components", href: "/hr/allowances" },
+    ],
+  },
+];
+
+export const ORDERS_MENU: MenuNode[] = [
+  { label: "POS", icon: "cart", href: "/orders" },
+  { label: "Online orders", icon: "globe", href: "/orders/online" },
+  {
+    label: "Pipeline",
+    icon: "fulfillment",
+    children: [
+      { label: "Bar", href: "/orders/bar" },
+      { label: "Kitchen", href: "/orders/kitchen" },
+    ],
+  },
+  { label: "Settings", icon: "settings", href: "/orders/settings" },
+];
+
+function allowedLeaf(perm: string | undefined, permissions: string[]) {
+  return !perm || permissions.includes(perm);
+}
+
+/** Drop leading/trailing dividers and collapse consecutive ones. */
+function cleanChildren(children: Child[]): Child[] {
+  const out: Child[] = [];
+  for (const c of children) {
+    if (c === "divider" && (out.length === 0 || out[out.length - 1] === "divider")) continue;
+    out.push(c);
+  }
+  while (out.length && out[out.length - 1] === "divider") out.pop();
+  return out;
+}
+
+/** Hide leaves the role can't read; drop groups left with no visible leaf. */
+export function filterMenu(menu: MenuNode[], permissions: string[]): MenuNode[] {
+  const result: MenuNode[] = [];
+  for (const node of menu) {
+    if (node.children) {
+      const kids = node.children.filter((c) =>
+        c === "divider" || "heading" in c ? true : allowedLeaf(c.perm, permissions),
+      );
+      const cleaned = cleanChildren(kids);
+      if (cleaned.some((c) => c !== "divider" && !("heading" in c))) {
+        result.push({ ...node, children: cleaned });
+      }
+    } else if (allowedLeaf(node.perm, permissions)) {
+      result.push(node);
+    }
+  }
+  return result;
+}

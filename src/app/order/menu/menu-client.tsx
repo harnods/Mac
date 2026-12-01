@@ -10,7 +10,7 @@ import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { formatRp } from "@/lib/format";
 import { calculateOrderCharges, formatRate, PBJT_RATE, SERVICE_CHARGE_RATE } from "@/lib/order-charges";
 import { createCustomerOrder } from "@/app/actions/orders";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 
 export type MenuItem = { id: string; name: string; unit: string; price: number; imageUrl: string | null; description: string | null };
 export type MenuAddon = { id: string; name: string; price: number };

@@ -4,11 +4,10 @@ import { getCurrentProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { canAccessHr, isSuperRole } from "@/lib/permissions";
 import { NoAccessScreen } from "@/components/no-access-screen";
-import { UserMenu } from "@/components/user-menu";
+import { AccountMenu } from "@/components/shell/account-menu";
 import { ViewAsBanner } from "@/components/view-as-banner";
 import { PerfBadge } from "@/components/perf-badge";
 import { PixelShell } from "@/components/shell/pixel-shell";
-import "@/components/shell/shell.css";
 
 // Admin-side hosts where crew must be bounced to the crew app.
 const ADMIN_HOSTS = ["admin.machimoto.cafe", "machimoto.cafe", "www.machimoto.cafe"];
@@ -55,7 +54,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         permissions={profile.permissions}
         pendingOvertime={pendingOvertime}
         banner={profile.viewingAsRole ? <ViewAsBanner role={profile.viewingAsRole} /> : undefined}
-        userSlot={<UserMenu profile={profile} roles={roleNames} viewingAsRole={profile.viewingAsRole ?? null} />}
+        userSlot={<AccountMenu profile={profile} roles={roleNames} viewingAsRole={profile.viewingAsRole ?? null} />}
       >
         {children}
       </PixelShell>

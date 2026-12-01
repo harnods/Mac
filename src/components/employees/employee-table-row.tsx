@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { MoreHorizontal } from "lucide-react";
 import { setEmployeeActive } from "@/app/actions/employees";
 import { EmployeeInactivateDialog } from "@/components/employees/employee-inactivate-dialog";

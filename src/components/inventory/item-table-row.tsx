@@ -1,27 +1,36 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import { MoreHorizontal } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { useState, type MouseEvent } from "react";
+import { useRouter } from "next/navigation";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { TableCell, STICKY_ACTION_CELL } from "@/components/ui/table";
-import { ClickableTableRow } from "@/components/ui/clickable-table-row";
-import { compatibleUnits, convert, downConversionTarget, formatNum } from "@/lib/units";
-import { Qty } from "@/components/ui/qty";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+  Avatar,
+  Badge,
+  Button,
+  Icon,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalHeader,
+  Popover,
+  PopoverDivider,
+  PopoverListItem,
+  TableCell,
+  TableRow,
+  Text,
+  TextLink,
+  Tooltip,
+} from "@/components/pixel";
+import { MoreHorizontal } from "@/components/pixel/icons";
+import { compatibleUnits, convert, formatNum } from "@/lib/units";
 import { formatDate, updaterName } from "@/lib/format";
+import { badgeColor } from "@/lib/status-badge";
 import { ItemDeleteDialog } from "@/components/inventory/item-delete-dialog";
 import { QuickAdjustDialog } from "@/components/inventory/quick-adjust-dialog";
-import { ItemPhotoThumbnail } from "@/components/inventory/item-photo-thumbnail";
+import { QtyText } from "@/components/inventory/qty-text";
 import type { ItemWithCategory, UnitCode } from "@/lib/supabase/types";
+
+const stop = (e: MouseEvent) => e.stopPropagation();
 
 export function ItemTableRow({
   item,
@@ -46,8 +55,9 @@ export function ItemTableRow({
   onToggleSelect,
   hasRecipe,
   onAddSupplier,
+  selectCell,
 }: {
-  /** When set, the kebab menu shows "Add supplier" (ingredients only). */
+  /** When set, the actions menu shows "Add supplier" (ingredients only). */
   onAddSupplier?: () => void;
   item: ItemWithCategory;
   isAdmin: boolean;
@@ -70,7 +80,10 @@ export function ItemTableRow({
   isSelected?: boolean;
   onToggleSelect?: () => void;
   hasRecipe?: boolean;
+  /** The leading checkbox cell, drawn by the table (bulk select). */
+  selectCell?: React.ReactNode;
 }) {
+  const router = useRouter();
   // Auto-show large stock in the bigger unit (1000+ g → kg, 1000+ ml → l).
   const [viewUnit, setViewUnit] = useState<UnitCode>(() => {
     const oh = Number(item.on_hand);
@@ -78,8 +91,10 @@ export function ItemTableRow({
     if (item.unit === "ml" && oh >= 1000) return "l";
     return item.unit;
   });
+  const [menuOpen, setMenuOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [adjustOpen, setAdjustOpen] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
 
   const units = compatibleUnits(item.unit);
   const otherUnits = units.filter((u) => u !== viewUnit && u !== item.unit);
@@ -91,174 +106,167 @@ export function ItemTableRow({
   // A row can belong to a different type than the list (e.g. a sellable prep
   // item shown in the Products list) — route it to its own detail/edit pages.
   const rowSlug = item.type === "prep_item" ? "prep-items" : itemTypeSlug;
+  const href = `/inventory/${rowSlug}/${item.id}`;
+  const isDraft = (item as ItemWithCategory & { status?: string }).status === "draft";
+
+  const go = (to: string) => {
+    setMenuOpen(false);
+    router.push(to);
+  };
+  const run = (fn: () => void) => {
+    setMenuOpen(false);
+    fn();
+  };
+
+  const money = (value: number | null, unit?: string | null) =>
+    value != null ? `Rp${formatNum(value)}${unit ? `/${unit}` : ""}` : "—";
 
   return (
     <>
-      <ClickableTableRow href={`/inventory/${rowSlug}/${item.id}`} className={isSelected ? "bg-primary/5" : undefined}>
-        {onToggleSelect && (
-          <TableCell className="w-8 pl-2 pr-0" onClick={(e) => e.stopPropagation()}>
-            <label className="flex items-center justify-start w-full py-3 cursor-pointer">
-              <input type="checkbox" checked={isSelected} onChange={onToggleSelect} className="size-4 cursor-pointer" />
-            </label>
-          </TableCell>
-        )}
+      {/* The whole row opens the item, as before (rule/table-rows-static allows
+          `interactive` when the row is the target). Cells with their own
+          controls stop the click. */}
+      <TableRow interactive selected={isSelected} onClick={() => router.push(href)}>
+        {onToggleSelect && selectCell}
         {showPhoto && (
-          <TableCell className="w-14">
-            <ItemPhotoThumbnail imageUrl={item.image_url} name={item.name} className="size-10" />
+          <TableCell>
+            <Avatar src={item.image_url ?? undefined} alt={item.name} fallback={item.name} size="md" />
           </TableCell>
         )}
-        <TableCell className="font-medium">
-          <span className="flex items-center gap-2 min-w-0">
-            <Link
-              href={`/inventory/${rowSlug}/${item.id}`}
-              onClick={(e) => e.stopPropagation()}
-              className="truncate hover:underline"
+        <TableCell>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+            <TextLink
+              href={href}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                e.preventDefault();
+                router.push(href);
+              }}
             >
               {item.name}
-            </Link>
-            {(item as ItemWithCategory & { status?: string }).status === "draft" && (
-              <Badge variant="secondary">Draft</Badge>
-            )}
+            </TextLink>
+            {isDraft && <Badge color={badgeColor("draft")}>Draft</Badge>}
           </span>
         </TableCell>
-        {showBrand && (
-          <TableCell>
-            {item.brand ?? <span className="text-muted-foreground">—</span>}
-          </TableCell>
-        )}
-        {showCategory && (
-          <TableCell>
-            {item.categories?.name ?? <span className="text-muted-foreground">—</span>}
-          </TableCell>
-        )}
-        {showLocation && (
-          <TableCell>
-            {item.location?.name ?? <span className="text-muted-foreground">—</span>}
-          </TableCell>
-        )}
+        {showBrand && <TableCell>{item.brand ?? "—"}</TableCell>}
+        {showCategory && <TableCell>{item.categories?.name ?? "—"}</TableCell>}
+        {showLocation && <TableCell>{item.location?.name ?? "—"}</TableCell>}
         {showOnHand && (
-          <TableCell className="tabular-nums text-sm">
-            {isAdmin ? (
-              <OnHandButton value={onHand} unit={viewUnit} onClick={() => setAdjustOpen(true)} />
-            ) : (
-              <Qty value={onHand} unit={viewUnit} auto={false} />
-            )}
+          <TableCell align="right" className="pxl-datatable__td--nowrap">
+            <QtyText
+              value={onHand}
+              unit={viewUnit}
+              onClick={isAdmin ? () => setAdjustOpen(true) : undefined}
+              label={`Adjust stock for ${item.name}`}
+            />
           </TableCell>
         )}
-        {showReserved && <TableCell className="tabular-nums text-sm"><Qty value={reserved} unit={viewUnit} auto={false} /></TableCell>}
-        {showAvailable && <TableCell className="tabular-nums text-sm"><Qty value={available} unit={viewUnit} auto={false} /></TableCell>}
+        {showReserved && (
+          <TableCell align="right" className="pxl-datatable__td--nowrap">
+            <QtyText value={reserved} unit={viewUnit} />
+          </TableCell>
+        )}
+        {showAvailable && (
+          <TableCell align="right" className="pxl-datatable__td--nowrap">
+            <QtyText value={available} unit={viewUnit} />
+          </TableCell>
+        )}
         {showLastCost && (
-          <TableCell className="tabular-nums text-right text-sm">
-            {item.last_purchase_cost != null
-              ? <>Rp{formatNum(item.last_purchase_cost)}<span className="text-muted-foreground text-xs">/{item.unit}</span></>
-              : <span className="text-muted-foreground">—</span>}
+          <TableCell align="right" className="pxl-datatable__td--nowrap">
+            {money(item.last_purchase_cost, item.unit)}
           </TableCell>
         )}
         {showAvgCost && (
-          <TableCell className="tabular-nums text-right text-sm">
-            {item.avg_purchase_cost != null
-              ? <>Rp{formatNum(item.avg_purchase_cost)}<span className="text-muted-foreground text-xs">/{item.unit}</span></>
-              : <span className="text-muted-foreground">—</span>}
+          <TableCell align="right" className="pxl-datatable__td--nowrap">
+            {money(item.avg_purchase_cost, item.unit)}
           </TableCell>
         )}
         {showDefaultCost && (
-          <TableCell className="tabular-nums text-right text-sm">
-            {item.default_purchase_cost != null
-              ? <>Rp{formatNum(item.default_purchase_cost)}<span className="text-muted-foreground text-xs">/{item.default_purchase_cost_unit ?? item.unit}</span></>
-              : <span className="text-muted-foreground">—</span>}
+          <TableCell align="right" className="pxl-datatable__td--nowrap">
+            {money(item.default_purchase_cost, item.default_purchase_cost_unit ?? item.unit)}
           </TableCell>
         )}
         {showSellable && (
-          <TableCell>
-            {item.is_sellable
-              ? <Badge variant="success">Yes</Badge>
-              : <span className="text-xs text-muted-foreground">—</span>}
-          </TableCell>
+          <TableCell>{item.is_sellable ? <Badge color={badgeColor("yes")}>Yes</Badge> : "—"}</TableCell>
         )}
         {showSellingPrice && (
-          <TableCell className="tabular-nums text-right text-sm">
-            {item.sell_price != null
-              ? <>Rp{formatNum(item.sell_price)}</>
-              : <span className="text-muted-foreground">—</span>}
+          <TableCell align="right" className="pxl-datatable__td--nowrap">
+            {money(item.sell_price)}
           </TableCell>
         )}
         {showAddOn && (
-          <TableCell>
-            {item.is_addon
-              ? <Badge variant="success">Yes</Badge>
-              : <span className="text-xs text-muted-foreground">—</span>}
-          </TableCell>
+          <TableCell>{item.is_addon ? <Badge color={badgeColor("yes")}>Yes</Badge> : "—"}</TableCell>
         )}
         {hasRecipe !== undefined && showRecipe && (
-          <TableCell>
-            {hasRecipe
-              ? <Badge variant="success">Yes</Badge>
-              : <span className="text-xs text-muted-foreground">—</span>}
-          </TableCell>
+          <TableCell>{hasRecipe ? <Badge color={badgeColor("yes")}>Yes</Badge> : "—"}</TableCell>
         )}
         {showLastUpdated && (
-          <TableCell>
-            <div className="text-sm">{formatDate(item.updated_at)}</div>
-            <div className="text-xs text-muted-foreground">{updaterName(item.updater)}</div>
+          <TableCell className="pxl-datatable__td--nowrap">
+            <Text as="span">{formatDate(item.updated_at)}</Text>
+            <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+              {updaterName(item.updater)}
+            </Text>
           </TableCell>
         )}
-        <TableCell />
-        <TableCell className={STICKY_ACTION_CELL}>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="size-8">
-                <MoreHorizontal className="size-4" />
-                <span className="sr-only">Open menu</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem asChild>
-                <Link href={`/inventory/${rowSlug}/${item.id}`}>View details</Link>
-              </DropdownMenuItem>
-              {isAdmin && (
-                <DropdownMenuItem asChild>
-                  <Link href={`/inventory/${rowSlug}/${item.id}/edit`}>Edit</Link>
-                </DropdownMenuItem>
-              )}
-              {onAddSupplier && (
-                <DropdownMenuItem onSelect={onAddSupplier}>Add supplier</DropdownMenuItem>
-              )}
-              {(otherUnits.length > 0 || viewUnit !== item.unit) && (
-                <>
-                  <DropdownMenuSeparator />
-                  {otherUnits.map((u) => (
-                    <DropdownMenuItem key={u} onSelect={() => setViewUnit(u)}>
-                      View in {u}
-                    </DropdownMenuItem>
-                  ))}
-                  {viewUnit !== item.unit && (
-                    <DropdownMenuItem onSelect={() => setViewUnit(item.unit)}>
-                      View in {item.unit} (default)
-                    </DropdownMenuItem>
-                  )}
-                </>
-              )}
-              {isAdmin && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => setDeleteOpen(true)}>
-                    Delete
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+        <TableCell align="right" onClick={stop}>
+          <Popover
+            isOpen={menuOpen}
+            onClose={() => setMenuOpen(false)}
+            placement="bottom-end"
+            trigger={
+              <Tooltip content="Actions" placement="left">
+                <Button
+                  variant="ghost"
+                  iconOnly
+                  aria-label={`Actions for ${item.name}`}
+                  aria-expanded={menuOpen}
+                  onClick={() => setMenuOpen((o) => !o)}
+                >
+                  <Icon size="sm">
+                    <MoreHorizontal />
+                  </Icon>
+                </Button>
+              </Tooltip>
+            }
+          >
+            <PopoverListItem onClick={() => go(href)}>View details</PopoverListItem>
+            {isAdmin && <PopoverListItem onClick={() => go(`${href}/edit`)}>Edit</PopoverListItem>}
+            {onAddSupplier && <PopoverListItem onClick={() => run(onAddSupplier)}>Add supplier</PopoverListItem>}
+            {(otherUnits.length > 0 || viewUnit !== item.unit) && (
+              <>
+                <PopoverDivider />
+                {otherUnits.map((u) => (
+                  <PopoverListItem key={u} onClick={() => run(() => setViewUnit(u))}>
+                    View in {u}
+                  </PopoverListItem>
+                ))}
+                {viewUnit !== item.unit && (
+                  <PopoverListItem onClick={() => run(() => setViewUnit(item.unit))}>
+                    View in {item.unit} (default)
+                  </PopoverListItem>
+                )}
+              </>
+            )}
+            {showPhoto && item.image_url && (
+              <>
+                <PopoverDivider />
+                <PopoverListItem onClick={() => run(() => setPhotoOpen(true))}>View photo</PopoverListItem>
+              </>
+            )}
+            {isAdmin && (
+              <>
+                <PopoverDivider />
+                <PopoverListItem onClick={() => run(() => setDeleteOpen(true))}>Delete</PopoverListItem>
+              </>
+            )}
+          </Popover>
         </TableCell>
-      </ClickableTableRow>
+      </TableRow>
 
       {isAdmin && (
         <>
-          <ItemDeleteDialog
-            id={item.id}
-            name={item.name}
-            open={deleteOpen}
-            onOpenChange={setDeleteOpen}
-          />
+          <ItemDeleteDialog id={item.id} name={item.name} open={deleteOpen} onOpenChange={setDeleteOpen} />
           <QuickAdjustDialog
             open={adjustOpen}
             onOpenChange={setAdjustOpen}
@@ -267,44 +275,29 @@ export function ItemTableRow({
             itemUnit={item.unit}
             purchaseUnit={item.purchase_unit}
             purchaseUnitQty={item.purchase_unit_qty}
-            unitConversions={(item as ItemWithCategory & { item_unit_conversions?: { from_unit: string; factor: number; to_unit: string }[] }).item_unit_conversions ?? []}
+            unitConversions={
+              (item as ItemWithCategory & {
+                item_unit_conversions?: { from_unit: string; factor: number; to_unit: string }[];
+              }).item_unit_conversions ?? []
+            }
             onHand={Number(item.on_hand)}
           />
         </>
       )}
+      {item.image_url && (
+        <Modal isOpen={photoOpen} onClose={() => setPhotoOpen(false)} size="lg">
+          <ModalContent>
+            <ModalHeader>
+              {item.name}
+              <ModalCloseButton />
+            </ModalHeader>
+            <ModalBody>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={item.image_url} alt={item.name} style={{ display: "block", width: "100%", height: "auto" }} />
+            </ModalBody>
+          </ModalContent>
+        </Modal>
+      )}
     </>
-  );
-}
-
-/** On-hand cell button with optional conversion tooltip */
-function OnHandButton({ value, unit, onClick }: { value: number; unit: string; onClick: () => void }) {
-  const otherUnit = downConversionTarget(unit as UnitCode);
-  const converted = otherUnit != null ? convert(value, unit as UnitCode, otherUnit) : null;
-
-  const btn = (
-    <button
-      type="button"
-      onClick={(e) => { e.preventDefault(); e.stopPropagation(); onClick(); }}
-      className="hover:underline decoration-dashed underline-offset-2 cursor-pointer"
-    >
-      {formatNum(value)}
-    </button>
-  );
-
-  if (converted == null || otherUnit == null) {
-    return <>{btn}{" "}<span className="text-muted-foreground">{unit}</span></>;
-  }
-
-  return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span>
-            {btn}{" "}<span className="text-muted-foreground">{unit}</span>
-          </span>
-        </TooltipTrigger>
-        <TooltipContent>{formatNum(converted)} {otherUnit}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
   );
 }

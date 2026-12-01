@@ -1,32 +1,33 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { DecimalInput } from "@/components/ui/decimal-input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
+  Banner,
+  Button,
+  ButtonGroup,
+  FormControl,
+  Input,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Radio,
   Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { parseDecimal, unitOptionsForItem, convertToItemUnit } from "@/lib/units";
-import { Qty } from "@/components/ui/qty";
+  Text,
+  Textarea,
+} from "@/components/pixel";
+import { cleanDecimal } from "@/components/ui/decimal-input";
+import { formatNum, parseDecimal, unitOptionsForItem, convertToItemUnit } from "@/lib/units";
 import { createStockAdjustment } from "@/app/actions/stock";
 import type { UnitCode } from "@/lib/supabase/types";
 
 const IN_REASONS = ["Initial stock", "Restock", "Correction", "Other"];
 const OUT_REASONS = ["Wastage / spoilage", "Expired", "Sample / testing", "Correction", "Other"];
+const NOTE_MAX = 280;
 
 type Props = {
   open: boolean;
@@ -44,6 +45,7 @@ function today() {
   return new Date().toISOString().slice(0, 10);
 }
 
+/** Quick stock in / out for one item, from the list's on-hand cell. */
 export function QuickAdjustDialog({
   open,
   onOpenChange,
@@ -63,6 +65,8 @@ export function QuickAdjustDialog({
   const [unit, setUnit] = useState(itemUnit);
   const [reason, setReason] = useState("");
   const [note, setNote] = useState("");
+  const [errors, setErrors] = useState<{ qty?: string; reason?: string }>({});
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const units = unitOptionsForItem({
     unit: itemUnit as UnitCode,
@@ -72,37 +76,35 @@ export function QuickAdjustDialog({
   const reasons = direction === "in" ? IN_REASONS : OUT_REASONS;
 
   const qtyNum = parseDecimal(qty);
-  const deltaInBaseUnit = !isNaN(qtyNum) && qtyNum > 0
-    ? convertToItemUnit(qtyNum, unit as UnitCode, {
-        unit: itemUnit as UnitCode,
-        purchase_unit: purchaseUnit as UnitCode | null,
-        purchase_unit_qty: purchaseUnitQty,
-        item_unit_conversions: unitConversions,
-      })
-    : 0;
+  const deltaInBaseUnit =
+    !isNaN(qtyNum) && qtyNum > 0
+      ? convertToItemUnit(qtyNum, unit as UnitCode, {
+          unit: itemUnit as UnitCode,
+          purchase_unit: purchaseUnit as UnitCode | null,
+          purchase_unit_qty: purchaseUnitQty,
+          item_unit_conversions: unitConversions,
+        })
+      : 0;
   const newOnHand = direction === "in" ? onHand + deltaInBaseUnit : onHand - deltaInBaseUnit;
 
-  function handleOpenChange(nextOpen: boolean) {
-    if (nextOpen) {
-      setDirection("in");
-      setQty("");
-      setUnit(itemUnit);
-      setReason("");
-      setNote("");
-    }
-    onOpenChange(nextOpen);
-  }
-
-  // Reset reason when direction changes
-  function handleDirectionChange(d: "in" | "out") {
-    setDirection(d);
+  function close() {
+    setDirection("in");
+    setQty("");
+    setUnit(itemUnit);
     setReason("");
+    setNote("");
+    setErrors({});
+    setServerError(null);
+    onOpenChange(false);
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!qty || parseDecimal(qty) <= 0) { toast.error("Enter a valid quantity"); return; }
-    if (!reason) { toast.error("Select a reason"); return; }
+    const next: typeof errors = {};
+    if (!qty || !(parseDecimal(qty) > 0)) next.qty = "Enter a quantity above 0.";
+    if (!reason) next.reason = "Choose a reason.";
+    setErrors(next);
+    if (next.qty || next.reason) return;
 
     start(async () => {
       const res = await createStockAdjustment({
@@ -112,126 +114,124 @@ export function QuickAdjustDialog({
         items: [{ item_id: itemId, qty: parseDecimal(qty), unit }],
       });
 
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) { setServerError(res.error); return; }
       toast.success(`Stock ${direction === "in" ? "added" : "reduced"}`);
-      onOpenChange(false);
+      close();
       router.refresh();
     });
   }
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Adjust stock</DialogTitle>
-        </DialogHeader>
+    <Modal isOpen={open} onClose={close} size="md">
+      <ModalContent>
+        <ModalHeader>
+          Adjust stock
+          <ModalCloseButton />
+        </ModalHeader>
+        <form onSubmit={handleSubmit} noValidate>
+          <ModalBody>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+              {serverError && <Banner variant="danger">{serverError}</Banner>}
+              <div>
+                <Text weight="semiBold">{itemName}</Text>
+                <Text size="body-small">
+                  On hand: {formatNum(onHand)} {itemUnit}
+                </Text>
+              </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 pt-1">
-          {/* Item name + current stock */}
-          <div className="rounded-md bg-muted px-3 py-2.5 space-y-0.5">
-            <p className="text-sm font-medium">{itemName}</p>
-            <p className="text-sm text-muted-foreground">
-              Current on hand: <span className="tabular-nums font-medium text-foreground"><Qty value={onHand} unit={itemUnit} /></span>
-            </p>
-          </div>
-
-          {/* Direction */}
-          <div className="space-y-2">
-            <Label>Direction</Label>
-            <div className="flex gap-4">
-              {(["in", "out"] as const).map((d) => (
-                <label key={d} className="flex items-center gap-2 cursor-pointer select-none">
-                  <input
-                    type="radio"
-                    name="direction"
-                    value={d}
-                    checked={direction === d}
-                    onChange={() => handleDirectionChange(d)}
-                    className="accent-primary"
-                  />
-                  <span className="text-sm font-medium">{d === "in" ? "Stock in" : "Stock out"}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-
-          {/* Qty + Unit */}
-          <div className="flex gap-2">
-            <div className="space-y-2 flex-1">
-              <Label htmlFor="qa-qty">Quantity</Label>
-              <DecimalInput
-                id="qa-qty"
-                min="0"
-                step="any"
-                value={qty}
-                onValueChange={(v) => setQty(v)}
-                autoFocus
-              />
-            </div>
-            <div className="space-y-2 w-24">
-              <Label>Unit</Label>
-              {units.length > 1 ? (
-                <Select value={unit} onValueChange={setUnit}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {units.map((u) => (
-                      <SelectItem key={u} value={u}>{u}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              ) : (
-                <div className="h-8 flex items-center rounded-lg border border-input px-2.5 text-sm bg-muted text-muted-foreground">
-                  {unit}
+              <FormControl label="Direction">
+                <div style={{ display: "flex", gap: "var(--mp-spacing-6)" }}>
+                  {(["in", "out"] as const).map((d) => (
+                    <Radio
+                      key={d}
+                      name="direction"
+                      value={d}
+                      label={d === "in" ? "Stock in" : "Stock out"}
+                      checked={direction === d}
+                      onChange={() => {
+                        setDirection(d);
+                        setReason("");
+                      }}
+                    />
+                  ))}
                 </div>
+              </FormControl>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--mp-spacing-6)" }}>
+                <FormControl label="Quantity" htmlFor="qa-qty" isInvalid={!!errors.qty} errorMessage={errors.qty}>
+                  <Input
+                    id="qa-qty"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    isFullWidth
+                    isInvalid={!!errors.qty}
+                    value={qty}
+                    onChange={(e) => {
+                      setQty(cleanDecimal(e.target.value));
+                      setErrors((x) => ({ ...x, qty: undefined }));
+                    }}
+                    suffix={units.length > 1 ? undefined : unit}
+                    autoFocus
+                  />
+                </FormControl>
+                {units.length > 1 && (
+                  <FormControl label="Unit" htmlFor="qa-unit">
+                    <Select
+                      id="qa-unit"
+                      isFullWidth
+                      value={unit}
+                      onChange={(e) => setUnit(e.target.value)}
+                      options={units.map((u) => ({ value: u, label: u }))}
+                    />
+                  </FormControl>
+                )}
+              </div>
+
+              {qtyNum > 0 && (
+                <Text size="body-small">
+                  New on hand: {formatNum(newOnHand)} {itemUnit}
+                </Text>
               )}
+
+              <FormControl label="Reason" htmlFor="qa-reason" isInvalid={!!errors.reason} errorMessage={errors.reason}>
+                <Select
+                  id="qa-reason"
+                  isFullWidth
+                  isInvalid={!!errors.reason}
+                  placeholder="Reason"
+                  value={reason}
+                  onChange={(e) => {
+                    setReason(e.target.value);
+                    setErrors((x) => ({ ...x, reason: undefined }));
+                  }}
+                  options={reasons.map((r) => ({ value: r, label: r }))}
+                />
+              </FormControl>
+
+              <FormControl label="Note (optional)" htmlFor="qa-note" maxLength={NOTE_MAX} valueLength={note.length}>
+                <Textarea
+                  id="qa-note"
+                  isFullWidth
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  rows={2}
+                  maxLength={NOTE_MAX}
+                />
+              </FormControl>
             </div>
-          </div>
-
-          {qtyNum > 0 && (
-            <p className="text-sm text-muted-foreground">
-              New on hand: <span className="tabular-nums font-medium text-foreground"><Qty value={newOnHand} unit={itemUnit} /></span>
-            </p>
-          )}
-
-          {/* Reason */}
-          <div className="space-y-2">
-            <Label>Reason</Label>
-            <Select value={reason} onValueChange={setReason}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select reason..." />
-              </SelectTrigger>
-              <SelectContent>
-                {reasons.map((r) => (
-                  <SelectItem key={r} value={r}>{r}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Note */}
-          <div className="space-y-2">
-            <Label htmlFor="qa-note">Note <span className="text-muted-foreground font-normal">(optional)</span></Label>
-            <Textarea
-              id="qa-note"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              rows={2}
-              maxLength={280}
-            />
-          </div>
-
-          <div className="flex justify-end gap-2 pt-1">
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={pending}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={pending}>
-              {pending ? "Saving..." : "Save"}
-            </Button>
-          </div>
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button type="button" variant="ghost" onClick={close}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" isLoading={pending}>
+                Save
+              </Button>
+            </ButtonGroup>
+          </ModalFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+      </ModalContent>
+    </Modal>
   );
 }
