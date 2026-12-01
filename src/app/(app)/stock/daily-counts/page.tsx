@@ -1,16 +1,16 @@
-import Link from "next/link";
 import { Suspense } from "react";
-import { Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { AccessDenied } from "@/components/access-denied";
-import { Button } from "@/pixel";
+import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
+import { Plus } from "@/pixel/icons";
 import { DailyCountsFilter } from "@/components/stock/daily-counts-filter";
 import { DailyCountsTable, type DailyCountRecord } from "@/components/stock/daily-counts-table";
-import { PaginationBar, parsePageSize, DEFAULT_PAGE_SIZE } from "@/components/ui/pagination-bar";
 
 export const dynamic = "force-dynamic";
+
+const LIST_PATH = "/stock/daily-counts";
+const NEW_PATH = "/stock/daily-counts/new";
 
 export default async function DailyStockCountsPage({
   searchParams,
@@ -25,7 +25,13 @@ export default async function DailyStockCountsPage({
   const to = from + PAGE_SIZE - 1;
 
   const profile = await getCurrentProfile();
-  if (!can(profile, P.DAILY_STOCK_COUNTS_READ)) return <AccessDenied label="Daily stock count" />;
+  if (!can(profile, P.DAILY_STOCK_COUNTS_READ)) {
+    return (
+      <Page title="Daily stock count">
+        <EmptyState title="No access" description="Your role can't view this page. Ask an admin for access." />
+      </Page>
+    );
+  }
   const canWrite = can(profile, P.DAILY_STOCK_COUNTS_WRITE);
   const supabase = await createClient();
 
@@ -48,49 +54,59 @@ export default async function DailyStockCountsPage({
 
   const { data, count } = await query;
   const list = (data ?? []) as unknown as DailyCountRecord[];
-  const totalPages = Math.ceil((count ?? 0) / PAGE_SIZE);
-
-  const buildHref = (p: number, size: number = PAGE_SIZE) => {
-    const sp = new URLSearchParams();
-    if (q.trim()) sp.set("q", q.trim());
-    if (status) sp.set("status", status);
-    if (size !== DEFAULT_PAGE_SIZE) sp.set("size", String(size));
-    if (p > 1) sp.set("page", String(p));
-    return `?${sp.toString()}`;
-  };
+  const isFiltered = !!q.trim() || !!status;
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Daily stock count</h1>
-        {canWrite && (
-          <Button href="/stock/daily-counts/new">
-              <Plus className="size-4" /> New daily count
-            </Button>
+    <Page
+      title="Daily stock count"
+      actions={
+        canWrite ? (
+          <Button href={NEW_PATH} leftIcon={<Plus size={20} aria-hidden="true" />}>
+            New daily count
+          </Button>
+        ) : undefined
+      }
+    >
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+        {list.length === 0 && !isFiltered && page === 1 ? (
+          <EmptyState
+            title="No daily stock counts"
+            description="Daily stock counts will appear here."
+            action={
+              canWrite ? (
+                <Button variant="secondary" href={NEW_PATH} leftIcon={<Plus size={20} aria-hidden="true" />}>
+                  New daily count
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <>
+            <Suspense fallback={null}>
+              <DailyCountsFilter />
+            </Suspense>
+            {list.length === 0 ? (
+              <EmptyState
+                inline
+                title="No results found"
+                description="Try another search or status."
+                action={
+                  <Button variant="secondary" href={LIST_PATH}>
+                    Clear all filters
+                  </Button>
+                }
+              />
+            ) : (
+              <div>
+                <DailyCountsTable list={list} canDelete={canWrite} />
+                <Suspense fallback={null}>
+                  <UrlPagination page={page} total={count ?? 0} perPage={PAGE_SIZE} />
+                </Suspense>
+              </div>
+            )}
+          </>
         )}
       </div>
-
-      <Suspense fallback={null}>
-        <DailyCountsFilter />
-      </Suspense>
-
-      {list.length === 0 ? (
-        <div className="border rounded-lg p-10 text-center text-sm text-muted-foreground">
-          {q || status ? "No counts match your filter." : "No daily stock counts yet."}
-          {!q && !status && canWrite && (
-            <> <Link href="/stock/daily-counts/new" className="underline">Start one</Link>.</>
-          )}
-        </div>
-      ) : (
-        <DailyCountsTable list={list} />
-      )}
-      <PaginationBar
-        page={page}
-        totalPages={totalPages}
-        pageSize={PAGE_SIZE}
-        buildHref={buildHref}
-        buildSizeHref={(s) => buildHref(1, s)}
-      />
-    </div>
+    </Page>
   );
 }

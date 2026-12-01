@@ -1,10 +1,8 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Button } from "@/pixel";
-import { ArrowLeft } from "lucide-react";
+import { Page } from "@/pixel";
 import { AdjustmentForm } from "@/components/stock/adjustment-form";
 
 export const dynamic = "force-dynamic";
@@ -24,14 +22,8 @@ export default async function NewStockAdjustmentPage() {
     .order("name");
 
   return (
-    <div className="flex flex-col flex-1 gap-6 max-w-4xl">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" iconOnly className="-ml-2" href="/stock/adjustments">
-            <ArrowLeft className="size-4" />
-          </Button>
-        <h1 className="text-2xl font-semibold tracking-tight">Add stock adjustment</h1>
-      </div>
+    <Page title="New stock adjustment" breadcrumb={[{ label: "Stock adjustments", href: "/stock/adjustments" }]}>
       <AdjustmentForm items={items ?? []} />
-    </div>
+    </Page>
   );
 }

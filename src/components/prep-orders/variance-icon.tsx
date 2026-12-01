@@ -1,12 +1,7 @@
 "use client";
 
-import { AlertTriangle } from "lucide-react";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip } from "@/pixel";
+import { AlertTriangle } from "@/pixel/icons";
 import { formatNum, formatQtyAuto } from "@/lib/units";
 
 type Props = {
@@ -16,37 +11,27 @@ type Props = {
   reason: string | null;
 };
 
+/** A yield-variance marker: danger for waste, warning for non-standard; a Pixel Tooltip explains it. */
 export function VarianceIcon({ targetQty, actualQty, unit, reason }: Props) {
   const variance = actualQty - targetQty;
   const isWaste = variance < 0;
+  const summary =
+    `${isWaste ? "Waste" : "Non-standard"} · target ${formatQtyAuto(targetQty, unit)} → actual ` +
+    `${formatQtyAuto(actualQty, unit)} (${variance > 0 ? "+" : ""}${formatNum(variance)})`;
 
   return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <AlertTriangle
-            className={`size-3.5 shrink-0 cursor-default ${
-              isWaste
-                ? "text-red-500 dark:text-red-400"
-                : "text-amber-500 dark:text-amber-400"
-            }`}
-          />
-        </TooltipTrigger>
-        <TooltipContent side="top" className="max-w-56 space-y-1">
-          <p className="font-medium">
-            {isWaste ? "Waste" : "Non-standard"}
-            {" · "}
-            target {formatQtyAuto(targetQty, unit)}
-            {" → "}
-            actual {formatQtyAuto(actualQty, unit)}
-            {" ("}
-            {variance > 0 ? "+" : ""}
-            {formatNum(variance)}
-            {")"}
-          </p>
-          {reason && <p className="text-xs opacity-80">{reason}</p>}
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <Tooltip content={reason ? `${summary}. ${reason}` : summary} placement="top">
+      <span
+        tabIndex={0}
+        aria-label={summary}
+        style={{
+          display: "inline-flex",
+          flexShrink: 0,
+          color: isWaste ? "var(--mp-colors-icon-danger)" : "var(--mp-colors-icon-warning)",
+        }}
+      >
+        <AlertTriangle size={16} aria-hidden="true" />
+      </span>
+    </Tooltip>
   );
 }

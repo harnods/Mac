@@ -18,6 +18,8 @@ const BADGE_COLOR: Record<string, BadgeColor> = {
   ready: "completed",
   picked_up: "completed",
   working: "completed",
+  sufficient: "completed",
+  stock_in: "completed",
   // in progress / waiting on someone
   new: "information",
   submitted: "information",
@@ -37,6 +39,8 @@ const BADGE_COLOR: Record<string, BadgeColor> = {
   not_working: "announcement",
   // refused / failed
   rejected: "critical",
+  insufficient: "critical",
+  stock_out: "critical",
 };
 
 export function badgeColor(status: string): BadgeColor {

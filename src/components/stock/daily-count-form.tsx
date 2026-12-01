@@ -1,40 +1,34 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast, ComboboxTrigger } from "@/pixel";
-import { Bookmark, ChevronsUpDown, Search, Trash2 } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Qty } from "@/components/shared/qty";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  Banner,
+  Button,
+  ButtonGroup,
+  ComboboxTrigger,
+  DeleteConfirmModal,
+  EmptyState,
+  FormActions,
+  FormControl,
+  FormLayout,
+  FormSection,
+  Icon,
+  Input,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Popover,
+  PopoverListItem,
+  Text,
+  Textarea,
+  Tooltip,
+  toast,
+} from "@/pixel";
+import { ChevronDown, Trash2 } from "@/pixel/icons";
 import {
   createDailyStockCount,
   deleteDailyCountTemplate,
@@ -43,27 +37,22 @@ import {
   type DailyCountItemOption,
   type DailyCountTemplate,
 } from "@/app/actions/daily-stock";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { ItemSelectTable } from "@/components/stock/item-select-table";
+import { ErrorCaption } from "@/components/stock/stock-ui";
 
-const ALL_CATEGORIES = "__all__";
-const UNCATEGORIZED = "__uncategorized__";
-const ALL_TYPES = "__all__";
+const TYPE_OPTIONS = [
+  { value: "ingredient", label: "Ingredients" },
+  { value: "prep_item", label: "Prep items" },
+];
 
-const TYPE_LABEL: Record<string, string> = {
-  ingredient: "Ingredient",
-  prep_item: "Prep item",
-};
+const NOTE_MAX = 500;
+const TEMPLATE_NAME_MAX = 80;
 
 function todayIso() {
   return new Date().toISOString().slice(0, 10);
 }
 
+/** New daily stock count: date, note, an optional item template, and the items to count. */
 export function DailyCountForm({
   items,
   categories,
@@ -78,50 +67,20 @@ export function DailyCountForm({
   const [templates, setTemplates] = useState(initialTemplates);
   const [countDate, setCountDate] = useState(todayIso());
   const [note, setNote] = useState("");
-  const [query, setQuery] = useState("");
-  const [itemType, setItemType] = useState(ALL_TYPES);
-  const [category, setCategory] = useState(ALL_CATEGORIES);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
-
-  const filteredItems = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return items.filter((item) => {
-      const matchesQuery = !q || item.name.toLowerCase().includes(q);
-      const matchesType = itemType === ALL_TYPES || item.type === itemType;
-      const matchesCategory =
-        category === ALL_CATEGORIES ||
-        (category === UNCATEGORIZED ? item.category_id == null : item.category_id === category);
-      return matchesQuery && matchesType && matchesCategory;
-    });
-  }, [category, items, itemType, query]);
+  const [itemsError, setItemsError] = useState<string | null>(null);
+  const [templateError, setTemplateError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const selectedItems = items.filter((item) => selected.has(item.id));
   const selectedCount = selectedItems.length;
-  const allFilteredSelected =
-    filteredItems.length > 0 && filteredItems.every((item) => selected.has(item.id));
-
-  function toggleItem(id: string) {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
-  function toggleFiltered() {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (allFilteredSelected) filteredItems.forEach((item) => next.delete(item.id));
-      else filteredItems.forEach((item) => next.add(item.id));
-      return next;
-    });
-  }
 
   function applyTemplate(template: DailyCountTemplate) {
     const known = new Set(items.map((item) => item.id));
     const usable = template.item_ids.filter((id) => known.has(id));
     setSelected(new Set(usable));
+    setItemsError(null);
+    setTemplateError(null);
 
     const missing = template.item_ids.length - usable.length;
     toast.success(
@@ -131,21 +90,22 @@ export function DailyCountForm({
     );
   }
 
-  function removeTemplate(template: DailyCountTemplate) {
-    start(async () => {
-      const res = await deleteDailyCountTemplate(template.id);
-      if (!res.ok) {
-        toast.error(res.error);
-        return;
-      }
-      setTemplates((prev) => prev.filter((t) => t.id !== template.id));
-      toast.success(`Template "${template.name}" deleted`);
-    });
+  async function removeTemplate(template: DailyCountTemplate): Promise<boolean> {
+    const res = await deleteDailyCountTemplate(template.id);
+    if (!res.ok) {
+      setServerError(res.error);
+      return false;
+    }
+    setTemplates((prev) => prev.filter((t) => t.id !== template.id));
+    toast.success(`Template "${template.name}" deleted`);
+    return true;
   }
 
-  function submit() {
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setServerError(null);
     if (selectedCount === 0) {
-      toast.error("Select at least one item to count");
+      setItemsError("You must select at least one item to count");
       return;
     }
 
@@ -157,7 +117,7 @@ export function DailyCountForm({
       });
 
       if (!res.ok) {
-        toast.error(res.error);
+        setServerError(res.error);
         return;
       }
 
@@ -168,185 +128,93 @@ export function DailyCountForm({
   }
 
   return (
-    <div className="flex flex-col flex-1 gap-6">
-      <section className="space-y-4">
-        <h2 className="text-sm font-semibold">Details</h2>
-        <div className="max-w-lg space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="count-date">Count date</Label>
-            <Input
-              id="count-date"
-              type="date"
-              value={countDate}
-              onChange={(e) => setCountDate(e.target.value)}
-            />
-            <p className="text-xs text-muted-foreground">
-              Record the day&rsquo;s sales first, then create the count. Opening is each
-              item&rsquo;s on hand right now with this date&rsquo;s sales added back, and the Sold
-              column subtracts them again.
-            </p>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="count-note">Note</Label>
+    <FormLayout onSubmit={submit} isFullWidth>
+      {serverError && <Banner variant="danger">{serverError}</Banner>}
+
+      <div style={{ maxWidth: "var(--form-max-width)" }}>
+        <FormSection title="Details">
+          <FormControl
+            label="Count date"
+            htmlFor="count-date"
+            isRequired
+            helpText="Record the day's sales first, then create the count. Opening is each item's on hand right now with this date's sales added back, and the Sold column subtracts them again."
+          >
+            <Input id="count-date" type="date" value={countDate} onChange={(e) => setCountDate(e.target.value)} isFullWidth />
+          </FormControl>
+          <FormControl label="Note" htmlFor="count-note" maxLength={NOTE_MAX} valueLength={note.length}>
             <Textarea
               id="count-note"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               rows={2}
-              maxLength={500}
+              maxLength={NOTE_MAX}
+              isFullWidth
             />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Item template</Label>
-            <div className="flex flex-wrap items-center gap-2">
-              <TemplatePicker
-                templates={templates}
-                onPick={applyTemplate}
-                onDelete={removeTemplate}
-              />
+          </FormControl>
+          <FormControl
+            label="Item template"
+            helpText="Load a saved item set instead of picking items by hand every day."
+            isInvalid={!!templateError}
+            errorMessage={templateError}
+          >
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+              <TemplatePicker templates={templates} onPick={applyTemplate} onDelete={removeTemplate} />
               <SaveTemplateButton
                 selectedIds={selectedItems.map((item) => item.id)}
                 templates={templates}
-                onSaved={(template) =>
+                onNothingSelected={() => setTemplateError("You must select the items to save first")}
+                onSaved={(template) => {
+                  setTemplateError(null);
                   setTemplates((prev) => {
                     const rest = prev.filter((t) => t.id !== template.id);
                     return [...rest, template].sort((a, b) => a.name.localeCompare(b.name));
-                  })
-                }
+                  });
+                }}
               />
             </div>
-            <p className="text-xs text-muted-foreground">
-              Load a saved item set instead of picking items by hand every day.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <div className="space-y-3">
-        <div>
-          <h2 className="text-sm font-semibold">Items to count</h2>
-          <p className="text-sm text-muted-foreground">{selectedCount} selected</p>
-        </div>
-        <div className="flex w-full flex-wrap items-center justify-between gap-2">
-          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-            <Select value={category} onValueChange={setCategory}>
-              <SelectTrigger className="w-full sm:w-48">
-                <SelectValue placeholder="All categories" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_CATEGORIES}>All categories</SelectItem>
-                <SelectItem value={UNCATEGORIZED}>Uncategorized</SelectItem>
-                {categories.map((cat) => (
-                  <SelectItem key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={itemType} onValueChange={setItemType}>
-              <SelectTrigger className="w-full sm:w-40">
-                <SelectValue placeholder="All types" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_TYPES}>All types</SelectItem>
-                <SelectItem value="ingredient">Ingredients</SelectItem>
-                <SelectItem value="prep_item">Prep items</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="relative w-full sm:ml-auto sm:w-72">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search items..."
-              className="pl-9"
-            />
-          </div>
-        </div>
+          </FormControl>
+        </FormSection>
       </div>
 
-      {items.length === 0 ? (
-        <div className="rounded-lg border p-10 text-center text-sm text-muted-foreground">
-          No ingredients or prep items found.
-        </div>
-      ) : (
-        <div className="table-outer overflow-x-auto rounded-lg border">
-          <Table className="w-auto min-w-full table-fixed">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-8 pl-2 pr-0">
-                  <input
-                    type="checkbox"
-                    checked={allFilteredSelected}
-                    onChange={toggleFiltered}
-                    aria-label="Select visible items"
-                    className="size-4 rounded border-border"
-                  />
-                </TableHead>
-                <TableHead className="w-[240px]">Item</TableHead>
-                <TableHead className="w-[160px]">Type</TableHead>
-                <TableHead className="w-[160px]">Category</TableHead>
-                <TableHead className="w-[120px]">Unit</TableHead>
-                <TableHead className="w-[160px] text-right">Current on hand</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredItems.map((item) => (
-                <TableRow key={item.id}>
-                  <TableCell className="pl-2 pr-0">
-                    <input
-                      type="checkbox"
-                      checked={selected.has(item.id)}
-                      onChange={() => toggleItem(item.id)}
-                      aria-label={`Select ${item.name}`}
-                      className="size-4 rounded border-border"
-                    />
-                  </TableCell>
-                  <TableCell className="font-medium truncate">
-                    {item.name}
-                    {item.brand && (
-                      <span className="block text-xs font-normal text-muted-foreground truncate">
-                        {item.brand}
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-sm">{TYPE_LABEL[item.type] ?? item.type}</TableCell>
-                  <TableCell className="text-sm">
-                    {item.categories?.name ?? (
-                      <span className="text-muted-foreground">Uncategorized</span>
-                    )}
-                  </TableCell>
-                  <TableCell>{item.unit}</TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    <Qty value={Number(item.on_hand)} unit={item.unit} />
-                  </TableCell>
-                </TableRow>
-              ))}
-              {filteredItems.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={6} className="h-24 text-center text-sm text-muted-foreground">
-                    No items match your filters.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+      <FormSection title="Items to count">
+        <Text as="p" size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
+          {selectedCount} selected
+        </Text>
+        {items.length === 0 ? (
+          <EmptyState inline title="No ingredients or prep items" description="Ingredients and prep items will appear here." />
+        ) : (
+          <ItemSelectTable
+            items={items}
+            categories={categories}
+            typeOptions={TYPE_OPTIONS}
+            selected={selected}
+            onChange={(next) => {
+              setSelected(next);
+              setItemsError(null);
+              setTemplateError(null);
+            }}
+          />
+        )}
+        {itemsError && <ErrorCaption>{itemsError}</ErrorCaption>}
+      </FormSection>
 
-      <div className="flex justify-end gap-2">
+      <FormActions>
         <Button type="button" variant="ghost" onClick={() => router.back()}>
           Cancel
         </Button>
-        <Button type="button" isDisabled={pending || selectedCount === 0} onClick={submit}>
-          {pending ? "Creating..." : "Create daily count"}
+        <Button type="submit" isLoading={pending}>
+          Save
         </Button>
-      </div>
-    </div>
+      </FormActions>
+    </FormLayout>
   );
 }
 
+/**
+ * "Load template": a combobox field whose menu lists the saved templates (a
+ * search field when there are many); each row loads on click and has its own
+ * delete button, which asks first.
+ */
 function TemplatePicker({
   templates,
   onPick,
@@ -354,55 +222,113 @@ function TemplatePicker({
 }: {
   templates: DailyCountTemplate[];
   onPick: (template: DailyCountTemplate) => void;
-  onDelete: (template: DailyCountTemplate) => void;
+  onDelete: (template: DailyCountTemplate) => Promise<boolean>;
 }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [toDelete, setToDelete] = useState<DailyCountTemplate | null>(null);
+  const [deleting, startDelete] = useTransition();
+
+  const q = query.trim().toLowerCase();
+  const shown = q ? templates.filter((t) => t.name.toLowerCase().includes(q)) : templates;
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <ComboboxTrigger type="button" className="w-56 justify-between font-normal">
-          <span className={cn("truncate", templates.length === 0 && "text-muted-foreground")}>
-            {templates.length === 0 ? "No templates yet" : "Load template"}
-          </span>
-          <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
-        </ComboboxTrigger>
-      </PopoverTrigger>
-      <PopoverContent className="w-72 p-0" align="start">
-        <Command>
-          <CommandInput placeholder="Search templates..." />
-          <CommandList>
-            <CommandEmpty>No templates found.</CommandEmpty>
-            <CommandGroup>
-              {templates.map((template) => (
-                <CommandItem
-                  key={template.id}
-                  value={template.name}
-                  onSelect={() => {
-                    onPick(template);
-                    setOpen(false);
-                  }}
-                >
-                  <span className="min-w-0 flex-1 truncate">
-                    {template.name}
-                    <span className="block text-xs text-muted-foreground">
-                      {template.item_ids.length} item{template.item_ids.length !== 1 ? "s" : ""}
-                    </span>
-                  </span>
-                  <Button type="button" variant="ghost" iconOnly className="size-7 shrink-0 text-muted-foreground" aria-label={`Delete ${template.name}`} onClick={(e: React.MouseEvent) => {
-                      e.stopPropagation();
-                      onDelete(template);
+    <>
+      <Popover
+        isOpen={open}
+        onClose={() => setOpen(false)}
+        minWidth={288}
+        trigger={
+          <ComboboxTrigger
+            aria-label="Load template"
+            aria-expanded={open}
+            onClick={() => {
+              setQuery("");
+              setOpen((o) => !o);
+            }}
+            style={{ width: "var(--mp-sizes-56)", justifyContent: "space-between" }}
+          >
+            <span style={{ color: "var(--mp-colors-text-placeholder)" }}>
+              {templates.length === 0 ? "No templates yet" : "Load template"}
+            </span>
+            <ChevronDown size={16} aria-hidden="true" />
+          </ComboboxTrigger>
+        }
+      >
+        <div
+          style={{
+            alignSelf: "stretch",
+            display: "flex",
+            flexDirection: "column",
+            gap: "var(--mp-spacing-1)",
+            padding: "0 var(--mp-spacing-3)",
+          }}
+        >
+          <Input
+            variant="search"
+            aria-label="Search templates"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onClear={() => setQuery("")}
+            autoFocus
+            isFullWidth
+          />
+          {shown.length === 0 ? (
+            <Text as="p" size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
+              No templates found
+            </Text>
+          ) : (
+            shown.map((template) => (
+              <div key={template.id} style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-1)" }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <PopoverListItem
+                    onClick={() => {
+                      onPick(template);
+                      setOpen(false);
                     }}
                   >
-                    <Trash2 className="size-3.5" />
+                    <span style={{ display: "block" }}>{template.name}</span>
+                    <Text as="span" size="body-small" style={{ display: "block", color: "var(--mp-colors-text-secondary)" }}>
+                      {template.item_ids.length} item{template.item_ids.length !== 1 ? "s" : ""}
+                    </Text>
+                  </PopoverListItem>
+                </div>
+                <Tooltip content="Delete template">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    iconOnly
+                    aria-label={`Delete ${template.name}`}
+                    onClick={() => {
+                      setOpen(false);
+                      setToDelete(template);
+                    }}
+                  >
+                    <Icon size="sm">
+                      <Trash2 />
+                    </Icon>
                   </Button>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+                </Tooltip>
+              </div>
+            ))
+          )}
+        </div>
+      </Popover>
+      <DeleteConfirmModal
+        isOpen={toDelete != null}
+        onClose={() => setToDelete(null)}
+        object="template"
+        description={toDelete ? `Deleted template "${toDelete.name}" cannot be restored.` : undefined}
+        isLoading={deleting}
+        onConfirm={() => {
+          if (!toDelete) return;
+          startDelete(async () => {
+            await onDelete(toDelete);
+            setToDelete(null);
+          });
+        }}
+      />
+    </>
   );
 }
 
@@ -410,21 +336,37 @@ function SaveTemplateButton({
   selectedIds,
   templates,
   onSaved,
+  onNothingSelected,
 }: {
   selectedIds: string[];
   templates: DailyCountTemplate[];
   onSaved: (template: DailyCountTemplate) => void;
+  onNothingSelected: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
   const [saving, start] = useTransition();
 
   const trimmed = name.trim();
   const overwriting = templates.find((t) => t.name.toLowerCase() === trimmed.toLowerCase());
 
-  function submit() {
+  function openModal() {
     if (selectedIds.length === 0) {
-      toast.error("Select the items you want to save first");
+      onNothingSelected();
+      return;
+    }
+    setNameError(null);
+    setServerError(null);
+    setOpen(true);
+  }
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (trimmed === "") {
+      setNameError("You must fill in template name");
       return;
     }
     start(async () => {
@@ -433,7 +375,7 @@ function SaveTemplateButton({
         items: selectedIds.map((item_id) => ({ item_id })),
       });
       if (!res.ok) {
-        toast.error(res.error);
+        setServerError(res.error);
         return;
       }
       onSaved(res.template);
@@ -445,47 +387,64 @@ function SaveTemplateButton({
 
   return (
     <>
-      <Button type="button" variant="secondary" onClick={() => setOpen(true)} isDisabled={selectedIds.length === 0}
-      >
-        <Bookmark className="size-4" /> Save as template
+      <Button type="button" variant="secondary" onClick={openModal}>
+        Save as template
       </Button>
 
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Save as template</DialogTitle>
-            <DialogDescription>
-              {selectedIds.length} selected item{selectedIds.length !== 1 ? "s" : ""} will be saved
-              under this name.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="template-name">Template name</Label>
-            <Input
-              id="template-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={80}
-            />
-            {overwriting && (
-              <p className="text-xs text-muted-foreground">
-                A template named &ldquo;{overwriting.name}&rdquo; already exists — saving replaces
-                its items.
-              </p>
-            )}
-          </div>
-
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => setOpen(false)} isDisabled={saving}>
-              Cancel
-            </Button>
-            <Button type="button" onClick={submit} isDisabled={saving || trimmed === ""}>
-              {saving ? "Saving..." : overwriting ? "Replace template" : "Save template"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <Modal isOpen={open} onClose={() => setOpen(false)} size="md" isCloseOnEsc={false} isCloseOnOverlayClick={false}>
+        <ModalContent>
+          <ModalHeader>
+            Save as template
+            <ModalCloseButton />
+          </ModalHeader>
+          <form onSubmit={submit} noValidate>
+            <ModalBody>
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+                {serverError && <Banner variant="danger">{serverError}</Banner>}
+                <Text as="p" size="body">
+                  {selectedIds.length} selected item{selectedIds.length !== 1 ? "s" : ""} will be saved under this name.
+                </Text>
+                <FormControl
+                  label="Template name"
+                  htmlFor="template-name"
+                  isRequired
+                  maxLength={TEMPLATE_NAME_MAX}
+                  valueLength={name.length}
+                  isInvalid={!!nameError}
+                  errorMessage={nameError}
+                  helpText={
+                    overwriting
+                      ? `A template named "${overwriting.name}" already exists — saving replaces its items.`
+                      : undefined
+                  }
+                >
+                  <Input
+                    id="template-name"
+                    value={name}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      setNameError(null);
+                    }}
+                    maxLength={TEMPLATE_NAME_MAX}
+                    isInvalid={!!nameError}
+                    isFullWidth
+                  />
+                </FormControl>
+              </div>
+            </ModalBody>
+            <ModalFooter>
+              <ButtonGroup footer>
+                <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" isLoading={saving}>
+                  {overwriting ? "Replace template" : "Save template"}
+                </Button>
+              </ButtonGroup>
+            </ModalFooter>
+          </form>
+        </ModalContent>
+      </Modal>
     </>
   );
 }

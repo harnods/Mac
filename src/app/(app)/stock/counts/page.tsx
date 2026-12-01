@@ -1,17 +1,16 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { AccessDenied } from "@/components/access-denied";
-import { Button } from "@/pixel";
-import { Plus } from "lucide-react";
+import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
+import { Plus } from "@/pixel/icons";
 import { CountsFilter } from "@/components/stock/counts-filter";
 import { CountsTable, type CountRecord } from "@/components/stock/counts-table";
-import { PaginationBar, parsePageSize, DEFAULT_PAGE_SIZE } from "@/components/ui/pagination-bar";
 
 export const dynamic = "force-dynamic";
 
+const LIST_PATH = "/stock/counts";
+const NEW_PATH = "/stock/counts/new";
 
 export default async function StockCountsPage({
   searchParams,
@@ -25,7 +24,13 @@ export default async function StockCountsPage({
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
   const profile = await getCurrentProfile();
-  if (!can(profile, P.STOCK_COUNTS_READ)) return <AccessDenied label="Stock count" />;
+  if (!can(profile, P.STOCK_COUNTS_READ)) {
+    return (
+      <Page title="Stock counts">
+        <EmptyState title="No access" description="Your role can't view this page. Ask an admin for access." />
+      </Page>
+    );
+  }
   const isAdmin = can(profile, P.STOCK_COUNTS_WRITE);
   const supabase = await createClient();
 
@@ -44,43 +49,59 @@ export default async function StockCountsPage({
 
   const { data, count } = await query;
   const list = (data ?? []) as unknown as CountRecord[];
-  const totalPages = Math.ceil((count ?? 0) / PAGE_SIZE);
-
-  const buildHref = (p: number, size: number = PAGE_SIZE) => {
-    const sp = new URLSearchParams();
-    if (q.trim()) sp.set("q", q.trim());
-    if (status) sp.set("status", status);
-    if (size !== DEFAULT_PAGE_SIZE) sp.set("size", String(size));
-    if (p > 1) sp.set("page", String(p));
-    return `?${sp.toString()}`;
-  };
+  const isFiltered = !!q.trim() || !!status;
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Stock counts</h1>
-        {isAdmin && (
-          <Button href="/stock/counts/new">
-              <Plus className="size-4" /> New cycle count
-            </Button>
+    <Page
+      title="Stock counts"
+      actions={
+        isAdmin ? (
+          <Button href={NEW_PATH} leftIcon={<Plus size={20} aria-hidden="true" />}>
+            New cycle count
+          </Button>
+        ) : undefined
+      }
+    >
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+        {list.length === 0 && !isFiltered && page === 1 ? (
+          <EmptyState
+            title="No stock counts"
+            description="Stock counts will appear here."
+            action={
+              isAdmin ? (
+                <Button variant="secondary" href={NEW_PATH} leftIcon={<Plus size={20} aria-hidden="true" />}>
+                  New cycle count
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <>
+            <Suspense fallback={null}>
+              <CountsFilter />
+            </Suspense>
+            {list.length === 0 ? (
+              <EmptyState
+                inline
+                title="No results found"
+                description="Try another search or status."
+                action={
+                  <Button variant="secondary" href={LIST_PATH}>
+                    Clear all filters
+                  </Button>
+                }
+              />
+            ) : (
+              <div>
+                <CountsTable list={list} canDelete={isAdmin} />
+                <Suspense fallback={null}>
+                  <UrlPagination page={page} total={count ?? 0} perPage={PAGE_SIZE} />
+                </Suspense>
+              </div>
+            )}
+          </>
         )}
       </div>
-
-      <Suspense fallback={null}>
-        <CountsFilter />
-      </Suspense>
-
-      {list.length === 0 ? (
-        <div className="border rounded-lg p-10 text-center text-sm text-muted-foreground">
-          {q || status ? "No counts match your filter." : "No stock counts yet."}
-          {!q && !status && isAdmin && (
-            <> <Link href="/stock/counts/new" className="underline">Start one</Link>.</>
-          )}
-        </div>
-      ) : (
-        <CountsTable list={list} />
-      )}
-      <PaginationBar page={page} totalPages={totalPages} pageSize={PAGE_SIZE} buildHref={buildHref} buildSizeHref={(s) => buildHref(1, s)} />
-    </div>
+    </Page>
   );
 }

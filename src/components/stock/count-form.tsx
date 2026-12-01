@@ -1,45 +1,24 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { RefreshCw, Search } from "lucide-react";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Qty } from "@/components/shared/qty";
+import { Banner, Button, EmptyState, FormActions, FormLayout, FormSection, Text, toast } from "@/pixel";
 import {
   createStockCount,
   getStockCountOptions,
   type StockCountCategoryOption,
   type StockCountItemOption,
 } from "@/app/actions/stock";
-import { formatDateTime } from "@/lib/format";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { ItemSelectTable } from "@/components/stock/item-select-table";
+import { ErrorCaption } from "@/components/stock/stock-ui";
 
-const ALL_CATEGORIES = "__all__";
-const UNCATEGORIZED = "__uncategorized__";
-const ALL_TYPES = "__all__";
+const TYPE_OPTIONS = [
+  { value: "ingredient", label: "Ingredients" },
+  { value: "supply", label: "Assets" },
+  { value: "prep_item", label: "Prep items" },
+];
 
-const TYPE_LABEL: Record<string, string> = {
-  ingredient: "Ingredient",
-  supply: "Asset",
-  prep_item: "Prep item",
-};
-
+/** New cycle count: pick the items to count, then create the count task. */
 export function CountForm({
   items,
   categories,
@@ -52,52 +31,18 @@ export function CountForm({
   const [refreshing, startRefresh] = useTransition();
   const [currentItems, setCurrentItems] = useState(items);
   const [currentCategories, setCurrentCategories] = useState(categories);
-  const [query, setQuery] = useState("");
-  const [itemType, setItemType] = useState(ALL_TYPES);
-  const [category, setCategory] = useState(ALL_CATEGORIES);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
-
-  const filteredItems = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return currentItems.filter((item) => {
-      const matchesQuery = !q || item.name.toLowerCase().includes(q);
-      const matchesType = itemType === ALL_TYPES || item.type === itemType;
-      const matchesCategory =
-        category === ALL_CATEGORIES ||
-        (category === UNCATEGORIZED ? item.category_id == null : item.category_id === category);
-      return matchesQuery && matchesType && matchesCategory;
-    });
-  }, [category, currentItems, itemType, query]);
+  const [itemsError, setItemsError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const selectedItems = currentItems.filter((item) => selected.has(item.id));
   const selectedCount = selectedItems.length;
-  const allFilteredSelected =
-    filteredItems.length > 0 && filteredItems.every((item) => selected.has(item.id));
 
-  function toggleItem(id: string) {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
-  function toggleFiltered() {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (allFilteredSelected) {
-        filteredItems.forEach((item) => next.delete(item.id));
-      } else {
-        filteredItems.forEach((item) => next.add(item.id));
-      }
-      return next;
-    });
-  }
-
-  function submit() {
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setServerError(null);
     if (selectedCount === 0) {
-      toast.error("Select at least one item to count");
+      setItemsError("You must select at least one item to count");
       return;
     }
 
@@ -107,7 +52,7 @@ export function CountForm({
       });
 
       if (!res.ok) {
-        toast.error(res.error);
+        setServerError(res.error);
         return;
       }
 
@@ -121,7 +66,7 @@ export function CountForm({
     startRefresh(async () => {
       const res = await getStockCountOptions();
       if (!res.ok) {
-        toast.error(res.error);
+        setServerError(res.error);
         return;
       }
 
@@ -132,139 +77,44 @@ export function CountForm({
   }
 
   return (
-    <div className="flex flex-col flex-1 gap-6">
-      <div className="space-y-3">
-        <div>
-          <h2 className="text-sm font-semibold">Items to count</h2>
-          <p className="text-sm text-muted-foreground">
-            {selectedCount} selected
-          </p>
-        </div>
-        <div className="flex w-full flex-wrap items-center justify-between gap-2">
-          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-            <Select value={category} onValueChange={setCategory}>
-              <SelectTrigger className="w-full sm:w-48">
-                <SelectValue placeholder="All categories" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_CATEGORIES}>All categories</SelectItem>
-                <SelectItem value={UNCATEGORIZED}>Uncategorized</SelectItem>
-                {currentCategories.map((cat) => (
-                  <SelectItem key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={itemType} onValueChange={setItemType}>
-              <SelectTrigger className="w-full sm:w-40">
-                <SelectValue placeholder="All types" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL_TYPES}>All types</SelectItem>
-                <SelectItem value="ingredient">Ingredients</SelectItem>
-                <SelectItem value="supply">Assets</SelectItem>
-                <SelectItem value="prep_item">Prep items</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="relative w-full sm:ml-auto sm:w-72">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search items..."
-              className="pl-9"
-            />
-          </div>
-        </div>
-      </div>
+    <FormLayout onSubmit={submit} isFullWidth>
+      {serverError && <Banner variant="danger">{serverError}</Banner>}
 
-      {currentItems.length === 0 ? (
-        <div className="rounded-lg border p-10 text-center text-sm text-muted-foreground">
-          No active stock items found.
-        </div>
-      ) : (
-        <div className="table-outer overflow-x-auto rounded-lg border">
-          <Table className="w-auto min-w-full table-fixed">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-8 pl-2 pr-0">
-                  <input
-                    type="checkbox"
-                    checked={allFilteredSelected}
-                    onChange={toggleFiltered}
-                    aria-label="Select visible items"
-                    className="size-4 rounded border-border"
-                  />
-                </TableHead>
-                <TableHead className="w-[240px]">Item</TableHead>
-                <TableHead className="w-[160px]">Type</TableHead>
-                <TableHead className="w-[160px]">Category</TableHead>
-                <TableHead className="w-[160px]">Unit</TableHead>
-                <TableHead className="w-[160px] text-right">Current on hand</TableHead>
-                <TableHead className="w-[160px]">Last counted</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredItems.map((item) => (
-                <TableRow key={item.id}>
-                  <TableCell className="pl-2 pr-0">
-                    <input
-                      type="checkbox"
-                      checked={selected.has(item.id)}
-                      onChange={() => toggleItem(item.id)}
-                      aria-label={`Select ${item.name}`}
-                      className="size-4 rounded border-border"
-                    />
-                  </TableCell>
-                  <TableCell className="font-medium truncate">
-                    {item.name}
-                    {item.brand && <span className="block text-xs font-normal text-muted-foreground truncate">{item.brand}</span>}
-                  </TableCell>
-                  <TableCell className="text-sm">{TYPE_LABEL[item.type] ?? item.type}</TableCell>
-                  <TableCell className="text-sm">
-                    {item.categories?.name ?? (
-                      <span className="text-muted-foreground">Uncategorized</span>
-                    )}
-                  </TableCell>
-                  <TableCell>{item.unit}</TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    <Qty value={Number(item.on_hand)} unit={item.unit} />
-                  </TableCell>
-                  <TableCell className="text-sm">
-                    {item.last_counted_at ? (
-                      formatDateTime(item.last_counted_at)
-                    ) : (
-                      <span className="text-muted-foreground">Never counted</span>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-              {filteredItems.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={7} className="h-24 text-center text-sm text-muted-foreground">
-                    No items match your filters.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+      <FormSection title="Items to count">
+        <Text as="p" size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
+          {selectedCount} selected
+        </Text>
+        {currentItems.length === 0 ? (
+          <EmptyState inline title="No active stock items" description="Active ingredients, assets and prep items will appear here." />
+        ) : (
+          <ItemSelectTable
+            items={currentItems}
+            categories={currentCategories}
+            typeOptions={TYPE_OPTIONS}
+            selected={selected}
+            onChange={(next) => {
+              setSelected(next);
+              setItemsError(null);
+            }}
+            showLastCounted
+            toolbar={
+              <Button type="button" variant="secondary" onClick={refreshData} isLoading={refreshing}>
+                Refresh data
+              </Button>
+            }
+          />
+        )}
+        {itemsError && <ErrorCaption>{itemsError}</ErrorCaption>}
+      </FormSection>
 
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="secondary" onClick={refreshData} isDisabled={refreshing || pending}>
-          <RefreshCw className={refreshing ? "size-4 animate-spin" : "size-4"} />
-          {refreshing ? "Refreshing..." : "Refresh data"}
-        </Button>
+      <FormActions>
         <Button type="button" variant="ghost" onClick={() => router.back()}>
           Cancel
         </Button>
-        <Button type="button" isDisabled={pending || selectedCount === 0} onClick={submit}>
-          {pending ? "Creating..." : "Create count task"}
+        <Button type="submit" isLoading={pending}>
+          Save
         </Button>
-      </div>
-    </div>
+      </FormActions>
+    </FormLayout>
   );
 }

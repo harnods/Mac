@@ -2,22 +2,18 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Badge } from "@/components/ui/badge";
-import { DetailBackButton } from "@/components/employees/detail-back-button";
+import { DetailBody, EmptyState, Page } from "@/pixel";
 import { formatDate, formatDateTime, updaterName } from "@/lib/format";
 import type { Updater } from "@/lib/supabase/types";
-import {
-  DailyCountWorkspace,
-  type DailyCountItem,
-} from "@/components/stock/daily-count-workspace";
-import { DetailSection, DetailRow } from "@/components/ui/detail-list";
+import { DailyCountWorkspace, type DailyCountItem } from "@/components/stock/daily-count-workspace";
+import { CountStatusBadge, SummaryField, SummaryGrid, WhenWho, type CountStatus } from "@/components/stock/stock-ui";
 
 export const dynamic = "force-dynamic";
 
 type CountRecord = {
   id: string;
   count_date: string;
-  status: "draft" | "counting" | "completed";
+  status: CountStatus;
   note: string | null;
   started_at: string | null;
   completed_at: string | null;
@@ -27,12 +23,6 @@ type CountRecord = {
   completer: Updater | null;
   daily_stock_count_items: DailyCountItem[];
 };
-
-function statusBadge(status: CountRecord["status"]) {
-  if (status === "completed") return <Badge variant="success">Completed</Badge>;
-  if (status === "counting") return <Badge>Counting</Badge>;
-  return <Badge variant="outline">Draft</Badge>;
-}
 
 export default async function DailyStockCountDetailPage({
   params,
@@ -72,73 +62,42 @@ export default async function DailyStockCountDetailPage({
     (a.item?.name ?? "").localeCompare(b.item?.name ?? ""),
   );
 
+  const summary = (
+    <>
+      <SummaryField label="Count date">{formatDate(count.count_date)}</SummaryField>
+      <SummaryField label="Created">
+        <WhenWho when={formatDateTime(count.created_at)} who={updaterName(count.creator)} />
+      </SummaryField>
+      {count.started_at && (
+        <SummaryField label="Started">
+          <WhenWho when={formatDateTime(count.started_at)} who={updaterName(count.starter)} />
+        </SummaryField>
+      )}
+      {count.completed_at && (
+        <SummaryField label="Finished">
+          <WhenWho when={formatDateTime(count.completed_at)} who={updaterName(count.completer)} />
+        </SummaryField>
+      )}
+      {count.note && <SummaryField label="Global note">{count.note}</SummaryField>}
+    </>
+  );
+
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <DetailBackButton href="/stock/daily-counts" />
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Daily stock count {formatDate(count.count_date)}
-          </h1>
-          {statusBadge(count.status)}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-12 gap-8">
-        <div className="col-span-12 space-y-8 lg:col-span-6">
-          <DetailSection title="Details">
-            <DetailRow label="Count date" value={formatDate(count.count_date)} />
-            <DetailRow
-              label="Created"
-              value={
-                <div>
-                  <div>{formatDateTime(count.created_at)}</div>
-                  <div className="text-muted-foreground">{updaterName(count.creator)}</div>
-                </div>
-              }
-            />
-            {count.started_at && (
-              <DetailRow
-                label="Started"
-                value={
-                  <div>
-                    <div>{formatDateTime(count.started_at)}</div>
-                    <div className="text-muted-foreground">{updaterName(count.starter)}</div>
-                  </div>
-                }
-              />
-            )}
-            {count.completed_at && (
-              <DetailRow
-                label="Finished"
-                value={
-                  <div>
-                    <div>{formatDateTime(count.completed_at)}</div>
-                    <div className="text-muted-foreground">{updaterName(count.completer)}</div>
-                  </div>
-                }
-              />
-            )}
-            {count.note && <DetailRow label="Global note" value={count.note} />}
-          </DetailSection>
-        </div>
-      </div>
-
-      <section className="space-y-2">
-        <h2 className="text-base font-semibold">Items</h2>
+    <Page
+      title={`Daily stock count ${formatDate(count.count_date)}`}
+      breadcrumb={[{ label: "Daily stock count", href: "/stock/daily-counts" }]}
+      titleAdornment={<CountStatusBadge status={count.status} />}
+    >
+      <DetailBody>
         {items.length === 0 ? (
-          <div className="border rounded-lg p-10 text-center text-sm text-muted-foreground">
-            No items in this count.
-          </div>
+          <>
+            <SummaryGrid>{summary}</SummaryGrid>
+            <EmptyState inline title="No items in this count" />
+          </>
         ) : (
-          <DailyCountWorkspace
-            count={count}
-            items={items}
-            canEdit={canWrite}
-            viewOnly={viewOnly}
-          />
+          <DailyCountWorkspace count={count} items={items} canEdit={canWrite} viewOnly={viewOnly} summary={summary} />
         )}
-      </section>
-    </div>
+      </DetailBody>
+    </Page>
   );
 }

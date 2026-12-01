@@ -1,15 +1,16 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P, allowedRecipeStations, canAccessRecipeStation } from "@/lib/permissions";
-import { Button } from "@/pixel";
-import { Plus } from "lucide-react";
+import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
+import { Plus } from "@/pixel/icons";
 import { PrepOrdersFilter } from "@/components/prep-orders/prep-orders-filter";
 import { PrepOrdersTable, type PrepOrderListItem } from "@/components/prep-orders/prep-orders-table";
-import { PaginationBar, parsePageSize, DEFAULT_PAGE_SIZE } from "@/components/ui/pagination-bar";
 
 export const dynamic = "force-dynamic";
+
+const LIST_PATH = "/prep-orders";
+const NEW_PATH = "/prep-orders/new";
 
 export default async function PrepOrdersPage({
   searchParams,
@@ -51,42 +52,59 @@ export default async function PrepOrdersPage({
 
   const { data, count } = await query;
   const list = (data ?? []) as unknown as PrepOrderListItem[];
-  const totalPages = Math.ceil((count ?? 0) / PAGE_SIZE);
-
-  const buildHref = (p: number, size: number = PAGE_SIZE) => {
-    const sp = new URLSearchParams();
-    if (q.trim()) sp.set("q", q.trim());
-    if (size !== DEFAULT_PAGE_SIZE) sp.set("size", String(size));
-    if (p > 1) sp.set("page", String(p));
-    return `?${sp.toString()}`;
-  };
+  const isFiltered = !!q.trim();
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Prep orders</h1>
-        {isAdmin && (
-          <Button href="/prep-orders/new">
-              <Plus className="size-4" /> New prep order
-            </Button>
+    <Page
+      title="Prep orders"
+      actions={
+        isAdmin ? (
+          <Button href={NEW_PATH} leftIcon={<Plus size={20} aria-hidden="true" />}>
+            New prep order
+          </Button>
+        ) : undefined
+      }
+    >
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+        {list.length === 0 && !isFiltered && page === 1 ? (
+          <EmptyState
+            title="No prep orders"
+            description="Prep orders will appear here."
+            action={
+              isAdmin ? (
+                <Button variant="secondary" href={NEW_PATH} leftIcon={<Plus size={20} aria-hidden="true" />}>
+                  New prep order
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <>
+            <Suspense fallback={null}>
+              <PrepOrdersFilter />
+            </Suspense>
+            {list.length === 0 ? (
+              <EmptyState
+                inline
+                title="No results found"
+                description="Try another search."
+                action={
+                  <Button variant="secondary" href={LIST_PATH}>
+                    Clear all filters
+                  </Button>
+                }
+              />
+            ) : (
+              <div>
+                <PrepOrdersTable list={list} />
+                <Suspense fallback={null}>
+                  <UrlPagination page={page} total={count ?? 0} perPage={PAGE_SIZE} />
+                </Suspense>
+              </div>
+            )}
+          </>
         )}
       </div>
-
-      <Suspense fallback={null}>
-        <PrepOrdersFilter />
-      </Suspense>
-
-      {list.length === 0 ? (
-        <div className="border rounded-lg p-10 text-center text-sm text-muted-foreground">
-          {q ? "No prep orders match your search." : "No prep orders yet."}
-          {!q && isAdmin && (
-            <> <Link href="/prep-orders/new" className="underline">Create one</Link>.</>
-          )}
-        </div>
-      ) : (
-        <PrepOrdersTable list={list} />
-      )}
-      <PaginationBar page={page} totalPages={totalPages} pageSize={PAGE_SIZE} buildHref={buildHref} buildSizeHref={(s) => buildHref(1, s)} />
-    </div>
+    </Page>
   );
 }

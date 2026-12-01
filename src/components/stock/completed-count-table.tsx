@@ -2,37 +2,35 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { Pencil, Search } from "lucide-react";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Qty } from "@/components/shared/qty";
-import { cn } from "@/lib/utils";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
+  Autocomplete,
+  Banner,
+  Button,
+  ButtonGroup,
+  FilterBar,
+  FormControl,
+  Icon,
+  Input,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
   Table,
   TableBody,
   TableCell,
   TableHead,
-  TableHeader,
+  TableHeaderCell,
   TableRow,
-} from "@/components/ui/table";
+  Text,
+  Textarea,
+  Tooltip,
+  toast,
+} from "@/pixel";
+import { Pencil } from "@/pixel/icons";
+import { Qty } from "@/components/shared/qty";
+import { ITEM_TYPE_LABEL, Muted, SignedText, SubLine } from "@/components/stock/stock-ui";
 import { updateCountItemNote } from "@/app/actions/stock";
 
 export type CompletedCountItem = {
@@ -44,27 +42,27 @@ export type CompletedCountItem = {
   item: { name: string; brand: string | null; type: string } | null;
 };
 
-const TYPE_LABEL: Record<string, string> = {
-  ingredient: "Ingredient",
-  supply: "Asset",
-  product: "Product",
-  prep_item: "Prep item",
-};
+const NOTE_MAX = 300;
 
-const ALL = "__all__";
-
-function NoteCell({ itemId, note, canEdit }: { itemId: string; note: string | null; canEdit: boolean }) {
+function NoteCell({ itemId, itemName, note, canEdit }: { itemId: string; itemName: string; note: string | null; canEdit: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [val, setVal] = useState(note ?? "");
   const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function openEditor() {
+    setVal(note ?? "");
+    setError(null);
+    setOpen(true);
+  }
 
   async function save() {
     setPending(true);
     const res = await updateCountItemNote(itemId, val);
     setPending(false);
     if (!res.ok) {
-      toast.error(res.error);
+      setError(res.error);
       return;
     }
     toast.success("Note saved");
@@ -73,35 +71,59 @@ function NoteCell({ itemId, note, canEdit }: { itemId: string; note: string | nu
   }
 
   return (
-    <div className="group/note flex items-start justify-between gap-2">
-      <span className={note ? "" : "text-muted-foreground"}>{note || "—"}</span>
+    <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "var(--mp-spacing-2)" }}>
+      <span>{note || <Muted>—</Muted>}</span>
       {canEdit && (
-        <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (o) setVal(note ?? ""); }}>
-          <DialogTrigger asChild>
-            <Button variant="ghost" iconOnly className="shrink-0 opacity-0 group-hover/note:opacity-100" aria-label="Edit note">
-              <Pencil className="size-3.5" />
+        <>
+          <Tooltip content="Edit note">
+            <Button type="button" variant="ghost" iconOnly aria-label={`Edit note for ${itemName}`} onClick={openEditor}>
+              <Icon size="sm">
+                <Pencil />
+              </Icon>
             </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-sm">
-            <DialogHeader>
-              <DialogTitle>Edit note</DialogTitle>
-            </DialogHeader>
-            <Textarea value={val} onChange={(e) => setVal(e.target.value)} rows={3} maxLength={300} placeholder="Add a note…" />
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button variant="ghost">Cancel</Button>
-              </DialogClose>
-              <Button onClick={save} isDisabled={pending}>{pending ? "Saving..." : "Save"}</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+          </Tooltip>
+          <Modal isOpen={open} onClose={() => setOpen(false)} size="md" isCloseOnEsc={false} isCloseOnOverlayClick={false}>
+            <ModalContent>
+              <ModalHeader>
+                Edit note
+                <ModalCloseButton />
+              </ModalHeader>
+              <ModalBody>
+                <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+                  {error && <Banner variant="danger">{error}</Banner>}
+                  <FormControl label="Note" htmlFor={`note-${itemId}`} maxLength={NOTE_MAX} valueLength={val.length}>
+                    <Textarea
+                      id={`note-${itemId}`}
+                      value={val}
+                      onChange={(e) => setVal(e.target.value)}
+                      rows={3}
+                      maxLength={NOTE_MAX}
+                      isFullWidth
+                    />
+                  </FormControl>
+                </div>
+              </ModalBody>
+              <ModalFooter>
+                <ButtonGroup footer>
+                  <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button type="button" onClick={save} isLoading={pending}>
+                    Save changes
+                  </Button>
+                </ButtonGroup>
+              </ModalFooter>
+            </ModalContent>
+          </Modal>
+        </>
       )}
     </div>
   );
 }
 
+/** A finished (or view-only) count's items: read-only quantities and variance, with an editable note. */
 export function CompletedCountTable({ items, canEdit }: { items: CompletedCountItem[]; canEdit: boolean }) {
-  const [cat, setCat] = useState(ALL);
+  const [cat, setCat] = useState<string | null>(null);
   const [q, setQ] = useState("");
 
   const types = useMemo(
@@ -112,98 +134,89 @@ export function CompletedCountTable({ items, canEdit }: { items: CompletedCountI
   const shown = useMemo(
     () =>
       items.filter(
-        (i) =>
-          (cat === ALL || i.item?.type === cat) &&
-          (i.item?.name ?? "").toLowerCase().includes(q.trim().toLowerCase()),
+        (i) => (!cat || i.item?.type === cat) && (i.item?.name ?? "").toLowerCase().includes(q.trim().toLowerCase()),
       ),
     [items, cat, q],
   );
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <Select value={cat} onValueChange={setCat}>
-          <SelectTrigger className="w-full sm:w-48">
-            <SelectValue placeholder="All categories" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>All categories</SelectItem>
-            {types.map((t) => (
-              <SelectItem key={t} value={t}>
-                {TYPE_LABEL[t] ?? t}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <div className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input placeholder="Search items..." value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
-        </div>
-      </div>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
+      <FilterBar
+        left={
+          <Autocomplete
+            aria-label="Category"
+            placeholder="Category"
+            value={cat}
+            onChange={setCat}
+            isSearchable={false}
+            isClearable
+            isFullWidth={false}
+            options={types.map((t) => ({ value: t, label: ITEM_TYPE_LABEL[t] ?? t }))}
+          />
+        }
+        right={
+          <Input
+            variant="search"
+            aria-label="Search items"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onClear={() => setQ("")}
+          />
+        }
+      />
 
-      <div className="table-outer overflow-x-auto rounded-lg border">
-        <Table className="w-auto min-w-full table-fixed">
-          <TableHeader>
+      {shown.length === 0 ? (
+        <Text as="p" size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
+          No matching items.
+        </Text>
+      ) : (
+        <Table>
+          <TableHead>
             <TableRow>
-              <TableHead className="w-[240px]">Item</TableHead>
-              <TableHead className="w-[140px]">Category</TableHead>
-              <TableHead className="w-[150px] text-right">System qty</TableHead>
-              <TableHead className="w-[150px] text-right">Counted qty</TableHead>
-              <TableHead className="w-[150px] text-right">Variance</TableHead>
-              <TableHead className="w-[220px]">Note</TableHead>
+              <TableHeaderCell>Item</TableHeaderCell>
+              <TableHeaderCell>Category</TableHeaderCell>
+              <TableHeaderCell align="right">System qty</TableHeaderCell>
+              <TableHeaderCell align="right">Counted qty</TableHeaderCell>
+              <TableHeaderCell align="right">Variance</TableHeaderCell>
+              <TableHeaderCell>Note</TableHeaderCell>
             </TableRow>
-          </TableHeader>
+          </TableHead>
           <TableBody>
-            {shown.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={6} className="py-8 text-center text-sm text-muted-foreground">
-                  No matching items.
-                </TableCell>
-              </TableRow>
-            )}
             {shown.map((row) => {
               const counted = row.qty_counted;
               const variance = counted != null ? counted - row.qty_system : null;
+              const name = row.item?.name ?? "Deleted item";
               return (
                 <TableRow key={row.id}>
-                  <TableCell className="font-medium truncate">
-                    {row.item?.name ?? "Deleted item"}
-                    {row.item?.brand && <span className="block text-xs font-normal text-muted-foreground truncate">{row.item.brand}</span>}
+                  <TableCell>
+                    <span style={{ display: "block" }}>{name}</span>
+                    {row.item?.brand && <SubLine>{row.item.brand}</SubLine>}
                   </TableCell>
-                  <TableCell className="text-muted-foreground">{TYPE_LABEL[row.item?.type ?? ""] ?? "—"}</TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell>{ITEM_TYPE_LABEL[row.item?.type ?? ""] ?? "—"}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">
                     <Qty value={row.qty_system} unit={row.unit} />
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {counted != null ? <Qty value={counted} unit={row.unit} /> : <span className="text-muted-foreground">—</span>}
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    {counted != null ? <Qty value={counted} unit={row.unit} /> : <Muted>—</Muted>}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">
                     {variance == null ? (
-                      <span className="text-muted-foreground">—</span>
+                      <Muted>—</Muted>
                     ) : (
-                      <span
-                        className={cn(
-                          variance > 0
-                            ? "text-green-600 dark:text-green-400"
-                            : variance < 0
-                              ? "text-destructive"
-                              : "text-muted-foreground",
-                        )}
-                      >
-                        {variance > 0 ? "+" : ""}
+                      <SignedText value={variance}>
                         <Qty value={variance} unit={row.unit} />
-                      </span>
+                      </SignedText>
                     )}
                   </TableCell>
                   <TableCell>
-                    <NoteCell itemId={row.id} note={row.note} canEdit={canEdit} />
+                    <NoteCell itemId={row.id} itemName={name} note={row.note} canEdit={canEdit} />
                   </TableCell>
                 </TableRow>
               );
             })}
           </TableBody>
         </Table>
-      </div>
+      )}
     </div>
   );
 }
