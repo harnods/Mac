@@ -2,20 +2,26 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { ChevronDown } from "lucide-react";
-import { Button } from "@/pixel";
 import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator,
-  DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
+  Banner,
+  Button,
+  DeleteConfirmModal,
+  Popover,
+  PopoverDivider,
+  PopoverListItem,
+  PopoverSubmenu,
+  Text,
+  toast,
+} from "@/pixel";
+import { ChevronDown } from "@/pixel/icons";
 import { deleteCandidate, moveCandidatePosition, type HireComponent } from "@/app/actions/recruitment";
 import { HIRING_STAGES, HIRING_STAGE_LABEL, type HiringStage } from "@/lib/recruitment";
 import { useStageMove } from "@/components/recruitment/stage-move";
 
+/**
+ * The candidate page's title-bar "Actions" menu: Move to stage and Move to
+ * position open as submenus; Delete candidate (last) confirms first.
+ */
 export function CandidateActions({
   candidateId,
   openingId,
@@ -34,23 +40,34 @@ export function CandidateActions({
   hireComponents: HireComponent[];
 }) {
   const router = useRouter();
+  const [menuOpen, setMenuOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const stageMove = useStageMove(hireComponents);
 
   function handleDelete() {
     start(async () => {
       const res = await deleteCandidate(candidateId);
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        setDeleteError(res.error);
+        return;
+      }
       toast.success("Candidate deleted");
+      setConfirmOpen(false);
       router.push(`/hr/recruitment/${openingId}`);
     });
   }
 
   function moveTo(positionId: string, positionName: string) {
+    setMenuOpen(false);
     start(async () => {
       const res = await moveCandidatePosition(candidateId, positionId);
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        // A menu move has no field to show the failure under.
+        toast.error(res.error); // pixel-police-allow-toast-error
+        return;
+      }
       toast.success(`Moved to ${positionName} (Applied)`);
       router.push(`/hr/recruitment/${positionId}/c/${candidateId}`);
     });
@@ -60,57 +77,74 @@ export function CandidateActions({
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="secondary" isDisabled={pending || stageMove.pending}>Actions <ChevronDown className="size-4" /></Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-auto min-w-fit">
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger className="whitespace-nowrap">Move to stage</DropdownMenuSubTrigger>
-            <DropdownMenuSubContent>
-              {HIRING_STAGES.filter((s) => s !== stage).map((s) => (
-                <DropdownMenuItem
-                  key={s}
-                  className="whitespace-nowrap"
-                  // Defer so the menu finishes closing before a Reject/Hire dialog opens.
-                  onSelect={() => setTimeout(() => stageMove.requestMove({ id: candidateId, name, stage }, s), 0)}
-                >
-                  {HIRING_STAGE_LABEL[s]}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger className="whitespace-nowrap">Move to position</DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="max-h-72 overflow-y-auto">
-              {others.length === 0 ? (
-                <DropdownMenuLabel className="font-normal text-muted-foreground">No other positions</DropdownMenuLabel>
-              ) : (
-                others.map((p) => (
-                  <DropdownMenuItem key={p.id} className="whitespace-nowrap" onSelect={() => moveTo(p.id, p.name)}>{p.name}</DropdownMenuItem>
-                ))
-              )}
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem className="whitespace-nowrap" onSelect={(e) => { e.preventDefault(); setTimeout(() => setConfirmOpen(true), 0); }}>Delete candidate</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <Popover
+        isOpen={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        placement="bottom-end"
+        minWidth={200}
+        trigger={
+          <Button
+            rightIcon={<ChevronDown size={16} aria-hidden="true" />}
+            aria-expanded={menuOpen}
+            isLoading={pending || stageMove.pending}
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            Actions
+          </Button>
+        }
+      >
+        <PopoverSubmenu label="Move to stage">
+          {HIRING_STAGES.filter((s) => s !== stage).map((s) => (
+            <PopoverListItem
+              key={s}
+              onClick={() => {
+                setMenuOpen(false);
+                stageMove.requestMove({ id: candidateId, name, stage }, s);
+              }}
+            >
+              {HIRING_STAGE_LABEL[s]}
+            </PopoverListItem>
+          ))}
+        </PopoverSubmenu>
+        <PopoverSubmenu label="Move to position">
+          {others.length === 0 ? (
+            <PopoverListItem disabled>No other positions</PopoverListItem>
+          ) : (
+            others.map((p) => (
+              <PopoverListItem key={p.id} onClick={() => moveTo(p.id, p.name)}>
+                {p.name}
+              </PopoverListItem>
+            ))
+          )}
+        </PopoverSubmenu>
+        <PopoverDivider />
+        <PopoverListItem
+          onClick={() => {
+            setMenuOpen(false);
+            setDeleteError(null);
+            setConfirmOpen(true);
+          }}
+        >
+          Delete candidate
+        </PopoverListItem>
+      </Popover>
 
       {stageMove.dialogs}
 
-      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete {name}?</DialogTitle>
-            <DialogDescription>This removes the candidate, their résumé, photo and comments. This cannot be undone.</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
-            <Button isDisabled={pending} onClick={handleDelete}>{pending ? "Deleting..." : "Delete"}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DeleteConfirmModal
+        isOpen={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={handleDelete}
+        isLoading={pending}
+        object={name}
+        confirmLabel="Delete candidate"
+        description={
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
+            {deleteError && <Banner variant="danger">{deleteError}</Banner>}
+            <Text>This removes the candidate, their résumé, photo and comments. Deleted candidates cannot be restored.</Text>
+          </div>
+        }
+      />
     </>
   );
 }

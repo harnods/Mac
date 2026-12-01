@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
+import { Button, EmptyState, Page } from "@/pixel";
 import { MasterDataManager } from "@/components/employees/master-data-manager";
 import { AddMasterDataButton } from "@/components/employees/add-master-data-button";
 import { MasterDataFilter } from "@/components/employees/master-data-filter";
@@ -34,30 +35,52 @@ export default async function JobLevelsPage({
   }
   const items = ((data ?? []) as unknown as { id: string; name: string; updated_at: string; updater: { full_name: string | null; email: string } | null }[])
     .map((it) => ({ ...it, crew_count: counts.get(it.id) ?? 0 }));
+  const isFiltered = !!q.trim();
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Job levels</h1>
-        {isAdmin && (
-          <AddMasterDataButton
-            title="Job level"
-            onCreate={createJobLevel}
+    <Page
+      title="Job levels"
+      actions={isAdmin ? <AddMasterDataButton title="Job level" onCreate={createJobLevel} /> : undefined}
+    >
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+        {items.length === 0 && !isFiltered ? (
+          <EmptyState
+            title="No job levels"
+            description="Job levels will appear here."
+            action={
+              isAdmin ? (
+                <AddMasterDataButton variant="secondary" title="Job level" onCreate={createJobLevel} />
+              ) : undefined
+            }
           />
+        ) : (
+          <>
+            <Suspense fallback={null}>
+              <MasterDataFilter label="Search job levels" title="Job level" />
+            </Suspense>
+            {items.length === 0 ? (
+              <EmptyState
+                inline
+                title="No results found"
+                description="Try another search."
+                action={
+                  <Button variant="secondary" href="/hr/job-levels">
+                    Clear all filters
+                  </Button>
+                }
+              />
+            ) : (
+              <MasterDataManager
+                title="Job level"
+                items={items}
+                isAdmin={isAdmin}
+                onUpdate={updateJobLevel}
+                onDelete={deleteJobLevel}
+              />
+            )}
+          </>
         )}
       </div>
-
-      <Suspense fallback={null}>
-        <MasterDataFilter placeholder="Search job levels..." title="Job level" />
-      </Suspense>
-
-      <MasterDataManager
-        title="Job level"
-        items={items}
-        isAdmin={isAdmin}
-        onUpdate={updateJobLevel}
-        onDelete={deleteJobLevel}
-      />
-    </div>
+    </Page>
   );
 }

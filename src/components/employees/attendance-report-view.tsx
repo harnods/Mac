@@ -1,27 +1,27 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Download, Info } from "lucide-react";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
-import { formatDate } from "@/lib/format";
 import {
+  Autocomplete,
+  Button,
+  ContentList,
+  EmptyState,
+  FilterBar,
+  Icon,
+  Input,
   Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   Table,
   TableBody,
   TableCell,
   TableHead,
-  TableHeader,
+  TableHeaderCell,
   TableRow,
-} from "@/components/ui/table";
+  Text,
+  Tooltip,
+} from "@/pixel";
+import { Download, Info } from "@/pixel/icons";
+import { formatDate } from "@/lib/format";
 
 export type ReportRow = {
   employeeId: string;
@@ -42,38 +42,60 @@ export type ReportRow = {
   joinedDate: string | null; // set when the crew joined mid-period (prorated)
 };
 
-const ALL = "__all__";
+const muted = { color: "var(--mp-colors-text-secondary)" } as const;
+
+/** A small info glyph that explains a value on hover/focus. */
+function Hint({ text }: { text: string }) {
+  return (
+    <Tooltip content={text} placement="top">
+      <span tabIndex={0} aria-label={text} style={{ display: "inline-flex", cursor: "help", ...muted }}>
+        <Icon size="sm">
+          <Info aria-hidden="true" />
+        </Icon>
+      </span>
+    </Tooltip>
+  );
+}
 
 /** Column header with an optional info tooltip explaining what it counts. */
-function Th({ label, hint, className }: { label: string; hint?: string; className?: string }) {
+function Th({ label, hint, align }: { label: string; hint?: string; align?: "right" }) {
   return (
-    <TableHead className={className}>
+    <TableHeaderCell align={align}>
       {hint ? (
-        <span className="inline-flex items-center gap-1">
+        <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-1)" }}>
           {label}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Info className="size-3.5 cursor-help text-muted-foreground" />
-            </TooltipTrigger>
-            <TooltipContent>{hint}</TooltipContent>
-          </Tooltip>
+          <Hint text={hint} />
         </span>
       ) : (
         label
       )}
-    </TableHead>
+    </TableHeaderCell>
   );
 }
 
-function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
   return (
-    <div className="rounded-lg border p-4">
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
-      {hint && <div className="mt-0.5 text-xs text-muted-foreground">{hint}</div>}
-    </div>
+    <ContentList label={label}>
+      <Text as="span" size="h2" weight="semiBold" style={{ display: "block" }}>
+        {value}
+      </Text>
+      {hint && (
+        <Text as="span" size="body-small" style={{ display: "block", ...muted }}>
+          {hint}
+        </Text>
+      )}
+    </ContentList>
   );
 }
+
+const warn = (n: number) =>
+  n ? (
+    <Text as="span" style={{ color: "var(--mp-colors-text-warning)" }}>
+      {n}
+    </Text>
+  ) : (
+    "—"
+  );
 
 export function AttendanceReportView({
   rows,
@@ -90,14 +112,14 @@ export function AttendanceReportView({
 }) {
   const router = useRouter();
   const params = useSearchParams();
-  const [dept, setDept] = useState(ALL);
+  const [dept, setDept] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
   const shown = useMemo(
     () =>
       rows.filter(
         (r) =>
-          (dept === ALL || r.department === departments.find((d) => d.id === dept)?.name) &&
+          (!dept || r.department === departments.find((d) => d.id === dept)?.name) &&
           r.name.toLowerCase().includes(search.trim().toLowerCase()),
       ),
     [rows, dept, search, departments],
@@ -108,10 +130,6 @@ export function AttendanceReportView({
     const working = shown.reduce((s, r) => s + r.workingDays, 0);
     return {
       crew: shown.length,
-      present,
-      absent: shown.reduce((s, r) => s + r.absent, 0),
-      late: shown.reduce((s, r) => s + r.late, 0),
-      overtime: shown.reduce((s, r) => s + r.overtimeHours, 0),
       rate: working > 0 ? present / working : 0,
     };
   }, [shown]);
@@ -152,104 +170,144 @@ export function AttendanceReportView({
     URL.revokeObjectURL(url);
   }
 
+  const isFiltered = !!dept || !!search.trim();
+
   return (
-    <TooltipProvider>
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <Select value={ym} onValueChange={onMonth}>
-            <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
-            <SelectContent>{monthOptions.map((o) => <SelectItem key={o.key} value={o.key}>{o.label}</SelectItem>)}</SelectContent>
-          </Select>
-          {departments.length > 0 && (
-            <Select value={dept} onValueChange={setDept}>
-              <SelectTrigger className="w-44"><SelectValue placeholder="All departments" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>All departments</SelectItem>
-                {departments.map((d) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          <Input placeholder="Search crew..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full sm:w-56" />
-          <Button variant="secondary" onClick={exportCsv}><Download className="size-4" /> Export</Button>
-        </div>
-      </div>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+      <FilterBar
+        left={
+          <>
+            <Select
+              aria-label="Month"
+              value={ym}
+              onChange={(e) => onMonth(e.target.value)}
+              options={monthOptions.map((o) => ({ value: o.key, label: o.label }))}
+            />
+            {departments.length > 0 && (
+              <Autocomplete
+                aria-label="Department"
+                placeholder="Department"
+                value={dept}
+                onChange={setDept}
+                isClearable
+                isFullWidth={false}
+                options={departments.map((d) => ({ value: d.id, label: d.name }))}
+              />
+            )}
+          </>
+        }
+        right={
+          <>
+            <Tooltip content="Export" placement="bottom">
+              <Button variant="secondary" iconOnly aria-label="Export" onClick={exportCsv}>
+                <Icon size="sm">
+                  <Download />
+                </Icon>
+              </Button>
+            </Tooltip>
+            <Input
+              variant="search"
+              aria-label="Search crew"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onClear={() => setSearch("")}
+              isClearable
+              style={{ minWidth: 240, maxWidth: 320 }}
+            />
+          </>
+        }
+      />
 
-      <div className="text-sm text-muted-foreground">Period <span className="text-foreground">{periodLabel}</span></div>
+      <Text as="span" style={muted}>
+        Period <Text as="span">{periodLabel}</Text>
+      </Text>
 
-      <div className="grid max-w-lg grid-cols-2 gap-3">
-        <StatCard label="Crew in report" value={String(totals.crew)} />
-        <StatCard
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+          gap: "var(--mp-spacing-6)",
+          maxWidth: "var(--form-max-width)",
+        }}
+      >
+        <Stat label="Crew in report" value={String(totals.crew)} />
+        <Stat
           label="Attendance rate"
           value={`${Math.round(totals.rate * 100)}%`}
           hint="Days clocked in ÷ scheduled working days (all crew shown)"
         />
       </div>
 
-      <div className="border table-outer rounded-lg overflow-x-auto">
-        <Table className="w-auto min-w-full table-fixed">
-          <TableHeader>
+      {shown.length === 0 ? (
+        isFiltered ? (
+          <EmptyState
+            inline
+            title="No results found"
+            description="Try another search or department."
+            action={
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setDept(null);
+                  setSearch("");
+                }}
+              >
+                Clear all filters
+              </Button>
+            }
+          />
+        ) : (
+          <EmptyState inline title="No crew in this period" description="Pick another month." />
+        )
+      ) : (
+        <Table>
+          <TableHead>
             <TableRow>
-              <Th label="Crew" className="w-[200px]" />
-              <Th label="Department" className="w-[150px]" />
-              <Th label="Present" className="w-[100px]" hint="Days clocked in ÷ scheduled working days." />
-              <Th label="Day off" className="w-[90px]" hint="Scheduled days off in this period." />
-              <Th label="No schedule" className="w-[110px]" hint="Part-timer days with no shift rostered — not counted as absent." />
-              <Th label="Absent" className="w-[90px]" hint="Scheduled working days with no attendance (excludes No schedule)." />
-              <Th label="No clock-in" className="w-[120px]" hint="Days with a shift but the crew never tapped clock-in." />
-              <Th label="No clock-out" className="w-[120px]" hint="Days the crew clocked in but never tapped clock-out." />
-              <Th label="Late" className="w-[80px]" hint="Days clocked in after the shift start (beyond grace)." />
-              <Th label="Early leave" className="w-[110px]" hint="Days clocked out before the shift end (beyond grace)." />
-              <Th label="Worked (h)" className="w-[100px]" hint="Total net worked hours (breaks excluded)." />
-              <Th label="Overtime (h)" className="w-[110px]" hint="Approved overtime hours in this period." />
-              <Th label="Rate" className="w-[90px]" hint="Present days ÷ scheduled working days." />
+              <Th label="Crew" />
+              <Th label="Department" />
+              <Th label="Present" align="right" hint="Days clocked in ÷ scheduled working days." />
+              <Th label="Day off" align="right" hint="Scheduled days off in this period." />
+              <Th label="No schedule" align="right" hint="Part-timer days with no shift rostered — not counted as absent." />
+              <Th label="Absent" align="right" hint="Scheduled working days with no attendance (excludes No schedule)." />
+              <Th label="No clock-in" align="right" hint="Days with a shift but the crew never tapped clock-in." />
+              <Th label="No clock-out" align="right" hint="Days the crew clocked in but never tapped clock-out." />
+              <Th label="Late" align="right" hint="Days clocked in after the shift start (beyond grace)." />
+              <Th label="Early leave" align="right" hint="Days clocked out before the shift end (beyond grace)." />
+              <Th label="Worked (h)" align="right" hint="Total net worked hours (breaks excluded)." />
+              <Th label="Overtime (h)" align="right" hint="Approved overtime hours in this period." />
+              <Th label="Rate" align="right" hint="Present days ÷ scheduled working days." />
             </TableRow>
-          </TableHeader>
+          </TableHead>
           <TableBody>
-            {shown.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={13} className="py-8 text-center text-sm text-muted-foreground">No crew match.</TableCell>
-              </TableRow>
-            )}
             {shown.map((r) => (
               <TableRow key={r.employeeId}>
-                <TableCell className="font-medium truncate">{r.name}</TableCell>
-                <TableCell className="text-sm">{r.department ?? <span className="text-muted-foreground">—</span>}</TableCell>
-                <TableCell className="text-sm tabular-nums">{r.present}/{r.workingDays}</TableCell>
-                <TableCell className="text-sm tabular-nums">{r.dayOff || "—"}</TableCell>
-                <TableCell className="text-sm tabular-nums text-muted-foreground">{r.noSchedule || "—"}</TableCell>
-                <TableCell className="text-sm tabular-nums">
-                  <span className="inline-flex items-center gap-1">
+                <TableCell>{r.name}</TableCell>
+                <TableCell>{r.department ?? "—"}</TableCell>
+                <TableCell align="right">
+                  {r.present}/{r.workingDays}
+                </TableCell>
+                <TableCell align="right">{r.dayOff || "—"}</TableCell>
+                <TableCell align="right">{r.noSchedule || "—"}</TableCell>
+                <TableCell align="right">
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-1)" }}>
                     {r.absent || "—"}
                     {r.joinedDate && (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Info className="size-3.5 cursor-help text-muted-foreground" />
-                        </TooltipTrigger>
-                        <TooltipContent>Joined {formatDate(r.joinedDate)} — days before aren&rsquo;t counted as absent.</TooltipContent>
-                      </Tooltip>
+                      <Hint text={`Joined ${formatDate(r.joinedDate)} — days before aren’t counted as absent.`} />
                     )}
                   </span>
                 </TableCell>
-                <TableCell className="text-sm tabular-nums">
-                  {r.noClockIn ? <span className="text-amber-600 dark:text-amber-400">{r.noClockIn}</span> : "—"}
-                </TableCell>
-                <TableCell className="text-sm tabular-nums">
-                  {r.noClockOut ? <span className="text-amber-600 dark:text-amber-400">{r.noClockOut}</span> : "—"}
-                </TableCell>
-                <TableCell className="text-sm tabular-nums">{r.late || "—"}</TableCell>
-                <TableCell className="text-sm tabular-nums">{r.earlyLeave || "—"}</TableCell>
-                <TableCell className="text-sm tabular-nums">{r.workedHours}h</TableCell>
-                <TableCell className="text-sm tabular-nums">{r.overtimeHours ? `${r.overtimeHours}h` : "—"}</TableCell>
-                <TableCell className="text-sm tabular-nums">{Math.round(r.rate * 100)}%</TableCell>
+                <TableCell align="right">{warn(r.noClockIn)}</TableCell>
+                <TableCell align="right">{warn(r.noClockOut)}</TableCell>
+                <TableCell align="right">{r.late || "—"}</TableCell>
+                <TableCell align="right">{r.earlyLeave || "—"}</TableCell>
+                <TableCell align="right">{r.workedHours}h</TableCell>
+                <TableCell align="right">{r.overtimeHours ? `${r.overtimeHours}h` : "—"}</TableCell>
+                <TableCell align="right">{Math.round(r.rate * 100)}%</TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
-      </div>
+      )}
     </div>
-    </TooltipProvider>
   );
 }

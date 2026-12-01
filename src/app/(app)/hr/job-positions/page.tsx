@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
+import { Button, EmptyState, Page } from "@/pixel";
 import { MasterDataManager } from "@/components/employees/master-data-manager";
 import { AddMasterDataButton } from "@/components/employees/add-master-data-button";
 import { MasterDataFilter } from "@/components/employees/master-data-filter";
@@ -36,34 +37,57 @@ export default async function JobPositionsPage({
   const items = ((data ?? []) as unknown as { id: string; name: string; department_id: string | null; departments: { id: string; name: string } | null; updated_at: string; updater: { full_name: string | null; email: string } | null }[])
     .map((it) => ({ ...it, crew_count: counts.get(it.id) ?? 0 }));
   const departments = (departmentsData ?? []) as { id: string; name: string }[];
+  const isFiltered = !!q.trim();
+
+  const addButton = (variant: "primary" | "secondary") => (
+    <AddMasterDataButton
+      variant={variant}
+      title="Job position"
+      departmentOptions={departments}
+      onCreateDepartment={createDepartment}
+      onCreate={createJobPosition}
+    />
+  );
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Job positions</h1>
-        {isAdmin && (
-          <AddMasterDataButton
-            title="Job position"
-            departmentOptions={departments}
-            onCreateDepartment={createDepartment}
-            onCreate={createJobPosition}
+    <Page title="Job positions" actions={isAdmin ? addButton("primary") : undefined}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+        {items.length === 0 && !isFiltered ? (
+          <EmptyState
+            title="No job positions"
+            description="Job positions will appear here."
+            action={isAdmin ? addButton("secondary") : undefined}
           />
+        ) : (
+          <>
+            <Suspense fallback={null}>
+              <MasterDataFilter label="Search job positions" title="Job position" />
+            </Suspense>
+            {items.length === 0 ? (
+              <EmptyState
+                inline
+                title="No results found"
+                description="Try another search."
+                action={
+                  <Button variant="secondary" href="/hr/job-positions">
+                    Clear all filters
+                  </Button>
+                }
+              />
+            ) : (
+              <MasterDataManager
+                title="Job position"
+                items={items}
+                isAdmin={isAdmin}
+                departmentOptions={departments}
+                onCreateDepartment={createDepartment}
+                onUpdate={updateJobPosition}
+                onDelete={deleteJobPosition}
+              />
+            )}
+          </>
         )}
       </div>
-
-      <Suspense fallback={null}>
-        <MasterDataFilter placeholder="Search job positions..." title="Job position" />
-      </Suspense>
-
-      <MasterDataManager
-        title="Job position"
-        items={items}
-        isAdmin={isAdmin}
-        departmentOptions={departments}
-        onCreateDepartment={createDepartment}
-        onUpdate={updateJobPosition}
-        onDelete={deleteJobPosition}
-      />
-    </div>
+    </Page>
   );
 }

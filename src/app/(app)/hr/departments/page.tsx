@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
+import { Button, EmptyState, Page } from "@/pixel";
 import { MasterDataManager } from "@/components/employees/master-data-manager";
 import { AddMasterDataButton } from "@/components/employees/add-master-data-button";
 import { MasterDataFilter } from "@/components/employees/master-data-filter";
@@ -31,25 +32,52 @@ export default async function DepartmentsPage({
   }
   const items = ((data ?? []) as unknown as { id: string; name: string; updated_at: string; updater: { full_name: string | null; email: string } | null }[])
     .map((it) => ({ ...it, crew_count: counts.get(it.id) ?? 0 }));
+  const isFiltered = !!q.trim();
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Departments</h1>
-        {isAdmin && <AddMasterDataButton title="Department" onCreate={createDepartment} />}
+    <Page
+      title="Departments"
+      actions={isAdmin ? <AddMasterDataButton title="Department" onCreate={createDepartment} /> : undefined}
+    >
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+        {items.length === 0 && !isFiltered ? (
+          <EmptyState
+            title="No departments"
+            description="Departments will appear here."
+            action={
+              isAdmin ? (
+                <AddMasterDataButton variant="secondary" title="Department" onCreate={createDepartment} />
+              ) : undefined
+            }
+          />
+        ) : (
+          <>
+            <Suspense fallback={null}>
+              <MasterDataFilter label="Search departments" title="Department" />
+            </Suspense>
+            {items.length === 0 ? (
+              <EmptyState
+                inline
+                title="No results found"
+                description="Try another search."
+                action={
+                  <Button variant="secondary" href="/hr/departments">
+                    Clear all filters
+                  </Button>
+                }
+              />
+            ) : (
+              <MasterDataManager
+                title="Department"
+                items={items}
+                isAdmin={isAdmin}
+                onUpdate={updateDepartment}
+                onDelete={deleteDepartment}
+              />
+            )}
+          </>
+        )}
       </div>
-
-      <Suspense fallback={null}>
-        <MasterDataFilter placeholder="Search departments..." title="Department" />
-      </Suspense>
-
-      <MasterDataManager
-        title="Department"
-        items={items}
-        isAdmin={isAdmin}
-        onUpdate={updateDepartment}
-        onDelete={deleteDepartment}
-      />
-    </div>
+    </Page>
   );
 }

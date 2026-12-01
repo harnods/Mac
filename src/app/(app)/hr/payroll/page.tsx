@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { Badge, Banner, EmptyState, FilterBar, Page, Text, badgeColor } from "@/pixel";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
 import { getPayrollSettingsVersions } from "@/app/actions/payroll";
@@ -6,7 +8,7 @@ import { activeSettingsVersion } from "@/lib/payroll-settings";
 import { getRunByAnchor } from "@/app/actions/payroll-run";
 import { payrollPeriod, currentPeriodAnchor } from "@/lib/payroll";
 import { formatRp, formatDate } from "@/lib/format";
-import { PayrollRunBar } from "@/components/employees/payroll-run-bar";
+import { PayrollMonthSelect, PayrollRunActions } from "@/components/employees/payroll-run-bar";
 import { PayrollTable, type PayrollRow } from "@/components/employees/payroll-table";
 
 export const dynamic = "force-dynamic";
@@ -131,51 +133,90 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
   const totalThp = rows.reduce((s, r) => s + (r.payslip?.thp ?? 0), 0);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Payroll</h1>
-        <PayrollRunBar
-          ym={ym}
-          monthOptions={monthOptions}
-          anchorYear={anchorYear}
-          anchorMonth={anchorMonth}
-          runId={run?.id ?? null}
-          status={run?.status ?? null}
-          sentAt={run?.sent_at ?? null}
-          isAdmin={isAdmin}
+    <Page
+      title="Payroll"
+      titleAdornment={
+        run?.status === "draft" ? (
+          <Badge color={badgeColor("preview")}>Preview</Badge>
+        ) : run?.status === "finalized" ? (
+          <Badge color={badgeColor("finalized")}>Confirmed</Badge>
+        ) : undefined
+      }
+      actions={
+        isAdmin ? (
+          <PayrollRunActions
+            anchorYear={anchorYear}
+            anchorMonth={anchorMonth}
+            runId={run?.id ?? null}
+            status={run?.status ?? null}
+            sentAt={run?.sent_at ?? null}
+          />
+        ) : undefined
+      }
+    >
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+        <FilterBar
+          left={
+            <>
+              <Suspense fallback={null}>
+                <PayrollMonthSelect ym={ym} monthOptions={monthOptions} />
+              </Suspense>
+              <Text as="span" style={{ color: "var(--mp-colors-text-secondary)" }}>
+                Period{" "}
+                <Text as="span">
+                  {formatDate(period.start)} – {formatDate(period.end)}
+                </Text>
+                {run && (
+                  <>
+                    {" "}· Payday <Text as="span">{formatDate(run.payday)}</Text>
+                  </>
+                )}
+              </Text>
+            </>
+          }
         />
+
+        {run?.status === "draft" && (
+          <Banner variant="warning" title="Preview">
+            Review the figures below, then Confirm payroll. Payslips aren&rsquo;t shared with crew until confirmed.
+          </Banner>
+        )}
+        {run?.status === "finalized" && (
+          <Banner variant="success" title="Confirmed">
+            {run.sent_at
+              ? `Payslips sent ${formatDate(run.sent_at)}.`
+              : "Payslips are visible on each crew’s profile. You can send them now."}
+          </Banner>
+        )}
+        {!run && (
+          <Banner variant="info">
+            Preview below — review each crew&rsquo;s components and add any one-time items, then Run payroll to compute.
+          </Banner>
+        )}
+
+        {rows.length === 0 ? (
+          <EmptyState inline title="No crew in this period" description="Pick another month." />
+        ) : (
+          <PayrollTable
+            rows={rows}
+            components={componentOptions}
+            anchorYear={anchorYear}
+            anchorMonth={anchorMonth}
+            isAdmin={isAdmin}
+          />
+        )}
+
+        {run && rows.length > 0 && (
+          <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "baseline", gap: "var(--mp-spacing-2)" }}>
+            <Text as="span" style={{ color: "var(--mp-colors-text-secondary)" }}>
+              Total take home pay
+            </Text>
+            <Text as="span" size="h3" weight="semiBold">
+              {formatRp(totalThp)}
+            </Text>
+          </div>
+        )}
       </div>
-
-      <div className="text-sm text-muted-foreground">
-        Period <span className="text-foreground">{formatDate(period.start)} – {formatDate(period.end)}</span>
-        {run && <> · Payday <span className="text-foreground">{formatDate(run.payday)}</span></>}
-      </div>
-
-      {run?.status === "draft" && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-900/20 dark:text-amber-300">
-          <span className="font-medium">Preview.</span> Review the figures below, then Confirm payroll. Payslips aren&rsquo;t shared with crew until confirmed.
-        </div>
-      )}
-      {run?.status === "finalized" && (
-        <div className="rounded-lg border border-green-300 bg-green-50 px-4 py-2.5 text-sm text-green-800 dark:border-green-900/50 dark:bg-green-900/20 dark:text-green-400">
-          <span className="font-medium">Confirmed.</span> {run.sent_at ? `Payslips sent ${formatDate(run.sent_at)}.` : "Payslips are visible on each crew’s profile. You can send them now."}
-        </div>
-      )}
-
-      {!run && (
-        <div className="rounded-lg border border-dashed px-4 py-2.5 text-sm text-muted-foreground">
-          Preview below — review each crew&rsquo;s components and add any one-time items, then Run payroll to compute.
-        </div>
-      )}
-
-      <PayrollTable rows={rows} components={componentOptions} anchorYear={anchorYear} anchorMonth={anchorMonth} isAdmin={isAdmin} />
-
-      {run && rows.length > 0 && (
-        <div className="flex justify-end text-sm">
-          <span className="text-muted-foreground">Total take home pay:&nbsp;</span>
-          <span className="font-semibold tabular-nums">{formatRp(totalThp)}</span>
-        </div>
-      )}
-    </div>
+    </Page>
   );
 }

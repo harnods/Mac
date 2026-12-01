@@ -37,6 +37,14 @@ const BADGE_COLOR: Record<string, BadgeColor> = {
   not_working: "announcement",
   // refused / failed
   rejected: "critical",
+  // HR: payroll runs, hiring stages, locked master data
+  hired: "completed",
+  applied: "information",
+  screening: "information",
+  interview: "information",
+  offer: "warning",
+  preview: "warning",
+  default: "announcement",
 };
 
 export function badgeColor(status: string): BadgeColor {

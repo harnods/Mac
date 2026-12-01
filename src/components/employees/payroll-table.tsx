@@ -1,13 +1,26 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { Fragment, useState, useTransition, type CSSProperties, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { ChevronRight, Plus, Trash2 } from "lucide-react";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Banner,
+  Button,
+  ButtonGroup,
+  FormControl,
+  Icon,
+  Input,
+  Select,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  Text,
+  Tooltip,
+} from "@/pixel";
+import { ChevronDown, ChevronRight, Trash2 } from "@/pixel/icons";
+import { cleanDecimal } from "@/components/shared/decimal";
 import { formatRp } from "@/lib/format";
 import { addPayrollAdjustment, deletePayrollAdjustment } from "@/app/actions/payroll-run";
 
@@ -41,12 +54,18 @@ export type PayrollRow = {
   } | null;
 };
 
-const dash = <span className="text-muted-foreground">—</span>;
 const UNIT_LABEL: Record<RateUnit, string> = { day: "/day", week: "/week", month: "/month" };
+const muted: CSSProperties = { display: "block", color: "var(--mp-colors-text-secondary)" };
+const stack = (gap: string): CSSProperties => ({ display: "flex", flexDirection: "column", gap });
 
 const rateCaption = (amount: number, unit: RateUnit, perAttendance: boolean) =>
   `Rp ${amount.toLocaleString("id-ID")} ${UNIT_LABEL[unit]}${unit === "day" && perAttendance ? " · per attendance" : ""}`;
 
+/**
+ * The payroll run as a Pixel Table: one row per crew, the whole row expands
+ * to show their earning and deduction components (and, for admins, one-time
+ * components to add or remove before the run is confirmed).
+ */
 export function PayrollTable({
   rows, components, anchorYear, anchorMonth, isAdmin,
 }: {
@@ -57,56 +76,90 @@ export function PayrollTable({
   isAdmin: boolean;
 }) {
   const [open, setOpen] = useState<Set<string>>(new Set());
-  const toggle = (id: string) => setOpen((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const toggle = (id: string) =>
+    setOpen((p) => {
+      const n = new Set(p);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
 
   return (
-    <div className="border table-outer rounded-lg overflow-x-auto">
-      <table className="w-full min-w-[900px] text-sm">
-        <thead>
-          <tr className="bg-muted/50 border-b">
-            <th className="w-8" />
-            <th className="px-3 py-2 text-left font-medium">Crew</th>
-            <th className="px-3 py-2 text-left font-medium w-[110px]">Present</th>
-            <th className="px-3 py-2 text-left font-medium w-[90px]">Absent</th>
-            <th className="px-3 py-2 text-left font-medium w-[140px]">Earnings</th>
-            <th className="px-3 py-2 text-left font-medium w-[140px]">Deductions</th>
-            <th className="px-3 py-2 text-left font-medium w-[150px]">Take home pay</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.length === 0 && (
-            <tr><td colSpan={7} className="py-8 text-center text-muted-foreground">No crew in this period.</td></tr>
-          )}
-          {rows.map((r) => {
-            const isOpen = open.has(r.id);
-            const ps = r.payslip;
-            return (
-              <>
-                <tr key={r.id} className="border-b last:border-b-0 hover:bg-muted/30 cursor-pointer" onClick={() => toggle(r.id)}>
-                  <td className="pl-3 text-muted-foreground">
-                    <ChevronRight className={`size-4 transition-transform ${isOpen ? "rotate-90" : ""}`} />
-                  </td>
-                  <td className="px-3 py-2 font-medium">{r.name}</td>
-                  <td className="px-3 py-2 tabular-nums">{ps ? (r.isPartTime ? `${ps.present_days}d` : `${ps.present_days}/${ps.working_days}`) : (r.presentDays ? `${r.presentDays}d` : dash)}</td>
-                  <td className="px-3 py-2 tabular-nums">{ps ? (ps.absent_days || dash) : dash}</td>
-                  <td className="px-3 py-2 tabular-nums">{ps ? formatRp(ps.earnings_total) : dash}</td>
-                  <td className="px-3 py-2 tabular-nums">{ps ? (ps.deductions_total ? `−${formatRp(ps.deductions_total)}` : dash) : dash}</td>
-                  <td className="px-3 py-2 font-medium tabular-nums">{ps ? formatRp(ps.thp) : dash}</td>
-                </tr>
-                {isOpen && (
-                  <tr className="border-b last:border-b-0 bg-muted/20">
-                    <td />
-                    <td colSpan={6} className="px-3 py-3">
-                      <PayrollDetail row={r} components={components} anchorYear={anchorYear} anchorMonth={anchorMonth} isAdmin={isAdmin} />
-                    </td>
-                  </tr>
-                )}
-              </>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <Table>
+      <TableHead>
+        <TableRow>
+          <TableHeaderCell aria-label="Expand" />
+          <TableHeaderCell>Crew</TableHeaderCell>
+          <TableHeaderCell align="right">Present</TableHeaderCell>
+          <TableHeaderCell align="right">Absent</TableHeaderCell>
+          <TableHeaderCell align="right">Earnings</TableHeaderCell>
+          <TableHeaderCell align="right">Deductions</TableHeaderCell>
+          <TableHeaderCell align="right">Take home pay</TableHeaderCell>
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {rows.map((r) => {
+          const isOpen = open.has(r.id);
+          const ps = r.payslip;
+          return (
+            <Fragment key={r.id}>
+              <TableRow interactive onClick={() => toggle(r.id)} aria-expanded={isOpen}>
+                <TableCell>
+                  <Tooltip content={isOpen ? "Hide components" : "Show components"} placement="right">
+                    <Button
+                      variant="ghost"
+                      iconOnly
+                      aria-label={isOpen ? `Hide components for ${r.name}` : `Show components for ${r.name}`}
+                      aria-expanded={isOpen}
+                      onClick={(e: MouseEvent) => {
+                        e.stopPropagation();
+                        toggle(r.id);
+                      }}
+                    >
+                      <Icon size="sm">{isOpen ? <ChevronDown /> : <ChevronRight />}</Icon>
+                    </Button>
+                  </Tooltip>
+                </TableCell>
+                <TableCell>{r.name}</TableCell>
+                <TableCell align="right">
+                  {ps
+                    ? r.isPartTime
+                      ? `${ps.present_days}d`
+                      : `${ps.present_days}/${ps.working_days}`
+                    : r.presentDays
+                      ? `${r.presentDays}d`
+                      : "—"}
+                </TableCell>
+                <TableCell align="right">{ps ? ps.absent_days || "—" : "—"}</TableCell>
+                <TableCell align="right" className="pxl-datatable__td--nowrap">
+                  {ps ? formatRp(ps.earnings_total) : "—"}
+                </TableCell>
+                <TableCell align="right" className="pxl-datatable__td--nowrap">
+                  {ps && ps.deductions_total ? `−${formatRp(ps.deductions_total)}` : "—"}
+                </TableCell>
+                <TableCell align="right" className="pxl-datatable__td--nowrap">
+                  {ps ? formatRp(ps.thp) : "—"}
+                </TableCell>
+              </TableRow>
+              {isOpen && (
+                <TableRow>
+                  <TableCell />
+                  <TableCell colSpan={6}>
+                    <PayrollDetail
+                      row={r}
+                      components={components}
+                      anchorYear={anchorYear}
+                      anchorMonth={anchorMonth}
+                      isAdmin={isAdmin}
+                    />
+                  </TableCell>
+                </TableRow>
+              )}
+            </Fragment>
+          );
+        })}
+      </TableBody>
+    </Table>
   );
 }
 
@@ -120,6 +173,8 @@ function PayrollDetail({ row, components, anchorYear, anchorMonth, isAdmin }: {
   const [adding, setAdding] = useState<"earning" | "deduction" | null>(null);
   const [componentId, setComponentId] = useState("");
   const [amount, setAmount] = useState("");
+  const [errors, setErrors] = useState<{ component?: string; amount?: string }>({});
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const ps = row.payslip;
   const selected = components.find((c) => c.id === componentId);
@@ -153,9 +208,21 @@ function PayrollDetail({ row, components, anchorYear, anchorMonth, isAdmin }: {
     return line ? line.amount : null;
   }
 
+  function resetForm() {
+    setAdding(null);
+    setComponentId("");
+    setAmount("");
+    setErrors({});
+    setServerError(null);
+  }
+
   function add(kind: "earning" | "deduction") {
-    if (!selected) { toast.error("Select a component"); return; }
-    if (!selected.isFormula && !(Number(amount) > 0)) { toast.error("Enter an amount"); return; }
+    const next: typeof errors = {};
+    if (!selected) next.component = "You must select component";
+    else if (!selected.isFormula && !(Number(amount) > 0)) next.amount = "You must fill in amount";
+    setErrors(next);
+    if (!selected || Object.keys(next).length) return;
+    setServerError(null);
     start(async () => {
       const res = await addPayrollAdjustment({
         anchorYear, anchorMonth, employeeId: row.id,
@@ -167,41 +234,66 @@ function PayrollDetail({ row, components, anchorYear, anchorMonth, isAdmin }: {
         rateUnit: "month",
         perAttendance: false,
       });
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        setServerError(res.error);
+        return;
+      }
       resetForm();
       router.refresh();
     });
   }
+
   function remove(id: string) {
+    setServerError(null);
     start(async () => {
       const res = await deletePayrollAdjustment(id);
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        setServerError(res.error);
+        return;
+      }
       router.refresh();
     });
   }
-  function resetForm() {
-    setAdding(null); setComponentId(""); setAmount("");
+
+  function lineRow(key: string, label: React.ReactNode, caption: string | null, value: string, danger: boolean) {
+    return (
+      <div
+        key={key}
+        style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "var(--mp-spacing-3)" }}
+      >
+        <span style={{ minWidth: 0 }}>
+          {label}
+          {caption && (
+            <Text as="span" size="body-small" style={muted}>
+              {caption}
+            </Text>
+          )}
+        </span>
+        <Text
+          as="span"
+          style={{ flexShrink: 0, whiteSpace: "nowrap", color: danger ? "var(--mp-colors-text-danger)" : undefined }}
+        >
+          {value}
+        </Text>
+      </div>
+    );
   }
 
-  function Section({ kind, title }: { kind: "earning" | "deduction"; title: string }) {
+  function section(kind: "earning" | "deduction", title: string) {
     const sign = kind === "deduction" ? "−" : "";
-    const cls = kind === "deduction" ? "text-red-600 dark:text-red-400" : "";
+    const danger = kind === "deduction";
     const adjustments = row.adjustments.filter((a) => a.type === kind);
     const list = items(kind);
     const options = components.filter((c) => c.type === kind);
     return (
-      <div className="space-y-2">
-        <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{title}</div>
-        <ul className="space-y-1.5">
-          {list.map((it, i) => (
-            <li key={`i${i}`} className="flex items-baseline justify-between gap-3">
-              <span>
-                {it.label}
-                {it.caption && <span className="block text-xs text-muted-foreground">{it.caption}</span>}
-              </span>
-              <span className={`shrink-0 tabular-nums ${cls}`}>{it.amount != null ? `${sign}${formatRp(it.amount)}` : ""}</span>
-            </li>
-          ))}
+      <section style={stack("var(--mp-spacing-3)")}>
+        <Text as="h3" size="h3" weight="semiBold">
+          {title}
+        </Text>
+        <div style={stack("var(--mp-spacing-2)")}>
+          {list.map((it, i) =>
+            lineRow(`i${i}`, it.label, it.caption, it.amount != null ? `${sign}${formatRp(it.amount)}` : "", danger),
+          )}
           {adjustments.map((a) => {
             const amt = oneTimeAmount(kind, a.label) ?? (!a.isFormula && a.rateUnit === "month" ? a.amount : null);
             const caption = a.isFormula
@@ -209,68 +301,116 @@ function PayrollDetail({ row, components, anchorYear, anchorMonth, isAdmin }: {
               : a.rateUnit === "month"
                 ? "one-time"
                 : `one-time · ${rateCaption(a.amount, a.rateUnit, a.perAttendance)}${ps ? "" : " · computed at run"}`;
-            return (
-              <li key={a.id} className="flex items-baseline justify-between gap-3">
-                <span>
-                  <span className="inline-flex items-center gap-1.5">
-                    {a.label}
-                    {isAdmin && (
-                      <button type="button" disabled={pending} onClick={() => remove(a.id)} className="text-muted-foreground hover:text-destructive">
-                        <Trash2 className="size-3.5" />
-                      </button>
-                    )}
-                  </span>
-                  <span className="block text-xs text-muted-foreground">{caption}</span>
-                </span>
-                <span className={`shrink-0 tabular-nums ${cls}`}>{amt != null ? `${sign}${formatRp(amt)}` : ""}</span>
-              </li>
+            const label = (
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-1)" }}>
+                {a.label}
+                {isAdmin && (
+                  <Tooltip content="Remove" placement="top">
+                    <Button
+                      variant="ghost"
+                      iconOnly
+                      aria-label={`Remove ${a.label}`}
+                      isLoading={pending}
+                      onClick={() => remove(a.id)}
+                    >
+                      <Icon size="sm">
+                        <Trash2 />
+                      </Icon>
+                    </Button>
+                  </Tooltip>
+                )}
+              </span>
             );
+            return lineRow(a.id, label, caption, amt != null ? `${sign}${formatRp(amt)}` : "", danger);
           })}
-          {list.length === 0 && adjustments.length === 0 && <li className="text-xs text-muted-foreground">None.</li>}
-        </ul>
-        {isAdmin && (
-          adding === kind ? (
-            <div className="space-y-2 rounded-lg border p-3">
-              <Select value={componentId} onValueChange={(v) => { setComponentId(v); setAmount(""); }}>
-                <SelectTrigger className="w-full"><SelectValue placeholder="Select component" /></SelectTrigger>
-                <SelectContent>
-                  {options.length === 0 && <div className="px-2 py-1.5 text-xs text-muted-foreground">No {kind} components.</div>}
-                  {options.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>
-                      {c.name}{c.isFormula && <span className="ml-1 text-muted-foreground">· formula</span>}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+          {list.length === 0 && adjustments.length === 0 && (
+            <Text as="span" size="body-small" style={muted}>
+              None.
+            </Text>
+          )}
+        </div>
+        {isAdmin &&
+          (adding === kind ? (
+            <div style={stack("var(--mp-spacing-5)")}>
+              <FormControl
+                label="Component"
+                htmlFor={`adj-${row.id}-${kind}`}
+                isRequired
+                isInvalid={!!errors.component}
+                errorMessage={errors.component}
+                helpText={options.length === 0 ? `No ${kind} components.` : undefined}
+              >
+                <Select
+                  id={`adj-${row.id}-${kind}`}
+                  value={componentId}
+                  onChange={(e) => {
+                    setComponentId(e.target.value);
+                    setAmount("");
+                  }}
+                  placeholder="Select component"
+                  options={options.map((c) => ({ value: c.id, label: c.isFormula ? `${c.name} · formula` : c.name }))}
+                  isInvalid={!!errors.component}
+                  isFullWidth
+                />
+              </FormControl>
 
-              {selected && (selected.isFormula ? (
-                <p className="text-xs text-muted-foreground">Auto calculated — computed by formula at payroll run.</p>
-              ) : (
-                <div className="relative">
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">Rp</span>
-                  <Input type="number" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} className="h-9 pl-9" autoFocus />
-                </div>
-              ))}
+              {selected &&
+                (selected.isFormula ? (
+                  <Text as="span" size="body-small" style={muted}>
+                    Auto calculated — computed by formula at payroll run.
+                  </Text>
+                ) : (
+                  <FormControl
+                    label="Amount"
+                    htmlFor={`adj-${row.id}-${kind}-amount`}
+                    isRequired
+                    isInvalid={!!errors.amount}
+                    errorMessage={errors.amount}
+                  >
+                    <Input
+                      id={`adj-${row.id}-${kind}-amount`}
+                      inputMode="numeric"
+                      prefix="Rp"
+                      value={amount}
+                      onChange={(e) => setAmount(cleanDecimal(e.target.value, true))}
+                      isInvalid={!!errors.amount}
+                      isFullWidth
+                      autoFocus
+                    />
+                  </FormControl>
+                ))}
 
-              <div className="flex gap-2">
-                <Button type="button" isDisabled={pending} onClick={() => add(kind)}>Add</Button>
-                <Button type="button" variant="ghost" onClick={resetForm}>Cancel</Button>
-              </div>
+              <ButtonGroup>
+                <Button type="button" variant="ghost" onClick={resetForm}>
+                  Cancel
+                </Button>
+                <Button type="button" variant="secondary" isLoading={pending} onClick={() => add(kind)}>
+                  Add
+                </Button>
+              </ButtonGroup>
             </div>
           ) : (
-            <button type="button" onClick={() => { resetForm(); setAdding(kind); }} className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
-              <Plus className="size-3.5" /> Add component
-            </button>
-          )
-        )}
-      </div>
+            <span>
+              <Button
+                variant="textLink"
+                onClick={() => {
+                  resetForm();
+                  setAdding(kind);
+                }}
+              >
+                Add component
+              </Button>
+            </span>
+          ))}
+      </section>
     );
   }
 
   return (
-    <div className="max-w-xl space-y-6">
-      <Section kind="earning" title="Earning components" />
-      <Section kind="deduction" title="Deduction components" />
+    <div style={{ ...stack("var(--mp-spacing-6)"), maxWidth: "var(--form-max-width)" }}>
+      {serverError && <Banner variant="danger">{serverError}</Banner>}
+      {section("earning", "Earning components")}
+      {section("deduction", "Deduction components")}
     </div>
   );
 }

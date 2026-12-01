@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
+import { Button, EmptyState, Page } from "@/pixel";
 import { MasterDataManager } from "@/components/employees/master-data-manager";
 import { AddMasterDataButton } from "@/components/employees/add-master-data-button";
 import { MasterDataFilter } from "@/components/employees/master-data-filter";
@@ -31,26 +32,55 @@ export default async function EmploymentStatusesPage({
   }
   const items = ((data ?? []) as unknown as { id: string; name: string; updated_at: string; updater: { full_name: string | null; email: string } | null }[])
     .map((it) => ({ ...it, crew_count: counts.get(it.id) ?? 0 }));
+  const isFiltered = !!q.trim();
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Employment type</h1>
-        {isAdmin && <AddMasterDataButton title="Employment type" onCreate={createEmploymentStatus} />}
+    <Page
+      title="Employment type"
+      actions={
+        isAdmin ? <AddMasterDataButton title="Employment type" onCreate={createEmploymentStatus} /> : undefined
+      }
+    >
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+        {items.length === 0 && !isFiltered ? (
+          <EmptyState
+            title="No employment types"
+            description="Employment types will appear here."
+            action={
+              isAdmin ? (
+                <AddMasterDataButton variant="secondary" title="Employment type" onCreate={createEmploymentStatus} />
+              ) : undefined
+            }
+          />
+        ) : (
+          <>
+            <Suspense fallback={null}>
+              <MasterDataFilter label="Search employment types" title="Employment type" />
+            </Suspense>
+            {items.length === 0 ? (
+              <EmptyState
+                inline
+                title="No results found"
+                description="Try another search."
+                action={
+                  <Button variant="secondary" href="/hr/employment-statuses">
+                    Clear all filters
+                  </Button>
+                }
+              />
+            ) : (
+              <MasterDataManager
+                title="Employment type"
+                items={items}
+                isAdmin={isAdmin}
+                defaultNames={["Permanent", "Contract", "Part-time"]}
+                onUpdate={updateEmploymentStatus}
+                onDelete={deleteEmploymentStatus}
+              />
+            )}
+          </>
+        )}
       </div>
-
-      <Suspense fallback={null}>
-        <MasterDataFilter placeholder="Search employment type..." title="Employment type" />
-      </Suspense>
-
-      <MasterDataManager
-        title="Employment type"
-        items={items}
-        isAdmin={isAdmin}
-        defaultNames={["Permanent", "Contract", "Part-time"]}
-        onUpdate={updateEmploymentStatus}
-        onDelete={deleteEmploymentStatus}
-      />
-    </div>
+    </Page>
   );
 }

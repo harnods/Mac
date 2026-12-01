@@ -1,17 +1,39 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { toast } from "@/pixel";
-import { Copy, Check, Search, X } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ClickableTableRow } from "@/components/ui/clickable-table-row";
+import { useRouter } from "next/navigation";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  FilterBar,
+  Icon,
+  Input,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  TableSkeleton,
+  Text,
+  TextLink,
+  Tooltip,
+  badgeColor,
+  toast,
+} from "@/pixel";
+import { Check, Copy } from "@/pixel/icons";
 import { PositionsList } from "@/components/recruitment/positions-list";
 import { searchCandidates, type CandidateHit, type PositionRow } from "@/app/actions/recruitment";
 import { HIRING_STAGE_LABEL } from "@/lib/recruitment";
 
+const muted = { color: "var(--mp-colors-text-secondary)" } as const;
+
+/**
+ * The Recruitment page body: the public apply link, a candidate search
+ * (server search from two characters) and, when not searching, the job
+ * positions with their pipeline counts.
+ */
 export function RecruitmentBrowser({ positions, hireBase }: { positions: PositionRow[]; hireBase: string }) {
   const [copied, setCopied] = useState(false);
   const [q, setQ] = useState("");
@@ -24,6 +46,7 @@ export function RecruitmentBrowser({ positions, hireBase }: { positions: Positio
 
   useEffect(() => {
     if (query.length < 2) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- drop stale results when the query is cleared
       setHits(null);
       return;
     }
@@ -37,92 +60,152 @@ export function RecruitmentBrowser({ positions, hireBase }: { positions: Positio
     return () => clearTimeout(timer);
   }, [query]);
 
+  function copyLink() {
+    navigator.clipboard.writeText(hireBase).then(() => {
+      setCopied(true);
+      toast.success("Link copied");
+      setTimeout(() => setCopied(false), 1500);
+    });
+  }
+
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Recruitment</h1>
-      </div>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+      <FilterBar
+        left={
+          <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+            <Text as="span" style={muted}>
+              Apply link (all positions):
+            </Text>
+            <TextLink href={hireBase} target="_blank" rel="noopener">
+              {hireBase.replace(/^https?:\/\//, "")}
+            </TextLink>
+            <Tooltip content={copied ? "Copied" : "Copy link"} placement="bottom">
+              <Button variant="ghost" iconOnly aria-label="Copy apply link" onClick={copyLink}>
+                <Icon size="sm">{copied ? <Check /> : <Copy />}</Icon>
+              </Button>
+            </Tooltip>
+          </span>
+        }
+        right={
+          <Input
+            variant="search"
+            aria-label="Search candidates"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onClear={() => setQ("")}
+            isClearable
+            style={{ minWidth: 240, maxWidth: 320 }}
+          />
+        }
+      />
 
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <span>Apply link (all positions):</span>
-        <span className="inline-flex items-center gap-1.5 text-foreground">
-          <span className="tabular-nums">{hireBase.replace(/^https?:\/\//, "")}</span>
-          <button
-            type="button"
-            onClick={() => navigator.clipboard.writeText(hireBase).then(() => { setCopied(true); toast.success("Link copied"); setTimeout(() => setCopied(false), 1500); })}
-            className="rounded p-0.5 hover:bg-muted"
-            title="Copy link"
-          >
-            {copied ? <Check className="size-4 text-emerald-600" /> : <Copy className="size-4" />}
-          </button>
-        </span>
-      </div>
-
-      <div className="relative max-w-xl">
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search..."
-          className="pl-9 pr-9"
+      {searching ? (
+        <Results hits={hits} query={query} onClear={() => setQ("")} />
+      ) : positions.length === 0 ? (
+        <EmptyState
+          title="No job positions"
+          description="Job positions will appear here."
+          action={
+            <Button variant="secondary" href="/hr/job-positions">
+              Go to job positions
+            </Button>
+          }
         />
-        {q && (
-          <button
-            type="button"
-            onClick={() => setQ("")}
-            className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:bg-muted"
-            title="Clear search"
-          >
-            <X className="size-4" />
-          </button>
-        )}
-      </div>
-
-      {searching ? <Results hits={hits} query={query} /> : <PositionsList positions={positions} />}
+      ) : (
+        <PositionsList positions={positions} />
+      )}
     </div>
   );
 }
 
-function Results({ hits, query }: { hits: CandidateHit[] | null; query: string }) {
-  if (hits === null) return <p className="text-sm text-muted-foreground">Searching…</p>;
-  if (hits.length === 0) return <p className="text-sm text-muted-foreground">No candidates match “{query}”.</p>;
+function Results({ hits, query, onClear }: { hits: CandidateHit[] | null; query: string; onClear: () => void }) {
+  const router = useRouter();
+
+  const head = (
+    <TableHead>
+      <TableRow>
+        <TableHeaderCell>Candidate</TableHeaderCell>
+        <TableHeaderCell>Position</TableHeaderCell>
+        <TableHeaderCell>Stage</TableHeaderCell>
+        <TableHeaderCell>Experience</TableHeaderCell>
+      </TableRow>
+    </TableHead>
+  );
+
+  if (hits === null) {
+    return (
+      <Table aria-busy="true">
+        {head}
+        <TableSkeleton columns={4} />
+      </Table>
+    );
+  }
+  if (hits.length === 0) {
+    return (
+      <EmptyState
+        inline
+        title="No results found"
+        description={`No candidates match “${query}”.`}
+        action={
+          <Button variant="secondary" onClick={onClear}>
+            Clear search
+          </Button>
+        }
+      />
+    );
+  }
 
   return (
-    <div className="space-y-2">
-      <p className="text-sm text-muted-foreground">{hits.length} candidate{hits.length === 1 ? "" : "s"} found</p>
-      <div className="border table-outer rounded-lg overflow-x-auto">
-        <Table className="w-auto min-w-full">
-          <TableHeader>
-            <TableRow>
-              <TableHead>Candidate</TableHead>
-              <TableHead className="w-[180px]">Position</TableHead>
-              <TableHead className="w-[120px]">Stage</TableHead>
-              <TableHead className="w-[140px]">Experience</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {hits.map((h) => (
-              <ClickableTableRow key={h.id} href={`/hr/recruitment/${h.job_position_id}/c/${h.id}`}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+      <Text as="span" style={muted}>
+        {hits.length} candidate{hits.length === 1 ? "" : "s"} found
+      </Text>
+      <Table>
+        {head}
+        <TableBody>
+          {hits.map((h) => {
+            const href = `/hr/recruitment/${h.job_position_id}/c/${h.id}`;
+            return (
+              <TableRow key={h.id} interactive onClick={() => router.push(href)}>
                 <TableCell>
-                  <Link
-                    href={`/hr/recruitment/${h.job_position_id}/c/${h.id}`}
-                    onClick={(e) => e.stopPropagation()}
-                    className="font-medium hover:underline"
+                  <TextLink
+                    href={href}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                      e.preventDefault();
+                      router.push(href);
+                    }}
                   >
                     {h.name}
-                  </Link>
-                  {h.snippet && <p className="mt-0.5 max-w-[460px] truncate text-xs text-muted-foreground">{h.snippet}</p>}
+                  </TextLink>
+                  {h.snippet && (
+                    <Text
+                      as="span"
+                      size="body-small"
+                      className="pxl-datatable__sub"
+                      style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                    >
+                      {h.snippet}
+                    </Text>
+                  )}
                 </TableCell>
-                <TableCell className="text-sm">{h.position_name || "—"}</TableCell>
-                <TableCell><Badge variant="secondary">{HIRING_STAGE_LABEL[h.stage]}</Badge></TableCell>
-                <TableCell className="text-sm text-muted-foreground">
-                  {h.fresh_graduate ? "Fresh graduate" : h.experience_years != null ? `${h.experience_years} yr${h.experience_years === 1 ? "" : "s"}` : "—"}
+                <TableCell>{h.position_name || "—"}</TableCell>
+                <TableCell>
+                  <Badge color={badgeColor(h.stage)}>{HIRING_STAGE_LABEL[h.stage]}</Badge>
                 </TableCell>
-              </ClickableTableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+                <TableCell>
+                  {h.fresh_graduate
+                    ? "Fresh graduate"
+                    : h.experience_years != null
+                      ? `${h.experience_years} yr${h.experience_years === 1 ? "" : "s"}`
+                      : "—"}
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
     </div>
   );
 }
