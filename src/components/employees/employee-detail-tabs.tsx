@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { EmptyState, Tabs } from "@/pixel";
+import { EmptyState, PageTabs, Tabs } from "@/pixel";
 import { CrewAttendancePanel } from "@/components/employees/crew-attendance-panel";
 import { CrewPayslipPanel } from "@/components/employees/crew-payslip-panel";
 import { CrewOvertimePanel, type CrewOvertimeRow } from "@/components/employees/crew-overtime-panel";
@@ -55,7 +55,9 @@ export function EmployeeDetailTabs({
 
   return (
     <div>
-      <Tabs items={TABS} value={tab} onChange={(v) => setTab(v as Tab)} />
+      <PageTabs>
+        <Tabs hasBorder={false} items={TABS} value={tab} onChange={(v) => setTab(v as Tab)} />
+      </PageTabs>
 
       {tab === "profile" ? (
         children

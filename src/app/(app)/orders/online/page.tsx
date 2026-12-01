@@ -3,6 +3,7 @@ import { can, P } from "@/lib/permissions";
 import { getOnlineOrders } from "@/app/actions/online-order";
 import { OnlineOrdersBoard } from "@/components/orders/online-orders-board";
 import { EmptyState, Page } from "@/pixel";
+import { RefreshButton } from "@/components/shared/refresh-button";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export default async function OnlineOrdersPage() {
   const orders = await getOnlineOrders();
 
   return (
-    <Page title="Online orders">
+    <Page title="Online orders" actions={<RefreshButton />}>
       <OnlineOrdersBoard orders={orders} />
     </Page>
   );

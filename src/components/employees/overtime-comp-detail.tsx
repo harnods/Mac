@@ -10,6 +10,7 @@ import {
   TableHead,
   TableHeaderCell,
   TableRow,
+  PageTabs,
   Tabs,
   badgeColor,
 } from "@/pixel";
@@ -36,14 +37,17 @@ export function OvertimeCompDetail({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
-      <Tabs
-        value={tab}
-        onChange={(v) => setTab(v as Tab)}
-        items={[
-          { value: "details", label: "Overtime compensation details" },
-          { value: "history", label: "History" },
-        ]}
-      />
+      <PageTabs>
+        <Tabs
+          hasBorder={false}
+          value={tab}
+          onChange={(v) => setTab(v as Tab)}
+          items={[
+            { value: "details", label: "Overtime compensation details" },
+            { value: "history", label: "History" },
+          ]}
+        />
+      </PageTabs>
 
       {tab === "details" ? (
         <InfoList

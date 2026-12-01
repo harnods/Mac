@@ -10,6 +10,7 @@ import {
   TableHead,
   TableHeaderCell,
   TableRow,
+  PageTabs,
   Tabs,
   Text,
   badgeColor,
@@ -52,14 +53,17 @@ export function PayrollSettingsDetail({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
-      <Tabs
-        value={tab}
-        onChange={(v) => setTab(v as Tab)}
-        items={[
-          { value: "details", label: "Payroll settings details" },
-          { value: "history", label: "History" },
-        ]}
-      />
+      <PageTabs>
+        <Tabs
+          hasBorder={false}
+          value={tab}
+          onChange={(v) => setTab(v as Tab)}
+          items={[
+            { value: "details", label: "Payroll settings details" },
+            { value: "history", label: "History" },
+          ]}
+        />
+      </PageTabs>
 
       {tab === "details" ? (
         <InfoList

@@ -67,7 +67,7 @@ export const MENU: MenuNode[] = [
 ];
 
 export const HR_MENU: MenuNode[] = [
-  { label: "Crew", icon: "people", href: "/hr/crew" },
+  { label: "Crew", icon: "profile", href: "/hr/crew" },
   { label: "Attendance", icon: "time", href: "/hr/attendance" },
   { label: "Schedule", icon: "schedule", href: "/hr/schedule" },
   { label: "Overtime", icon: "time", href: "/hr/overtime" },

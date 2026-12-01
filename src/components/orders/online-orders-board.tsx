@@ -15,6 +15,7 @@ import {
   ModalContent,
   ModalFooter,
   ModalHeader,
+  PageTabs,
   Tabs,
   Text,
   badgeColor,
@@ -112,8 +113,9 @@ export function OnlineOrdersBoard({ orders }: { orders: AdminOnlineOrder[] }) {
 
   return (
     <div style={stack("var(--mp-spacing-5)")}>
-      <div style={spread}>
+      <PageTabs>
         <Tabs
+          hasBorder={false}
           value={tab}
           onChange={(v) => setTab(v as TabKey)}
           items={TABS.map((t) => ({
@@ -121,10 +123,7 @@ export function OnlineOrdersBoard({ orders }: { orders: AdminOnlineOrder[] }) {
             label: `${t.label}${t.key === "active" && activeCount > 0 ? ` (${activeCount})` : ""}`,
           }))}
         />
-        <Button variant="secondary" onClick={() => router.refresh()}>
-          Refresh
-        </Button>
-      </div>
+      </PageTabs>
 
       {shown.length === 0 ? (
         <EmptyState inline title="No orders here" />

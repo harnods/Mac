@@ -1,6 +1,7 @@
 'use client';
 
-import { type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { ButtonGroup } from '../ButtonGroup';
 import { PageTitle } from './PageTitle';
@@ -31,10 +32,14 @@ export interface PageProps {
  * the 72px `PageTitle` bar, then the white stage with the page body. The title
  * bar is never inside the stage. Server pages pass crumbs as hrefs.
  */
+/** The tabs-row host of the nearest Page: undefined outside a Page, null until mounted. */
+const PageTabsHostContext = createContext<HTMLElement | null | undefined>(undefined);
+
 export function Page({ title, breadcrumb, titleAdornment, leading, actions, children }: PageProps) {
   const router = useRouter();
+  const [tabsHost, setTabsHost] = useState<HTMLElement | null>(null);
   return (
-    <>
+    <PageTabsHostContext.Provider value={tabsHost}>
       <PageTitle
         title={title}
         titleAdornment={titleAdornment}
@@ -45,9 +50,27 @@ export function Page({ title, breadcrumb, titleAdornment, leading, actions, chil
           onClick: c.href ? () => router.push(c.href!) : undefined,
         }))}
       />
+      {/* Page-level tabs row: under the title bar, outside the stage. Pages
+          render their Tabs into it with <PageTabs>; empty, it collapses. */}
+      <div className="pxl-pagetitle__tabs" ref={setTabsHost} />
       <div className="pxl-layout__stage">{children}</div>
-    </>
+    </PageTabsHostContext.Provider>
   );
+}
+
+/**
+ * Pattern: **PageTabs** — a page's tabs row. Tabs that switch the whole page
+ * view sit under the title bar and **outside** the stage (Base layout), not
+ * inside it. Wrap the page's `<Tabs hasBorder={false}>` in this anywhere under
+ * `<Page>`; the tab state stays in the component that owns it. Tabs inside a
+ * section of the body (related records on a detail page) stay in place.
+ * Outside a Page it renders in place.
+ */
+export function PageTabs({ children }: { children: ReactNode }) {
+  const host = useContext(PageTabsHostContext);
+  if (host === undefined) return <>{children}</>;
+  if (host === null) return null;
+  return createPortal(children, host);
 }
 
 /**
