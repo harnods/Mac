@@ -1,14 +1,15 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { getCurrentProfile } from "@/lib/auth";
 import { getMyAttendance } from "@/app/actions/crew-self";
 import { getAttendanceSettings } from "@/app/actions/attendance";
 import { getPayrollSettings } from "@/app/actions/payroll";
 import { payrollPeriod, currentPeriodAnchor } from "@/lib/payroll";
 import { formatDate } from "@/lib/format";
+import { FormControl } from "@/pixel";
 import { AttendanceList } from "@/components/crew/attendance-list";
 import { PeriodSelect } from "@/components/crew/period-select";
+import { CrewBackButton } from "@/components/crew/crew-back-button";
+import { CrewPage, CrewPageTitle } from "@/components/crew/crew-ui";
 
 export const dynamic = "force-dynamic";
 
@@ -56,22 +57,14 @@ export default async function MeAttendanceLogPage({ searchParams }: { searchPara
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <Link href="/me" className="-ml-1 rounded p-1 hover:bg-muted" aria-label="Back">
-          <ArrowLeft className="size-5" />
-        </Link>
-        <h1 className="text-lg font-semibold tracking-tight">Attendance log</h1>
-      </div>
+    <CrewPage>
+      <CrewPageTitle leading={<CrewBackButton href="/me" />}>Attendance log</CrewPageTitle>
 
-      <div className="space-y-1.5">
+      <FormControl helpText={`${formatDate(period.start)} – ${formatDate(period.end)}`}>
         <PeriodSelect value={ym} options={options} />
-        <p className="px-0.5 text-xs text-muted-foreground">
-          {formatDate(period.start)} – {formatDate(period.end)}
-        </p>
-      </div>
+      </FormControl>
 
       <AttendanceList records={records} grace={grace} />
-    </div>
+    </CrewPage>
   );
 }

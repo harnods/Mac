@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { TableManager, type TableRow } from "@/components/settings/table-manager";
+import { EmptyState, Page } from "@/pixel";
+import { NewTableButton, TableManager, type TableRow } from "@/components/settings/table-manager";
 
 export const dynamic = "force-dynamic";
 
@@ -18,14 +20,18 @@ export default async function TablesSettingsPage() {
   const tables = (data ?? []) as unknown as TableRow[];
 
   return (
-    <div className="space-y-4 max-w-2xl">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Meja</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Kelola meja dan generate QR code untuk pemesanan mandiri.
-        </p>
-      </div>
-      <TableManager initialTables={tables} />
-    </div>
+    <Page title="Tables & QR" actions={<NewTableButton />}>
+      {tables.length === 0 ? (
+        <EmptyState
+          title="No tables"
+          description="Tables will appear here."
+          action={<NewTableButton variant="secondary" />}
+        />
+      ) : (
+        <Suspense fallback={null}>
+          <TableManager initialTables={tables} />
+        </Suspense>
+      )}
+    </Page>
   );
 }

@@ -1,4 +1,3 @@
-import { cn } from "@/lib/utils";
 import {
   attendanceStatuses,
   workDurationMinutes,
@@ -8,12 +7,14 @@ import {
   type AttendanceStatus,
 } from "@/lib/attendance";
 import { formatWeekdayDate } from "@/lib/format";
+import { Badge, Text, badgeColor } from "@/pixel";
+import { CrewEmpty, CrewList, CrewListItem, mutedText } from "@/components/crew/crew-ui";
 import type { AttendanceWithRelations } from "@/lib/supabase/types";
 
-const STATUS_TEXT: Record<AttendanceStatus, { label: string; className: string }> = {
-  present: { label: "Present", className: "text-green-600 dark:text-green-400" },
-  late: { label: "Late", className: "text-amber-600 dark:text-amber-400" },
-  "early-leave": { label: "Early leave", className: "text-orange-600 dark:text-orange-400" },
+const STATUS_LABEL: Record<AttendanceStatus, string> = {
+  present: "Present",
+  late: "Late",
+  "early-leave": "Early leave",
 };
 
 /** Minutes between two "HH:MM[:SS]" times (handles a break crossing midnight). */
@@ -27,6 +28,8 @@ function breakDuration(b: { start: string; end: string }): number {
   return d;
 }
 
+const tabular = { fontVariantNumeric: "tabular-nums" } as const;
+
 export function AttendanceList({
   records,
   grace,
@@ -35,51 +38,62 @@ export function AttendanceList({
   grace: AttendanceGrace;
 }) {
   if (records.length === 0) {
-    return <p className="py-8 text-center text-sm text-muted-foreground">No attendance yet.</p>;
+    return <CrewEmpty title="No attendance" description="Your attendance will appear here." />;
   }
   return (
-    <ul className="divide-y">
+    <CrewList>
       {records.map((r) => {
         const dayOff = !!r.shifts && !r.shifts.start_time && !r.shifts.end_time;
         const statuses = attendanceStatuses(r, grace);
         const dur = workDurationMinutes(r);
         const breaks = Array.isArray(r.breaks) ? r.breaks : [];
         return (
-          <li key={r.id} className="space-y-0.5 py-3">
-            <div className="text-sm font-medium">{formatWeekdayDate(r.work_date)}</div>
-            <div className={cn("text-sm", dayOff ? "text-red-600 dark:text-red-400" : "text-muted-foreground")}>
+          <CrewListItem key={r.id}>
+            <Text as="p" size="body" weight="semiBold">
+              {formatWeekdayDate(r.work_date)}
+            </Text>
+            <Text
+              as="p"
+              size="body"
+              style={dayOff ? { color: "var(--mp-colors-text-danger)" } : mutedText}
+            >
               {r.shifts?.name ?? "—"}
-            </div>
+            </Text>
             {r.clock_in && (
-              <div className="text-sm tabular-nums text-muted-foreground">
-                {formatTime(r.clock_in)}
-                {r.clock_out ? ` - ${formatTime(r.clock_out)}` : ""}
-                {dur != null ? ` (${formatMinutes(dur)})` : ""}
-                {statuses.length > 0 && (
-                  <>
-                    {" - "}
-                    {statuses.map((s, i) => (
-                      <span key={s} className={STATUS_TEXT[s].className}>
-                        {i > 0 ? ", " : ""}
-                        {STATUS_TEXT[s].label}
-                      </span>
-                    ))}
-                  </>
-                )}
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  gap: "var(--mp-spacing-2)",
+                }}
+              >
+                <Text as="span" size="body" style={{ ...mutedText, ...tabular }}>
+                  {formatTime(r.clock_in)}
+                  {r.clock_out ? ` - ${formatTime(r.clock_out)}` : ""}
+                  {dur != null ? ` (${formatMinutes(dur)})` : ""}
+                </Text>
+                {statuses.map((s) => (
+                  <Badge key={s} color={badgeColor(s)}>
+                    {STATUS_LABEL[s]}
+                  </Badge>
+                ))}
               </div>
             )}
             {breaks.length > 0
               ? breaks.map((b, i) => (
-                  <div key={i} className="text-xs tabular-nums text-muted-foreground">
+                  <Text key={i} as="p" size="body-small" style={{ ...mutedText, ...tabular }}>
                     Break {i + 1}: {formatTime(b.start)} - {formatTime(b.end)} ({formatMinutes(breakDuration(b))})
-                  </div>
+                  </Text>
                 ))
               : r.break_minutes > 0 && (
-                  <div className="text-xs text-muted-foreground">Break {formatMinutes(r.break_minutes)}</div>
+                  <Text as="p" size="body-small" style={mutedText}>
+                    Break {formatMinutes(r.break_minutes)}
+                  </Text>
                 )}
-          </li>
+          </CrewListItem>
         );
       })}
-    </ul>
+    </CrewList>
   );
 }

@@ -1,21 +1,40 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type CSSProperties, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { WifiOff } from "lucide-react";
-import { Button } from "@/pixel";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import {
-  Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription,
-} from "@/components/ui/dialog";
+  Banner,
+  Button,
+  ButtonGroup,
+  FormControl,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  SegmentedControl,
+  Text,
+  Textarea,
+  toast,
+} from "@/pixel";
 import {
   clockIn, clockOut, breakStart, breakEnd,
   clockInOvertime, clockOutOvertime, overtimeBreakStart, overtimeBreakEnd,
 } from "@/app/actions/crew-self";
 import type { MyContext, PunchGeo, LateInfo } from "@/app/actions/crew-self";
 import { LateClockInSheet } from "@/components/crew/late-clock-in-sheet";
+
+const REASON_REQUIRED = "Isi alasan overtime dulu.";
+
+const muted: CSSProperties = { color: "var(--mp-colors-text-secondary)" };
+const stack: CSSProperties = { display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" };
+const panel: CSSProperties = {
+  border: "var(--mp-border-widths-sm) solid var(--mp-colors-border-default)",
+  borderRadius: "var(--pxl-radius-md)",
+  padding: "var(--mp-spacing-3)",
+  textAlign: "center",
+};
 
 function hhmm(t: string | null | undefined) {
   return t ? t.slice(0, 5) : "";
@@ -33,9 +52,68 @@ function getGeo(): Promise<PunchGeo> {
   });
 }
 
+/** The status panel: what the crew is doing right now. */
+function Status({ label, value, sub }: { label: string; value: string; sub?: ReactNode }) {
+  return (
+    <div style={{ ...panel, padding: "var(--mp-spacing-5)" }}>
+      <Text as="p" size="body" style={muted}>
+        {label}
+      </Text>
+      <Text as="p" size="h1" weight="semiBold" style={{ fontVariantNumeric: "tabular-nums" }}>
+        {value}
+      </Text>
+      {sub && (
+        <Text as="p" size="body" style={{ ...muted, marginTop: "var(--mp-spacing-1)" }}>
+          {sub}
+        </Text>
+      )}
+    </div>
+  );
+}
+
+/** A required overtime-reason field (Indonesian copy, as the crew app speaks). */
+function ReasonField({
+  id,
+  label,
+  value,
+  onChange,
+  error,
+  disabled,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  error?: string | null;
+  disabled?: boolean;
+}) {
+  return (
+    <FormControl
+      label={label}
+      htmlFor={id}
+      isRequired
+      isInvalid={!!error}
+      errorMessage={error}
+      helpText="Contoh: bantu event / extra shift / stock opname"
+    >
+      <Textarea
+        id={id}
+        rows={2}
+        isFullWidth
+        isInvalid={!!error}
+        value={value}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </FormControl>
+  );
+}
+
 export function ClockCard({ context }: { context: MyContext }) {
   const router = useRouter();
   const [pending, start] = useTransition();
+  // Which action is running, so only its button spins.
+  const [busy, setBusy] = useState<string | null>(null);
   const assigned = context.scheduledShift;
   const isWorkingDay = !!assigned?.start_time; // Day off / No schedule have no times
   const eligible = context.overtimeEligible;
@@ -54,6 +132,8 @@ export function ClockCard({ context }: { context: MyContext }) {
   const [punchType, setPunchType] = useState<"shift" | "overtime">(isWorkingDay ? "shift" : "overtime");
   const [otReasonIn, setOtReasonIn] = useState("");
   const [otReasonOut, setOtReasonOut] = useState("");
+  const [reasonInError, setReasonInError] = useState<string | null>(null);
+  const [reasonOutError, setReasonOutError] = useState<string | null>(null);
   const [confirmClockOut, setConfirmClockOut] = useState(false);
   const [lateInfo, setLateInfo] = useState<LateInfo | null>(null);
   const [lateOpen, setLateOpen] = useState(false);
@@ -62,10 +142,17 @@ export function ClockCard({ context }: { context: MyContext }) {
   const canOvertime = eligible;
   const windowBlocked = context.overtimeWindowBlocked;
 
-  function run(fn: () => Promise<{ ok: boolean; error?: string }>, ok: string) {
+  const loading = (key: string) => pending && busy === key;
+
+  function run(key: string, fn: () => Promise<{ ok: boolean; error?: string }>, ok: string) {
+    setBusy(key);
     start(async () => {
       const res = await fn();
-      if (!res.ok) { toast.error(res.error ?? "Something went wrong"); return; }
+      if (!res.ok) {
+        // A refused punch (network, location, time window): no field to show it on.
+        toast.error(res.error ?? "Something went wrong"); // pixel-police-allow-toast-error
+        return;
+      }
       toast.success(ok);
       setOtReasonIn(""); setOtReasonOut("");
       router.refresh();
@@ -74,24 +161,34 @@ export function ClockCard({ context }: { context: MyContext }) {
 
   // Clock in for the assigned shift; if the crew is late, pop the summary sheet.
   function doClockIn() {
+    setBusy("clock-in");
     start(async () => {
       const res = await clockIn(await getGeo());
-      if (!res.ok) { toast.error(res.error ?? "Something went wrong"); return; }
+      if (!res.ok) {
+        toast.error(res.error ?? "Something went wrong"); // pixel-police-allow-toast-error
+        return;
+      }
       toast.success("Clocked in");
       if (res.late) { setLateInfo(res.late); setLateOpen(true); }
       router.refresh();
     });
   }
 
+  function doClockOutOvertime() {
+    if (!otReasonOut.trim()) { setReasonOutError(REASON_REQUIRED); return; }
+    run("ot-clock-out", async () => clockOutOvertime(otReasonOut, await getGeo()), "Overtime clocked out");
+  }
+
   // Start overtime. If a shift is still clocked in, the server asks us to
   // confirm clocking it out first (autoClose runs the whole thing atomically).
   function startOvertime(autoClose: boolean) {
-    if (!otReasonIn.trim()) { toast.error("Isi alasan overtime dulu."); return; }
+    if (!otReasonIn.trim()) { setReasonInError(REASON_REQUIRED); return; }
+    setBusy(autoClose ? "ot-confirm" : "ot-clock-in");
     start(async () => {
       const res = await clockInOvertime(otReasonIn, await getGeo(), { autoCloseShift: autoClose });
       if (!res.ok) {
         if (res.needsShiftClockOut) { setConfirmClockOut(true); return; }
-        toast.error(res.error ?? "Something went wrong");
+        toast.error(res.error ?? "Something went wrong"); // pixel-police-allow-toast-error
         return;
       }
       toast.success("Overtime clocked in");
@@ -100,177 +197,229 @@ export function ClockCard({ context }: { context: MyContext }) {
     });
   }
 
+  const setReasonIn = (v: string) => { setOtReasonIn(v); setReasonInError(null); };
+  const setReasonOut = (v: string) => { setOtReasonOut(v); setReasonOutError(null); };
+
   return (
-    <div className="space-y-5">
+    <div style={{ ...stack, gap: "var(--mp-spacing-5)" }}>
       {blocked && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-900/20 dark:text-amber-300">
-          <div className="flex items-center gap-2">
-            <WifiOff className="size-4 shrink-0" /> Kamu tidak terhubung ke wifi toko — clock in/out dinonaktifkan.
-          </div>
-          <div className="mt-1 pl-6 text-xs opacity-80">
-            IP kamu: <span className="tabular-nums">{context.detectedIp ?? "tidak terdeteksi"}</span>
-          </div>
-        </div>
+        <Banner variant="warning">
+          Kamu tidak terhubung ke wifi toko — clock in/out dinonaktifkan.
+          <Text as="span" size="body-small" style={{ display: "block", marginTop: "var(--mp-spacing-1)" }}>
+            IP kamu: <span style={{ fontVariantNumeric: "tabular-nums" }}>{context.detectedIp ?? "tidak terdeteksi"}</span>
+          </Text>
+        </Banner>
       )}
 
       {/* Status */}
-      <div className="rounded-xl border p-5 text-center">
-        {openOt ? (
-          onOtBreak ? (
-            <>
-              <div className="text-sm text-muted-foreground">Overtime — on break since</div>
-              <div className="text-3xl font-semibold tabular-nums">{hhmm(openOt.break_start)}</div>
-              <div className="mt-1 text-sm text-muted-foreground">In since {hhmm(openOt.clock_in)}</div>
-            </>
-          ) : (
-            <>
-              <div className="text-sm text-muted-foreground">Overtime — clocked in since</div>
-              <div className="text-3xl font-semibold tabular-nums">{hhmm(openOt.clock_in)}</div>
-              <div className="mt-1 text-sm text-muted-foreground">Overtime</div>
-            </>
-          )
-        ) : onShiftBreak ? (
-          <>
-            <div className="text-sm text-muted-foreground">On break since</div>
-            <div className="text-3xl font-semibold tabular-nums">{hhmm(t!.break_start)}</div>
-            <div className="mt-1 text-sm text-muted-foreground">{t!.shifts?.name} · in since {hhmm(t!.clock_in)}</div>
-          </>
-        ) : openShift ? (
-          <>
-            <div className="text-sm text-muted-foreground">Clocked in since</div>
-            <div className="text-3xl font-semibold tabular-nums">{hhmm(t!.clock_in)}</div>
-            <div className="mt-1 text-sm text-muted-foreground">{t!.shifts?.name ?? "No shift"}</div>
-          </>
-        ) : completed ? (
-          <>
-            <div className="text-sm text-muted-foreground">Done for today</div>
-            <div className="text-3xl font-semibold tabular-nums">{hhmm(t!.clock_in)}–{hhmm(t!.clock_out)}</div>
-            <div className="mt-1 text-sm text-muted-foreground">{t!.shifts?.name ?? "No shift"} · break {t!.break_minutes}m</div>
-          </>
-        ) : (
-          <>
-            <div className="text-sm text-muted-foreground">Not clocked in</div>
-            <div className="text-3xl font-semibold">—</div>
-          </>
-        )}
-      </div>
-
-      {/* Actions */}
       {openOt ? (
-        <div className="space-y-3">
-          {onOtBreak ? (
-            <Button className="h-14 w-full text-base" isDisabled={pending || blocked} onClick={() => run(overtimeBreakEnd, "Break ended")}>
-              End break
+        onOtBreak ? (
+          <Status label="Overtime — on break since" value={hhmm(openOt.break_start)} sub={`In since ${hhmm(openOt.clock_in)}`} />
+        ) : (
+          <Status label="Overtime — clocked in since" value={hhmm(openOt.clock_in)} sub="Overtime" />
+        )
+      ) : onShiftBreak ? (
+        <Status
+          label="On break since"
+          value={hhmm(t!.break_start)}
+          sub={`${t!.shifts?.name} · in since ${hhmm(t!.clock_in)}`}
+        />
+      ) : openShift ? (
+        <Status label="Clocked in since" value={hhmm(t!.clock_in)} sub={t!.shifts?.name ?? "No shift"} />
+      ) : completed ? (
+        <Status
+          label="Done for today"
+          value={`${hhmm(t!.clock_in)}–${hhmm(t!.clock_out)}`}
+          sub={`${t!.shifts?.name ?? "No shift"} · break ${t!.break_minutes}m`}
+        />
+      ) : (
+        <Status label="Not clocked in" value="—" />
+      )}
+
+      {/* Actions. Footer groups stack full-width on a phone, the primary on top. */}
+      {openOt ? (
+        <div style={stack}>
+          <ButtonGroup footer>
+            {onOtBreak ? (
+              <Button
+                variant="primary"
+                isLoading={loading("ot-break-end")}
+                isDisabled={blocked || pending}
+                onClick={() => run("ot-break-end", overtimeBreakEnd, "Break ended")}
+              >
+                End break
+              </Button>
+            ) : (
+              <Button
+                variant="secondary"
+                isLoading={loading("ot-break-start")}
+                isDisabled={blocked || pending}
+                onClick={() => run("ot-break-start", overtimeBreakStart, "Break started")}
+              >
+                Start break
+              </Button>
+            )}
+          </ButtonGroup>
+          <ReasonField
+            id="ot-reason-out"
+            label="Alasan overtime (clock out)"
+            value={otReasonOut}
+            onChange={setReasonOut}
+            error={reasonOutError}
+          />
+          <ButtonGroup footer>
+            <Button
+              variant="secondary"
+              isLoading={loading("ot-clock-out")}
+              isDisabled={blocked || pending}
+              onClick={doClockOutOvertime}
+            >
+              Clock out overtime
             </Button>
-          ) : (
-            <Button variant="secondary" className="h-14 w-full text-base" isDisabled={pending || blocked} onClick={() => run(overtimeBreakStart, "Break started")}>
-              Start break
-            </Button>
-          )}
-          <div className="space-y-1.5">
-            <Label htmlFor="ot-reason-out">Alasan overtime (clock out) <span className="text-destructive">*</span></Label>
-            <Textarea id="ot-reason-out" rows={2} value={otReasonOut} onChange={(e) => setOtReasonOut(e.target.value)} placeholder="Contoh: selesai closing / stock opname" />
-          </div>
-          <Button variant="secondary" className="h-14 w-full text-base" isDisabled={pending || blocked} onClick={() => run(async () => clockOutOvertime(otReasonOut, await getGeo()), "Overtime clocked out")}
-          >
-            Clock out overtime
-          </Button>
+          </ButtonGroup>
         </div>
       ) : openShift ? (
-        <div className="space-y-3">
-          {onShiftBreak ? (
-            <Button className="h-14 w-full text-base" isDisabled={pending || blocked} onClick={() => run(breakEnd, "Break ended")}>
-              End break
-            </Button>
-          ) : (
-            <Button variant="secondary" className="h-14 w-full text-base" isDisabled={pending || blocked} onClick={() => run(breakStart, "Break started")}>
-              Start break
-            </Button>
-          )}
-          <Button variant="secondary" className="h-14 w-full text-base" isDisabled={pending || blocked} onClick={() => run(async () => clockOut(await getGeo()), "Clocked out")}>
-            Clock out
-          </Button>
-          {canOvertime && !onShiftBreak && !windowBlocked && (
-            <Button variant="ghost" className="w-full" isDisabled={pending || blocked} onClick={() => setConfirmClockOut(true)}>
+        <ButtonGroup footer>
+          {/* Off the store network every punch is refused, so the shortcut is left out. */}
+          {canOvertime && !onShiftBreak && !windowBlocked && !blocked && (
+            <Button variant="ghost" onClick={() => setConfirmClockOut(true)}>
               Start overtime instead
             </Button>
           )}
-        </div>
+          <Button
+            variant="secondary"
+            isLoading={loading("clock-out")}
+            isDisabled={blocked || pending}
+            onClick={() => run("clock-out", async () => clockOut(await getGeo()), "Clocked out")}
+          >
+            Clock out
+          </Button>
+          {onShiftBreak ? (
+            <Button
+              variant="primary"
+              isLoading={loading("break-end")}
+              isDisabled={blocked || pending}
+              onClick={() => run("break-end", breakEnd, "Break ended")}
+            >
+              End break
+            </Button>
+          ) : (
+            <Button
+              variant="secondary"
+              isLoading={loading("break-start")}
+              isDisabled={blocked || pending}
+              onClick={() => run("break-start", breakStart, "Break started")}
+            >
+              Start break
+            </Button>
+          )}
+        </ButtonGroup>
       ) : (
-        <div className="space-y-3">
+        <div style={stack}>
           {/* What are we clocking in for? */}
           {canShift && canOvertime && (
-            <div className="grid grid-cols-2 gap-2 rounded-lg border p-1">
-              {(["shift", "overtime"] as const).map((tt) => (
-                <button
-                  key={tt}
-                  type="button"
-                  onClick={() => setPunchType(tt)}
-                  className={`h-10 rounded-md text-sm font-medium transition-colors ${punchType === tt ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}
-                >
-                  {tt === "shift" ? "Shift" : "Overtime"}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              name="punch-type"
+              ariaLabel="Clock in for"
+              value={punchType}
+              onChange={(v) => setPunchType(v as "shift" | "overtime")}
+              options={[
+                { value: "shift", label: "Shift" },
+                { value: "overtime", label: "Overtime" },
+              ]}
+            />
           )}
 
           {(canShift && (!canOvertime || punchType === "shift")) ? (
             <>
-              <div className="rounded-lg border px-3 py-2.5 text-center text-sm">
-                <span className="text-muted-foreground">Jadwal hari ini: </span>
-                <span className="font-medium">
+              <div style={panel}>
+                <Text as="span" size="body" style={muted}>Jadwal hari ini: </Text>
+                <Text as="span" size="body" weight="semiBold">
                   {assigned!.name}
                   {assigned!.start_time && assigned!.end_time ? ` (${hhmm(assigned!.start_time)}–${hhmm(assigned!.end_time)})` : ""}
-                </span>
+                </Text>
               </div>
-              <Button className="h-14 w-full text-base" isDisabled={pending || blocked} onClick={doClockIn}>
-                Clock in
-              </Button>
+              <ButtonGroup footer>
+                <Button variant="primary" isLoading={loading("clock-in")} isDisabled={blocked || pending} onClick={doClockIn}>
+                  Clock in
+                </Button>
+              </ButtonGroup>
             </>
           ) : canOvertime && (punchType === "overtime" || !canShift) ? (
             <>
-              <div className="space-y-1.5">
-                <Label htmlFor="ot-reason-in">Alasan overtime (clock in) <span className="text-destructive">*</span></Label>
-                <Textarea id="ot-reason-in" rows={2} value={otReasonIn} onChange={(e) => setOtReasonIn(e.target.value)} placeholder="Contoh: bantu event / extra shift" disabled={windowBlocked} />
-              </div>
-              <Button className="h-14 w-full text-base" isDisabled={pending || blocked || windowBlocked} onClick={() => startOvertime(false)}>
-                Clock in overtime
-              </Button>
+              <ReasonField
+                id="ot-reason-in"
+                label="Alasan overtime (clock in)"
+                value={otReasonIn}
+                onChange={setReasonIn}
+                error={confirmClockOut ? null : reasonInError}
+                disabled={windowBlocked}
+              />
+              <ButtonGroup footer>
+                <Button
+                  variant="primary"
+                  isLoading={loading("ot-clock-in")}
+                  isDisabled={blocked || windowBlocked || pending}
+                  onClick={() => startOvertime(false)}
+                >
+                  Clock in overtime
+                </Button>
+              </ButtonGroup>
               {windowBlocked && (
-                <p className="text-center text-xs text-muted-foreground">
+                <Text as="p" size="body-small" style={{ ...muted, textAlign: "center" }}>
                   Masih dalam jam shift — overtime bisa setelah shift selesai (atau clock out shift dulu).
-                </p>
+                </Text>
               )}
             </>
           ) : (
-            <div className="rounded-lg border px-3 py-2.5 text-center text-sm text-muted-foreground">
-              {assigned ? `Hari ini ${assigned.name} — tidak ada jadwal kerja.` : "Kamu tidak dijadwalkan kerja hari ini."}
+            <div style={panel}>
+              <Text as="p" size="body" style={muted}>
+                {assigned ? `Hari ini ${assigned.name} — tidak ada jadwal kerja.` : "Kamu tidak dijadwalkan kerja hari ini."}
+              </Text>
             </div>
           )}
 
-          {completed && <p className="text-center text-xs text-muted-foreground">Clocking in again starts a new session.</p>}
+          {completed && (
+            <Text as="p" size="body-small" style={{ ...muted, textAlign: "center" }}>
+              Clocking in again starts a new session.
+            </Text>
+          )}
         </div>
       )}
 
       {/* Clock out shift → start overtime confirm */}
-      <Dialog open={confirmClockOut} onOpenChange={(o) => !o && setConfirmClockOut(false)}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Mulai overtime?</DialogTitle>
-            <DialogDescription>
-              Kamu masih clock in shift. Lanjut akan clock out shift kamu dulu, lalu mulai overtime.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-1.5">
-            <Label htmlFor="ot-confirm-reason">Alasan overtime (clock in) <span className="text-destructive">*</span></Label>
-            <Textarea id="ot-confirm-reason" rows={2} value={otReasonIn} onChange={(e) => setOtReasonIn(e.target.value)} placeholder="Contoh: bantu event / extra shift" />
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setConfirmClockOut(false)}>Cancel</Button>
-            <Button isDisabled={pending} onClick={() => startOvertime(true)}>Clock out shift & start overtime</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <Modal isOpen={confirmClockOut} onClose={() => setConfirmClockOut(false)} size="sm">
+        <ModalContent>
+          <ModalHeader>
+            Mulai overtime?
+            <ModalCloseButton />
+          </ModalHeader>
+          <ModalBody>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+              <Text as="p" size="body">
+                Kamu masih clock in shift. Lanjut akan clock out shift kamu dulu, lalu mulai overtime.
+              </Text>
+              <ReasonField
+                id="ot-confirm-reason"
+                label="Alasan overtime (clock in)"
+                value={otReasonIn}
+                onChange={setReasonIn}
+                error={reasonInError}
+              />
+            </div>
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button variant="ghost" onClick={() => setConfirmClockOut(false)}>
+                Cancel
+              </Button>
+              <Button variant="primary" isLoading={loading("ot-confirm")} onClick={() => startOvertime(true)}>
+                Clock out shift &amp; start overtime
+              </Button>
+            </ButtonGroup>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
 
       <LateClockInSheet info={lateInfo} shiftName={assigned?.name} open={lateOpen} onOpenChange={setLateOpen} />
     </div>

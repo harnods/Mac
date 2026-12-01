@@ -1,10 +1,16 @@
+import type { CSSProperties } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth";
 import { getMyContext } from "@/app/actions/crew-self";
 import { getCrewPayslips } from "@/app/actions/payroll-run";
 import { formatRp, formatDate } from "@/lib/format";
+import { Text } from "@/pixel";
+import { CrewEmpty, CrewList, CrewListItem, CrewPage, CrewPageTitle, mutedText } from "@/components/crew/crew-ui";
 
 export const dynamic = "force-dynamic";
+
+const line: CSSProperties = { display: "flex", justifyContent: "space-between", gap: "var(--mp-spacing-3)" };
+const tabular: CSSProperties = { fontVariantNumeric: "tabular-nums" };
 
 export default async function MePayslipPage() {
   const profile = await getCurrentProfile();
@@ -12,59 +18,69 @@ export default async function MePayslipPage() {
 
   const context = await getMyContext();
   if (!context?.employee) {
-    return (
-      <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-        This account isn&rsquo;t linked to a crew profile.
-      </div>
-    );
+    return <CrewEmpty title="No crew profile" description="This account isn't linked to a crew profile." />;
   }
 
   const slips = await getCrewPayslips(context.employee.id);
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-lg font-semibold tracking-tight">Payslip</h1>
+    <CrewPage>
+      <CrewPageTitle>Payslip</CrewPageTitle>
       {slips.length === 0 ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">No payslip yet.</p>
+        <CrewEmpty title="No payslips" description="Your payslips will appear here." />
       ) : (
-        <ul className="divide-y">
+        <CrewList>
           {slips.map((s) => {
             const earnings = s.lines?.filter((l) => l.kind === "earning") ?? [];
             const deductions = s.lines?.filter((l) => l.kind === "deduction") ?? [];
             return (
-              <li key={s.id} className="space-y-3 py-4">
-                <div className="flex items-start justify-between gap-3">
+              <CrewListItem key={s.id} style={{ gap: "var(--mp-spacing-3)", padding: "var(--mp-spacing-4) 0" }}>
+                <div style={{ ...line, alignItems: "flex-start" }}>
                   <div>
-                    <div className="text-sm font-medium">
+                    <Text as="p" size="body" weight="semiBold">
                       {formatDate(s.run.period_start)} – {formatDate(s.run.period_end)}
-                    </div>
-                    <div className="text-xs text-muted-foreground">Paid {formatDate(s.run.payday)}</div>
+                    </Text>
+                    <Text as="p" size="body-small" style={mutedText}>
+                      Paid {formatDate(s.run.payday)}
+                    </Text>
                   </div>
-                  <div className="text-right">
-                    <div className="text-xs text-muted-foreground">Take home</div>
-                    <div className="text-lg font-semibold tabular-nums">{formatRp(s.thp)}</div>
+                  <div style={{ textAlign: "right" }}>
+                    <Text as="p" size="body-small" style={mutedText}>
+                      Take home
+                    </Text>
+                    <Text as="p" size="h3" weight="semiBold" style={tabular}>
+                      {formatRp(s.thp)}
+                    </Text>
                   </div>
                 </div>
 
-                <div className="space-y-1">
+                <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-1)" }}>
                   {earnings.map((l) => (
-                    <div key={l.id} className="flex justify-between gap-3 text-sm">
-                      <span className="text-muted-foreground">{l.label}</span>
-                      <span className="tabular-nums">{formatRp(l.amount)}</span>
+                    <div key={l.id} style={line}>
+                      <Text as="span" size="body" style={mutedText}>
+                        {l.label}
+                      </Text>
+                      <Text as="span" size="body" style={tabular}>
+                        {formatRp(l.amount)}
+                      </Text>
                     </div>
                   ))}
                   {deductions.map((l) => (
-                    <div key={l.id} className="flex justify-between gap-3 text-sm">
-                      <span className="text-muted-foreground">{l.label}</span>
-                      <span className="tabular-nums text-red-600 dark:text-red-400">-{formatRp(l.amount)}</span>
+                    <div key={l.id} style={line}>
+                      <Text as="span" size="body" style={mutedText}>
+                        {l.label}
+                      </Text>
+                      <Text as="span" size="body" style={{ ...tabular, color: "var(--mp-colors-text-danger)" }}>
+                        -{formatRp(l.amount)}
+                      </Text>
                     </div>
                   ))}
                 </div>
-              </li>
+              </CrewListItem>
             );
           })}
-        </ul>
+        </CrewList>
       )}
-    </div>
+    </CrewPage>
   );
 }

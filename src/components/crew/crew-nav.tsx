@@ -2,35 +2,58 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarClock, CalendarDays, Timer, Wallet, User } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Icon, Text } from "@/pixel";
+import { CalendarClock, CalendarDays, Clock, Wallet, User } from "@/pixel/icons";
 
 const TABS = [
   { href: "/me", label: "Attendance", icon: CalendarClock, match: (p: string) => p === "/me" || p.startsWith("/me/attendance") },
   { href: "/me/schedule", label: "Schedule", icon: CalendarDays, match: (p: string) => p.startsWith("/me/schedule") },
-  { href: "/me/overtime", label: "Overtime", icon: Timer, match: (p: string) => p.startsWith("/me/overtime") },
+  { href: "/me/overtime", label: "Overtime", icon: Clock, match: (p: string) => p.startsWith("/me/overtime") },
   { href: "/me/payslip", label: "Payslip", icon: Wallet, match: (p: string) => p.startsWith("/me/payslip") },
   { href: "/me/profile", label: "Profile", icon: User, match: (p: string) => p.startsWith("/me/profile") },
 ];
 
+/** The crew app's bottom tab bar: icon over label, the active tab in the selected colour. */
 export function CrewNav() {
   const pathname = usePathname();
   return (
-    <nav className="sticky bottom-0 z-10 grid grid-cols-5 border-t bg-background/95 pb-10 backdrop-blur">
+    <nav
+      aria-label="Crew app"
+      style={{
+        position: "sticky",
+        bottom: 0,
+        zIndex: 10,
+        display: "grid",
+        gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
+        paddingBottom: "var(--mp-spacing-10)",
+        background: "var(--mp-colors-background-surface)",
+        borderTop: "var(--mp-border-widths-sm) solid var(--mp-colors-border-default)",
+      }}
+    >
       {TABS.map((t) => {
         const active = t.match(pathname);
-        const Icon = t.icon;
+        const Glyph = t.icon;
         return (
           <Link
             key={t.href}
             href={t.href}
-            className={cn(
-              "flex flex-col items-center gap-1 py-2.5 text-[11px] transition-colors",
-              active ? "text-primary font-medium" : "text-muted-foreground",
-            )}
+            aria-current={active ? "page" : undefined}
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: "var(--mp-spacing-1)",
+              padding: "var(--mp-spacing-2) 0",
+              textDecoration: "none",
+              color: active ? "var(--mp-colors-text-selected)" : "var(--mp-colors-text-secondary)",
+            }}
           >
-            <Icon className="size-5" strokeWidth={active ? 2.25 : 1.75} />
-            {t.label}
+            <Icon size="sm">
+              <Glyph aria-hidden="true" />
+            </Icon>
+            <Text as="span" size="label-small" weight={active ? "semiBold" : "regular"} style={{ color: "inherit" }}>
+              {t.label}
+            </Text>
           </Link>
         );
       })}

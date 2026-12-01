@@ -1,153 +1,209 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { Plus, MoreHorizontal } from "lucide-react";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
-  Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow, STICKY_ACTION_HEAD, STICKY_ACTION_CELL,
-} from "@/components/ui/table";
+  Banner,
+  Button,
+  ButtonGroup,
+  DeleteConfirmModal,
+  FormControl,
+  Input,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  RowActions,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  toast,
+} from "@/pixel";
+import { Plus } from "@/pixel/icons";
 import { createPaymentMethod, updatePaymentMethod, deletePaymentMethod } from "@/app/actions/payment-methods";
 
 type Method = { id: string; name: string };
 
-export function PaymentMethodsManager({ methods, canEdit }: { methods: Method[]; canEdit: boolean }) {
+const NAME_MAX = 60;
+
+/**
+ * Create / rename a payment method (one Name field). Errors stay inline:
+ * the field error under the field, a server error in a danger Banner.
+ */
+function PaymentMethodModal({
+  isOpen,
+  onClose,
+  method,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  /** Set to rename an existing method; leave out to create one. */
+  method?: Method;
+}) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [addOpen, setAddOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [edit, setEdit] = useState<Method | null>(null);
-  const [editName, setEditName] = useState("");
-  const [del, setDel] = useState<Method | null>(null);
+  const [name, setName] = useState(method?.name ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const isEdit = !!method;
 
-  function add() {
-    start(async () => {
-      const res = await createPaymentMethod({ name });
-      if (!res.ok) { toast.error(res.error); return; }
-      toast.success("Payment method added");
-      setName(""); setAddOpen(false); router.refresh();
-    });
+  function close() {
+    setName(method?.name ?? "");
+    setError(null);
+    setServerError(null);
+    onClose();
   }
-  function save() {
-    if (!edit) return;
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) {
+      setError("You must fill in name");
+      return;
+    }
     start(async () => {
-      const res = await updatePaymentMethod(edit.id, { name: editName });
-      if (!res.ok) { toast.error(res.error); return; }
-      toast.success("Renamed"); setEdit(null); router.refresh();
-    });
-  }
-  function remove() {
-    if (!del) return;
-    start(async () => {
-      const res = await deletePaymentMethod(del.id);
-      if (!res.ok) { toast.error(res.error); return; }
-      toast.success("Deleted"); setDel(null); router.refresh();
+      const res = isEdit
+        ? await updatePaymentMethod(method.id, { name })
+        : await createPaymentMethod({ name });
+      if (!res.ok) {
+        setServerError(res.error);
+        return;
+      }
+      toast.success(isEdit ? "Changes saved" : "Payment method added");
+      setName(isEdit ? name : "");
+      setError(null);
+      setServerError(null);
+      onClose();
+      router.refresh();
     });
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Payment methods</h1>
-        {canEdit && (
-          <Button onClick={() => { setName(""); setAddOpen(true); }}>
-            <Plus className="size-4" /> Add payment method
-          </Button>
-        )}
-      </div>
-
-      {methods.length === 0 ? (
-        <div className="border rounded-lg p-10 text-center text-sm text-muted-foreground">No payment methods yet.</div>
-      ) : (
-        <div className="border table-outer rounded-lg overflow-x-auto">
-          <Table className="w-auto min-w-full table-fixed">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[320px]">Name</TableHead>
-                <TableHead className="w-0 p-0" />
-                <TableHead className={`w-12 ${STICKY_ACTION_HEAD}`} />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {methods.map((m) => (
-                <TableRow key={m.id}>
-                  <TableCell className="font-medium">{m.name}</TableCell>
-                  <TableCell />
-                  <TableCell className={STICKY_ACTION_CELL}>
-                    {canEdit && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" iconOnly className="size-8"><MoreHorizontal className="size-4" /></Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onSelect={() => { setEdit(m); setEditName(m.name); }}>Edit</DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem onSelect={() => setDel(m)}>Delete</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
-
-      {/* Add */}
-      <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Add payment method</DialogTitle></DialogHeader>
-          <form onSubmit={(e) => { e.preventDefault(); add(); }} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="pm-name">Name</Label>
-              <Input id="pm-name" required value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="e.g. EDC Bank Mandiri, QRIS, Cash" />
+    <Modal isOpen={isOpen} onClose={close} size="md">
+      <ModalContent>
+        <ModalHeader>
+          {isEdit ? "Edit payment method" : "New payment method"}
+          <ModalCloseButton />
+        </ModalHeader>
+        <form onSubmit={submit} noValidate>
+          <ModalBody>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+              {serverError && <Banner variant="danger">{serverError}</Banner>}
+              <FormControl
+                label="Name"
+                htmlFor={isEdit ? "pm-edit-name" : "pm-name"}
+                isRequired
+                maxLength={NAME_MAX}
+                valueLength={name.length}
+                isInvalid={!!error}
+                errorMessage={error}
+                helpText="For example EDC Bank Mandiri, QRIS or Cash."
+              >
+                <Input
+                  id={isEdit ? "pm-edit-name" : "pm-name"}
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setError(null);
+                  }}
+                  maxLength={NAME_MAX}
+                  isInvalid={!!error}
+                  isFullWidth
+                  autoFocus
+                />
+              </FormControl>
             </div>
-            <DialogFooter>
-              <DialogClose asChild><Button type="button" variant="ghost">Cancel</Button></DialogClose>
-              <Button type="submit" isDisabled={pending || !name.trim()}>{pending ? "Adding..." : "Add"}</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button type="button" variant="ghost" onClick={close}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" isLoading={pending}>
+                {isEdit ? "Save changes" : "Save"}
+              </Button>
+            </ButtonGroup>
+          </ModalFooter>
+        </form>
+      </ModalContent>
+    </Modal>
+  );
+}
 
-      {/* Edit */}
-      <Dialog open={!!edit} onOpenChange={(o) => !o && setEdit(null)}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Rename payment method</DialogTitle></DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="pm-edit">Name</Label>
-            <Input id="pm-edit" value={editName} onChange={(e) => setEditName(e.target.value)} maxLength={60} />
-          </div>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setEdit(null)}>Cancel</Button>
-            <Button onClick={save} isDisabled={pending || !editName.trim()}>{pending ? "Saving..." : "Save"}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+/** "New payment method" — the title-bar primary, or the empty state's secondary. */
+export function NewPaymentMethodButton({ variant = "primary" }: { variant?: "primary" | "secondary" }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant={variant} leftIcon={<Plus size={20} aria-hidden="true" />} onClick={() => setOpen(true)}>
+        New payment method
+      </Button>
+      <PaymentMethodModal isOpen={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
 
-      {/* Delete */}
-      <Dialog open={!!del} onOpenChange={(o) => !o && setDel(null)}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Delete “{del?.name}”?</DialogTitle>
-            <DialogDescription>Existing sales entries keep their recorded payment names.</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setDel(null)}>Cancel</Button>
-            <Button onClick={remove} isDisabled={pending}>{pending ? "Deleting..." : "Delete"}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+export function PaymentMethodsTable({ methods, canEdit }: { methods: Method[]; canEdit: boolean }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [edit, setEdit] = useState<Method | null>(null);
+  const [del, setDel] = useState<Method | null>(null);
+
+  function remove() {
+    if (!del) return;
+    start(async () => {
+      const res = await deletePaymentMethod(del.id);
+      if (!res.ok) {
+        // No field to show it next to: the delete itself failed.
+        toast.error(res.error); // pixel-police-allow-toast-error
+        return;
+      }
+      toast.success("Payment method deleted");
+      setDel(null);
+      router.refresh();
+    });
+  }
+
+  return (
+    <>
+      <Table>
+        <TableHead>
+          <TableRow>
+            <TableHeaderCell>Name</TableHeaderCell>
+            {canEdit && <TableHeaderCell aria-label="Actions" />}
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {methods.map((m) => (
+            <TableRow key={m.id}>
+              <TableCell>{m.name}</TableCell>
+              {canEdit && (
+                <TableCell align="right">
+                  <RowActions
+                    label={`Actions for ${m.name}`}
+                    groups={[[{ label: "Edit", onClick: () => setEdit(m) }], [{ label: "Delete", onClick: () => setDel(m) }]]}
+                  />
+                </TableCell>
+              )}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+
+      {edit && <PaymentMethodModal key={edit.id} isOpen method={edit} onClose={() => setEdit(null)} />}
+
+      <DeleteConfirmModal
+        isOpen={!!del}
+        onClose={() => setDel(null)}
+        onConfirm={remove}
+        isLoading={pending}
+        object="payment method"
+        description={`Deleted payment method cannot be restored. Existing sales entries keep "${del?.name ?? ""}" as their recorded payment name.`}
+      />
+    </>
   );
 }

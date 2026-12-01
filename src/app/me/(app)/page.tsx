@@ -1,10 +1,11 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth";
 import { getMyContext, getMyAttendance } from "@/app/actions/crew-self";
 import { getAttendanceSettings } from "@/app/actions/attendance";
+import { Button, Text } from "@/pixel";
 import { ClockCard } from "@/components/crew/clock-card";
 import { AttendanceList } from "@/components/crew/attendance-list";
+import { CrewEmpty, CrewPage } from "@/components/crew/crew-ui";
 
 export const dynamic = "force-dynamic";
 
@@ -15,9 +16,10 @@ export default async function MeAttendancePage() {
   const context = await getMyContext();
   if (!context?.employee) {
     return (
-      <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-        This account isn&rsquo;t linked to a crew profile. Ask an admin to set it up.
-      </div>
+      <CrewEmpty
+        title="No crew profile"
+        description="This account isn't linked to a crew profile. Ask an admin to set it up."
+      />
     );
   }
 
@@ -35,17 +37,27 @@ export default async function MeAttendancePage() {
   };
 
   return (
-    <div className="space-y-6">
+    <CrewPage gap="var(--mp-spacing-6)">
       <ClockCard context={context} />
-      <div>
-        <div className="mb-1 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-muted-foreground">History</h2>
-          <Link href="/me/attendance" className="text-sm font-medium text-primary">
+      <section>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "var(--mp-spacing-3)",
+            marginBottom: "var(--mp-spacing-1)",
+          }}
+        >
+          <Text as="h2" size="h3" weight="semiBold">
+            History
+          </Text>
+          <Button variant="textLink" href="/me/attendance">
             View all
-          </Link>
+          </Button>
         </div>
         <AttendanceList records={records} grace={grace} />
-      </div>
-    </div>
+      </section>
+    </CrewPage>
   );
 }

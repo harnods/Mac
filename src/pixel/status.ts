@@ -18,6 +18,7 @@ const BADGE_COLOR: Record<string, BadgeColor> = {
   ready: "completed",
   picked_up: "completed",
   working: "completed",
+  present: "completed",
   // in progress / waiting on someone
   new: "information",
   submitted: "information",
@@ -27,6 +28,8 @@ const BADGE_COLOR: Record<string, BadgeColor> = {
   pending: "warning",
   pending_payment: "warning",
   unpaid: "warning",
+  late: "warning",
+  "early-leave": "warning",
   // stopped / not current
   draft: "announcement",
   closed: "announcement",
