@@ -9,7 +9,7 @@ import { CrewLoginButton } from "@/components/employees/crew-login-button";
 import { CompensationSection } from "@/components/employees/compensation-section";
 import { EmployeeDetailTabs } from "@/components/employees/employee-detail-tabs";
 import { CrewSwitcher } from "@/components/employees/crew-switcher";
-import { crewStatus } from "@/components/employees/employee-table-row";
+import { crewStatus } from "@/lib/crew-status";
 import { getPayrollSettings } from "@/app/actions/payroll";
 import { getAttendanceSettings } from "@/app/actions/attendance";
 import { getCrewPayslips } from "@/app/actions/payroll-run";

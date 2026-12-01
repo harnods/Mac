@@ -36,7 +36,7 @@ export default async function OvertimeCompDetailPage({
   return (
     <Page
       title={compensation.name}
-      breadcrumb={[{ label: "Overtime", href: "/hr/overtime-settings" }]}
+      breadcrumb={[{ label: "Overtime settings", href: "/hr/overtime-settings" }]}
       actions={
         isAdmin ? (
           <EditOvertimeCompButton

@@ -17,7 +17,7 @@ export default async function PayrollSettingsPage() {
 
   return (
     <Page
-      title="Payroll"
+      title="Payroll settings"
       actions={
         isAdmin ? (
           <EditPayrollSettingsButton

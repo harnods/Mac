@@ -121,15 +121,9 @@ export default async function PrepItemDetailPage({
               {
                 label: "Recipe",
                 value: recipe ? (
-                  <RecipeDrawerTrigger
-                    recipeId={recipe.id}
-                    recipeName={recipe.name}
-                    trigger={(onClick) => (
-                      <Button variant="textLink" onClick={onClick}>
-                        {recipe.name}
-                      </Button>
-                    )}
-                  />
+                  // Server page: no render-prop trigger (functions can't cross to the
+                  // client); the default trigger is the same text-link button.
+                  <RecipeDrawerTrigger recipeId={recipe.id} recipeName={recipe.name} />
                 ) : (
                   <>
                     No recipe yet.{" "}

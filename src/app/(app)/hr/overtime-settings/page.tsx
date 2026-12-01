@@ -37,7 +37,7 @@ export default async function OvertimeSettingsPage({
 
   return (
     <Page
-      title="Overtime"
+      title="Overtime settings"
       actions={isAdmin ? <AddOvertimeCompButton jobLevels={jobLevels} today={today} /> : undefined}
     >
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>

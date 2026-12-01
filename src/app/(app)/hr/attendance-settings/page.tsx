@@ -13,7 +13,7 @@ export default async function AttendanceSettingsPage() {
 
   return (
     <Page
-      title="Attendance"
+      title="Attendance settings"
       actions={isAdmin && settings ? <EditAttendanceSettingsButton settings={settings} /> : undefined}
     >
       <AttendanceSettingsView settings={settings} isAdmin={isAdmin} />

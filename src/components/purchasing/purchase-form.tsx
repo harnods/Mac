@@ -597,7 +597,7 @@ function PurchaseRowField({
                 style={{ width: "var(--mp-spacing-32)" }}
               />
               <SegmentedControl
-                name={`cost-mode-${row.key}`}
+                name={`cost-mode-${index}`} /* index, not the random row key: same on server and client */
                 ariaLabel={`Cost type, row ${n}`}
                 value={row.cost_mode}
                 onChange={(v) => onCostModeChange(v as "per_unit" | "total")}
@@ -628,9 +628,9 @@ function PurchaseRowField({
         <TableRow>
           <TableCell />
           <TableCell colSpan={6}>
-            <FormControl label="Note (qty differs)" htmlFor={`row-note-${row.key}`} maxLength={300} valueLength={row.row_note.length}>
+            <FormControl label="Note (qty differs)" htmlFor={`row-note-${index}`} maxLength={300} valueLength={row.row_note.length}>
               <Input
-                id={`row-note-${row.key}`}
+                id={`row-note-${index}`}
                 value={row.row_note}
                 onChange={(e) => onRowNoteChange(e.target.value)}
                 maxLength={300}

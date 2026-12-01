@@ -217,6 +217,7 @@ export function AdjustmentForm({ items }: { items: Item[] }) {
       </div>
 
       <FormSection title="Items">
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>  {/* outside the <table>: it renders a hidden live-region <div> */}
         <Table>
           <TableHead>
             <TableRow>
@@ -230,7 +231,6 @@ export function AdjustmentForm({ items }: { items: Item[] }) {
             </TableRow>
           </TableHead>
           <TableBody>
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
               <SortableContext items={rows.map((r) => r.key)} strategy={verticalListSortingStrategy}>
                 {rows.map((row, idx) => {
                   const isTrailingEmpty = !row.item_id && idx === rows.length - 1;
@@ -253,9 +253,9 @@ export function AdjustmentForm({ items }: { items: Item[] }) {
                   );
                 })}
               </SortableContext>
-            </DndContext>
           </TableBody>
         </Table>
+        </DndContext>
         {errors.items && <ErrorCaption>{errors.items}</ErrorCaption>}
       </FormSection>
 

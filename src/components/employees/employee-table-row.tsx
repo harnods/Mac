@@ -8,15 +8,10 @@ import { EmployeeInactivateDialog } from "@/components/employees/employee-inacti
 import { EmployeeDeleteDialog } from "@/components/employees/employee-delete-dialog";
 import { formatDate, updaterName } from "@/lib/format";
 import type { EmployeeWithRelations } from "@/lib/supabase/types";
+import { crewStatus } from "@/lib/crew-status";
 
 const stop = (e: MouseEvent) => e.stopPropagation();
 
-/** Active / Inactive / Resigned, read from the employee record. */
-export function crewStatus(e: { termination_date?: string | null; active?: boolean | null }) {
-  if (e.termination_date) return { key: "resigned", label: "Resigned" } as const;
-  if (e.active === false) return { key: "inactive", label: "Inactive" } as const;
-  return { key: "active", label: "Active" } as const;
-}
 
 export function EmployeeTableRow({
   employee,
