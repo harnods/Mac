@@ -2,48 +2,28 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { MoreHorizontal } from "lucide-react";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
+  Banner,
+  DeleteConfirmModal,
+  RowActions,
   Table,
   TableBody,
   TableCell,
   TableHead,
-  TableHeader,
+  TableHeaderCell,
   TableRow,
-  STICKY_ACTION_HEAD,
-  STICKY_ACTION_CELL,
-} from "@/components/ui/table";
+  Text,
+  toast,
+} from "@/pixel";
 import { useColumnVisibility, type ColumnDef } from "@/hooks/use-column-visibility";
+import { NameModal } from "./name-modal";
 import { updateCategory, deleteCategory } from "@/app/actions/inventory";
 import { formatDate, updaterName } from "@/lib/format";
 import type { CategoryWithUpdater } from "@/lib/supabase/types";
 
 export const CATEGORY_COLUMNS: ColumnDef[] = [{ key: "lastUpdated", label: "Last updated", defaultHidden: true }];
 
-type ModalState =
-  | { type: "edit"; category: CategoryWithUpdater }
-  | { type: "delete"; category: CategoryWithUpdater }
-  | null;
-
+/** The category list (Pixel Table): Edit / Delete per non-default row. */
 export function CategoryManager({
   categories,
   isAdmin,
@@ -56,157 +36,108 @@ export function CategoryManager({
   const router = useRouter();
   const [pending, start] = useTransition();
   const { isVisible } = useColumnVisibility("categories", CATEGORY_COLUMNS);
-  const [modal, setModal] = useState<ModalState>(null);
-  const [editName, setEditName] = useState("");
+  const [editing, setEditing] = useState<CategoryWithUpdater | null>(null);
+  const [deleting, setDeleting] = useState<CategoryWithUpdater | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  function openEdit(c: CategoryWithUpdater) {
-    setEditName(c.name);
-    setModal({ type: "edit", category: c });
-  }
-
-  function handleEdit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!modal || modal.type !== "edit") return;
-    start(async () => {
-      const res = await updateCategory(modal.category.id, { name: editName });
-      if (!res.ok) { toast.error(res.error); return; }
-      toast.success("Category updated");
-      setModal(null);
-      router.refresh();
-    });
+  function closeDelete() {
+    setDeleting(null);
+    setDeleteError(null);
   }
 
   function handleDelete() {
-    if (!modal || modal.type !== "delete") return;
+    if (!deleting) return;
     start(async () => {
-      const res = await deleteCategory(modal.category.id);
-      if (!res.ok) { toast.error(res.error); return; }
+      const res = await deleteCategory(deleting.id);
+      if (!res.ok) {
+        setDeleteError(res.error);
+        return;
+      }
       toast.success("Category deleted");
-      setModal(null);
+      closeDelete();
       router.refresh();
     });
-  }
-
-  if (categories.length === 0) {
-    return (
-      <div className="border rounded-lg p-10 text-center text-sm text-muted-foreground">
-        No categories found.
-      </div>
-    );
   }
 
   return (
     <>
-      <div className="border table-outer rounded-lg overflow-x-auto">
-        <Table className="w-auto min-w-full table-fixed">
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[240px]">Name</TableHead>
-              <TableHead className="w-[160px] text-right">Items</TableHead>
-              {isVisible("lastUpdated") && <TableHead className="w-[160px]">Last updated</TableHead>}
-              <TableHead className="w-0 p-0"></TableHead>
-              {isAdmin && <TableHead className={`w-12 ${STICKY_ACTION_HEAD}`} />}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {categories.map((c) => (
-              <TableRow key={c.id}>
-                <TableCell className="font-medium truncate">{c.name}</TableCell>
-                <TableCell className="tabular-nums text-right">{itemCounts[c.id] ?? 0}</TableCell>
-                {isVisible("lastUpdated") && (
-                <TableCell>
+      <Table>
+        <TableHead>
+          <TableRow>
+            <TableHeaderCell>Name</TableHeaderCell>
+            <TableHeaderCell align="right">Items</TableHeaderCell>
+            {isVisible("lastUpdated") && <TableHeaderCell>Last updated</TableHeaderCell>}
+            {isAdmin && <TableHeaderCell aria-label="Actions" />}
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {categories.map((c) => (
+            <TableRow key={c.id}>
+              <TableCell>{c.name}</TableCell>
+              <TableCell align="right">{itemCounts[c.id] ?? 0}</TableCell>
+              {isVisible("lastUpdated") && (
+                <TableCell className="pxl-datatable__td--nowrap">
                   {c.is_default ? (
-                    <span className="text-muted-foreground text-sm">—</span>
+                    "—"
                   ) : (
                     <>
-                      <div className="text-sm">{formatDate(c.updated_at)}</div>
-                      <div className="text-xs text-muted-foreground">{updaterName(c.updater)}</div>
+                      <Text as="span">{formatDate(c.updated_at)}</Text>
+                      <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+                        {updaterName(c.updater)}
+                      </Text>
                     </>
                   )}
                 </TableCell>
-                )}
-                <TableCell />
-                {isAdmin && (
-                  <TableCell className={STICKY_ACTION_CELL}>
-                    {!c.is_default && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" iconOnly className="size-8">
-                            <MoreHorizontal className="size-4" />
-                            <span className="sr-only">Open menu</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onSelect={() => openEdit(c)}>
-                            Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => setModal({ type: "delete", category: c })}>
-                            Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    )}
-                  </TableCell>
-                )}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+              )}
+              {isAdmin && (
+                <TableCell align="right">
+                  {!c.is_default && (
+                    <RowActions
+                      label={`Actions for ${c.name}`}
+                      groups={[
+                        [{ label: "Edit", onClick: () => setEditing(c) }],
+                        [{ label: "Delete", onClick: () => setDeleting(c) }],
+                      ]}
+                    />
+                  )}
+                </TableCell>
+              )}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
 
-      {/* Edit modal */}
-      <Dialog
-        open={modal?.type === "edit"}
-        onOpenChange={(o) => !o && setModal(null)}
-      >
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Edit category</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleEdit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="edit-name">Name</Label>
-              <Input
-                id="edit-name"
-                value={editName}
-                onChange={(e) => setEditName(e.target.value)}
-                autoFocus
-              />
-            </div>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button type="button" variant="ghost">Cancel</Button>
-              </DialogClose>
-              <Button type="submit" isDisabled={pending || !editName.trim()}>
-                {pending ? "Saving..." : "Save"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <NameModal
+        isOpen={!!editing}
+        onClose={() => setEditing(null)}
+        title="Edit category"
+        label="Name"
+        initialValue={editing?.name ?? ""}
+        maxLength={80}
+        submitLabel="Save changes"
+        onSubmit={async (name) => {
+          const res = await updateCategory(editing!.id, { name });
+          if (res.ok) {
+            toast.success("Category updated");
+            router.refresh();
+          }
+          return res;
+        }}
+      />
 
-      {/* Delete confirm modal */}
-      <Dialog
-        open={modal?.type === "delete"}
-        onOpenChange={(o) => !o && setModal(null)}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete "{modal?.type === "delete" ? modal.category.name : ""}"?</DialogTitle>
-            <DialogDescription>
-              Items in this category will become uncategorized.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="ghost">Cancel</Button>
-            </DialogClose>
-            <Button isDisabled={pending} onClick={handleDelete}>
-              {pending ? "Deleting..." : "Delete"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DeleteConfirmModal
+        isOpen={!!deleting}
+        onClose={closeDelete}
+        onConfirm={handleDelete}
+        isLoading={pending}
+        object={deleting?.name ?? "category"}
+        description={
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
+            {deleteError && <Banner variant="danger">{deleteError}</Banner>}
+            <Text>Items in this category will become uncategorized.</Text>
+          </div>
+        }
+      />
     </>
   );
 }

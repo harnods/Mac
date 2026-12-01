@@ -1,14 +1,17 @@
 "use client";
 
-import { formatNum, formatQty } from "@/lib/units";
+import { DetailSection, InfoList, Text, type InfoRow } from "@/pixel";
+import { formatNum } from "@/lib/units";
 import { ItemQty } from "@/components/shared/item-qty";
-import { DetailRow } from "@/components/ui/detail-list";
 import { formatDate, formatRp } from "@/lib/format";
 import { defaultCostBreakdown } from "@/lib/cogs";
 import type { StockMode } from "@/lib/item-types";
 import type { UnitCode } from "@/lib/supabase/types";
 
 type Props = {
+  /** The info section's heading, e.g. "Ingredient info". */
+  title: string;
+  description?: string | null;
   baseUnit: UnitCode;
   onHand: number;
   reserved: number;
@@ -30,7 +33,14 @@ type Props = {
   updaterLabel: string | null;
 };
 
+/**
+ * The item detail body's first regions (details-page-format.md § C): the
+ * record's info as label/value rows with the last-updated line under them,
+ * then its stock figures.
+ */
 export function ItemStockSection({
+  title,
+  description = null,
   baseUnit,
   onHand,
   reserved,
@@ -62,68 +72,80 @@ export function ItemStockSection({
     purchase_unit_qty: purchaseUnitQty,
   });
 
-  return (
-    <div className="space-y-6">
-      {stockMode !== 'none' && (
-        <div className={`grid gap-6 ${stockMode === 'full' ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1'}`}>
-          {stockMode === 'full' && (
-            <>
-              <div>
-                <div className="text-xs uppercase text-muted-foreground tracking-wide">On hand</div>
-                <div className="text-2xl font-semibold tabular-nums mt-1"><ItemQty baseValue={onHand} unit={baseUnit} conversions={conversions} /></div>
-              </div>
-              <div>
-                <div className="text-xs uppercase text-muted-foreground tracking-wide">Reserved</div>
-                <div className="text-2xl font-semibold tabular-nums mt-1"><ItemQty baseValue={reserved} unit={baseUnit} conversions={conversions} /></div>
-              </div>
-            </>
+  const infoRows: InfoRow[] = [
+    { label: "Description", value: description, hidden: !description },
+    { label: "Category", value: categoryName, hidden: !hasCategories },
+    { label: "Location", value: locationName, hidden: !locationName },
+    { label: "Default base unit", value: baseUnit },
+    { label: "Selling price", value: sellPrice != null ? formatRp(sellPrice) : null, hidden: !showSellPrice },
+    { label: "Station", value: station === "kitchen" ? "Kitchen" : "Bar", hidden: !station },
+    {
+      label: "Purchase unit",
+      value: `1 ${purchaseUnit} = ${formatNum(purchaseUnitQty ?? 0)} ${baseUnit}`,
+      hidden: !(purchaseUnit && purchaseUnitQty != null),
+    },
+    {
+      label: "Default purchase cost",
+      hidden: defaultPurchaseCost == null,
+      value: (
+        <>
+          {formatRp(defaultPurchaseCost ?? 0)} / {defaultPurchaseCostUnit ?? baseUnit}
+          {breakdown != null && (
+            <Text
+              as="span"
+              size="body-small"
+              style={{ display: "block", color: "var(--mp-colors-text-secondary)" }}
+            >
+              {formatRp(breakdown)} / {baseUnit}
+            </Text>
           )}
-          <div>
-            <div className="text-xs uppercase text-muted-foreground tracking-wide">Available</div>
-            <div className="text-2xl font-semibold tabular-nums mt-1"><ItemQty baseValue={available} unit={baseUnit} conversions={conversions} /></div>
-          </div>
-        </div>
-      )}
+        </>
+      ),
+    },
+    {
+      label: "Last purchase cost",
+      value: `${formatRp(lastPurchaseCost ?? 0)} / ${baseUnit}`,
+      hidden: lastPurchaseCost == null,
+    },
+    {
+      label: "Avg. purchase cost",
+      value: `${formatRp(avgPurchaseCost ?? 0)} / ${baseUnit}`,
+      hidden: avgPurchaseCost == null,
+    },
+  ];
 
-      <dl>
-        {hasCategories && categoryName && <DetailRow label="Category" value={categoryName} />}
-        {locationName && <DetailRow label="Location" value={locationName} />}
-        <DetailRow label="Default base unit" value={baseUnit} />
-        {showSellPrice && (
-          <DetailRow
-            label="Selling price"
-            value={sellPrice != null ? <span className="tabular-nums">{formatRp(sellPrice)}</span> : undefined}
-          />
-        )}
-        {station && (
-          <DetailRow label="Station" value={station === "kitchen" ? "Kitchen" : "Bar"} />
-        )}
-        {purchaseUnit && purchaseUnitQty != null && (
-          <DetailRow label="Purchase unit" value={`1 ${purchaseUnit} = ${formatNum(purchaseUnitQty)} ${baseUnit}`} />
-        )}
-        {defaultPurchaseCost != null && (
-          <DetailRow
-            label="Default purchase cost"
-            value={
-              <span className="tabular-nums">
-                {formatRp(defaultPurchaseCost)} / {defaultPurchaseCostUnit ?? baseUnit}
-                {breakdown != null && (
-                  <span className="block text-xs text-muted-foreground">{formatRp(breakdown)} / {baseUnit}</span>
-                )}
-              </span>
-            }
-          />
-        )}
-        {lastPurchaseCost != null && (
-          <DetailRow label="Last purchase cost" value={<span className="tabular-nums">{formatRp(lastPurchaseCost)} / {baseUnit}</span>} />
-        )}
-        {avgPurchaseCost != null && (
-          <DetailRow label="Avg. purchase cost" value={<span className="tabular-nums">{formatRp(avgPurchaseCost)} / {baseUnit}</span>} />
-        )}
+  const stockRows: InfoRow[] = [
+    {
+      label: "On hand",
+      value: <ItemQty baseValue={onHand} unit={baseUnit} conversions={conversions} />,
+      hidden: stockMode !== "full",
+    },
+    {
+      label: "Reserved",
+      value: <ItemQty baseValue={reserved} unit={baseUnit} conversions={conversions} />,
+      hidden: stockMode !== "full",
+    },
+    {
+      label: "Available",
+      value: <ItemQty baseValue={available} unit={baseUnit} conversions={conversions} />,
+    },
+  ];
+
+  return (
+    <>
+      <DetailSection title={title}>
+        <InfoList rows={infoRows} />
         {updaterLabel && (
-          <DetailRow label="Last updated" value={`${formatDate(updatedAt)} by ${updaterLabel}`} />
+          <Text size="body-small" style={{ color: "var(--mp-colors-text-secondary)" }}>
+            Last updated by {updaterLabel} on {formatDate(updatedAt)}
+          </Text>
         )}
-      </dl>
-    </div>
+      </DetailSection>
+      {stockMode !== "none" && (
+        <DetailSection title="Stock">
+          <InfoList rows={stockRows} />
+        </DetailSection>
+      )}
+    </>
   );
 }

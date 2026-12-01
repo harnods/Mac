@@ -37,7 +37,6 @@ export default async function EditItemPage({
 
     return (
       <Page title={editTitle} breadcrumb={crumbs(productFormData.item.name)}>
-      <div className="flex flex-col flex-1 gap-6 max-w-4xl">
         <ProductForm
           categories={productFormData.categories}
           units={productFormData.units}
@@ -46,7 +45,6 @@ export default async function EditItemPage({
           setProducts={productFormData.setProducts}
           unitLocked={productFormData.unitLocked}
         />
-      </div>
       </Page>
     );
   }
@@ -77,7 +75,6 @@ export default async function EditItemPage({
 
   return (
     <Page title={editTitle} breadcrumb={crumbs((item as Item).name)}>
-    <div className="flex flex-col flex-1 gap-6 max-w-4xl">
       <ItemForm
         item={itemForForm}
         categories={(categories ?? []) as Category[]}
@@ -88,7 +85,6 @@ export default async function EditItemPage({
         unitLocked={unitLocked}
         canViewCost={viewCost}
       />
-    </div>
     </Page>
   );
 }

@@ -1,70 +1,31 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { toast } from "@/pixel";
-import { Plus } from "lucide-react";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogClose,
-} from "@/components/ui/dialog";
+import { useState } from "react";
+import { Button, toast } from "@/pixel";
+import { Plus } from "@/pixel/icons";
+import { NameModal } from "./name-modal";
 import { createUnit } from "@/app/actions/units";
 
-export function AddUnitForm() {
+/** "New unit" button + its modal (title bar: primary; empty state: secondary). */
+export function AddUnitForm({ variant = "primary" }: { variant?: "primary" | "secondary" }) {
   const [open, setOpen] = useState(false);
-  const [code, setCode] = useState("");
-  const [pending, start] = useTransition();
-
-  function submit(e: React.FormEvent) {
-    e.preventDefault();
-    start(async () => {
-      const res = await createUnit({ code });
-      if (!res.ok) { toast.error(res.error); return; }
-      toast.success("Unit added");
-      setCode("");
-      setOpen(false);
-    });
-  }
-
   return (
     <>
-      <Button onClick={() => setOpen(true)}>
-        <Plus className="size-4" /> Add unit
+      <Button variant={variant} leftIcon={<Plus size={20} aria-hidden="true" />} onClick={() => setOpen(true)}>
+        New unit
       </Button>
-
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Add unit</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={submit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="unit-code">Code</Label>
-              <Input
-                id="unit-code"
-                required
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                maxLength={20}
-              />
-            </div>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button type="button" variant="ghost">Cancel</Button>
-              </DialogClose>
-              <Button type="submit" isDisabled={pending || !code.trim()}>
-                {pending ? "Adding..." : "Add unit"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <NameModal
+        isOpen={open}
+        onClose={() => setOpen(false)}
+        title="New unit"
+        label="Code"
+        maxLength={20}
+        onSubmit={async (code) => {
+          const res = await createUnit({ code });
+          if (res.ok) toast.success("Unit added");
+          return res;
+        }}
+      />
     </>
   );
 }

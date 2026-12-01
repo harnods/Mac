@@ -1,27 +1,28 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { MessageCircle, MoreHorizontal, Plus } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow, STICKY_ACTION_HEAD, STICKY_ACTION_CELL,
-} from "@/components/ui/table";
-import { ClickableTableRow } from "@/components/ui/clickable-table-row";
+  Banner,
+  Button,
+  DeleteConfirmModal,
+  RowActions,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  Tag,
+  Text,
+  TextLink,
+  toast,
+} from "@/pixel";
 import { AddSupplierDialog, type SupplierOption } from "@/components/purchasing/add-supplier-dialog";
 import { removeItemSupplier, setPrimaryItemSupplier } from "@/app/actions/item-suppliers";
 import { formatDate } from "@/lib/format";
 import { waLink } from "@/lib/whatsapp";
+import { DetailTableEmpty, DetailTableStack, DetailTableToolbar } from "./detail-table-parts";
 
 export type ItemSupplierRow = {
   supplierId: string;
@@ -50,132 +51,138 @@ export function ItemSuppliersPanel({
   const [q, setQ] = useState("");
   const [addOpen, setAddOpen] = useState(false);
   const [removing, setRemoving] = useState<ItemSupplierRow | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
 
   const filtered = rows.filter((r) => r.name.toLowerCase().includes(q.trim().toLowerCase()));
 
   function makePrimary(row: ItemSupplierRow) {
     start(async () => {
       const res = await setPrimaryItemSupplier(itemId, row.supplierId);
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        // A menu action has no field to show the failure next to.
+        toast.error(res.error); // pixel-police-allow-toast-error
+        return;
+      }
       toast.success(`${row.name} is now the primary supplier`);
       router.refresh();
     });
   }
 
+  function closeRemove() {
+    setRemoving(null);
+    setRemoveError(null);
+  }
+
   function remove() {
     if (!removing) return;
+    const row = removing;
     start(async () => {
-      const res = await removeItemSupplier(itemId, removing.supplierId);
-      if (!res.ok) { toast.error(res.error); return; }
-      toast.success(`${removing.name} removed`);
-      setRemoving(null);
+      const res = await removeItemSupplier(itemId, row.supplierId);
+      if (!res.ok) {
+        setRemoveError(res.error);
+        return;
+      }
+      toast.success(`${row.name} removed`);
+      closeRemove();
       router.refresh();
     });
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-end gap-2">
-        <Input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search suppliers"
-          className="max-w-xs"
-        />
-        {canEdit && (
-          <Button onClick={() => setAddOpen(true)}>
-            <Plus className="size-4" /> Add supplier
-          </Button>
-        )}
-      </div>
+    <DetailTableStack>
+      <DetailTableToolbar
+        query={q}
+        onQuery={setQ}
+        label="Search suppliers"
+        actions={
+          canEdit ? (
+            <Button variant="secondary" onClick={() => setAddOpen(true)}>
+              Add supplier
+            </Button>
+          ) : undefined
+        }
+      />
 
       {rows.length === 0 ? (
-        <div className="border rounded-lg p-10 text-center text-sm text-muted-foreground">
-          No suppliers yet.
-        </div>
+        <DetailTableEmpty>No suppliers yet.</DetailTableEmpty>
       ) : filtered.length === 0 ? (
-        <div className="border rounded-lg p-10 text-center text-sm text-muted-foreground">
-          No suppliers match your search.
-        </div>
+        <DetailTableEmpty>No suppliers match your search.</DetailTableEmpty>
       ) : (
-        <div className="border table-outer rounded-lg overflow-x-auto">
-          <Table className="w-auto min-w-full table-fixed">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-64">Supplier</TableHead>
-                <TableHead className="w-56">PIC</TableHead>
-                <TableHead className="w-44">Last updated</TableHead>
-                <TableHead className="w-0 p-0" />
-                <TableHead className={`w-12 ${STICKY_ACTION_HEAD}`} />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((r) => (
-                <ClickableTableRow key={r.supplierId} href={`/purchasing/suppliers/${r.supplierId}`}>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>Supplier</TableHeaderCell>
+              <TableHeaderCell>PIC</TableHeaderCell>
+              <TableHeaderCell>Last updated</TableHeaderCell>
+              <TableHeaderCell aria-label="Actions" />
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {filtered.map((r) => {
+              const href = `/purchasing/suppliers/${r.supplierId}`;
+              return (
+                <TableRow key={r.supplierId} interactive onClick={() => router.push(href)}>
                   <TableCell>
-                    <div className="flex items-center gap-2">
-                      <Link href={`/purchasing/suppliers/${r.supplierId}`} className="font-medium hover:underline truncate">
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                      <Button variant="textLink" href={href} onClick={(e: React.MouseEvent) => e.stopPropagation()}>
                         {r.name}
-                      </Link>
-                      {r.isPrimary && <Badge variant="secondary">Primary</Badge>}
-                    </div>
+                      </Button>
+                      {r.isPrimary && <Tag size="sm">Primary</Tag>}
+                    </span>
                   </TableCell>
                   <TableCell>
                     {r.pic ? (
-                      <div className="text-sm">
-                        <div className="truncate">{r.pic.name}</div>
+                      <>
+                        <Text as="span" size="body" style={{ display: "block" }}>
+                          {r.pic.name}
+                        </Text>
                         {r.pic.whatsapp && (
-                          <a
+                          <TextLink
+                            className="pxl-datatable__sub"
                             href={waLink(r.pic.whatsapp)}
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1 text-xs text-primary hover:underline tabular-nums"
                           >
-                            <MessageCircle className="size-3" /> {r.pic.whatsapp}
-                          </a>
+                            {r.pic.whatsapp}
+                          </TextLink>
                         )}
-                      </div>
+                      </>
                     ) : (
-                      <span className="text-sm text-muted-foreground">—</span>
+                      "—"
                     )}
                   </TableCell>
-                  <TableCell>
-                    <div className="text-sm">{formatDate(r.updatedAt)}</div>
-                    {r.updaterLabel && <div className="text-xs text-muted-foreground">{r.updaterLabel}</div>}
+                  <TableCell className="pxl-datatable__td--nowrap">
+                    <Text as="span" size="body" style={{ display: "block" }}>
+                      {formatDate(r.updatedAt)}
+                    </Text>
+                    {r.updaterLabel && (
+                      <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+                        {r.updaterLabel}
+                      </Text>
+                    )}
                   </TableCell>
-                  <TableCell />
-                  <TableCell className={STICKY_ACTION_CELL}>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" iconOnly className="size-8">
-                          <MoreHorizontal className="size-4" />
-                          <span className="sr-only">Open menu</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem asChild>
-                          <Link href={`/purchasing/suppliers/${r.supplierId}`}>View supplier</Link>
-                        </DropdownMenuItem>
-                        {canEdit && !r.isPrimary && (
-                          <DropdownMenuItem disabled={pending} onSelect={() => makePrimary(r)}>
-                            Set as primary
-                          </DropdownMenuItem>
-                        )}
-                        {canEdit && (
-                          <>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem onSelect={() => setRemoving(r)}>Remove</DropdownMenuItem>
-                          </>
-                        )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                  <TableCell align="right">
+                    <RowActions
+                      label={`Actions for ${r.name}`}
+                      groups={[
+                        [
+                          { label: "View details", href },
+                          {
+                            label: "Set as primary",
+                            onClick: () => makePrimary(r),
+                            hidden: !canEdit || r.isPrimary || pending,
+                          },
+                        ],
+                        [{ label: "Remove", onClick: () => setRemoving(r), hidden: !canEdit }],
+                      ]}
+                    />
                   </TableCell>
-                </ClickableTableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
       )}
 
       {canEdit && (
@@ -189,22 +196,23 @@ export function ItemSuppliersPanel({
         />
       )}
 
-      <Dialog open={!!removing} onOpenChange={(o) => !o && setRemoving(null)}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Remove {removing?.name}?</DialogTitle>
-            <DialogDescription>
-              {removing?.isPrimary && rows.length > 1
-                ? "This is the primary supplier. The next supplier will become primary."
-                : "This ingredient will no longer be linked to this supplier."}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setRemoving(null)}>Cancel</Button>
-            <Button onClick={remove} isDisabled={pending}>{pending ? "Removing…" : "Remove"}</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+      <DeleteConfirmModal
+        isOpen={!!removing}
+        onClose={closeRemove}
+        onConfirm={remove}
+        isLoading={pending}
+        object={removing?.name ?? "supplier"}
+        title={<>Remove {removing?.name}?</>}
+        confirmLabel="Remove"
+        description={
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+            {removeError && <Banner variant="danger">{removeError}</Banner>}
+            {removing?.isPrimary && rows.length > 1
+              ? "This is the primary supplier. The next supplier will become primary."
+              : "This ingredient will no longer be linked to this supplier."}
+          </div>
+        }
+      />
+    </DetailTableStack>
   );
 }

@@ -1,71 +1,31 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { toast } from "@/pixel";
-import { Plus } from "lucide-react";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogClose,
-} from "@/components/ui/dialog";
+import { useState } from "react";
+import { Button, toast } from "@/pixel";
+import { Plus } from "@/pixel/icons";
+import { NameModal } from "./name-modal";
 import { createLocation } from "@/app/actions/locations";
 
-export function AddLocationForm() {
+/** "New location" button + its modal (title bar: primary; empty state: secondary). */
+export function AddLocationForm({ variant = "primary" }: { variant?: "primary" | "secondary" }) {
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [pending, start] = useTransition();
-
-  function submit(e: React.FormEvent) {
-    e.preventDefault();
-    start(async () => {
-      const res = await createLocation({ name });
-      if (!res.ok) { toast.error(res.error); return; }
-      toast.success("Location added");
-      setName("");
-      setOpen(false);
-    });
-  }
-
   return (
     <>
-      <Button onClick={() => setOpen(true)}>
-        <Plus className="size-4" /> Add location
+      <Button variant={variant} leftIcon={<Plus size={20} aria-hidden="true" />} onClick={() => setOpen(true)}>
+        New location
       </Button>
-
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Add location</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={submit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="location-name">Name</Label>
-              <Input
-                id="location-name"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                maxLength={80}
-                placeholder="e.g. Dry store, Chiller A"
-              />
-            </div>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button type="button" variant="ghost">Cancel</Button>
-              </DialogClose>
-              <Button type="submit" isDisabled={pending || !name.trim()}>
-                {pending ? "Adding..." : "Add location"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <NameModal
+        isOpen={open}
+        onClose={() => setOpen(false)}
+        title="New location"
+        label="Name"
+        maxLength={80}
+        onSubmit={async (name) => {
+          const res = await createLocation({ name });
+          if (res.ok) toast.success("Location added");
+          return res;
+        }}
+      />
     </>
   );
 }

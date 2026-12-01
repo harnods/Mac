@@ -1,10 +1,8 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Button } from "@/pixel";
-import { ArrowLeft } from "lucide-react";
+import { Page } from "@/pixel";
 import { ItemForm } from "@/components/inventory/item-form";
 import { ITEM_TYPE_CONFIG } from "@/lib/item-types";
 import type { Item } from "@/lib/supabase/types";
@@ -37,12 +35,13 @@ export default async function EditPrepItemPage({
   const unitLocked = txResults.some((r) => (r.count ?? 0) > 0);
 
   return (
-    <div className="flex flex-col flex-1 gap-6 max-w-4xl">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" iconOnly className="-ml-2" href={`/inventory/prep-items/${id}`}><ArrowLeft className="size-4" /></Button>
-        <h1 className="text-2xl font-semibold tracking-tight">Edit {config.singular.toLowerCase()}</h1>
-      </div>
-
+    <Page
+      title={`Edit ${config.singular.toLowerCase()}`}
+      breadcrumb={[
+        { label: config.label, href: "/inventory/prep-items" },
+        { label: (item as Item).name, href: `/inventory/prep-items/${id}` },
+      ]}
+    >
       <ItemForm
         item={item as Item}
         categories={[]}
@@ -51,6 +50,6 @@ export default async function EditPrepItemPage({
         hasCategories={config.hasCategories}
         unitLocked={unitLocked}
       />
-    </div>
+    </Page>
   );
 }

@@ -1,71 +1,42 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { Plus } from "lucide-react";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Button, toast } from "@/pixel";
+import { Plus } from "@/pixel/icons";
+import { NameModal } from "./name-modal";
 import { createCategory } from "@/app/actions/inventory";
 
-export function AddCategoryButton({ catType }: { catType: string }) {
+/** "New category" button + its modal (title bar: primary; empty state: secondary). */
+export function AddCategoryButton({
+  catType,
+  variant = "primary",
+}: {
+  catType: string;
+  variant?: "primary" | "secondary";
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [pending, start] = useTransition();
-
-  function handleAdd(e: React.FormEvent) {
-    e.preventDefault();
-    if (!name.trim()) return;
-    start(async () => {
-      const res = await createCategory({ name, type: catType });
-      if (!res.ok) { toast.error(res.error); return; }
-      toast.success("Category created");
-      setName("");
-      setOpen(false);
-      router.refresh();
-    });
-  }
-
   return (
-    <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) setName(""); }}>
-      <DialogTrigger asChild>
-        <Button><Plus className="size-4" /> Add category</Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Add category</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={handleAdd} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="cat-name">Name</Label>
-            <Input
-              id="cat-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              autoFocus
-            />
-          </div>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button type="button" variant="ghost">Cancel</Button>
-            </DialogClose>
-            <Button type="submit" isDisabled={pending || !name.trim()}>
-              {pending ? "Saving..." : "Add"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <>
+      <Button variant={variant} leftIcon={<Plus size={20} aria-hidden="true" />} onClick={() => setOpen(true)}>
+        New category
+      </Button>
+      <NameModal
+        isOpen={open}
+        onClose={() => setOpen(false)}
+        title="New category"
+        label="Name"
+        maxLength={80}
+        onSubmit={async (name) => {
+          const res = await createCategory({ name, type: catType });
+          if (res.ok) {
+            toast.success("Category created");
+            router.refresh();
+          }
+          return res;
+        }}
+      />
+    </>
   );
 }

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { AccessDenied } from "@/components/access-denied";
+import { Button, EmptyState, Page } from "@/pixel";
 import { CategoryManager } from "@/components/inventory/category-manager";
 import { AddCategoryButton } from "@/components/inventory/add-category-button";
 import { CategoriesFilter } from "@/components/inventory/categories-filter";
@@ -26,7 +26,13 @@ export default async function SettingsCategoryTypePage({
   if (!config) notFound();
 
   const profile = await getCurrentProfile();
-  if (!can(profile, P.CATEGORIES_READ)) return <AccessDenied label={config.label} />;
+  if (!can(profile, P.CATEGORIES_READ)) {
+    return (
+      <Page title={config.label}>
+        <EmptyState title="No access" description="Your role can't view this page. Ask an admin for access." />
+      </Page>
+    );
+  }
   const supabase = await createClient();
 
   let query = supabase
@@ -52,24 +58,40 @@ export default async function SettingsCategoryTypePage({
     if (row.category_id) itemCounts[row.category_id] = (itemCounts[row.category_id] ?? 0) + 1;
   }
 
+  const categories = (data ?? []) as CategoryWithUpdater[];
+  const isFiltered = !!q.trim();
+
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{config.label}</h1>
-        </div>
-        {isAdmin && <AddCategoryButton catType={config.dbType} />}
+    <Page title={config.label} actions={isAdmin ? <AddCategoryButton catType={config.dbType} /> : undefined}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+        {categories.length === 0 && !isFiltered ? (
+          <EmptyState
+            title="No categories"
+            description="Categories will appear here."
+            action={isAdmin ? <AddCategoryButton catType={config.dbType} variant="secondary" /> : undefined}
+          />
+        ) : (
+          <>
+            <Suspense fallback={null}>
+              <CategoriesFilter />
+            </Suspense>
+            {categories.length === 0 ? (
+              <EmptyState
+                inline
+                title="No results found"
+                description="Try another search."
+                action={
+                  <Button variant="secondary" href={`/settings/categories/${catType}`}>
+                    Clear all filters
+                  </Button>
+                }
+              />
+            ) : (
+              <CategoryManager categories={categories} isAdmin={isAdmin} itemCounts={itemCounts} />
+            )}
+          </>
+        )}
       </div>
-
-      <Suspense fallback={null}>
-        <CategoriesFilter />
-      </Suspense>
-
-      <CategoryManager
-        categories={(data ?? []) as CategoryWithUpdater[]}
-        isAdmin={isAdmin}
-        itemCounts={itemCounts}
-      />
-    </div>
+    </Page>
   );
 }

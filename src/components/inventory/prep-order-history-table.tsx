@@ -1,19 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Button, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/pixel";
 import { Qty } from "@/components/shared/qty";
 import { formatDate } from "@/lib/format";
 import { VarianceIcon } from "@/components/prep-orders/variance-icon";
+import { DetailTableEmpty, DetailTableStack, DetailTableToolbar } from "./detail-table-parts";
 
 type PrepOrder = {
   id: string;
@@ -24,67 +16,63 @@ type PrepOrder = {
   planned_date: string;
 };
 
+/** "Prep orders" tab on the prep item detail page. */
 export function PrepOrderHistoryTable({ orders, itemUnit }: { orders: PrepOrder[]; itemUnit: string }) {
   const [q, setQ] = useState("");
-  const filtered = orders.filter((order) =>
-    order.id.slice(0, 8).toUpperCase().includes(q.toUpperCase()) ||
-    formatDate(order.planned_date).toLowerCase().includes(q.toLowerCase())
+
+  if (orders.length === 0) return <DetailTableEmpty>No prep orders yet.</DetailTableEmpty>;
+
+  const filtered = orders.filter(
+    (order) =>
+      order.id.slice(0, 8).toUpperCase().includes(q.trim().toUpperCase()) ||
+      formatDate(order.planned_date).toLowerCase().includes(q.trim().toLowerCase()),
   );
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-end">
-        <Input
-          placeholder="Search prep orders..."
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          className="w-full sm:w-56"
-        />
-      </div>
+    <DetailTableStack>
+      <DetailTableToolbar query={q} onQuery={setQ} label="Search prep orders" />
       {filtered.length === 0 ? (
-        <p className="text-sm text-muted-foreground py-2">No matching prep orders.</p>
+        <DetailTableEmpty>No matching prep orders.</DetailTableEmpty>
       ) : (
-        <div className="border table-outer rounded-lg overflow-x-auto">
-          <Table className="w-auto min-w-full table-fixed">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[160px]">No</TableHead>
-                <TableHead className="w-[240px]">Date</TableHead>
-                <TableHead className="w-[160px]">Qty</TableHead>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>Number</TableHeaderCell>
+              <TableHeaderCell>Date</TableHeaderCell>
+              <TableHeaderCell align="right">Qty</TableHeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {filtered.map((order) => (
+              <TableRow key={order.id}>
+                <TableCell>
+                  <Button variant="textLink" href={`/prep-orders/${order.id}`}>
+                    {order.id.slice(0, 8).toUpperCase()}
+                  </Button>
+                </TableCell>
+                <TableCell className="pxl-datatable__td--nowrap">{formatDate(order.planned_date)}</TableCell>
+                <TableCell align="right" className="pxl-datatable__td--nowrap">
+                  {order.qty_to_prep != null ? (
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-1)" }}>
+                      <Qty value={order.qty_to_prep} unit={itemUnit} />
+                      {order.target_qty != null && order.qty_to_prep !== order.target_qty && (
+                        <VarianceIcon
+                          targetQty={order.target_qty}
+                          actualQty={order.qty_to_prep}
+                          unit={itemUnit}
+                          reason={order.yield_variance_reason}
+                        />
+                      )}
+                    </span>
+                  ) : (
+                    "—"
+                  )}
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((order) => (
-                <TableRow key={order.id}>
-                  <TableCell className="text-sm font-medium tabular-nums">
-                    <Link href={`/prep-orders/${order.id}`} className="hover:underline">
-                      {order.id.slice(0, 8).toUpperCase()}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="text-sm">{formatDate(order.planned_date)}</TableCell>
-                  <TableCell className="tabular-nums text-sm">
-                    {order.qty_to_prep != null ? (
-                      <span className="flex items-center gap-1.5">
-                        <Qty value={order.qty_to_prep} unit={itemUnit} />
-                        {order.target_qty != null && order.qty_to_prep !== order.target_qty && (
-                          <VarianceIcon
-                            targetQty={order.target_qty}
-                            actualQty={order.qty_to_prep}
-                            unit={itemUnit}
-                            reason={order.yield_variance_reason}
-                          />
-                        )}
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+            ))}
+          </TableBody>
+        </Table>
       )}
-    </div>
+    </DetailTableStack>
   );
 }

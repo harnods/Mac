@@ -1,16 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, Button } from "@/pixel";
+import { DetailTableEmpty, DetailTableStack, DetailTableToolbar } from "./detail-table-parts";
 
 type SetItem = {
   product_id: string;
@@ -18,54 +10,46 @@ type SetItem = {
   product: { id: string; name: string; unit: string } | null;
 };
 
+/** The products a set includes, read-only, on the set's detail page. */
 export function SetIncludedProductsTable({ items }: { items: SetItem[] }) {
   const [q, setQ] = useState("");
   const filtered = items.filter((si) =>
-    (si.product?.name ?? "").toLowerCase().includes(q.toLowerCase())
+    (si.product?.name ?? "").toLowerCase().includes(q.trim().toLowerCase()),
   );
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-end">
-        <Input
-          placeholder="Search products..."
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          className="w-full sm:w-56"
-        />
-      </div>
+    <DetailTableStack>
+      <DetailTableToolbar query={q} onQuery={setQ} label="Search products" />
       {filtered.length === 0 ? (
-        <p className="text-sm text-muted-foreground py-2">No products found.</p>
+        <DetailTableEmpty>No products found.</DetailTableEmpty>
       ) : (
-        <div className="border table-outer rounded-lg overflow-x-auto">
-          <Table className="w-auto min-w-full table-fixed">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-8">#</TableHead>
-                <TableHead className="w-[240px]">Product</TableHead>
-                <TableHead className="w-[160px]">Qty</TableHead>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell align="right">#</TableHeaderCell>
+              <TableHeaderCell>Product</TableHeaderCell>
+              <TableHeaderCell align="right">Qty</TableHeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {filtered.map((si, idx) => (
+              <TableRow key={si.product_id}>
+                <TableCell align="right">{idx + 1}</TableCell>
+                <TableCell>
+                  {si.product ? (
+                    <Button variant="textLink" href={`/inventory/products/${si.product.id}`}>{si.product.name}</Button>
+                  ) : (
+                    "—"
+                  )}
+                </TableCell>
+                <TableCell align="right" className="pxl-datatable__td--nowrap">
+                  {si.qty} {si.product?.unit ?? "pcs"}
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((si, idx) => (
-                <TableRow key={si.product_id}>
-                  <TableCell className="text-muted-foreground text-sm tabular-nums">{idx + 1}</TableCell>
-                  <TableCell className="text-sm font-medium truncate">
-                    {si.product ? (
-                      <Link href={`/inventory/products/${si.product.id}`} className="hover:underline">
-                        {si.product.name}
-                      </Link>
-                    ) : "—"}
-                  </TableCell>
-                  <TableCell className="text-sm tabular-nums">
-                    {si.qty} {si.product?.unit ?? "pcs"}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+            ))}
+          </TableBody>
+        </Table>
       )}
-    </div>
+    </DetailTableStack>
   );
 }

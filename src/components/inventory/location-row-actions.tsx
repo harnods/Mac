@@ -1,112 +1,70 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { MoreHorizontal } from "lucide-react";
-import { toast } from "@/pixel";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogClose,
-} from "@/components/ui/dialog";
+import { Banner, DeleteConfirmModal, RowActions, Text, toast } from "@/pixel";
+import { NameModal } from "./name-modal";
 import { updateLocation, deleteLocation } from "@/app/actions/locations";
 
+/** A location's ⋯ menu: Edit (rename), then Delete (confirm first). */
 export function LocationRowActions({ id, name }: { id: string; name: string }) {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [newName, setNewName] = useState(name);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+
+  function closeDelete() {
+    setDeleteOpen(false);
+    setDeleteError(null);
+  }
+
+  function handleDelete() {
+    start(async () => {
+      const res = await deleteLocation(id);
+      if (!res.ok) {
+        setDeleteError(res.error);
+        return;
+      }
+      toast.success("Location deleted");
+      closeDelete();
+    });
+  }
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" iconOnly className="size-8">
-            <MoreHorizontal className="size-4" />
-            <span className="sr-only">Open menu</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => { setNewName(name); setEditOpen(true); }}>
-            Edit
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setDeleteOpen(true)}>Delete</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      {/* Edit dialog */}
-      <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Rename location</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="location-name">Name</Label>
-            <Input
-              id="location-name"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              maxLength={80}
-            />
+      <RowActions
+        label={`Actions for ${name}`}
+        groups={[
+          [{ label: "Edit", onClick: () => setEditOpen(true) }],
+          [{ label: "Delete", onClick: () => setDeleteOpen(true) }],
+        ]}
+      />
+      <NameModal
+        isOpen={editOpen}
+        onClose={() => setEditOpen(false)}
+        title="Edit location"
+        label="Name"
+        initialValue={name}
+        maxLength={80}
+        submitLabel="Save changes"
+        onSubmit={async (newName) => {
+          const res = await updateLocation(id, { name: newName });
+          if (res.ok) toast.success("Location renamed");
+          return res;
+        }}
+      />
+      <DeleteConfirmModal
+        isOpen={deleteOpen}
+        onClose={closeDelete}
+        onConfirm={handleDelete}
+        isLoading={pending}
+        object={name}
+        description={
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
+            {deleteError && <Banner variant="danger">{deleteError}</Banner>}
+            <Text>Items assigned to this location will keep their other details but lose the location.</Text>
           </div>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="ghost">Cancel</Button>
-            </DialogClose>
-            <Button isDisabled={pending || !newName.trim()} onClick={() =>
-                start(async () => {
-                  const res = await updateLocation(id, { name: newName });
-                  if (!res.ok) toast.error(res.error);
-                  else { toast.success("Location renamed"); setEditOpen(false); }
-                })
-              }
-            >
-              {pending ? "Saving..." : "Save"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Delete dialog */}
-      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Delete “{name}”?</DialogTitle>
-            <DialogDescription>
-              Items assigned to this location will keep their other details but lose the location.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="ghost">Cancel</Button>
-            </DialogClose>
-            <Button isDisabled={pending} onClick={() =>
-                start(async () => {
-                  const res = await deleteLocation(id);
-                  if (!res.ok) toast.error(res.error);
-                  else { toast.success("Location deleted"); setDeleteOpen(false); }
-                })
-              }
-            >
-              {pending ? "Deleting..." : "Delete"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        }
+      />
     </>
   );
 }

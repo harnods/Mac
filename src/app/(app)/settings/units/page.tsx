@@ -1,12 +1,11 @@
+import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { AccessDenied } from "@/components/access-denied";
-import { Suspense } from "react";
+import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
 import { AddUnitForm } from "@/components/inventory/add-unit-form";
 import { UnitsFilter } from "@/components/inventory/units-filter";
 import { UnitsTable, type UnitRow } from "@/components/settings/units-table";
-import { PaginationBar, parsePageSize, DEFAULT_PAGE_SIZE } from "@/components/ui/pagination-bar";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +19,13 @@ export default async function SettingsUnitsPage({
   const page = Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1;
   const PAGE_SIZE = parsePageSize(rawSizeStr);
   const profile = await getCurrentProfile();
-  if (!can(profile, P.UNITS_READ)) return <AccessDenied label="Units" />;
+  if (!can(profile, P.UNITS_READ)) {
+    return (
+      <Page title="Units">
+        <EmptyState title="No access" description="Your role can't view this page. Ask an admin for access." />
+      </Page>
+    );
+  }
   const isAdmin = can(profile, P.UNITS_WRITE);
   const supabase = await createClient();
 
@@ -33,44 +38,46 @@ export default async function SettingsUnitsPage({
   const { data: unitsData } = await unitsQuery;
 
   const units = (unitsData ?? []) as UnitRow[];
-  const totalPages = Math.ceil(units.length / PAGE_SIZE);
   const from = (page - 1) * PAGE_SIZE;
   const paged = units.slice(from, from + PAGE_SIZE);
-
-  const buildHref = (p: number, size: number = PAGE_SIZE) => {
-    const sp = new URLSearchParams();
-    if (q.trim()) sp.set("q", q.trim());
-    if (size !== DEFAULT_PAGE_SIZE) sp.set("size", String(size));
-    if (p > 1) sp.set("page", String(p));
-    return `?${sp.toString()}`;
-  };
+  const isFiltered = !!q.trim();
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Units</h1>
-        {isAdmin && <AddUnitForm />}
+    <Page title="Units" actions={isAdmin ? <AddUnitForm /> : undefined}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+        {units.length === 0 && !isFiltered ? (
+          <EmptyState
+            title="No units"
+            description="Units will appear here."
+            action={isAdmin ? <AddUnitForm variant="secondary" /> : undefined}
+          />
+        ) : (
+          <>
+            <Suspense fallback={null}>
+              <UnitsFilter />
+            </Suspense>
+            {units.length === 0 ? (
+              <EmptyState
+                inline
+                title="No results found"
+                description="Try another search."
+                action={
+                  <Button variant="secondary" href="/settings/units">
+                    Clear all filters
+                  </Button>
+                }
+              />
+            ) : (
+              <div>
+                <UnitsTable units={paged} isAdmin={isAdmin} />
+                <Suspense fallback={null}>
+                  <UrlPagination page={page} total={units.length} perPage={PAGE_SIZE} />
+                </Suspense>
+              </div>
+            )}
+          </>
+        )}
       </div>
-
-      <Suspense fallback={null}>
-        <UnitsFilter />
-      </Suspense>
-
-      {units.length === 0 ? (
-        <div className="border rounded-lg p-10 text-center text-sm text-muted-foreground">
-          {q.trim() ? "No units match your search." : "No units found."}
-        </div>
-      ) : (
-        <UnitsTable units={paged} isAdmin={isAdmin} />
-      )}
-
-      <PaginationBar
-        page={page}
-        totalPages={totalPages}
-        pageSize={PAGE_SIZE}
-        buildHref={buildHref}
-        buildSizeHref={(s) => buildHref(1, s)}
-      />
-    </div>
+    </Page>
   );
 }

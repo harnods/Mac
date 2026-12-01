@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
@@ -6,9 +5,7 @@ import { can, P, canAccessRecipeStation } from "@/lib/permissions";
 import { ItemDetailActions } from "@/components/inventory/item-detail-actions";
 import { PrepItemSaleSection } from "@/components/inventory/prep-item-sale-section";
 import { RecipeDrawerTrigger } from "@/components/recipes/recipe-drawer";
-import { DetailBackButton } from "@/components/employees/detail-back-button";
-import { DetailSection, DetailRow } from "@/components/ui/detail-list";
-import { Badge } from "@/components/ui/badge";
+import { Button, DetailBody, DetailSection, InfoList, Page, Text } from "@/pixel";
 import { Qty } from "@/components/shared/qty";
 import { formatDate, updaterName } from "@/lib/format";
 import { PrepOrderHistoryTable } from "@/components/inventory/prep-order-history-table";
@@ -102,80 +99,81 @@ export default async function PrepItemDetailPage({
   const available = Number(item.on_hand) - Number(item.reserved);
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <DetailBackButton href="/inventory/prep-items" />
-          <h1 className="text-2xl font-semibold tracking-tight">{item.name}</h1>
-          <Badge variant="secondary">Prep item</Badge>
-        </div>
-        {isAdmin && (
+    <Page
+      title={item.name}
+      breadcrumb={[{ label: "Prep items", href: "/inventory/prep-items" }]}
+      actions={
+        isAdmin ? (
           <ItemDetailActions
             itemTypeSlug="prep-items"
             itemId={item.id}
             name={item.name}
             backUrl="/inventory/prep-items"
           />
+        ) : undefined
+      }
+    >
+      <DetailBody>
+        <DetailSection title="Prep item info">
+          <InfoList
+            rows={[
+              { label: "On hand", value: <Qty value={available} unit={item.unit} /> },
+              {
+                label: "Recipe",
+                value: recipe ? (
+                  <RecipeDrawerTrigger
+                    recipeId={recipe.id}
+                    recipeName={recipe.name}
+                    trigger={(onClick) => (
+                      <Button variant="textLink" onClick={onClick}>
+                        {recipe.name}
+                      </Button>
+                    )}
+                  />
+                ) : (
+                  <>
+                    No recipe yet.{" "}
+                    <Button variant="textLink" href={`/recipes/new?productId=${item.id}&type=wip`}>
+                      Create recipe
+                    </Button>
+                  </>
+                ),
+              },
+            ]}
+          />
+          <Text size="body-small" style={{ color: "var(--mp-colors-text-secondary)" }}>
+            Last updated by {updaterName(item.updater)} on {formatDate(item.updated_at)}
+          </Text>
+        </DetailSection>
+
+        {/* Available for sale — sits under the info, before the tabs. */}
+        {isAdmin && (
+          <PrepItemSaleSection
+            item={{
+              id: item.id,
+              is_sellable: item.is_sellable,
+              sell_price: item.sell_price,
+              station: item.station,
+              description: item.description,
+              category_id: item.category_id,
+              image_url: item.image_url,
+              unit: item.unit,
+            }}
+            categories={productCategories}
+            units={unitList}
+          />
         )}
-      </div>
 
-      {/* Details */}
-      <div className="grid grid-cols-12 gap-8">
-        <div className="col-span-12 space-y-8 lg:col-span-6">
-          <DetailSection title="Details">
-            <DetailRow label="On hand" value={<span className="tabular-nums"><Qty value={available} unit={item.unit} /></span>} />
-            <DetailRow
-              label="Recipe"
-              value={recipe ? (
-                <RecipeDrawerTrigger recipeId={recipe.id} recipeName={recipe.name} />
-              ) : (
-                <span className="text-muted-foreground">
-                  No recipe yet.{" "}
-                  <Link href={`/recipes/new?productId=${item.id}&type=wip`} className="underline hover:text-foreground">
-                    Create recipe
-                  </Link>
-                </span>
-              )}
-            />
-            <DetailRow label="Last updated" value={`${updaterName(item.updater)} · ${formatDate(item.updated_at)}`} />
-          </DetailSection>
-        </div>
-      </div>
-
-      {/* Available for sale — sits under Details, before the tabs. */}
-      {isAdmin && (
-        <PrepItemSaleSection
-          item={{
-            id: item.id,
-            is_sellable: item.is_sellable,
-            sell_price: item.sell_price,
-            station: item.station,
-            description: item.description,
-            category_id: item.category_id,
-            image_url: item.image_url,
-            unit: item.unit,
-          }}
-          categories={productCategories}
-          units={unitList}
+        {/* Tabs: Prep orders · Stock movements · Used in recipes */}
+        <ItemUsageTabs
+          ledger={ledger}
+          itemUnit={item.unit}
+          usedInRecipes={usedInRecipes}
+          onHand={Number(item.on_hand)}
+          showReserved
+          prepOrdersSlot={<PrepOrderHistoryTable orders={orders} itemUnit={item.unit} />}
         />
-      )}
-
-      {/* Tabs: Prep orders · Stock movements · Used in recipes */}
-      <ItemUsageTabs
-        ledger={ledger}
-        itemUnit={item.unit}
-        usedInRecipes={usedInRecipes}
-        onHand={Number(item.on_hand)}
-        showReserved
-        prepOrdersSlot={
-          orders.length === 0 ? (
-            <p className="text-sm text-muted-foreground py-2">No prep orders yet.</p>
-          ) : (
-            <PrepOrderHistoryTable orders={orders} itemUnit={item.unit} />
-          )
-        }
-      />
-    </div>
+      </DetailBody>
+    </Page>
   );
 }

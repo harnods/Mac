@@ -1,9 +1,17 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
-import { ExternalLink, Pencil } from "lucide-react";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetClose, SheetBody } from "@/components/ui/sheet";
+import {
+  Button,
+  Drawer,
+  DrawerBody,
+  DrawerCloseButton,
+  DrawerHeader,
+  InfoList,
+  SkeletonText,
+  Text,
+  type InfoRow,
+} from "@/pixel";
 import { formatNum } from "@/lib/units";
 import { formatRp } from "@/lib/format";
 import { Qty } from "@/components/shared/qty";
@@ -17,6 +25,21 @@ type Props = {
   itemName: string;
 };
 
+const muted = { color: "var(--mp-colors-text-secondary)" } as const;
+const stack = (gap: string) => ({ display: "flex", flexDirection: "column", gap }) as const;
+
+function Region({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section style={stack("var(--mp-spacing-3)")}>
+      <Text as="h3" size="h3" weight="semiBold">
+        {title}
+      </Text>
+      {children}
+    </section>
+  );
+}
+
+/** An item name that opens a quick preview of the item in a Pixel Drawer. */
 export function IngredientDrawerTrigger({ itemId, itemName }: Props) {
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<IngredientDrawerData | null>(null);
@@ -26,6 +49,7 @@ export function IngredientDrawerTrigger({ itemId, itemName }: Props) {
   // (possibly previewed via "View as") role — never a stale cached payload.
   useEffect(() => {
     if (!open) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     getIngredientDrawerData(itemId).then((d) => {
       setData(d);
@@ -34,185 +58,154 @@ export function IngredientDrawerTrigger({ itemId, itemName }: Props) {
   }, [open, itemId]);
 
   const breakdown = data ? defaultCostBreakdown(data) : null;
+  const close = () => setOpen(false);
+
+  const stockRows: InfoRow[] = data
+    ? [
+        {
+          label: "On hand",
+          value: <ItemQty baseValue={data.on_hand} unit={data.unit} conversions={data.unit_conversions} />,
+          hidden: data.stockMode !== "full",
+        },
+        {
+          label: "Reserved",
+          value: <ItemQty baseValue={data.reserved} unit={data.unit} conversions={data.unit_conversions} />,
+          hidden: data.stockMode !== "full",
+        },
+        {
+          label: "Available",
+          value: <ItemQty baseValue={data.available} unit={data.unit} conversions={data.unit_conversions} />,
+        },
+      ]
+    : [];
+
+  const infoRows: InfoRow[] = data
+    ? [
+        { label: "Type", value: data.type },
+        { label: "Category", value: data.category, hidden: !data.category },
+        { label: "Default base unit", value: data.unit },
+        {
+          label: "Purchase unit",
+          value: `1 ${data.purchase_unit} = ${formatNum(data.purchase_unit_qty ?? 0)} ${data.unit}`,
+          hidden: !(data.purchase_unit && data.purchase_unit_qty != null),
+        },
+        {
+          label: "Default purchase cost",
+          hidden: data.default_purchase_cost == null,
+          value: (
+            <>
+              {formatRp(data.default_purchase_cost ?? 0)} / {data.default_purchase_cost_unit ?? data.unit}
+              {breakdown != null && (
+                <Text as="span" size="body-small" style={{ display: "block", ...muted }}>
+                  {formatRp(breakdown)} / {data.unit}
+                </Text>
+              )}
+            </>
+          ),
+        },
+        {
+          label: "Last purchase cost",
+          value: `${formatRp(data.last_purchase_cost ?? 0)} / ${data.unit}`,
+          hidden: data.last_purchase_cost == null,
+        },
+        {
+          label: "Avg. purchase cost",
+          value: `${formatRp(data.avg_purchase_cost ?? 0)} / ${data.unit}`,
+          hidden: data.avg_purchase_cost == null,
+        },
+        ...(data.computedCost
+          ? [
+              {
+                label: "Yield",
+                value: (
+                  <>
+                    <Qty value={data.computedCost.yieldQty} unit={data.computedCost.yieldUnit} /> per batch
+                  </>
+                ),
+              },
+              {
+                label: "Recipe COGS",
+                value: `${formatRp(data.computedCost.totalCost)}${data.computedCost.hasIncompleteCost ? " (incomplete)" : ""}`,
+              },
+              {
+                label: `Cost per ${data.unit}`,
+                value: `${formatRp(data.computedCost.costPerBaseUnit)} / ${data.unit}`,
+              },
+            ]
+          : []),
+      ]
+    : [];
 
   return (
     <>
-      <button
-        onClick={() => setOpen(true)}
-        className="hover:underline text-left"
-      >
+      <Button variant="textLink" onClick={() => setOpen(true)}>
         {itemName}
-      </button>
+      </Button>
 
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent>
-          <SheetHeader>
-            <SheetTitle>{data?.name ?? itemName}</SheetTitle>
-            <SheetClose />
-          </SheetHeader>
+      <Drawer isOpen={open} onClose={close} isCloseOnEsc isCloseOnOverlayClick>
+        <DrawerHeader>
+          {data?.name ?? itemName}
+          <DrawerCloseButton onClose={close} />
+        </DrawerHeader>
+        <DrawerBody>
+          {loading && <SkeletonText />}
 
-          <SheetBody>
-            {loading && (
-              <p className="text-sm text-muted-foreground">Loading…</p>
-            )}
+          {!loading && data && (
+            <div style={stack("var(--mp-spacing-6)")}>
+              {data.stockMode !== "none" && (
+                <Region title="Stock">
+                  <InfoList rows={stockRows} />
+                </Region>
+              )}
 
-            {!loading && data && (
-              <div className="space-y-6">
-                {data.stockMode !== "none" && (
-                  <div className="space-y-2">
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                      Stock
-                    </p>
-                    <div className="grid grid-cols-3 gap-3">
-                      {data.stockMode === "full" && (
-                        <>
-                          <div className="space-y-0.5">
-                            <p className="text-xs text-muted-foreground">On hand</p>
-                            <p className="text-sm font-medium tabular-nums"><ItemQty baseValue={data.on_hand} unit={data.unit} conversions={data.unit_conversions} /></p>
-                          </div>
-                          <div className="space-y-0.5">
-                            <p className="text-xs text-muted-foreground">Reserved</p>
-                            <p className="text-sm font-medium tabular-nums"><ItemQty baseValue={data.reserved} unit={data.unit} conversions={data.unit_conversions} /></p>
-                          </div>
-                        </>
-                      )}
-                      <div className="space-y-0.5">
-                        <p className="text-xs text-muted-foreground">Available</p>
-                        <p className="text-sm font-medium tabular-nums"><ItemQty baseValue={data.available} unit={data.unit} conversions={data.unit_conversions} /></p>
+              <Region title="Details">
+                <InfoList rows={infoRows} />
+              </Region>
+
+              {data.usedInRecipes.length > 0 && (
+                <Region title="Used in recipes">
+                  <div style={stack("var(--mp-spacing-2)")}>
+                    {data.usedInRecipes.map((r, idx) => (
+                      <div
+                        key={`${r.id}-${idx}`}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          gap: "var(--mp-spacing-3)",
+                        }}
+                      >
+                        <Button variant="textLink" href={`/recipes/${r.id}`} onClick={close}>
+                          {r.name}
+                        </Button>
+                        <Text as="span" size="body" style={muted}>
+                          <Qty value={r.quantity} unit={r.unit} />
+                        </Text>
                       </div>
-                    </div>
+                    ))}
                   </div>
+                </Region>
+              )}
+
+              <div style={{ ...stack("var(--mp-spacing-2)"), alignItems: "flex-start" }}>
+                {data.canEdit && (
+                  <Button variant="textLink" href={data.editUrl} onClick={close}>
+                    Edit {data.type.toLowerCase()}
+                  </Button>
                 )}
-
-                <div className="space-y-3">
-                  <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-sm">
-                    <span className="text-muted-foreground">Type</span>
-                    <span>{data.type}</span>
-                    {data.category && (
-                      <>
-                        <span className="text-muted-foreground">Category</span>
-                        <span>{data.category}</span>
-                      </>
-                    )}
-                    <span className="text-muted-foreground">Default base unit</span>
-                    <span>{data.unit}</span>
-                  </div>
-
-                  {(data.purchase_unit || data.default_purchase_cost != null || data.last_purchase_cost != null || data.avg_purchase_cost != null || data.computedCost) && (
-                    <>
-                      <div className="border-t" />
-
-                      <div className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-sm">
-                        {data.purchase_unit && data.purchase_unit_qty != null && (
-                          <>
-                            <span className="text-muted-foreground">Purchase unit</span>
-                            <span>1 {data.purchase_unit} = {formatNum(data.purchase_unit_qty)} {data.unit}</span>
-                          </>
-                        )}
-                        {data.default_purchase_cost != null && (
-                          <>
-                            <span className="text-muted-foreground">Default purchase cost</span>
-                            <span className="tabular-nums">
-                              {formatRp(data.default_purchase_cost)} / {data.default_purchase_cost_unit ?? data.unit}
-                              {breakdown != null && (
-                                <span className="block text-xs text-muted-foreground">{formatRp(breakdown)} / {data.unit}</span>
-                              )}
-                            </span>
-                          </>
-                        )}
-                        {data.last_purchase_cost != null && (
-                          <>
-                            <span className="text-muted-foreground">Last purchase cost</span>
-                            <span className="tabular-nums">{formatRp(data.last_purchase_cost)} / {data.unit}</span>
-                          </>
-                        )}
-                        {data.avg_purchase_cost != null && (
-                          <>
-                            <span className="text-muted-foreground">Avg. purchase cost</span>
-                            <span className="tabular-nums">{formatRp(data.avg_purchase_cost)} / {data.unit}</span>
-                          </>
-                        )}
-                        {data.computedCost && (
-                          <>
-                            <span className="text-muted-foreground">Yield</span>
-                            <span className="tabular-nums">
-                              <Qty value={data.computedCost.yieldQty} unit={data.computedCost.yieldUnit} /> per batch
-                            </span>
-                            <span className="text-muted-foreground">Recipe COGS</span>
-                            <span className="tabular-nums">
-                              {formatRp(data.computedCost.totalCost)}
-                              {data.computedCost.hasIncompleteCost && (
-                                <span className="text-xs text-muted-foreground"> (incomplete)</span>
-                              )}
-                            </span>
-                            <span className="text-muted-foreground">Cost per {data.unit}</span>
-                            <span className="tabular-nums">{formatRp(data.computedCost.costPerBaseUnit)} / {data.unit}</span>
-                          </>
-                        )}
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                {data.usedInRecipes.length > 0 && (
-                  <div className="space-y-2">
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                      Used in recipes
-                    </p>
-                    <div className="space-y-1">
-                      {data.usedInRecipes.map((r, idx) => (
-                        <div key={`${r.id}-${idx}`} className="flex items-center justify-between gap-3 text-sm">
-                          <Link
-                            href={`/recipes/${r.id}`}
-                            className="hover:underline truncate"
-                            onClick={() => setOpen(false)}
-                          >
-                            {r.name}
-                          </Link>
-                          <span className="tabular-nums text-muted-foreground shrink-0">
-                            <Qty value={r.quantity} unit={r.unit} />
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+                <Button variant="textLink" href={data.itemPageUrl} onClick={close}>
+                  View {data.type.toLowerCase()} page
+                </Button>
+                {data.producedByRecipe && (
+                  <Button variant="textLink" href={`/recipes/${data.producedByRecipe.id}`} onClick={close}>
+                    View recipe ({data.producedByRecipe.name})
+                  </Button>
                 )}
-
-                <div className="pt-2 flex flex-col gap-2">
-                  {data.canEdit && (
-                    <Link
-                      href={data.editUrl}
-                      className="flex items-center gap-1.5 text-sm hover:underline"
-                      onClick={() => setOpen(false)}
-                    >
-                      <Pencil className="size-3.5" />
-                      Edit {data.type.toLowerCase()}
-                    </Link>
-                  )}
-                  <Link
-                    href={data.itemPageUrl}
-                    className="flex items-center gap-1.5 text-sm hover:underline"
-                    onClick={() => setOpen(false)}
-                  >
-                    <ExternalLink className="size-3.5" />
-                    View {data.type.toLowerCase()} page
-                  </Link>
-                  {data.producedByRecipe && (
-                    <Link
-                      href={`/recipes/${data.producedByRecipe.id}`}
-                      className="flex items-center gap-1.5 text-sm hover:underline"
-                      onClick={() => setOpen(false)}
-                    >
-                      <ExternalLink className="size-3.5" />
-                      View recipe ({data.producedByRecipe.name})
-                    </Link>
-                  )}
-                </div>
               </div>
-            )}
-          </SheetBody>
-        </SheetContent>
-      </Sheet>
+            </div>
+          )}
+        </DrawerBody>
+      </Drawer>
     </>
   );
 }

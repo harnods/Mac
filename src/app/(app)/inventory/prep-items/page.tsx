@@ -1,16 +1,13 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P, allowedRecipeStations, canAccessRecipeStation } from "@/lib/permissions";
-import { AccessDenied } from "@/components/access-denied";
-import { Button } from "@/pixel";
+import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
+import { Plus } from "@/pixel/icons";
 import { ImportItemsButton } from "@/components/inventory/import-items-button";
 import { ItemsFilter } from "@/components/inventory/items-filter";
 import { PrepItemsTable } from "@/components/inventory/prep-items-table";
-import { Plus } from "lucide-react";
 import { ITEM_TYPE_CONFIG } from "@/lib/item-types";
-import { PaginationBar, parsePageSize, DEFAULT_PAGE_SIZE } from "@/components/ui/pagination-bar";
 import type { Updater } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +22,8 @@ type PrepItemRow = {
   updater: Updater | null;
 };
 
+const NEW_HREF = "/inventory/prep-items/new";
+
 export default async function PrepItemsPage({
   searchParams,
 }: {
@@ -38,7 +37,13 @@ export default async function PrepItemsPage({
   const to = from + PAGE_SIZE - 1;
 
   const profile = await getCurrentProfile();
-  if (!can(profile, P.PREP_ITEMS_READ)) return <AccessDenied label="Prep items" />;
+  if (!can(profile, P.PREP_ITEMS_READ)) {
+    return (
+      <Page title="Prep items">
+        <EmptyState title="No access" description="Your role can't view this page. Ask an admin for access." />
+      </Page>
+    );
+  }
   const isAdmin = can(profile, P.PREP_ITEMS_WRITE);
   const supabase = await createClient();
 
@@ -71,62 +76,75 @@ export default async function PrepItemsPage({
 
   const { data: items, count } = await itemsQuery;
   const list = (items ?? []) as unknown as PrepItemRow[];
-  const totalPages = Math.ceil((count ?? 0) / PAGE_SIZE);
-
-  const buildHref = (p: number, size: number = PAGE_SIZE) => {
-    const sp = new URLSearchParams();
-    if (q.trim()) sp.set("q", q.trim());
-    if (size !== DEFAULT_PAGE_SIZE) sp.set("size", String(size));
-    if (p > 1) sp.set("page", String(p));
-    return `?${sp.toString()}`;
-  };
+  const isFiltered = !!q.trim();
+  const config = ITEM_TYPE_CONFIG["prep-items"];
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Prep items</h1>
-        {isAdmin && (
-          <div className="flex items-center gap-2">
+    <Page
+      title="Prep items"
+      actions={
+        isAdmin ? (
+          <>
             <ImportItemsButton itemTypeSlug="prep-items" />
-            <Button href="/inventory/prep-items/new">
-                <Plus className="size-4" /> Add prep item
-              </Button>
-          </div>
+            <Button href={NEW_HREF} leftIcon={<Plus size={20} aria-hidden="true" />}>
+              New prep item
+            </Button>
+          </>
+        ) : undefined
+      }
+    >
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+        {list.length === 0 && !isFiltered ? (
+          <EmptyState
+            title="No prep items"
+            description="Prep items will appear here."
+            action={
+              isAdmin ? (
+                <Button variant="secondary" href={NEW_HREF} leftIcon={<Plus size={20} aria-hidden="true" />}>
+                  New prep item
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <>
+            <Suspense fallback={null}>
+              <ItemsFilter
+                categories={[]}
+                label="prep items"
+                itemTypeSlug="prep-items"
+                columnFlags={{
+                  showCategory: config.hasCategories,
+                  stockMode: config.stockMode,
+                  showCost: config.showCost,
+                  showSellable: config.showSellable,
+                  showDefaultCost: config.showDefaultCost,
+                }}
+              />
+            </Suspense>
+
+            {list.length === 0 ? (
+              <EmptyState
+                inline
+                title="No results found"
+                description="Try another search."
+                action={
+                  <Button variant="secondary" href="/inventory/prep-items">
+                    Clear all filters
+                  </Button>
+                }
+              />
+            ) : (
+              <div>
+                <PrepItemsTable list={list} isAdmin={isAdmin} />
+                <Suspense fallback={null}>
+                  <UrlPagination page={page} total={count ?? 0} perPage={PAGE_SIZE} />
+                </Suspense>
+              </div>
+            )}
+          </>
         )}
       </div>
-
-      <Suspense fallback={null}>
-        <ItemsFilter
-          categories={[]}
-          label="prep items"
-          itemTypeSlug="prep-items"
-          columnFlags={{
-            showCategory: ITEM_TYPE_CONFIG["prep-items"].hasCategories,
-            stockMode: ITEM_TYPE_CONFIG["prep-items"].stockMode,
-            showCost: ITEM_TYPE_CONFIG["prep-items"].showCost,
-            showSellable: ITEM_TYPE_CONFIG["prep-items"].showSellable,
-            showDefaultCost: ITEM_TYPE_CONFIG["prep-items"].showDefaultCost,
-          }}
-        />
-      </Suspense>
-
-      {list.length === 0 ? (
-        <div className="border rounded-lg p-10 text-center text-sm text-muted-foreground">
-          {q ? "No prep items match your search." : "No prep items yet."}
-          {!q && isAdmin && (
-            <>
-              {" "}
-              <Link href="/inventory/prep-items/new" className="underline">
-                Add the first one
-              </Link>
-              .
-            </>
-          )}
-        </div>
-      ) : (
-        <PrepItemsTable list={list} />
-      )}
-      <PaginationBar page={page} totalPages={totalPages} pageSize={PAGE_SIZE} buildHref={buildHref} buildSizeHref={(s) => buildHref(1, s)} />
-    </div>
+    </Page>
   );
 }

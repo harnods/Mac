@@ -1,34 +1,33 @@
 "use client";
 
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, type CSSProperties, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import ExcelJS from "exceljs";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { Button } from "@/pixel";
-import {
+  Badge,
+  Banner,
+  Button,
+  ButtonGroup,
+  ErpDropzone,
+  FormControl,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  SegmentedControl,
+  Select,
+  Stepper,
   Table,
   TableBody,
   TableCell,
   TableHead,
-  TableHeader,
+  TableHeaderCell,
   TableRow,
-} from "@/components/ui/table";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Upload, ClipboardPaste, AlertCircle, CheckCircle2 } from "lucide-react";
-import { Textarea } from "@/components/ui/textarea";
-import { toast } from "@/pixel";
+  Text,
+  Textarea,
+} from "@/pixel";
 import { importItems, getExistingItemNames } from "@/app/actions/inventory";
 import { ITEM_TYPE_CONFIG, type ItemTypeSlug } from "@/lib/item-types";
 import type { ImportRow, ConflictResolution } from "@/app/actions/inventory";
@@ -227,12 +226,33 @@ function applyMapping(
   });
 }
 
+
 // ─── Component ────────────────────────────────────────────────────────────────
 
+const STEPS: { key: Step; title: string }[] = [
+  { key: "upload", title: "Upload" },
+  { key: "map", title: "Map" },
+  { key: "preview", title: "Preview" },
+  { key: "done", title: "Done" },
+];
+
+const RESOLUTION_LABEL: Record<ConflictResolution, string> = {
+  skip: "Skip",
+  overwrite: "Overwrite",
+  add_new: "Add new",
+};
+
+const stack = (gap: string): CSSProperties => ({ display: "flex", flexDirection: "column", gap });
+const muted: CSSProperties = { color: "var(--mp-colors-text-secondary)" };
+
+/**
+ * Import items from a spreadsheet: upload (file or paste) → map columns →
+ * preview with per-row conflict choices → result. Errors show inline: a
+ * danger Banner for file/server problems, field errors under the field.
+ */
 export function ImportItemsDialog({ itemTypeSlug, open, onOpenChange }: Props) {
   const config = ITEM_TYPE_CONFIG[itemTypeSlug];
   const router = useRouter();
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [step, setStep]               = useState<Step>("upload");
   const [uploadMethod, setUploadMethod] = useState<"file" | "paste">("file");
@@ -240,88 +260,87 @@ export function ImportItemsDialog({ itemTypeSlug, open, onOpenChange }: Props) {
   const [fileData, setFileData]       = useState<FileData | null>(null);
   const [mapping, setMapping]         = useState<ColumnMapping>({ name: "", unit: "", category: "" });
   const [rows, setRows]               = useState<ParsedRow[]>([]);
-  const [existingNames, setExistingNames] = useState<Set<string>>(new Set());
   const [loadingConflicts, setLoadingConflicts] = useState(false);
   const [loading, setLoading]         = useState(false);
+  const [reading, setReading]         = useState(false);
+  const [error, setError]             = useState<string | null>(null);
+  const [pasteError, setPasteError]   = useState<string | null>(null);
+  const [mapErrors, setMapErrors]     = useState<{ name?: string; unit?: string }>({});
   const [importResult, setImportResult] = useState<{
     inserted: number;
     updated: number;
     skipped: string[];
     created: { categories: string[]; units: string[] };
   } | null>(null);
-  const [dragOver, setDragOver] = useState(false);
 
   useEffect(() => {
     if (!open) return;
+    // Reset the wizard each time it opens.
+    /* eslint-disable react-hooks/set-state-in-effect */
     setStep("upload");
     setUploadMethod("file");
     setPasteText("");
     setFileData(null);
     setRows([]);
     setImportResult(null);
-    setExistingNames(new Set());
+    setError(null);
+    setPasteError(null);
+    setMapErrors({});
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, [open, itemTypeSlug]);
 
+  function goTo(next: Step) {
+    setError(null);
+    setStep(next);
+  }
+
   const processFile = useCallback(async (file: File) => {
+    setError(null);
+    setReading(true);
     try {
       const result = await readAndExtract(file);
-      if (typeof result === "string") { toast.error(result); return; }
+      if (typeof result === "string") { setError(result); return; }
       setFileData(result);
       setMapping(guessMapping(result.headers, config.hasCategories));
+      setMapErrors({});
       setStep("map");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to read file");
+      setError(e instanceof Error ? e.message : "Failed to read file");
+    } finally {
+      setReading(false);
     }
   }, [config.hasCategories]);
 
-  function handleFileInput(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (file) processFile(file);
-    e.target.value = "";
-  }
-
-  function handleDrop(e: React.DragEvent) {
-    e.preventDefault();
-    setDragOver(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) processFile(file);
+  /** Parse pasted text and move on to mapping; false (with an inline error) when it can't. */
+  function takePasted(text: string) {
+    const result = parsePastedText(text);
+    if (typeof result === "string") { setPasteError(result); return false; }
+    setPasteError(null);
+    setFileData(result);
+    setMapping(guessMapping(result.headers, config.hasCategories));
+    setMapErrors({});
+    goTo("map");
+    return true;
   }
 
   function handlePasteContinue() {
-    if (!pasteText.trim()) { toast.error("Paste some data first."); return; }
-    const result = parsePastedText(pasteText);
-    if (typeof result === "string") { toast.error(result); return; }
-    setFileData(result);
-    setMapping(guessMapping(result.headers, config.hasCategories));
-    setStep("map");
+    if (!pasteText.trim()) { setPasteError("Paste some data first."); return; }
+    takePasted(pasteText);
   }
 
   async function handleConfirmMapping() {
     if (!fileData) return;
-    if (!mapping.name) { toast.error("Please map the Name column."); return; }
-    if (!mapping.unit) { toast.error("Please map the Unit column."); return; }
+    const next: typeof mapErrors = {};
+    if (!mapping.name) next.name = "You must select the Name column";
+    if (!mapping.unit) next.unit = "You must select the Unit column";
+    setMapErrors(next);
+    if (next.name || next.unit) return;
     setLoadingConflicts(true);
     const names = await getExistingItemNames(itemTypeSlug);
     const nameSet = new Set(names.map((n) => n.toLowerCase()));
-    setExistingNames(nameSet);
     setRows(applyMapping(fileData, mapping, nameSet));
     setLoadingConflicts(false);
-    setStep("preview");
-  }
-
-  async function handleImport() {
-    const validRows = rows.filter((r) => r._errors.length === 0);
-    if (validRows.length === 0) { toast.error("No valid rows to import."); return; }
-
-    setLoading(true);
-    const payload: ImportRow[] = validRows.map(({ _rowNum: _, _errors: __, _conflict: ___, ...rest }) => rest);
-    const result = await importItems(itemTypeSlug, payload);
-    setLoading(false);
-
-    if (!result.ok) { toast.error(result.error); return; }
-    setImportResult({ inserted: result.inserted, updated: result.updated, skipped: result.skipped, created: result.created });
-    setStep("done");
-    router.refresh();
+    goTo("preview");
   }
 
   const errorCount = rows.filter((r) => r._errors.length > 0).length;
@@ -329,375 +348,307 @@ export function ImportItemsDialog({ itemTypeSlug, open, onOpenChange }: Props) {
   const validCount = rows.filter(
     (r) => r._errors.length === 0 && (!r._conflict || r.resolution !== "skip")
   ).length;
+  const conflictCount = rows.filter((r) => r._errors.length === 0 && r._conflict).length;
+  const cleanCount    = rows.filter((r) => r._errors.length === 0 && !r._conflict).length;
 
-  const ColSelect = ({
-    field,
-    label,
-    required,
-  }: {
-    field: keyof ColumnMapping;
-    label: string;
-    required?: boolean;
-  }) => {
+  async function handleImport() {
+    const validRows = rows.filter((r) => r._errors.length === 0);
+    // Was a disabled button; now it stays clickable and says why (rule/btn-no-disabled-validation).
+    if (validRows.length === 0 || validCount === 0) { setError("No valid rows to import."); return; }
+
+    setError(null);
+    setLoading(true);
+    const payload: ImportRow[] = validRows.map(({ _rowNum: _, _errors: __, _conflict: ___, ...rest }) => rest);
+    const result = await importItems(itemTypeSlug, payload);
+    setLoading(false);
+
+    if (!result.ok) { setError(result.error); return; }
+    setImportResult({ inserted: result.inserted, updated: result.updated, skipped: result.skipped, created: result.created });
+    setStep("done");
+    router.refresh();
+  }
+
+  function colSelect(field: keyof ColumnMapping, label: string, required = false) {
     const currentVal = mapping[field];
     const previewVal =
       currentVal && fileData
         ? fileData.rows[0]?.[fileData.headers.indexOf(currentVal)] ?? ""
         : "";
-
+    const fieldError = field === "category" ? undefined : mapErrors[field];
+    const id = `import-map-${field}`;
     return (
-      <div className="flex items-center gap-3">
-        <div className="w-24 shrink-0 text-sm">
-          {label}
-          {required && <span className="text-destructive ml-0.5">*</span>}
-        </div>
+      <FormControl
+        label={label}
+        htmlFor={id}
+        isRequired={required}
+        isInvalid={!!fieldError}
+        errorMessage={fieldError}
+        helpText={previewVal ? `e.g. ${previewVal}` : undefined}
+      >
         <Select
-          value={currentVal || SKIP}
-          onValueChange={(v) => setMapping((m) => ({ ...m, [field]: v === SKIP ? "" : v }))}
-        >
-          <SelectTrigger className="flex-1">
-            <SelectValue placeholder="Select column…" />
-          </SelectTrigger>
-          <SelectContent>
-            {!required && <SelectItem value={SKIP}>— Skip —</SelectItem>}
-            {(fileData?.headers ?? []).map((h) => (
-              <SelectItem key={h} value={h}>{h}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {previewVal && (
-          <span className="text-xs text-muted-foreground w-36 truncate">
-            e.g. {previewVal}
-          </span>
+          id={id}
+          isFullWidth
+          isInvalid={!!fieldError}
+          placeholder="Column"
+          value={currentVal || (required ? "" : SKIP)}
+          onChange={(e) => {
+            const v = e.target.value;
+            setMapping((m) => ({ ...m, [field]: v === SKIP ? "" : v }));
+            if (field !== "category") setMapErrors((x) => ({ ...x, [field]: undefined }));
+          }}
+          options={[
+            ...(required ? [] : [{ value: SKIP, label: "Skip" }]),
+            ...(fileData?.headers ?? []).map((h) => ({ value: h, label: h })),
+          ]}
+        />
+      </FormControl>
+    );
+  }
+
+  const activeStep = STEPS.findIndex((s) => s.key === step) + 1;
+
+  let body: ReactNode = null;
+  let footer: ReactNode = null;
+
+  if (step === "upload") {
+    body = (
+      <div style={stack("var(--mp-spacing-5)")}>
+        <SegmentedControl
+          name="import-method"
+          value={uploadMethod}
+          onChange={(v) => { setUploadMethod(v as "file" | "paste"); setError(null); }}
+          options={[
+            { value: "file", label: "Upload file" },
+            { value: "paste", label: "Paste from spreadsheet" },
+          ]}
+        />
+
+        {uploadMethod === "file" ? (
+          <ErpDropzone
+            id="import-items-file"
+            accept=".xlsx,.xls,.csv"
+            formats="XLSX, XLS and CSV"
+            isMultiple={false}
+            processing={reading}
+            hideList
+            isInvalid={!!error}
+            onChange={(files) => { const file = files[0]; if (file) processFile(file); }}
+            onRemove={() => {}}
+          />
+        ) : (
+          <FormControl
+            label="Spreadsheet data"
+            htmlFor="import-paste"
+            helpText="Select and copy cells from Excel or Google Sheets (including the header row), then paste here."
+            isInvalid={!!pasteError}
+            errorMessage={pasteError}
+          >
+            <Textarea
+              id="import-paste"
+              isFullWidth
+              isInvalid={!!pasteError}
+              rows={8}
+              value={pasteText}
+              onChange={(e) => { setPasteText(e.target.value); setPasteError(null); }}
+              onPaste={(e) => {
+                // capture before React recycles the event
+                const pasted = e.clipboardData.getData("text").trim();
+                if (!pasted) return;
+                if (takePasted(pasted)) setPasteText(pasted);
+              }}
+            />
+          </FormControl>
         )}
       </div>
     );
-  };
+    footer =
+      uploadMethod === "file" ? (
+        <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+      ) : (
+        <>
+          <Button variant="ghost" onClick={() => { setPasteText(""); setPasteError(null); }}>Clear</Button>
+          <Button onClick={handlePasteContinue}>Continue</Button>
+        </>
+      );
+  } else if (step === "map" && fileData) {
+    body = (
+      <div style={stack("var(--mp-spacing-5)")}>
+        <Text size="body" style={muted}>
+          Map your file&apos;s columns to the required fields. Missing categories and units will be created automatically.
+        </Text>
 
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>Import {config.label.toLowerCase()}</DialogTitle>
-        </DialogHeader>
+        {/* File preview — first 2 rows */}
+        <Table>
+          <TableHead>
+            <TableRow>
+              {fileData.headers.map((h) => (
+                <TableHeaderCell key={h}>{h}</TableHeaderCell>
+              ))}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {fileData.rows.slice(0, 2).map((r, i) => (
+              <TableRow key={i}>
+                {r.map((cell, ci) => (
+                  <TableCell key={ci}>{cell || "—"}</TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
 
-        {/* Step indicator */}
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          {(["upload", "map", "preview", "done"] as Step[]).map((s, i, arr) => (
-            <span key={s} className="flex items-center gap-2">
-              <span className={step === s ? "text-foreground font-medium" : undefined}>
-                {i + 1}. {s.charAt(0).toUpperCase() + s.slice(1)}
-              </span>
-              {i < arr.length - 1 && <span>›</span>}
-            </span>
-          ))}
+        {colSelect("name", "Name", true)}
+        {config.hasCategories && colSelect("category", "Category")}
+        {colSelect("unit", "Unit", true)}
+      </div>
+    );
+    footer = (
+      <>
+        <Button variant="ghost" onClick={() => { goTo("upload"); setFileData(null); setPasteText(""); }}>
+          Back
+        </Button>
+        <Button onClick={handleConfirmMapping} isLoading={loadingConflicts}>
+          {`Preview ${fileData.rows.length} row${fileData.rows.length !== 1 ? "s" : ""}`}
+        </Button>
+      </>
+    );
+  } else if (step === "preview") {
+    body = (
+      <div style={stack("var(--mp-spacing-5)")}>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-3)", flexWrap: "wrap" }}>
+          {cleanCount > 0 && <Badge color="completed">{cleanCount} new</Badge>}
+          {conflictCount > 0 && (
+            <Badge color="warning">
+              {conflictCount} conflict{conflictCount !== 1 ? "s" : ""}: choose an action below
+            </Badge>
+          )}
+          {errorCount > 0 && (
+            <Text size="body-small" style={muted}>{errorCount} with errors (skipped)</Text>
+          )}
+          <span style={{ marginLeft: "auto" }}>
+            <Button variant="secondary" onClick={() => goTo("map")}>Adjust mapping</Button>
+          </span>
         </div>
 
-        {/* ── Upload ── */}
-        {step === "upload" && (
-          <div className="space-y-4">
-            {/* Method tabs */}
-            <div className="flex gap-1 p-1 bg-muted rounded-lg w-fit">
-              <button
-                onClick={() => setUploadMethod("file")}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm transition-colors ${
-                  uploadMethod === "file"
-                    ? "bg-background shadow-sm font-medium"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <Upload className="size-3.5" />
-                Upload file
-              </button>
-              <button
-                onClick={() => setUploadMethod("paste")}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm transition-colors ${
-                  uploadMethod === "paste"
-                    ? "bg-background shadow-sm font-medium"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <ClipboardPaste className="size-3.5" />
-                Paste from spreadsheet
-              </button>
-            </div>
-
-            {/* File upload */}
-            {uploadMethod === "file" && (
-              <div
-                className={`border-2 border-dashed rounded-lg p-10 text-center cursor-pointer transition-colors ${
-                  dragOver
-                    ? "border-primary bg-primary/5"
-                    : "border-muted-foreground/25 hover:border-primary/50"
-                }`}
-                onClick={() => fileInputRef.current?.click()}
-                onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
-                onDragLeave={() => setDragOver(false)}
-                onDrop={handleDrop}
-              >
-                <Upload className="size-8 mx-auto mb-3 text-muted-foreground" />
-                <p className="text-sm font-medium">Click to upload or drag and drop</p>
-                <p className="text-xs text-muted-foreground mt-1">.xlsx, .xls, or .csv</p>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".xlsx,.xls,.csv"
-                  className="hidden"
-                  onChange={handleFileInput}
-                />
-              </div>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell align="right">#</TableHeaderCell>
+              <TableHeaderCell>Name</TableHeaderCell>
+              {config.hasCategories && <TableHeaderCell>Category</TableHeaderCell>}
+              <TableHeaderCell>Unit</TableHeaderCell>
+              <TableHeaderCell>Action</TableHeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {rows.map((row, i) => (
+              <TableRow key={row._rowNum}>
+                <TableCell align="right">{row._rowNum}</TableCell>
+                <TableCell>{row.name || "—"}</TableCell>
+                {config.hasCategories && <TableCell>{row.category_name || "—"}</TableCell>}
+                <TableCell>{row.unit || "—"}</TableCell>
+                <TableCell>
+                  {row._errors.length > 0 ? (
+                    <Text size="body" style={{ color: "var(--mp-colors-text-danger)" }}>
+                      {row._errors.join("; ")}
+                    </Text>
+                  ) : row._conflict ? (
+                    <SegmentedControl
+                      name={`import-resolution-${row._rowNum}`}
+                      value={row.resolution}
+                      onChange={(v) =>
+                        setRows((prev) => prev.map((r, j) => (j === i ? { ...r, resolution: v as ConflictResolution } : r)))
+                      }
+                      options={(["skip", "overwrite", "add_new"] as ConflictResolution[]).map((opt) => ({
+                        value: opt,
+                        label: RESOLUTION_LABEL[opt],
+                      }))}
+                    />
+                  ) : (
+                    "New"
+                  )}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    );
+    footer = (
+      <>
+        <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+        <Button onClick={handleImport} isLoading={loading}>
+          {`Import ${validCount} item${validCount !== 1 ? "s" : ""}`}
+        </Button>
+      </>
+    );
+  } else if (step === "done" && importResult) {
+    const summary =
+      [
+        importResult.inserted > 0 && `${importResult.inserted} added`,
+        importResult.updated > 0 && `${importResult.updated} overwritten`,
+      ].filter(Boolean).join(", ") || "No items imported";
+    body = (
+      <div style={stack("var(--mp-spacing-5)")}>
+        {importResult.inserted > 0 ? (
+          <Banner variant="success" title={`${summary}.`}>
+            {importResult.created.categories.length > 0 && (
+              <Text size="body">New categories: {importResult.created.categories.join(", ")}</Text>
             )}
-
-            {/* Paste from spreadsheet */}
-            {uploadMethod === "paste" && (
-              <div className="space-y-3">
-                <p className="text-sm text-muted-foreground">
-                  Select and copy cells from Excel or Google Sheets (including the header row), then paste below.
-                </p>
-                <Textarea
-                  className="font-mono text-xs h-48 resize-none"
-                  value={pasteText}
-                  onChange={(e) => setPasteText(e.target.value)}
-                  onPaste={(e) => {
-                    // capture before React recycles the event
-                    const pasted = e.clipboardData.getData("text").trim();
-                    if (!pasted) return;
-                    const result = parsePastedText(pasted);
-                    if (typeof result !== "string") {
-                      setPasteText(pasted);
-                      setFileData(result);
-                      setMapping(guessMapping(result.headers, config.hasCategories));
-                      setStep("map");
-                    } else {
-                      toast.error(result);
-                    }
-                  }}
-                />
-                <div className="flex justify-between">
-                  <Button variant="ghost" onClick={() => setPasteText("")} isDisabled={!pasteText}>
-                    Clear
-                  </Button>
-                  <Button onClick={handlePasteContinue} isDisabled={!pasteText.trim()}>
-                    Continue
-                  </Button>
-                </div>
-              </div>
+            {importResult.created.units.length > 0 && (
+              <Text size="body">New units: {importResult.created.units.join(", ")}</Text>
             )}
-
-            {uploadMethod === "file" && (
-              <div className="flex justify-end">
-                <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-              </div>
-            )}
-          </div>
+          </Banner>
+        ) : (
+          <Banner variant="warning" title="No items were imported.">
+            {importResult.skipped.length > 0
+              ? `All ${importResult.skipped.length} row${importResult.skipped.length !== 1 ? "s" : ""} were skipped. See the reasons below.`
+              : null}
+          </Banner>
         )}
 
-        {/* ── Map ── */}
-        {step === "map" && fileData && (
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              Map your file&apos;s columns to the required fields.
-              Missing categories and units will be created automatically.
-            </p>
-
-            {/* File preview — first 2 rows */}
-            <div className="border rounded-lg overflow-x-auto">
-              <Table className="text-xs w-auto min-w-full table-fixed">
-                <TableHeader>
-                  <TableRow>
-                    {fileData.headers.map((h) => (
-                      <TableHead key={h} className="whitespace-nowrap w-[160px]">{h}</TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {fileData.rows.slice(0, 2).map((r, i) => (
-                    <TableRow key={i}>
-                      {r.map((cell, ci) => (
-                        <TableCell key={ci} className="text-muted-foreground max-w-[140px] truncate">
-                          {cell || "—"}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-            {/* Mapping selects */}
-            <div className="space-y-3">
-              <ColSelect field="name"     label="Name"     required />
-              {config.hasCategories && <ColSelect field="category" label="Category" />}
-              <ColSelect field="unit"     label="Unit"     required />
-            </div>
-
-            <DialogFooter>
-              <Button variant="ghost" onClick={() => { setStep("upload"); setFileData(null); setPasteText(""); }}>
-                Back
-              </Button>
-              <Button onClick={handleConfirmMapping} isDisabled={loadingConflicts}>
-                {loadingConflicts ? "Checking…" : `Preview ${fileData.rows.length} row${fileData.rows.length !== 1 ? "s" : ""}`}
-              </Button>
-            </DialogFooter>
+        {importResult.skipped.length > 0 && (
+          <div style={stack("var(--mp-spacing-2)")}>
+            <Text as="h3" size="h3" weight="semiBold">
+              Skipped rows ({importResult.skipped.length})
+            </Text>
+            {importResult.skipped.map((s, i) => (
+              <Text key={i} size="body" style={muted}>{s}</Text>
+            ))}
           </div>
         )}
-
-        {/* ── Preview ── */}
-        {step === "preview" && (
-          <div className="space-y-4">
-            {(() => {
-              const conflictCount = rows.filter((r) => r._errors.length === 0 && r._conflict).length;
-              const cleanCount    = rows.filter((r) => r._errors.length === 0 && !r._conflict).length;
-              return (
-                <div className="flex items-center gap-3 text-sm flex-wrap">
-                  {cleanCount > 0 && (
-                    <span className="flex items-center gap-1.5 text-green-600">
-                      <CheckCircle2 className="size-4" />
-                      {cleanCount} new
-                    </span>
-                  )}
-                  {conflictCount > 0 && (
-                    <span className="flex items-center gap-1.5 text-amber-600">
-                      <AlertCircle className="size-4" />
-                      {conflictCount} conflict{conflictCount !== 1 ? "s" : ""} — pilih aksi di bawah
-                    </span>
-                  )}
-                  {errorCount > 0 && (
-                    <span className="text-muted-foreground text-xs">{errorCount} error (skip)</span>
-                  )}
-                  <Button variant="secondary" className="ml-auto" onClick={() => setStep("map")}>
-                    Adjust mapping
-                  </Button>
-                </div>
-              );
-            })()}
-
-            <div className="border rounded-lg overflow-auto max-h-[360px]">
-              <Table className="w-auto min-w-full table-fixed">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-8">#</TableHead>
-                    <TableHead className="w-[240px]">Name</TableHead>
-                    {config.hasCategories && <TableHead className="w-[160px]">Category</TableHead>}
-                    <TableHead className="w-[160px]">Unit</TableHead>
-                    <TableHead className="w-[160px]">Action</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {rows.map((row, i) => (
-                    <TableRow
-                      key={row._rowNum}
-                      className={row._errors.length > 0 ? "opacity-40" : undefined}
-                    >
-                      <TableCell className="text-muted-foreground text-xs tabular-nums">{row._rowNum}</TableCell>
-                      <TableCell className="truncate font-medium">
-                        {row.name || <span className="text-muted-foreground italic">—</span>}
-                      </TableCell>
-                      {config.hasCategories && (
-                        <TableCell className="truncate text-muted-foreground text-xs">{row.category_name || "—"}</TableCell>
-                      )}
-                      <TableCell className="text-xs">{row.unit || "—"}</TableCell>
-                      <TableCell>
-                        {row._errors.length > 0 ? (
-                          <span className="text-xs text-destructive">{row._errors.join("; ")}</span>
-                        ) : row._conflict ? (
-                          <div className="flex gap-1">
-                            {(["skip", "overwrite", "add_new"] as ConflictResolution[]).map((opt) => (
-                              <button
-                                key={opt}
-                                onClick={() => setRows((prev) => prev.map((r, j) => j === i ? { ...r, resolution: opt } : r))}
-                                className={`px-2 py-0.5 rounded text-xs border transition-colors ${
-                                  row.resolution === opt
-                                    ? opt === "skip"      ? "bg-muted border-muted-foreground/40 font-medium"
-                                    : opt === "overwrite" ? "bg-amber-100 border-amber-400 text-amber-800 font-medium"
-                                    :                       "bg-green-100 border-green-400 text-green-800 font-medium"
-                                    : "border-muted-foreground/20 text-muted-foreground hover:border-muted-foreground/50"
-                                }`}
-                              >
-                                {opt === "skip" ? "Skip" : opt === "overwrite" ? "Overwrite" : "Add new"}
-                              </button>
-                            ))}
-                          </div>
-                        ) : (
-                          <span className="text-xs text-green-600">New</span>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-            <DialogFooter>
-              <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-              <Button onClick={handleImport} isDisabled={loading || validCount === 0}>
-                {loading ? "Importing…" : `Import ${validCount} item${validCount !== 1 ? "s" : ""}`}
-              </Button>
-            </DialogFooter>
-          </div>
+      </div>
+    );
+    footer = (
+      <>
+        {importResult.inserted === 0 && (
+          <Button variant="secondary" onClick={() => goTo("map")}>Adjust mapping</Button>
         )}
+        <Button onClick={() => onOpenChange(false)}>Done</Button>
+      </>
+    );
+  }
 
-        {/* ── Done ── */}
-        {step === "done" && importResult && (
-          <div className="space-y-4">
-            {importResult.inserted > 0 ? (
-              <div className="flex items-start gap-3 p-4 bg-muted/50 rounded-lg">
-                <CheckCircle2 className="size-5 text-green-600 mt-0.5 shrink-0" />
-                <div className="space-y-1">
-                  <p className="text-sm font-medium">
-                    {[
-                      importResult.inserted > 0 && `${importResult.inserted} added`,
-                      importResult.updated > 0  && `${importResult.updated} overwritten`,
-                    ].filter(Boolean).join(", ") || "No items imported"}.
-                  </p>
-                  {importResult.created.categories.length > 0 && (
-                    <p className="text-xs text-muted-foreground">
-                      New categories: {importResult.created.categories.join(", ")}
-                    </p>
-                  )}
-                  {importResult.created.units.length > 0 && (
-                    <p className="text-xs text-muted-foreground">
-                      New units: {importResult.created.units.join(", ")}
-                    </p>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="flex items-start gap-3 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-                <AlertCircle className="size-5 text-amber-600 mt-0.5 shrink-0" />
-                <div className="space-y-1">
-                  <p className="text-sm font-medium text-amber-900">No items were imported.</p>
-                  {importResult.skipped.length > 0 && (
-                    <p className="text-xs text-amber-700">All {importResult.skipped.length} row{importResult.skipped.length !== 1 ? "s" : ""} were skipped — see reasons below.</p>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {importResult.skipped.length > 0 && (
-              <div className="border rounded-lg p-3 max-h-48 overflow-auto">
-                <p className="text-xs font-medium text-muted-foreground mb-2">
-                  Skipped rows ({importResult.skipped.length})
-                </p>
-                <ul className="text-xs space-y-1">
-                  {importResult.skipped.map((s, i) => (
-                    <li key={i} className="text-muted-foreground">• {s}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            <DialogFooter>
-              {importResult.inserted === 0 && (
-                <Button variant="secondary" onClick={() => setStep("map")}>
-                  Adjust mapping
-                </Button>
-              )}
-              <Button onClick={() => onOpenChange(false)}>Done</Button>
-            </DialogFooter>
+  return (
+    <Modal isOpen={open} onClose={() => onOpenChange(false)} size="xl">
+      <ModalContent>
+        <ModalHeader>
+          Import {config.label.toLowerCase()}
+          <ModalCloseButton />
+        </ModalHeader>
+        <ModalBody>
+          <div style={stack("var(--mp-spacing-5)")}>
+            <Stepper steps={STEPS.map((s) => ({ title: s.title }))} activeStep={activeStep} />
+            {error && <Banner variant="danger">{error}</Banner>}
+            {body}
           </div>
+        </ModalBody>
+        {footer && (
+          <ModalFooter>
+            <ButtonGroup footer>{footer}</ButtonGroup>
+          </ModalFooter>
         )}
-      </DialogContent>
-    </Dialog>
+      </ModalContent>
+    </Modal>
   );
 }

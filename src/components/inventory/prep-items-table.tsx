@@ -1,17 +1,17 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
+  RowActions,
   Table,
   TableBody,
   TableCell,
   TableHead,
-  TableHeader,
+  TableHeaderCell,
   TableRow,
-  STICKY_ACTION_HEAD,
-  STICKY_ACTION_CELL,
-} from "@/components/ui/table";
-import { ClickableTableRow } from "@/components/ui/clickable-table-row";
+  Text,
+  TextLink,
+} from "@/pixel";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { getItemColumns } from "@/lib/item-columns";
 import { ITEM_TYPE_CONFIG } from "@/lib/item-types";
@@ -37,55 +37,69 @@ const COLUMN_FLAGS = {
   showDefaultCost: ITEM_TYPE_CONFIG["prep-items"].showDefaultCost,
 };
 
-export function PrepItemsTable({ list }: { list: PrepItemRow[] }) {
+/** The prep item list: the whole row opens the item; ⋯ menu per row. */
+export function PrepItemsTable({ list, isAdmin = false }: { list: PrepItemRow[]; isAdmin?: boolean }) {
+  const router = useRouter();
   const columns = getItemColumns(COLUMN_FLAGS);
   const { isVisible } = useColumnVisibility("items-prep-items", columns);
 
   return (
-    <div className="border table-outer rounded-lg overflow-x-auto">
-      <Table className="w-auto min-w-full table-fixed">
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-[240px]">Name</TableHead>
-            {isVisible("available") && <TableHead className="w-[160px]">Available</TableHead>}
-            {isVisible("lastUpdated") && <TableHead className="w-[160px]">Last updated</TableHead>}
-            <TableHead className="w-0 p-0" />
-            <TableHead className={`w-12 ${STICKY_ACTION_HEAD}`} />
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {list.map((item) => {
-            const available = Number(item.on_hand) - Number(item.reserved);
-
-            return (
-              <ClickableTableRow key={item.id} href={`/inventory/prep-items/${item.id}`}>
-                <TableCell className="font-medium">
-                  <Link
-                    href={`/inventory/prep-items/${item.id}`}
-                    onClick={(e) => e.stopPropagation()}
-                    className="hover:underline"
-                  >
-                    {item.name}
-                  </Link>
+    <Table>
+      <TableHead>
+        <TableRow>
+          <TableHeaderCell>Name</TableHeaderCell>
+          {isVisible("available") && <TableHeaderCell align="right">Available</TableHeaderCell>}
+          {isVisible("lastUpdated") && <TableHeaderCell>Last updated</TableHeaderCell>}
+          <TableHeaderCell aria-label="Actions" />
+        </TableRow>
+      </TableHead>
+      <TableBody>
+        {list.map((item) => {
+          const available = Number(item.on_hand) - Number(item.reserved);
+          const href = `/inventory/prep-items/${item.id}`;
+          return (
+            <TableRow key={item.id} interactive onClick={() => router.push(href)}>
+              <TableCell>
+                <TextLink
+                  href={href}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                    e.preventDefault();
+                    router.push(href);
+                  }}
+                >
+                  {item.name}
+                </TextLink>
+              </TableCell>
+              {isVisible("available") && (
+                <TableCell align="right" className="pxl-datatable__td--nowrap">
+                  <Qty value={available} unit={item.unit} />
                 </TableCell>
-                {isVisible("available") && (
-                  <TableCell className="text-sm tabular-nums">
-                    <Qty value={available} unit={item.unit} />
-                  </TableCell>
-                )}
-                {isVisible("lastUpdated") && (
-                  <TableCell className="text-sm">
-                    <div>{updaterName(item.updater)}</div>
-                    <div className="text-xs text-muted-foreground">{formatDate(item.updated_at)}</div>
-                  </TableCell>
-                )}
-                <TableCell />
-                <TableCell className={STICKY_ACTION_CELL} />
-              </ClickableTableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-    </div>
+              )}
+              {isVisible("lastUpdated") && (
+                <TableCell className="pxl-datatable__td--nowrap">
+                  <Text as="span">{formatDate(item.updated_at)}</Text>
+                  <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+                    {updaterName(item.updater)}
+                  </Text>
+                </TableCell>
+              )}
+              <TableCell align="right">
+                <RowActions
+                  label={`Actions for ${item.name}`}
+                  groups={[
+                    [
+                      { label: "View details", href },
+                      { label: "Edit", href: `${href}/edit`, hidden: !isAdmin },
+                    ],
+                  ]}
+                />
+              </TableCell>
+            </TableRow>
+          );
+        })}
+      </TableBody>
+    </Table>
   );
 }

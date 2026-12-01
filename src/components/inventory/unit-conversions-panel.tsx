@@ -1,43 +1,38 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { Plus, Trash2 } from "lucide-react";
-import { Button } from "@/pixel";
-import { DecimalInput } from "@/components/ui/decimal-input";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
+  Banner,
+  Button,
+  ButtonGroup,
+  DeleteConfirmModal,
+  FormControl,
+  FormRow,
+  Input,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  RowActions,
   Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   Table,
   TableBody,
   TableCell,
   TableHead,
-  TableHeader,
+  TableHeaderCell,
   TableRow,
-  STICKY_ACTION_HEAD,
-  STICKY_ACTION_CELL,
-} from "@/components/ui/table";
+  Text,
+  toast,
+} from "@/pixel";
+import { cleanDecimal } from "@/components/shared/decimal";
 import { UnitCombobox } from "@/components/inventory/unit-combobox";
 import { createItemUnitConversion, deleteItemUnitConversion } from "@/app/actions/inventory";
 import { compatibleUnits, formatNum, parseDecimal } from "@/lib/units";
 import type { UnitCode } from "@/lib/supabase/types";
+import { DetailTableEmpty, DetailTableStack, DetailTableToolbar } from "./detail-table-parts";
 
 export type UnitConversionRow = {
   id: string;
@@ -46,6 +41,7 @@ export type UnitConversionRow = {
   to_unit: UnitCode;
 };
 
+/** "Unit conversions" tab on the ingredient detail page. */
 export function UnitConversionsPanel({
   itemId,
   itemUnit,
@@ -66,30 +62,34 @@ export function UnitConversionsPanel({
   const [q, setQ] = useState("");
   const [fromUnit, setFromUnit] = useState("");
   const [factor, setFactor] = useState("");
-  const [toUnit, setToUnit] = useState(itemUnit);
+  const [toUnit, setToUnit] = useState<string>(itemUnit);
   const [unitList, setUnitList] = useState<string[]>(units);
+  const [errors, setErrors] = useState<{ unit?: string; factor?: string }>({});
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<UnitConversionRow | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   // Target unit can be the base unit / a group unit, OR an existing conversion
   // unit (nested chains, e.g. "1 karton = 12 box" where "1 box = 1000 ml").
   const toUnitOptions = [...new Set([...compatibleUnits(itemUnit), ...conversions.map((c) => c.from_unit)])];
 
-  function resetForm() {
+  function close() {
+    setOpen(false);
     setFromUnit("");
     setFactor("");
     setToUnit(itemUnit);
+    setErrors({});
+    setServerError(null);
   }
 
-  function handleSubmit(event: React.FormEvent) {
+  function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const unit = fromUnit.trim().toLowerCase();
     const qty = parseDecimal(factor);
-    if (!unit) {
-      toast.error("Enter a conversion unit");
-      return;
-    }
-    if (!Number.isFinite(qty) || qty <= 0) {
-      toast.error("Enter a valid quantity");
-      return;
-    }
+    const next: typeof errors = {};
+    if (!unit) next.unit = "You must select conversion unit";
+    if (!Number.isFinite(qty) || qty <= 0) next.factor = "Enter a quantity above 0";
+    setErrors(next);
+    if (next.unit || next.factor) return;
 
     startTransition(async () => {
       const res = await createItemUnitConversion({
@@ -99,144 +99,180 @@ export function UnitConversionsPanel({
         to_unit: toUnit,
       });
       if (!res.ok) {
-        toast.error(res.error);
+        setServerError(res.error);
         return;
       }
       toast.success("Unit conversion added");
-      resetForm();
-      setOpen(false);
+      close();
       router.refresh();
     });
   }
 
-  function handleDelete(id: string) {
+  function closeDelete() {
+    setDeleting(null);
+    setDeleteError(null);
+  }
+
+  function handleDelete() {
+    if (!deleting) return;
+    const id = deleting.id;
     startTransition(async () => {
       const res = await deleteItemUnitConversion(id, itemId);
       if (!res.ok) {
-        toast.error(res.error);
+        setDeleteError(res.error);
         return;
       }
       toast.success("Unit conversion deleted");
+      closeDelete();
       router.refresh();
     });
   }
 
-  const filteredConversions = conversions.filter((c) =>
-    c.from_unit.toLowerCase().includes(q.toLowerCase()) ||
-    c.to_unit.toLowerCase().includes(q.toLowerCase())
+  const needle = q.trim().toLowerCase();
+  const filteredConversions = conversions.filter(
+    (c) => c.from_unit.toLowerCase().includes(needle) || c.to_unit.toLowerCase().includes(needle),
   );
+  const label = (c: UnitConversionRow) => `1 ${c.from_unit} = ${formatNum(Number(c.factor))} ${c.to_unit}`;
 
   return (
-    <div className="space-y-4">
-      {canEdit && (
-        <div className="flex justify-end">
-          <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) resetForm(); }}>
-            <DialogTrigger asChild>
-              <Button>
-                <Plus className="size-4" /> Add unit conversion
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-md">
-              <DialogHeader>
-                <DialogTitle>Add unit conversion</DialogTitle>
-              </DialogHeader>
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-1.5">
-                  <Label>Conversion unit</Label>
-                  <UnitCombobox
-                    units={unitList}
-                    onUnitsChange={setUnitList}
-                    value={fromUnit}
-                    onChange={setFromUnit}
-                    placeholder="Select or create unit"
-                  />
-                </div>
-                <div className="flex items-end gap-2">
-                  <div className="flex-1 space-y-1.5">
-                    <Label>Quantity</Label>
-                    <DecimalInput
-                      value={factor}
-                      onValueChange={setFactor}
-                      className="h-10 text-right"
-                    />
-                  </div>
-                  <div className="w-24 space-y-1.5">
-                    <Label>Unit</Label>
-                    <Select value={toUnit} onValueChange={setToUnit}>
-                      <SelectTrigger className="h-10">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {toUnitOptions.map((unit) => (
-                          <SelectItem key={unit} value={unit}>
-                            {unit}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  1 {fromUnit || "unit"} = {factor.trim() || "0"} {toUnit}
-                </p>
-                <DialogFooter>
-                  <DialogClose asChild>
-                    <Button type="button" variant="ghost">Cancel</Button>
-                  </DialogClose>
-                  <Button type="submit" isDisabled={pending}>
-                    {pending ? "Adding..." : "Add"}
-                  </Button>
-                </DialogFooter>
-              </form>
-            </DialogContent>
-          </Dialog>
-        </div>
-      )}
-
-      <div className="flex justify-end">
-        <Input
-          placeholder="Search conversions..."
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          className="w-full sm:w-56"
-        />
-      </div>
+    <DetailTableStack>
+      <DetailTableToolbar
+        query={q}
+        onQuery={setQ}
+        label="Search conversions"
+        actions={
+          canEdit ? (
+            <Button variant="secondary" onClick={() => setOpen(true)}>
+              Add unit conversion
+            </Button>
+          ) : undefined
+        }
+      />
 
       {filteredConversions.length === 0 ? (
-        <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
+        <DetailTableEmpty>
           {conversions.length === 0 ? "No unit conversions yet." : "No matching conversions."}
-        </div>
+        </DetailTableEmpty>
       ) : (
-        <div className="table-outer overflow-x-auto rounded-lg border">
-          <Table className="w-auto min-w-full table-fixed">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[240px]">Conversion</TableHead>
-                <TableHead className="w-0 p-0" />
-                <TableHead className={`w-12 ${STICKY_ACTION_HEAD}`} />
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>Conversion</TableHeaderCell>
+              {canEdit && <TableHeaderCell aria-label="Actions" />}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {filteredConversions.map((conversion) => (
+              <TableRow key={conversion.id}>
+                <TableCell>{label(conversion)}</TableCell>
+                {canEdit && (
+                  <TableCell align="right">
+                    <RowActions
+                      label={`Actions for ${conversion.from_unit} conversion`}
+                      groups={[[{ label: "Delete", onClick: () => setDeleting(conversion) }]]}
+                    />
+                  </TableCell>
+                )}
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredConversions.map((conversion) => (
-                <TableRow key={conversion.id}>
-                  <TableCell className="font-medium">
-                    1 {conversion.from_unit} = {formatNum(Number(conversion.factor))} {conversion.to_unit}
-                  </TableCell>
-                  <TableCell />
-                  <TableCell className={STICKY_ACTION_CELL}>
-                    {canEdit && (
-                      <Button type="button" variant="ghost" iconOnly isDisabled={pending} onClick={() => handleDelete(conversion.id)} aria-label={`Delete ${conversion.from_unit} conversion`}
-                      >
-                        <Trash2 className="size-4" />
-                      </Button>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+            ))}
+          </TableBody>
+        </Table>
       )}
-    </div>
+
+      {canEdit && (
+        <Modal isOpen={open} onClose={close} size="md">
+          <ModalContent>
+            <ModalHeader>
+              Add unit conversion
+              <ModalCloseButton />
+            </ModalHeader>
+            <form onSubmit={handleSubmit} noValidate>
+              <ModalBody>
+                <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+                  {serverError && <Banner variant="danger">{serverError}</Banner>}
+                  <FormControl
+                    label="Conversion unit"
+                    htmlFor="uc-from"
+                    isRequired
+                    isInvalid={!!errors.unit}
+                    errorMessage={errors.unit}
+                  >
+                    <UnitCombobox
+                      id="uc-from"
+                      units={unitList}
+                      onUnitsChange={setUnitList}
+                      value={fromUnit}
+                      onChange={(v) => {
+                        setFromUnit(v);
+                        setErrors((x) => ({ ...x, unit: undefined }));
+                      }}
+                      isInvalid={!!errors.unit}
+                    />
+                  </FormControl>
+                  <FormRow>
+                    <FormControl
+                      label="Quantity"
+                      htmlFor="uc-factor"
+                      isRequired
+                      isInvalid={!!errors.factor}
+                      errorMessage={errors.factor}
+                    >
+                      <Input
+                        id="uc-factor"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        isFullWidth
+                        isInvalid={!!errors.factor}
+                        value={factor}
+                        onChange={(e) => {
+                          setFactor(cleanDecimal(e.target.value));
+                          setErrors((x) => ({ ...x, factor: undefined }));
+                        }}
+                      />
+                    </FormControl>
+                    <FormControl label="Unit" htmlFor="uc-to">
+                      <Select
+                        id="uc-to"
+                        isFullWidth
+                        value={toUnit}
+                        onChange={(e) => setToUnit(e.target.value)}
+                        options={toUnitOptions.map((u) => ({ value: u, label: u }))}
+                      />
+                    </FormControl>
+                  </FormRow>
+                  <Text size="body-small" style={{ color: "var(--mp-colors-text-secondary)" }}>
+                    1 {fromUnit || "unit"} = {factor.trim() || "0"} {toUnit}
+                  </Text>
+                </div>
+              </ModalBody>
+              <ModalFooter>
+                <ButtonGroup footer>
+                  <Button type="button" variant="ghost" onClick={close}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" isLoading={pending}>
+                    Save
+                  </Button>
+                </ButtonGroup>
+              </ModalFooter>
+            </form>
+          </ModalContent>
+        </Modal>
+      )}
+
+      <DeleteConfirmModal
+        isOpen={!!deleting}
+        onClose={closeDelete}
+        onConfirm={handleDelete}
+        isLoading={pending}
+        object="unit conversion"
+        description={
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+            {deleteError && <Banner variant="danger">{deleteError}</Banner>}
+            {deleting ? `${label(deleting)} will be removed from this ingredient.` : null}
+          </div>
+        }
+      />
+    </DetailTableStack>
   );
 }

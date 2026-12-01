@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
@@ -9,7 +8,7 @@ import { SetIncludedProductsTable } from "@/components/inventory/set-included-pr
 import { updaterName } from "@/lib/format";
 import { ItemDetailActions } from "@/components/inventory/item-detail-actions";
 import { ITEM_TYPE_CONFIG, type ItemTypeSlug } from "@/lib/item-types";
-import { Avatar, Badge, Page, badgeColor } from "@/pixel";
+import { Avatar, Badge, Button, DetailBody, DetailSection, Page, Text, badgeColor } from "@/pixel";
 import { ItemUsageTabs, type LedgerRow, type UsedInRecipeRow } from "@/components/inventory/item-usage-tabs";
 import type { UnitConversionRow } from "@/components/inventory/unit-conversions-panel";
 import { ItemSuppliersPanel, type ItemSupplierRow } from "@/components/inventory/item-suppliers-panel";
@@ -22,6 +21,8 @@ export default async function ItemDetailPage({
 }: {
   params: Promise<{ itemType: string; id: string }>;
 }) {
+  // Server component, rendered once per request: timing it is safe.
+  // eslint-disable-next-line react-hooks/purity
   const started = performance.now();
   const { itemType, id } = await params;
   const config = ITEM_TYPE_CONFIG[itemType as ItemTypeSlug];
@@ -163,6 +164,7 @@ export default async function ItemDetailPage({
 
   const onHand = Number(item.on_hand);
   const reserved = Number(item.reserved);
+  // eslint-disable-next-line react-hooks/purity
   const serverMs = Math.round(performance.now() - started);
 
   return (
@@ -192,81 +194,102 @@ export default async function ItemDetailPage({
         ) : undefined
       }
     >
-    <div className="space-y-8">
-      <div className="fixed bottom-1 left-2 z-[60] select-none pointer-events-none font-mono text-[10px] leading-tight text-muted-foreground/70">
-        server <span className={serverMs < 150 ? "text-emerald-600" : serverMs < 500 ? "text-amber-600" : "text-red-600"}>{serverMs}ms</span>
-      </div>
+    <DetailBody>
+      {/* Server render time — a temporary perf diagnostic, kept from before. */}
+      <Text
+        as="span"
+        size="label-small"
+        aria-hidden="true"
+        style={{
+          position: "fixed",
+          bottom: "var(--mp-spacing-1)",
+          left: "var(--mp-spacing-2)",
+          zIndex: 60,
+          pointerEvents: "none",
+          userSelect: "none",
+          color: "var(--mp-colors-text-secondary)",
+        }}
+      >
+        server{" "}
+        <span
+          style={{
+            color:
+              serverMs < 150
+                ? "var(--mp-colors-text-success)"
+                : serverMs < 500
+                  ? "var(--mp-colors-text-warning)"
+                  : "var(--mp-colors-text-danger)",
+          }}
+        >
+          {serverMs}ms
+        </span>
+      </Text>
 
-      {item.description && (
-        <p className="max-w-2xl text-sm text-muted-foreground whitespace-pre-line">
-          {item.description}
-        </p>
-      )}
-
-      <div className="grid grid-cols-12 gap-8">
-        <div className="col-span-12 space-y-8 lg:col-span-6">
-        <ItemStockSection
-          baseUnit={item.unit}
-          onHand={onHand}
-          reserved={reserved}
-          stockMode={config.stockMode}
-          hasCategories={config.hasCategories}
-          categoryName={item.categories?.name ?? null}
-          locationName={config.dbType === "supply" ? ((item as unknown as { location?: { name: string } | null }).location?.name ?? null) : null}
-          lastPurchaseCost={viewCost ? item.last_purchase_cost : null}
-          avgPurchaseCost={viewCost ? item.avg_purchase_cost : null}
-          defaultPurchaseCost={viewCost ? item.default_purchase_cost : null}
-          defaultPurchaseCostUnit={viewCost ? item.default_purchase_cost_unit : null}
-          purchaseUnit={item.purchase_unit}
-          purchaseUnitQty={item.purchase_unit_qty}
-          conversions={unitConversions}
-          showSellPrice={config.showSellable}
-          sellPrice={item.sell_price}
-          station={config.dbType === "product" ? (item.station ?? "bar") : null}
-          updatedAt={item.updated_at}
-          updaterLabel={item.updater ? updaterName(item.updater) : null}
-        />
-        </div>
-      </div>
+      <ItemStockSection
+        title={`${config.singular} info`}
+        description={item.description}
+        baseUnit={item.unit}
+        onHand={onHand}
+        reserved={reserved}
+        stockMode={config.stockMode}
+        hasCategories={config.hasCategories}
+        categoryName={item.categories?.name ?? null}
+        locationName={config.dbType === "supply" ? ((item as unknown as { location?: { name: string } | null }).location?.name ?? null) : null}
+        lastPurchaseCost={viewCost ? item.last_purchase_cost : null}
+        avgPurchaseCost={viewCost ? item.avg_purchase_cost : null}
+        defaultPurchaseCost={viewCost ? item.default_purchase_cost : null}
+        defaultPurchaseCostUnit={viewCost ? item.default_purchase_cost_unit : null}
+        purchaseUnit={item.purchase_unit}
+        purchaseUnitQty={item.purchase_unit_qty}
+        conversions={unitConversions}
+        showSellPrice={config.showSellable}
+        sellPrice={item.sell_price}
+        station={config.dbType === "product" ? (item.station ?? "bar") : null}
+        updatedAt={item.updated_at}
+        updaterLabel={item.updater ? updaterName(item.updater) : null}
+      />
 
       {/* Recipe — product only */}
       {config.dbType === "product" && !linkedRecipe && isAdmin && (
-        <div className="space-y-2 max-w-2xl">
-          <h2 className="text-sm font-medium">Recipe</h2>
-          <p className="text-sm text-muted-foreground">
+        <DetailSection title="Recipe">
+          <Text size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
             No recipe yet.{" "}
-            <Link href={`/recipes/new?productId=${item.id}&type=product`} className="underline hover:text-foreground">
+            <Button variant="textLink" href={`/recipes/new?productId=${item.id}&type=product`}>
               Create recipe
-            </Link>
-          </p>
-        </div>
+            </Button>
+          </Text>
+        </DetailSection>
       )}
       {linkedRecipe && (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="text-sm font-medium">Recipe</h2>
-            <Link href={`/recipes/${linkedRecipe.id}`} className="text-xs text-muted-foreground hover:text-foreground underline">
-              {linkedRecipe.name} →
-            </Link>
-          </div>
+        <DetailSection
+          title="Recipe"
+          actions={
+            <Button variant="textLink" href={`/recipes/${linkedRecipe.id}`}>
+              {linkedRecipe.name}
+            </Button>
+          }
+        >
           {linkedRecipe.recipe_items.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No ingredients in recipe.</p>
+            <Text size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
+              No ingredients in recipe.
+            </Text>
           ) : (
             <LinkedRecipeIngredientsTable ingredients={linkedRecipe.recipe_items} />
           )}
-        </div>
+        </DetailSection>
       )}
 
       {/* Included products — set only */}
       {item.product_kind === "set" && (
-        <div className="space-y-2">
-          <h2 className="text-sm font-medium">Included products</h2>
+        <DetailSection title="Included products">
           {setItems.length === 0 ? (
-            <p className="text-sm text-muted-foreground py-2">No products in this set.</p>
+            <Text size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
+              No products in this set.
+            </Text>
           ) : (
             <SetIncludedProductsTable items={setItems} />
           )}
-        </div>
+        </DetailSection>
       )}
 
       {/* Stock and usage — only for items with stock */}
@@ -297,7 +320,7 @@ export default async function ItemDetailPage({
           }
         />
       )}
-    </div>
+    </DetailBody>
     </Page>
   );
 }

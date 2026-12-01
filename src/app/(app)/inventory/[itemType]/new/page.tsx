@@ -46,8 +46,6 @@ export default async function NewItemPage({
       title={`New ${config.singular.toLowerCase()}`}
       breadcrumb={[{ label: config.label, href: `/inventory/${itemType}` }]}
     >
-    <div className="flex flex-col flex-1 gap-6 max-w-4xl">
-
       {isProduct && productFormData ? (
         <ProductForm
           categories={productFormData.categories}
@@ -64,7 +62,6 @@ export default async function NewItemPage({
           canViewCost={canViewCost(profile)}
         />
       )}
-    </div>
     </Page>
   );
 }

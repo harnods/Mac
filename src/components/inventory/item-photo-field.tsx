@@ -1,0 +1,83 @@
+"use client";
+
+import { useState } from "react";
+import { Dropzone, FormControl } from "@/pixel";
+import { createClient } from "@/lib/supabase/client";
+
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+/**
+ * The photo field of the item forms: a Pixel Dropzone that uploads the picked
+ * image to the "product-images" bucket and previews it, with the file-type /
+ * size / upload errors shown under the field.
+ */
+export function ItemPhotoField({
+  imageUrl,
+  onChange,
+  folder,
+  accept = "image/png,image/jpeg,image/webp",
+  helpText = "PNG, JPEG, or WebP, up to 5MB.",
+  onUploadingChange,
+}: {
+  imageUrl: string | null;
+  onChange: (url: string | null) => void;
+  /** Storage folder for the upload: the item id, or a fresh id for a new item. */
+  folder: string;
+  accept?: string;
+  helpText?: string;
+  onUploadingChange?: (uploading: boolean) => void;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function setBusy(busy: boolean) {
+    setUploading(busy);
+    onUploadingChange?.(busy);
+  }
+
+  async function upload(files: File[]) {
+    const file = files[0];
+    if (!file) return;
+    setError(null);
+    if (!file.type.startsWith("image/")) {
+      setError("Select an image file");
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setError("Image must be under 5MB");
+      return;
+    }
+    setBusy(true);
+    const supabase = createClient();
+    const ext = file.name.split(".").pop() || "jpg";
+    const path = `${folder}/${Date.now()}.${ext}`;
+    const { error: uploadError } = await supabase.storage
+      .from("product-images")
+      .upload(path, file, { upsert: true });
+    setBusy(false);
+    if (uploadError) {
+      setError(uploadError.message);
+      return;
+    }
+    onChange(supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl);
+  }
+
+  return (
+    <FormControl
+      label="Photo"
+      helpText={uploading ? "Uploading…" : helpText}
+      isInvalid={!!error}
+      errorMessage={error}
+    >
+      <Dropzone
+        accept={accept}
+        isDisabled={uploading}
+        isInvalid={!!error}
+        onFilesSelected={upload}
+        preview={imageUrl ? { url: imageUrl, name: "Photo" } : null}
+        onClearPreview={() => onChange(null)}
+        placeholder="Drag & drop a photo, or click to browse"
+      />
+    </FormControl>
+  );
+}

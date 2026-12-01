@@ -1,17 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { Input } from "@/components/ui/input";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, Button } from "@/pixel";
 import { Qty } from "@/components/shared/qty";
+import { DetailTableEmpty, DetailTableStack, DetailTableToolbar } from "./detail-table-parts";
 
 type RecipeIngredient = {
   id: string;
@@ -20,54 +12,46 @@ type RecipeIngredient = {
   item: { id: string; name: string; deleted_at: string | null } | null;
 };
 
+/** The product's recipe ingredients, read-only, on the product detail page. */
 export function LinkedRecipeIngredientsTable({ ingredients }: { ingredients: RecipeIngredient[] }) {
   const [q, setQ] = useState("");
   const filtered = ingredients.filter((ri) =>
-    (ri.item?.name ?? "").toLowerCase().includes(q.toLowerCase())
+    (ri.item?.name ?? "").toLowerCase().includes(q.trim().toLowerCase()),
   );
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-end">
-        <Input
-          placeholder="Search ingredients..."
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          className="w-full sm:w-56"
-        />
-      </div>
+    <DetailTableStack>
+      <DetailTableToolbar query={q} onQuery={setQ} label="Search ingredients" />
       {filtered.length === 0 ? (
-        <p className="text-sm text-muted-foreground py-2">No ingredients found.</p>
+        <DetailTableEmpty>No ingredients found.</DetailTableEmpty>
       ) : (
-        <div className="border table-outer rounded-lg overflow-x-auto">
-          <Table className="w-auto min-w-full table-fixed">
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-8">#</TableHead>
-                <TableHead className="w-[240px]">Ingredient</TableHead>
-                <TableHead className="w-[160px]">Qty</TableHead>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell align="right">#</TableHeaderCell>
+              <TableHeaderCell>Ingredient</TableHeaderCell>
+              <TableHeaderCell align="right">Qty</TableHeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {filtered.map((ri, idx) => (
+              <TableRow key={ri.id}>
+                <TableCell align="right">{idx + 1}</TableCell>
+                <TableCell>
+                  {ri.item ? (
+                    <Button variant="textLink" href={`/inventory/ingredients/${ri.item.id}`}>{ri.item.name}</Button>
+                  ) : (
+                    "—"
+                  )}
+                </TableCell>
+                <TableCell align="right" className="pxl-datatable__td--nowrap">
+                  <Qty value={ri.quantity} unit={ri.unit} />
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((ri, idx) => (
-                <TableRow key={ri.id}>
-                  <TableCell className="text-muted-foreground text-sm tabular-nums">{idx + 1}</TableCell>
-                  <TableCell className="text-sm font-medium truncate">
-                    {ri.item ? (
-                      <Link href={`/inventory/ingredients/${ri.item.id}`} className="hover:underline">
-                        {ri.item.name}
-                      </Link>
-                    ) : "—"}
-                  </TableCell>
-                  <TableCell className="text-sm tabular-nums">
-                    <Qty value={ri.quantity} unit={ri.unit} />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+            ))}
+          </TableBody>
+        </Table>
       )}
-    </div>
+    </DetailTableStack>
   );
 }

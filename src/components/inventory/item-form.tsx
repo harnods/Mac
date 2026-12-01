@@ -1,31 +1,34 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "@/pixel";
-import { ImagePlus } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Button, buttonClassName } from "@/pixel";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { DecimalInput } from "@/components/ui/decimal-input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Banner,
+  Button,
+  Checkbox,
+  FormActions,
+  FormControl,
+  FormLayout,
+  FormRow,
+  FormSection,
+  Input,
+  Select,
+  toast,
+} from "@/pixel";
+import { cleanDecimal } from "@/components/shared/decimal";
 import { CategoryCombobox } from "./category-combobox";
 import { LocationCombobox } from "./location-combobox";
 import { UnitCombobox } from "./unit-combobox";
+import { ItemPhotoField } from "./item-photo-field";
 import { ITEM_TYPE_CONFIG } from "@/lib/item-types";
 import { compatibleUnits, convert, parseDecimal } from "@/lib/units";
 import { createItem, updateItem } from "@/app/actions/inventory";
-import { createClient } from "@/lib/supabase/client";
 import type { Category, Item, Location } from "@/lib/supabase/types";
 import type { ItemTypeSlug } from "@/lib/item-types";
 import type { UnitCode } from "@/lib/supabase/types";
 
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-
-function Required() {
-  return <span className="text-destructive">*</span>;
-}
+const NAME_MAX = 120;
+const BRAND_MAX = 120;
 
 type Props = {
   categories: Pick<Category, "id" | "name">[];
@@ -46,7 +49,19 @@ function defaultUnitFor(): string {
   return "pcs";
 }
 
-export function ItemForm({ categories, units: initialUnits, locations = [], item, itemTypeSlug, hasCategories, unitLocked = false, canViewCost = false, onSuccess, onCancel }: Props) {
+/** Create / edit form for ingredients, supplies (assets) and prep items. */
+export function ItemForm({
+  categories,
+  units: initialUnits,
+  locations = [],
+  item,
+  itemTypeSlug,
+  hasCategories,
+  unitLocked = false,
+  canViewCost = false,
+  onSuccess,
+  onCancel,
+}: Props) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [name, setName] = useState(item?.name ?? "");
@@ -72,6 +87,9 @@ export function ItemForm({ categories, units: initialUnits, locations = [], item
   const [units, setUnits] = useState(initialUnits);
   const [imageUrl, setImageUrl] = useState<string | null>(item?.image_url ?? null);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [newItemFolder] = useState(() => item?.id ?? crypto.randomUUID());
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const isEdit = !!item;
   const config = ITEM_TYPE_CONFIG[itemTypeSlug];
@@ -81,24 +99,6 @@ export function ItemForm({ categories, units: initialUnits, locations = [], item
   // Storage location and brand apply to supplies (Assets).
   const showLocation = itemTypeSlug === "supplies";
   const showBrand = itemTypeSlug === "supplies";
-
-  async function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    if (!file.type.startsWith("image/")) { toast.error("Please select an image file"); return; }
-    if (file.size > MAX_IMAGE_BYTES) { toast.error("Image must be under 5MB"); return; }
-
-    setUploadingImage(true);
-    const supabase = createClient();
-    const ext = file.name.split(".").pop() || "jpg";
-    const path = `${item?.id ?? crypto.randomUUID()}/${Date.now()}.${ext}`;
-    const { error } = await supabase.storage.from("product-images").upload(path, file, { upsert: true });
-    setUploadingImage(false);
-    if (error) { toast.error(error.message); return; }
-    const { data } = supabase.storage.from("product-images").getPublicUrl(path);
-    setImageUrl(data.publicUrl);
-  }
 
   const lockedUnits = unitLocked
     ? units.filter((u) => compatibleUnits(item!.unit as UnitCode).includes(u as UnitCode) || u === "pcs")
@@ -117,7 +117,9 @@ export function ItemForm({ categories, units: initialUnits, locations = [], item
 
   // Units the purchase-unit quantity may be entered in (base unit + same group).
   const purchaseQtyUnitOptions = compatibleUnits(unit as UnitCode);
-  const selectedPurchaseQtyUnit = purchaseQtyUnitOptions.includes(purchaseUnitQtyUnit) ? purchaseUnitQtyUnit : unit;
+  const selectedPurchaseQtyUnit = purchaseQtyUnitOptions.includes(purchaseUnitQtyUnit as UnitCode)
+    ? purchaseUnitQtyUnit
+    : unit;
 
   function handleUsePurchaseUnitChange(checked: boolean) {
     setUsePurchaseUnit(checked);
@@ -128,12 +130,17 @@ export function ItemForm({ categories, units: initialUnits, locations = [], item
     }
   }
 
-  function submit(e: React.FormEvent) {
+  function submit(e: FormEvent) {
     e.preventDefault();
+    if (!name.trim()) {
+      setNameError("You must fill in name");
+      return;
+    }
+    setServerError(null);
     start(async () => {
       const payload = {
         name,
-        brand: showBrand ? (brand.trim() || null) : null,
+        brand: showBrand ? brand.trim() || null : null,
         category_id: hasCategories ? categoryId : null,
         unit,
         type: config.dbType,
@@ -141,14 +148,19 @@ export function ItemForm({ categories, units: initialUnits, locations = [], item
         default_purchase_cost_unit: showDefaultCost && defaultCost.trim() ? selectedDefaultCostUnit : null,
         purchase_unit: usePurchaseUnit && purchaseUnit ? purchaseUnit : null,
         // Store the ratio in the item's base unit (convert from the entered unit).
-        purchase_unit_qty: usePurchaseUnit && purchaseUnit && purchaseUnitQty.trim()
-          ? (convert(parseDecimal(purchaseUnitQty), selectedPurchaseQtyUnit as UnitCode, unit as UnitCode) ?? parseDecimal(purchaseUnitQty))
-          : null,
+        purchase_unit_qty:
+          usePurchaseUnit && purchaseUnit && purchaseUnitQty.trim()
+            ? (convert(parseDecimal(purchaseUnitQty), selectedPurchaseQtyUnit as UnitCode, unit as UnitCode) ??
+              parseDecimal(purchaseUnitQty))
+            : null,
         image_url: showPhoto ? imageUrl : null,
         location_id: showLocation ? locationId : null,
       };
       const res = isEdit ? await updateItem(item!.id, payload) : await createItem(payload);
-      if (!res.ok) { toast.error(res.error); return; }
+      if (!res.ok) {
+        setServerError(res.error);
+        return;
+      }
       toast.success(isEdit ? "Saved" : "Created");
       router.refresh();
       if (onSuccess) {
@@ -160,231 +172,187 @@ export function ItemForm({ categories, units: initialUnits, locations = [], item
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col flex-1 gap-6">
-      <div className="flex flex-col gap-8 md:flex-row md:gap-10">
-        {/* Left: the 6-column form */}
-        <div className="order-2 flex min-w-0 flex-1 flex-col gap-8 md:order-1">
-          <section className="space-y-4">
-            <h2 className="text-sm font-semibold">{config.singular} info</h2>
-            <div className="grid grid-cols-6 gap-4">
-              <div className={`col-span-6 space-y-2 ${showBrand ? "sm:col-span-3" : ""}`}>
-                <Label htmlFor="name">Name <Required /></Label>
-                <Input
-                  id="name"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
+    <FormLayout onSubmit={submit}>
+      {serverError && <Banner variant="danger">{serverError}</Banner>}
+
+      <FormSection title={`${config.singular} info`}>
+        <FormControl
+          label="Name"
+          htmlFor="name"
+          isRequired
+          isInvalid={!!nameError}
+          errorMessage={nameError}
+          maxLength={NAME_MAX}
+          valueLength={name.length}
+        >
+          <Input
+            id="name"
+            isFullWidth
+            maxLength={NAME_MAX}
+            isInvalid={!!nameError}
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              setNameError(null);
+            }}
+          />
+        </FormControl>
+
+        {showBrand && (
+          <FormControl label="Brand" htmlFor="brand" maxLength={BRAND_MAX} valueLength={brand.length}>
+            <Input
+              id="brand"
+              isFullWidth
+              maxLength={BRAND_MAX}
+              value={brand}
+              onChange={(e) => setBrand(e.target.value)}
+            />
+          </FormControl>
+        )}
+
+        {hasCategories && (
+          <FormControl label="Category" htmlFor="category">
+            <CategoryCombobox
+              id="category"
+              categories={categories}
+              value={categoryId}
+              onChange={setCategoryId}
+              catType={config.dbType}
+            />
+          </FormControl>
+        )}
+
+        <FormControl
+          label="Unit"
+          htmlFor="unit"
+          helpText={
+            fullyLocked
+              ? "Locked — no compatible units."
+              : unitLocked
+                ? "Only compatible units shown — has existing transactions."
+                : undefined
+          }
+        >
+          {fullyLocked ? (
+            <Input id="unit" isFullWidth value={unit} readOnly disabled />
+          ) : (
+            <UnitCombobox
+              id="unit"
+              units={visibleUnits}
+              onUnitsChange={setUnits}
+              value={unit}
+              onChange={setUnit}
+              allowCreate={!unitLocked}
+            />
+          )}
+        </FormControl>
+
+        {showLocation && (
+          <FormControl label="Location" htmlFor="location">
+            <LocationCombobox id="location" locations={locations} value={locationId} onChange={setLocationId} />
+          </FormControl>
+        )}
+
+        {showPhoto && (
+          <ItemPhotoField
+            imageUrl={imageUrl}
+            onChange={setImageUrl}
+            folder={newItemFolder}
+            onUploadingChange={setUploadingImage}
+          />
+        )}
+      </FormSection>
+
+      {showDefaultCost && (
+        <FormSection title="Purchasing">
+          <Checkbox
+            label="Use purchase unit"
+            description="For packaging bought as a different unit than it's tracked in, e.g. 1 bungkus = 5000 g."
+            checked={usePurchaseUnit}
+            onChange={(e) => handleUsePurchaseUnitChange(e.target.checked)}
+          />
+
+          {usePurchaseUnit && (
+            <>
+              <FormControl label="Purchase unit" htmlFor="purchase-unit">
+                <UnitCombobox
+                  id="purchase-unit"
+                  units={units.filter((u) => u !== unit)}
+                  onUnitsChange={setUnits}
+                  value={purchaseUnit}
+                  onChange={setPurchaseUnit}
                 />
-              </div>
-
-              {showBrand && (
-                <div className="col-span-6 space-y-2 sm:col-span-3">
-                  <Label htmlFor="brand">Brand</Label>
+              </FormControl>
+              <FormRow>
+                <FormControl
+                  label={`Quantity per ${purchaseUnit || "purchase unit"}`}
+                  htmlFor="purchase-unit-qty"
+                >
                   <Input
-                    id="brand"
-                    value={brand}
-                    onChange={(e) => setBrand(e.target.value)}
-                    placeholder="e.g. Sika, 3M"
+                    id="purchase-unit-qty"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    isFullWidth
+                    value={purchaseUnitQty}
+                    onChange={(e) => setPurchaseUnitQty(cleanDecimal(e.target.value))}
+                    suffix={purchaseQtyUnitOptions.length > 1 ? undefined : unit || "unit"}
                   />
-                </div>
-              )}
-
-              {hasCategories && (
-                <div className="col-span-6 space-y-2 sm:col-span-3">
-                  <Label>Category</Label>
-                  <CategoryCombobox
-                    categories={categories}
-                    value={categoryId}
-                    onChange={setCategoryId}
-                    catType={config.dbType}
-                  />
-                </div>
-              )}
-
-              <div className="col-span-6 space-y-2 sm:col-span-3">
-                <Label>Unit</Label>
-                {fullyLocked ? (
-                  <div className="flex items-center gap-2">
-                    <div className="border rounded-md px-3 py-2 text-sm bg-muted text-muted-foreground w-full">
-                      {unit}
-                    </div>
-                    <span className="text-xs text-muted-foreground shrink-0">Locked — no compatible units</span>
-                  </div>
-                ) : (
-                  <>
-                    <UnitCombobox
-                      units={visibleUnits}
-                      onUnitsChange={setUnits}
-                      value={unit}
-                      onChange={setUnit}
-                      placeholder="Select unit"
-                      allowCreate={!unitLocked}
+                </FormControl>
+                {purchaseQtyUnitOptions.length > 1 && (
+                  <FormControl label="Unit" htmlFor="purchase-unit-qty-unit">
+                    <Select
+                      id="purchase-unit-qty-unit"
+                      isFullWidth
+                      value={selectedPurchaseQtyUnit}
+                      onChange={(e) => setPurchaseUnitQtyUnit(e.target.value)}
+                      options={purchaseQtyUnitOptions.map((u) => ({ value: u, label: u }))}
                     />
-                    {unitLocked && (
-                      <p className="text-xs text-muted-foreground">
-                        Only compatible units shown — has existing transactions.
-                      </p>
-                    )}
-                  </>
+                  </FormControl>
                 )}
-              </div>
-
-              {showLocation && (
-                <div className="col-span-6 space-y-2 sm:col-span-3">
-                  <Label>Location</Label>
-                  <LocationCombobox
-                    locations={locations}
-                    value={locationId}
-                    onChange={setLocationId}
-                  />
-                </div>
-              )}
-            </div>
-          </section>
-
-          {showDefaultCost && (
-            <section className="space-y-4">
-              <h2 className="text-sm font-semibold">Purchasing</h2>
-              <div className="grid grid-cols-6 gap-4">
-                <div className="col-span-6 space-y-3 rounded-lg border p-3">
-                  <label className="flex items-center gap-2 text-sm font-medium">
-                    <input
-                      type="checkbox"
-                      checked={usePurchaseUnit}
-                      onChange={(event) => handleUsePurchaseUnitChange(event.target.checked)}
-                      className="size-4 rounded border-input accent-primary"
-                    />
-                    Use purchase unit
-                  </label>
-                  {usePurchaseUnit && (
-                    <div className="space-y-2">
-                      <Label>Purchase unit</Label>
-                      <div className="flex items-center gap-2">
-                        <div className="flex-1">
-                          <UnitCombobox
-                            units={units.filter((u) => u !== unit)}
-                            onUnitsChange={setUnits}
-                            value={purchaseUnit}
-                            onChange={setPurchaseUnit}
-                            placeholder="Select unit"
-                          />
-                        </div>
-                        <span className="text-sm text-muted-foreground shrink-0">=</span>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <DecimalInput
-                            value={purchaseUnitQty}
-                            onValueChange={setPurchaseUnitQty}
-                            className="h-10 w-24 text-right"
-                          />
-                          {purchaseQtyUnitOptions.length > 1 ? (
-                            <Select value={selectedPurchaseQtyUnit} onValueChange={setPurchaseUnitQtyUnit}>
-                              <SelectTrigger className="h-10 w-20 shrink-0"><SelectValue /></SelectTrigger>
-                              <SelectContent>
-                                {purchaseQtyUnitOptions.map((u) => (
-                                  <SelectItem key={u} value={u}>{u}</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          ) : (
-                            <span className="text-sm text-muted-foreground shrink-0">{unit || "unit"}</span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                  <div className="text-xs text-muted-foreground">
-                    For packaging bought as a different unit than it&apos;s tracked in, e.g. 1 bungkus = 5000 g.
-                  </div>
-                </div>
-
-                <div className="col-span-6 space-y-2">
-                  <Label htmlFor="default-purchase-cost">Default purchase cost</Label>
-                  <div className="flex items-center gap-2">
-                    <DecimalInput
-                      id="default-purchase-cost"
-                      min="0"
-                      step="1"
-                      value={defaultCost}
-                      onValueChange={setDefaultCost}
-                      className="flex-1"
-                    />
-                    {costUnitOptions.length > 1 ? (
-                      <Select value={selectedDefaultCostUnit} onValueChange={setDefaultCostUnit}>
-                        <SelectTrigger id="default-purchase-cost-unit" className="w-24 shrink-0">
-                          <span className="text-muted-foreground text-sm mr-0.5">/</span>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {costUnitOptions.map((u) => (
-                            <SelectItem key={u} value={u}>{u}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    ) : (
-                      <span className="text-sm text-muted-foreground shrink-0">/ {unit || "unit"}</span>
-                    )}
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Estimated cost per {selectedDefaultCostUnit || unit || "unit"}, used before any purchase is recorded.
-                  </p>
-                </div>
-              </div>
-            </section>
+              </FormRow>
+            </>
           )}
 
-          {/* Actions — directly below the form */}
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => onCancel ? onCancel() : router.back()}>
-              Cancel
-            </Button>
-            <Button type="submit" isDisabled={pending}>
-              {pending ? "Saving..." : isEdit ? "Save changes" : "Save"}
-            </Button>
-          </div>
-        </div>
+          <FormRow>
+            <FormControl
+              label="Default purchase cost"
+              htmlFor="default-purchase-cost"
+              helpText={`Estimated cost per ${selectedDefaultCostUnit || unit || "unit"}, used before any purchase is recorded.`}
+            >
+              <Input
+                id="default-purchase-cost"
+                inputMode="decimal"
+                autoComplete="off"
+                prefix="Rp"
+                isFullWidth
+                value={defaultCost}
+                onChange={(e) => setDefaultCost(cleanDecimal(e.target.value))}
+                suffix={costUnitOptions.length > 1 ? undefined : `/ ${unit || "unit"}`}
+              />
+            </FormControl>
+            {costUnitOptions.length > 1 && (
+              <FormControl label="Per" htmlFor="default-purchase-cost-unit">
+                <Select
+                  id="default-purchase-cost-unit"
+                  isFullWidth
+                  value={selectedDefaultCostUnit}
+                  onChange={(e) => setDefaultCostUnit(e.target.value)}
+                  options={costUnitOptions.map((u) => ({ value: u, label: u }))}
+                />
+              </FormControl>
+            )}
+          </FormRow>
+        </FormSection>
+      )}
 
-        {/* Photo — supplies only; outside the 6-column grid */}
-        {showPhoto && (
-          <div className="order-1 space-y-2 md:order-2 md:w-48 md:shrink-0">
-            <Label>Photo</Label>
-            <div className="flex flex-col items-start gap-3">
-              <div className="size-32 shrink-0 overflow-hidden rounded-lg border bg-muted flex items-center justify-center">
-                {imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={imageUrl} alt={name || "Asset"} className="size-full object-cover" />
-                ) : (
-                  <ImagePlus className="size-7 text-muted-foreground" />
-                )}
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="item-image" className="cursor-pointer">
-                  <span className={cn(buttonClassName({ variant: "secondary" }), "cursor-pointer")}>
-                    {uploadingImage ? "Uploading..." : imageUrl ? "Change photo" : "Upload photo"}
-                  </span>
-                  <input
-                    id="item-image"
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    className="hidden"
-                    disabled={uploadingImage}
-                    onChange={handleImageChange}
-                  />
-                </Label>
-                {imageUrl && (
-                  <button
-                    type="button"
-                    onClick={() => setImageUrl(null)}
-                    className="text-left text-xs text-muted-foreground hover:text-foreground"
-                  >
-                    Remove photo
-                  </button>
-                )}
-              </div>
-              <p className="text-xs text-muted-foreground">PNG, JPEG, or WebP, up to 5MB.</p>
-            </div>
-          </div>
-        )}
-      </div>
-    </form>
+      <FormActions>
+        <Button type="button" variant="ghost" onClick={() => (onCancel ? onCancel() : router.back())}>
+          Cancel
+        </Button>
+        <Button type="submit" isLoading={pending || uploadingImage}>
+          {isEdit ? "Save changes" : "Save"}
+        </Button>
+      </FormActions>
+    </FormLayout>
   );
 }

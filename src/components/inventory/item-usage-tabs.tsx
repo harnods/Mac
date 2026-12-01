@@ -1,23 +1,25 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
+  Button,
+  DetailSection,
   Table,
   TableBody,
   TableCell,
   TableHead,
-  TableHeader,
+  TableHeaderCell,
   TableRow,
-} from "@/components/ui/table";
-import { Button } from "@/pixel";
-import { Input } from "@/components/ui/input";
+  Tabs,
+  type TabItem,
+} from "@/pixel";
 import { Qty } from "@/components/shared/qty";
 import { formatDate } from "@/lib/format";
 import type { UnitCode } from "@/lib/supabase/types";
 import { UnitConversionsPanel, type UnitConversionRow } from "@/components/inventory/unit-conversions-panel";
 import { RecipeDrawerTrigger } from "@/components/recipes/recipe-drawer";
 import { QuickAdjustDialog } from "@/components/inventory/quick-adjust-dialog";
+import { DetailTableEmpty, DetailTableStack, DetailTableToolbar } from "./detail-table-parts";
 
 const TYPE_LABEL: Record<string, string> = {
   purchase: "Purchase",
@@ -65,6 +67,11 @@ export type UsedInRecipeRow = {
 
 type Tab = "prep" | "stock" | "recipes" | "conversions" | "suppliers";
 
+/**
+ * The related records of an item (details-page-format.md § C.4): Pixel Tabs,
+ * each panel a table with a right-aligned toolbar. With only stock movements
+ * to show, it is a plain titled section instead.
+ */
 export function ItemUsageTabs({
   ledger,
   itemUnit,
@@ -86,9 +93,9 @@ export function ItemUsageTabs({
   itemUnit: UnitCode;
   usedInRecipes?: UsedInRecipeRow[];
   /** When provided, adds a leading "Prep orders" tab (prep items only). */
-  prepOrdersSlot?: React.ReactNode;
+  prepOrdersSlot?: ReactNode;
   /** When provided, adds a trailing "Suppliers" tab (ingredients only). */
-  suppliersSlot?: React.ReactNode;
+  suppliersSlot?: ReactNode;
   unitConversions?: UnitConversionRow[];
   itemId?: string;
   canEditConversions?: boolean;
@@ -107,48 +114,37 @@ export function ItemUsageTabs({
   const [tab, setTab] = useState<Tab>(hasPrepTab ? "prep" : "stock");
 
   const movementsProps = {
-    ledger, itemUnit, itemId, itemName, onHand, purchaseUnit, purchaseUnitQty,
-    unitConversions, canManualAdjust, showReserved,
+    ledger,
+    itemUnit,
+    itemId,
+    itemName,
+    onHand,
+    purchaseUnit,
+    purchaseUnitQty,
+    unitConversions,
+    canManualAdjust,
+    showReserved,
   };
 
   if (!hasRecipeTab && !hasConversionTab && !hasPrepTab && !hasSuppliersTab) {
     return (
-      <div className="space-y-2">
-        <h2 className="text-sm font-medium">Stock movements</h2>
+      <DetailSection title="Stock movements">
         <StockMovementsTable {...movementsProps} />
-      </div>
+      </DetailSection>
     );
   }
 
+  const items: TabItem[] = [
+    ...(hasPrepTab ? [{ value: "prep", label: "Prep orders" }] : []),
+    { value: "stock", label: "Stock movements" },
+    ...(hasRecipeTab ? [{ value: "recipes", label: "Used in recipes" }] : []),
+    ...(hasConversionTab ? [{ value: "conversions", label: "Unit conversions" }] : []),
+    ...(hasSuppliersTab ? [{ value: "suppliers", label: "Suppliers" }] : []),
+  ];
+
   return (
-    <div className="space-y-3">
-      <div className="border-b">
-        <div className="flex items-center gap-1 -ml-3">
-          {hasPrepTab && (
-            <TabButton active={tab === "prep"} onClick={() => setTab("prep")}>
-              Prep orders
-            </TabButton>
-          )}
-          <TabButton active={tab === "stock"} onClick={() => setTab("stock")}>
-            Stock movements
-          </TabButton>
-          {hasRecipeTab && (
-            <TabButton active={tab === "recipes"} onClick={() => setTab("recipes")}>
-              Used in recipes
-            </TabButton>
-          )}
-          {hasConversionTab && (
-            <TabButton active={tab === "conversions"} onClick={() => setTab("conversions")}>
-              Unit conversions
-            </TabButton>
-          )}
-          {hasSuppliersTab && (
-            <TabButton active={tab === "suppliers"} onClick={() => setTab("suppliers")}>
-              Suppliers
-            </TabButton>
-          )}
-        </div>
-      </div>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+      <Tabs items={items} value={tab} onChange={(v) => setTab(v as Tab)} />
 
       {tab === "prep" && hasPrepTab ? (
         <>{prepOrdersSlot}</>
@@ -168,31 +164,6 @@ export function ItemUsageTabs({
         />
       ) : null}
     </div>
-  );
-}
-
-function TabButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={[
-        "-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors",
-        active
-          ? "border-foreground text-foreground"
-          : "border-transparent text-muted-foreground hover:text-foreground",
-      ].join(" ")}
-    >
-      {children}
-    </button>
   );
 }
 
@@ -222,100 +193,94 @@ function StockMovementsTable({
   const [q, setQ] = useState("");
   const [adjustOpen, setAdjustOpen] = useState(false);
 
-  const showManualAdjust = canManualAdjust && itemId !== undefined && itemName !== undefined && onHand !== undefined;
+  const showManualAdjust =
+    canManualAdjust && itemId !== undefined && itemName !== undefined && onHand !== undefined;
 
+  const needle = q.trim().toLowerCase();
   const filtered = ledger.filter((row) => {
     const label = TYPE_LABEL[row.type] ?? row.type;
-    return (
-      label.toLowerCase().includes(q.toLowerCase()) ||
-      (row.note ?? "").toLowerCase().includes(q.toLowerCase())
-    );
+    return label.toLowerCase().includes(needle) || (row.note ?? "").toLowerCase().includes(needle);
   });
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-end gap-2">
-        <Input
-          placeholder="Search movements..."
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          className="w-full sm:w-56"
-        />
-        {showManualAdjust && (
-          <Button type="button" onClick={() => setAdjustOpen(true)}>
-            Manual stock in/out
-          </Button>
-        )}
-      </div>
+    <DetailTableStack>
+      <DetailTableToolbar
+        query={q}
+        onQuery={setQ}
+        label="Search movements"
+        actions={
+          showManualAdjust ? (
+            <Button variant="secondary" onClick={() => setAdjustOpen(true)}>
+              Manual stock in/out
+            </Button>
+          ) : undefined
+        }
+      />
       {ledger.length === 0 ? (
-        <div className="border rounded-lg p-8 text-center text-sm text-muted-foreground">
-          No transactions recorded yet.
-        </div>
+        <DetailTableEmpty>No transactions recorded yet.</DetailTableEmpty>
       ) : filtered.length === 0 ? (
-        <div className="border rounded-lg p-8 text-center text-sm text-muted-foreground">
-          No matching transactions.
-        </div>
+        <DetailTableEmpty>No matching transactions.</DetailTableEmpty>
       ) : (
-      <div className="border table-outer rounded-lg overflow-x-auto">
-      <Table className="w-auto min-w-full table-fixed">
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-[160px]">Date</TableHead>
-            <TableHead className="w-[160px]">Number</TableHead>
-            <TableHead className="w-[160px]">Type</TableHead>
-            <TableHead className="w-[240px]">Note</TableHead>
-            <TableHead className="w-[160px] text-right">Qty</TableHead>
-            <TableHead className="w-[160px] text-right">On hand</TableHead>
-            {showReserved && <TableHead className="w-[160px] text-right">Reserved</TableHead>}
-            <TableHead className="w-[160px] text-right">Available</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {filtered.map((row) => {
-            const availableAfter = Number(row.on_hand_after) - Number(row.reserved_after);
-            const delta = Number(row.qty_delta);
-            const href = row.ref_id && TYPE_HREF[row.type]
-              ? TYPE_HREF[row.type](row.ref_id)
-              : null;
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>Date</TableHeaderCell>
+              <TableHeaderCell>Number</TableHeaderCell>
+              <TableHeaderCell>Type</TableHeaderCell>
+              <TableHeaderCell>Note</TableHeaderCell>
+              <TableHeaderCell align="right">Qty</TableHeaderCell>
+              <TableHeaderCell align="right">On hand</TableHeaderCell>
+              {showReserved && <TableHeaderCell align="right">Reserved</TableHeaderCell>}
+              <TableHeaderCell align="right">Available</TableHeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {filtered.map((row) => {
+              const availableAfter = Number(row.on_hand_after) - Number(row.reserved_after);
+              const delta = Number(row.qty_delta);
+              const href = row.ref_id && TYPE_HREF[row.type] ? TYPE_HREF[row.type](row.ref_id) : null;
+              const number = row.ref_id ? `#${row.ref_id.slice(0, 8)}` : null;
 
-            return (
-              <TableRow key={row.id}>
-                <TableCell className="text-sm">{formatDate(row.created_at)}</TableCell>
-                <TableCell className="text-sm font-medium tabular-nums">
-                  {row.ref_id ? (
-                    href ? (
-                      <Link href={href} className="underline text-muted-foreground hover:text-foreground">
-                        #{row.ref_id.slice(0, 8)}
-                      </Link>
+              return (
+                <TableRow key={row.id}>
+                  <TableCell className="pxl-datatable__td--nowrap">{formatDate(row.created_at)}</TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap">
+                    {number && href ? (
+                      <Button variant="textLink" href={href}>
+                        {number}
+                      </Button>
                     ) : (
-                      <span>#{row.ref_id.slice(0, 8)}</span>
-                    )
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  )}
-                </TableCell>
-                <TableCell className="text-sm truncate">{TYPE_LABEL[row.type] ?? row.type}</TableCell>
-                <TableCell className="text-sm text-muted-foreground truncate">{row.note || "—"}</TableCell>
-                <TableCell className={`text-sm tabular-nums text-right font-medium ${delta >= 0 ? "text-green-600" : "text-red-600"}`}>
-                  {delta >= 0 ? "+" : ""}<Qty value={Math.abs(delta)} unit={itemUnit} />
-                </TableCell>
-                <TableCell className="text-sm tabular-nums text-right">
-                  <Qty value={Number(row.on_hand_after)} unit={itemUnit} />
-                </TableCell>
-                {showReserved && (
-                  <TableCell className="text-sm tabular-nums text-right">
-                    <Qty value={Number(row.reserved_after)} unit={itemUnit} />
+                      number ?? "—"
+                    )}
                   </TableCell>
-                )}
-                <TableCell className="text-sm tabular-nums text-right">
-                  <Qty value={availableAfter} unit={itemUnit} />
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-      </div>
+                  <TableCell>{TYPE_LABEL[row.type] ?? row.type}</TableCell>
+                  <TableCell>{row.note || "—"}</TableCell>
+                  <TableCell
+                    align="right"
+                    className="pxl-datatable__td--nowrap"
+                    style={{
+                      color: delta >= 0 ? "var(--mp-colors-text-success)" : "var(--mp-colors-text-danger)",
+                    }}
+                  >
+                    {delta >= 0 ? "+" : "−"}
+                    <Qty value={Math.abs(delta)} unit={itemUnit} />
+                  </TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    <Qty value={Number(row.on_hand_after)} unit={itemUnit} />
+                  </TableCell>
+                  {showReserved && (
+                    <TableCell align="right" className="pxl-datatable__td--nowrap">
+                      <Qty value={Number(row.reserved_after)} unit={itemUnit} />
+                    </TableCell>
+                  )}
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    <Qty value={availableAfter} unit={itemUnit} />
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
       )}
 
       {showManualAdjust && (
@@ -331,7 +296,7 @@ function StockMovementsTable({
           onHand={onHand!}
         />
       )}
-    </div>
+    </DetailTableStack>
   );
 }
 
@@ -339,72 +304,54 @@ function UsedInRecipesTable({ recipes }: { recipes: UsedInRecipeRow[] }) {
   const [q, setQ] = useState("");
 
   if (recipes.length === 0) {
-    return (
-      <div className="border rounded-lg p-8 text-center text-sm text-muted-foreground">
-        This ingredient is not used in any recipes yet.
-      </div>
-    );
+    return <DetailTableEmpty>This ingredient is not used in any recipes yet.</DetailTableEmpty>;
   }
 
-  const filtered = recipes.filter((recipe) =>
-    recipe.name.toLowerCase().includes(q.toLowerCase()) ||
-    (recipe.product?.name ?? "").toLowerCase().includes(q.toLowerCase())
+  const needle = q.trim().toLowerCase();
+  const filtered = recipes.filter(
+    (recipe) =>
+      recipe.name.toLowerCase().includes(needle) ||
+      (recipe.product?.name ?? "").toLowerCase().includes(needle),
   );
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-end">
-        <Input
-          placeholder="Search recipes..."
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          className="w-full sm:w-56"
-        />
-      </div>
+    <DetailTableStack>
+      <DetailTableToolbar query={q} onQuery={setQ} label="Search recipes" />
       {filtered.length === 0 ? (
-        <div className="border rounded-lg p-8 text-center text-sm text-muted-foreground">
-          No matching recipes.
-        </div>
+        <DetailTableEmpty>No matching recipes.</DetailTableEmpty>
       ) : (
-      <div className="border table-outer rounded-lg overflow-x-auto">
-      <Table className="w-auto min-w-full table-fixed">
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-[240px]">Recipe</TableHead>
-            <TableHead className="w-[160px]">Type</TableHead>
-            <TableHead className="w-[160px] text-right">Qty</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {filtered.map((recipe) => (
-            <TableRow key={`${recipe.id}-${recipe.unit}-${recipe.quantity}`}>
-              <TableCell className="font-medium">
-                <span className="flex items-center gap-2 min-w-0">
-                  <span className="truncate">{recipe.name}</span>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>Recipe</TableHeaderCell>
+              <TableHeaderCell>Type</TableHeaderCell>
+              <TableHeaderCell align="right">Qty</TableHeaderCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {filtered.map((recipe) => (
+              <TableRow key={`${recipe.id}-${recipe.unit}-${recipe.quantity}`}>
+                <TableCell>
+                  {/* The name opens the recipe preview drawer. */}
                   <RecipeDrawerTrigger
                     recipeId={recipe.id}
                     recipeName={recipe.name}
                     trigger={(onClick) => (
-                      <Button variant="secondary" onClick={onClick} className="ml-auto shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                      >
-                        Preview
+                      <Button variant="textLink" onClick={onClick}>
+                        {recipe.name}
                       </Button>
                     )}
                   />
-                </span>
-              </TableCell>
-              <TableCell className="text-sm text-muted-foreground">
-                {recipe.recipeType === "product" ? "Product" : "Prep item"}
-              </TableCell>
-              <TableCell className="text-sm tabular-nums text-right">
-                <Qty value={recipe.quantity} unit={recipe.unit} />
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-      </div>
+                </TableCell>
+                <TableCell>{recipe.recipeType === "product" ? "Product" : "Prep item"}</TableCell>
+                <TableCell align="right" className="pxl-datatable__td--nowrap">
+                  <Qty value={recipe.quantity} unit={recipe.unit} />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
-    </div>
+    </DetailTableStack>
   );
 }
