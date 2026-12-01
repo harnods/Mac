@@ -199,7 +199,7 @@ export function AttendanceReportView({
         right={
           <>
             <Tooltip content="Export" placement="bottom">
-              <Button variant="secondary" iconOnly aria-label="Export" onClick={exportCsv}>
+              <Button variant="ghost" iconOnly aria-label="Export" onClick={exportCsv}>
                 <Icon size="sm">
                   <Download />
                 </Icon>

@@ -94,3 +94,26 @@ html:has(.pxl-layout) {
 .pxl-pagetitle__actions-host {
   display: contents;
 }
+
+/* ── FilterBar (ErpFilterBar.md): one row — quick filters left, icon
+   buttons + search right. Filters keep a fixed width side by side instead of
+   each taking the whole row. ── */
+.pxl-filterbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mp-spacing-3);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.pxl-filterbar__group {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-3);
+  min-width: 0;
+}
+.pxl-filterbar__group > .pxl-autocomplete,
+.pxl-filterbar__group > .pxl-select {
+  flex: none;
+  width: 200px;
+}

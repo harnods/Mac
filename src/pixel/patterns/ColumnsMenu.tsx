@@ -30,7 +30,7 @@ export function ColumnsMenu({ columns, isVisible, toggle }: Props) {
       trigger={
         <Tooltip content="Column settings" placement="bottom">
           <Button
-            variant="secondary"
+            variant="ghost"
             iconOnly
             aria-label="Column settings"
             aria-expanded={open}

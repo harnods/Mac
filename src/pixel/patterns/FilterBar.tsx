@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition, type CSSProperties, type ReactNode } from 'react';
+import { useState, useTransition, type ReactNode } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Autocomplete, type AutocompleteOption } from '../Autocomplete';
 import { Input } from '../Input';
@@ -12,19 +12,16 @@ import { Input } from '../Input';
  * one place that filters.
  */
 
-const row: CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: 'var(--mp-spacing-3)',
-  minWidth: 0,
-  flexWrap: 'wrap',
-};
-
+/*
+ * One row (owner, 2026-12-01): the quick filters sit side by side at a fixed
+ * width (patterns.css `.pxl-filterbar`), never stacked; icon buttons in the
+ * bar are ghost. It only wraps when the stage is too narrow for one row.
+ */
 export function FilterBar({ left, right }: { left?: ReactNode; right?: ReactNode }) {
   return (
-    <div style={{ ...row, justifyContent: 'space-between' }}>
-      <div style={row}>{left}</div>
-      <div style={row}>{right}</div>
+    <div className="pxl-filterbar">
+      <div className="pxl-filterbar__group">{left}</div>
+      <div className="pxl-filterbar__group">{right}</div>
     </div>
   );
 }

@@ -104,6 +104,8 @@ export function Input({
       )}
       <input
         className="pxl-input__control"
+        // Every search field reads "Search..." (owner, 2026-12-01); a caller may still pass its own.
+        placeholder={isSearch ? 'Search...' : undefined}
         disabled={disabled}
         aria-invalid={isInvalid}
         value={value}
