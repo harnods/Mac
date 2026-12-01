@@ -5,7 +5,7 @@ import { useTransition, useCallback } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/pixel";
 import { X } from "lucide-react";
-import { ColumnsMenu } from "@/components/ui/columns-menu";
+import { ColumnsMenu } from "@/pixel";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { SALES_COLUMNS } from "@/components/sales/sales-table";
 

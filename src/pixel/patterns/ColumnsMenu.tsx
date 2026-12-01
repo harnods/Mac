@@ -1,9 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Checkbox, Icon, Popover, Tooltip } from "@/pixel";
-import { TableProperties } from "@/pixel/icons";
-import type { ColumnDef } from "@/hooks/use-column-visibility";
+import { Button } from "../Button";
+import { Checkbox } from "../Checkbox";
+import { Icon } from "../Icon";
+import { Popover } from "../Popover";
+import { Tooltip } from "../Tooltip";
+import { TableProperties } from "../icons";
+export type ColumnDef = { key: string; label: string; defaultHidden?: boolean };
 
 type Props = {
   columns: ColumnDef[];

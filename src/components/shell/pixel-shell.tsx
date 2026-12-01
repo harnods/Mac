@@ -18,7 +18,6 @@ import type { SidebarNavSection } from "@/pixel/patterns/SidebarNavLevel2";
 import { MENU, HR_MENU, ORDERS_MENU, filterMenu, type MenuNode } from "./nav-menu";
 import { OrderShiftSidebar } from "@/components/orders/order-shift-sidebar";
 import { APPS, ProductSwitcher, type AppKey } from "./product-switcher";
-import { isMigratedRoute } from "./migrated-routes";
 
 /*
  * The back-office shell: Pixel's BaseLayout with the ERP header (HeaderBar on
@@ -124,7 +123,6 @@ export function PixelShell({
   const [drawerNode, setDrawerNode] = useState<string | null>(null);
   const drawerMenu = menu.find((n) => n.label === drawerNode && n.children);
 
-  const bare = isMigratedRoute(pathname);
 
   const items: SidebarNavItem[] = menu.map((node) => ({
     id: node.label,
@@ -204,14 +202,11 @@ export function PixelShell({
             />
           ) : undefined
         }
-        bare={bare}
+        bare
       >
-        {banner && bare ? (
-          // A Page owns its title bar and stage; the banner sits above both.
-          <div style={{ padding: "var(--mp-spacing-3) var(--mp-spacing-6) 0" }}>{banner}</div>
-        ) : (
-          banner
-        )}
+        {/* Every page renders the Page pattern (title bar + stage) itself; the
+            banner sits above both. */}
+        {banner && <div style={{ padding: "var(--mp-spacing-3) var(--mp-spacing-6) 0" }}>{banner}</div>}
         {children}
       </BaseLayout>
 

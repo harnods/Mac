@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/pixel";
 import { X } from "lucide-react";
-import { ColumnsMenu } from "@/components/ui/columns-menu";
+import { ColumnsMenu } from "@/pixel";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { EMPLOYEE_COLUMNS } from "@/components/employees/employee-table";
 

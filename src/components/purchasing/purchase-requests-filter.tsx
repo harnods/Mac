@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/pixel";
-import { ColumnsMenu } from "@/components/ui/columns-menu";
+import { ColumnsMenu } from "@/pixel";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { PURCHASE_REQUEST_COLUMNS } from "@/components/purchasing/purchase-requests-table";
 

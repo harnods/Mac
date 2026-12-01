@@ -40,7 +40,9 @@
   --pxl-radius-xl: var(--mp-radii-xl); /* floating drawer */
 
   /* Focus ring colour (width stays per-component). */
-  --pxl-focus-ring-color: var(--mp-colors-border-focused);
+  /* Focus is neutral, never brand green (rule/select-active-neutral): the same
+     bold border Pixel fields use when focused. */
+  --pxl-focus-ring-color: var(--pxl-border-bold);
 
   /* ── Envoy / slate scheme (decision tokens, warm) ──────────────────────────
      Named after the design-token paths (background.surface.envoy.bold,

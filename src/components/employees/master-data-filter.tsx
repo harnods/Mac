@@ -3,7 +3,7 @@
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useTransition, useCallback } from "react";
 import { Input } from "@/components/ui/input";
-import { ColumnsMenu } from "@/components/ui/columns-menu";
+import { ColumnsMenu } from "@/pixel";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { getMasterDataColumns, masterDataTableId } from "@/components/employees/master-data-manager";
 

@@ -5,14 +5,14 @@ import { getCurrentProfile } from "@/lib/auth";
 import { can, canViewCost, itemWritePermission, itemReadPermission, allowedRecipeStations, type RecipeStationKey } from "@/lib/permissions";
 import { Button, Page } from "@/pixel";
 import { Plus } from "@/pixel/icons";
-import { UrlPagination } from "@/components/shell/url-pagination";
+import { UrlPagination } from "@/pixel";
 import { EmptyState } from "@/pixel";
 import { ItemsFilter } from "@/components/inventory/items-filter";
 import { ItemBulkTable } from "@/components/inventory/item-bulk-table";
 import { ImportItemsButton } from "@/components/inventory/import-items-button";
 import { ITEM_TYPE_CONFIG, type ItemTypeSlug } from "@/lib/item-types";
 import type { Category, ItemWithCategory } from "@/lib/supabase/types";
-import { parsePageSize } from "@/components/ui/pagination-bar";
+import { parsePageSize } from "@/pixel";
 
 export const dynamic = "force-dynamic";
 

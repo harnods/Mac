@@ -21,7 +21,7 @@ keeps outside the library.
 | Pattern styles | `patterns.css` | Empty state, pagination layout, font switch. |
 | Entry | `pixel.css` | Imported once in `src/app/layout.tsx`. |
 | Components | `*.tsx` (Button, Modal, Table, Select…) | Props: `COMPONENTS.md`. Rules: `AGENTS.md`. |
-| Patterns | `patterns/` | BaseLayout, HeaderBar, Sidebar, PageTitle, Pagination, **Page**, **EmptyState**, **ToastHost**. |
+| Patterns | `patterns/` | BaseLayout, HeaderBar, Sidebar, PageTitle, Pagination, **Page**, **EmptyState**, **ToastHost**, **FormLayout/FormSection/FormRow/FormActions**, **FilterBar/UrlSearchInput/UrlFilterSelect**, **UrlPagination**, **RowActions/ActionsMenu**, **DetailBody/DetailSection/InfoList**, **ColumnsMenu**. |
 | Icons | `icons/`, `data/pixelIconBase.ts`, `public/pixel-icons/` | Lucide names → Pixel glyphs. |
 | Toasts | `toast-store.ts` | `import { toast } from "@/pixel"`. |
 | Status → badge colour | `status.ts` | `badgeColor("draft")`. Add statuses here only. |
@@ -35,8 +35,8 @@ keeps outside the library.
   36px icon button. Something that cannot be a `<Button>` (a `<label>` around a
   file input) takes `buttonClassName({ variant })` — same classes, same source.
 - **Page** is every back-office page: `PageTitle` bar (title, breadcrumb,
-  actions) **outside** the white stage, then the stage. Add the route to
-  `src/components/shell/migrated-routes.ts` when a page moves to it.
+  actions) **outside** the white stage, then the stage. Every back-office page
+  renders one; the shell (BaseLayout `bare`) never adds a stage itself.
 - Missing a component? Add it here (and to `COMPONENTS.md`), never inline in a page.
 
 ## Checks

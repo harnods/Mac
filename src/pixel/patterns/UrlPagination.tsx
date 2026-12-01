@@ -1,8 +1,8 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Pagination } from "@/pixel";
-import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "@/components/ui/pagination-bar";
+import { Pagination } from "./Pagination";
+import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "../pagination";
 
 /**
  * The Pixel index-table pager for server-paginated lists: page and rows per
