@@ -42,6 +42,8 @@ export interface AutocompleteProps {
   leftIcon?: ReactNode;
   /** Accessible name for the combobox (there is no visible label of its own). */
   'aria-label'?: string;
+  /** Id of the combobox element (so a FormControl's htmlFor can name it). */
+  id?: string;
 }
 
 /**
@@ -80,6 +82,7 @@ export function Autocomplete({
   className,
   leftIcon,
   'aria-label': ariaLabel,
+  id,
 }: AutocompleteProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [dropUp, setDropUp] = useState(false);
@@ -262,6 +265,7 @@ export function Autocomplete({
   }
 
   const comboboxAria = {
+    id,
     role: 'combobox' as const,
     'aria-label': ariaLabel,
     'aria-expanded': isOpen,

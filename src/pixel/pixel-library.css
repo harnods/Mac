@@ -3205,6 +3205,17 @@ html[data-color-mode='dark'] {
    `@mekari/pixel3-theme/src/recipes/select.ts`, `outline` variant,
    `_nextTheme` branch — same colors/sizes as `Input`'s real recipe. */
 
+/* Select (an Autocomplete underneath): 200px unless full width. */
+.pxl-select-field {
+  display: inline-block;
+  width: 200px;
+  max-width: 100%;
+}
+.pxl-select-field--full {
+  display: block;
+  width: 100%;
+}
+
 .pxl-select {
   position: relative;
   display: flex;
