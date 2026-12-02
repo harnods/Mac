@@ -12,18 +12,32 @@ import { calculateOrderCharges, formatRate, PBJT_RATE, SERVICE_CHARGE_RATE } fro
 import { createCustomerOrder } from "@/app/actions/orders";
 import { toast } from "@/pixel";
 
-export type MenuItem = { id: string; name: string; unit: string; price: number; imageUrl: string | null; description: string | null };
+export type MenuItem = {
+  id: string;
+  name: string;
+  unit: string;
+  price: number;
+  imageUrl: string | null;
+  description: string | null;
+  /** The add-ons offered on this product, at this product's add-on price. */
+  addons?: MenuAddon[];
+};
+
+/** Cart key of an add-on added to a product: priced per product. */
+const addonKey = (addonId: string, productId: string) => `addon:${addonId}:${productId}`;
+const parseAddonKey = (key: string) => {
+  const [tag, addonId, productId] = key.split(":");
+  return tag === "addon" ? { addonId, productId } : null;
+};
 export type MenuAddon = { id: string; name: string; price: number };
 export type MenuCategory = { name: string; items: MenuItem[] };
 export type TableInfo = { id: string; name: string; code: string };
 
 export function MenuClient({
   categories,
-  addons = [],
   table,
 }: {
   categories: MenuCategory[];
-  addons?: MenuAddon[];
   table?: TableInfo;
 }) {
   const router = useRouter();
@@ -57,13 +71,16 @@ export function MenuClient({
     if (!table && !phone) router.replace("/order");
   }, [phone, router, table]);
 
-  // Lookup of everything orderable (products + add-ons) for cart math + review.
+  // Lookup of everything orderable (products + their add-ons) for cart math + review.
   const allItems = useMemo(() => {
     const map: Record<string, { name: string; price: number; imageUrl: string | null }> = {};
-    for (const c of categories) for (const i of c.items) map[i.id] = { name: i.name, price: i.price, imageUrl: i.imageUrl };
-    for (const a of addons) map[a.id] = { name: a.name, price: a.price, imageUrl: null };
+    for (const c of categories)
+      for (const i of c.items) {
+        map[i.id] = { name: i.name, price: i.price, imageUrl: i.imageUrl };
+        for (const a of i.addons ?? []) map[addonKey(a.id, i.id)] = { name: `+ ${a.name} (${i.name})`, price: a.price, imageUrl: null };
+      }
     return map;
-  }, [categories, addons]);
+  }, [categories]);
 
   const setQty = (id: string, delta: number) =>
     setCart((prev) => {
@@ -99,7 +116,12 @@ export function MenuClient({
         name: name || undefined,
         tableId: table?.id,
         notes: notes.trim() || undefined,
-        items: lines.map(([item_id, qty]) => ({ item_id, qty, note: itemNotes[item_id] || undefined })),
+        items: lines.map(([key, qty]) => {
+          const addon = parseAddonKey(key);
+          return addon
+            ? { item_id: addon.addonId, for_item_id: addon.productId, qty }
+            : { item_id: key, qty, note: itemNotes[key] || undefined };
+        }),
       });
       if (!res.ok) {
         toast.error(res.error);
@@ -293,7 +315,7 @@ export function MenuClient({
       {/* Item detail sheet */}
       <ItemSheet
         item={sheetItem}
-        addons={addons}
+        addons={sheetItem?.addons ?? []}
         onClose={() => setSheetItem(null)}
         onAdd={(itemQty, addonQty, note) => {
           if (!sheetItem) return;
@@ -302,7 +324,7 @@ export function MenuClient({
             const copy = { ...prev };
             copy[id] = (copy[id] ?? 0) + itemQty;
             for (const [aid, aq] of Object.entries(addonQty)) {
-              if (aq > 0) copy[aid] = (copy[aid] ?? 0) + aq;
+              if (aq > 0) copy[addonKey(aid, id)] = (copy[addonKey(aid, id)] ?? 0) + aq;
             }
             return copy;
           });

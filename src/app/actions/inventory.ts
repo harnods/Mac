@@ -440,6 +440,8 @@ const productSchema = z.object({
   description: z.string().trim().max(2000).nullable().optional(),
   sku: z.string().trim().max(60).nullable().optional(),
   set_products: z.array(z.object({ id: z.string().uuid(), qty: z.coerce.number().positive() })).optional(),
+  /** An add-on: the products it can be added to, and its +price on each. */
+  addon_products: z.array(z.object({ id: z.string().uuid(), price: z.coerce.number().nonnegative() })).optional(),
 }).refine(
   (d) => d.status === "draft" || d.name.length > 0,
   { message: "Name is required", path: ["name"] }
@@ -450,9 +452,11 @@ export type SetProductEntry = { id: string; qty: number };
 export type ProductFormData = {
   categories: { id: string; name: string }[];
   units: string[];
-  products: { id: string; name: string; itemType?: string }[];
+  products: { id: string; name: string; itemType?: string; isAddon?: boolean }[];
   item: Item | null;
   setProducts: SetProductEntry[];
+  /** For an add-on: the products it goes on, and its +price on each. */
+  addonProducts: { id: string; price: number }[];
   unitLocked: boolean;
 };
 
@@ -465,26 +469,36 @@ export async function getProductFormData(itemId?: string): Promise<ProductFormDa
   const [categoryResult, unitResult, productResult, sellablePrepResult] = await Promise.all([
     supabase.from("categories").select("id,name").eq("type", "product").order("name"),
     supabase.from("units").select("code").order("is_system", { ascending: false }).order("code"),
-    supabase.from("items").select("id,name").eq("type", "product").is("deleted_at", null).order("name"),
+    supabase.from("items").select("id,name,is_addon").eq("type", "product").is("deleted_at", null).neq("status", "archived").order("name"),
     supabase.from("items").select("id,name").eq("type", "prep_item").eq("is_sellable", true).is("deleted_at", null).order("name"),
   ]);
 
   const categories = (categoryResult.data ?? []) as { id: string; name: string }[];
   const units = (unitResult.data ?? []).map((u: { code: string }) => u.code);
   const products = [
-    ...(productResult.data ?? []).map((p: { id: string; name: string }) => ({ ...p, itemType: "product" as const })),
+    ...(productResult.data ?? []).map((p: { id: string; name: string; is_addon: boolean }) => ({
+      id: p.id,
+      name: p.name,
+      isAddon: p.is_addon,
+      itemType: "product" as const,
+    })),
     ...(sellablePrepResult.data ?? []).map((p: { id: string; name: string }) => ({ ...p, itemType: "prep_item" as const })),
   ].sort((a, b) => a.name.localeCompare(b.name));
 
-  if (!itemId) return { categories, units, products, item: null, setProducts: [], unitLocked: false };
+  if (!itemId) return { categories, units, products, item: null, setProducts: [], addonProducts: [], unitLocked: false };
 
-  const [itemResult, setItemsResult, r1] = await Promise.all([
+  const [itemResult, setItemsResult, r1, addonResult] = await Promise.all([
     supabase.from("items").select("*").eq("id", itemId).maybeSingle(),
     supabase.from("product_set_items").select("product_id, qty").eq("set_id", itemId),
     supabase.from("purchase_items").select("id", { count: "exact", head: true }).eq("item_id", itemId),
+    supabase.from("product_addons").select("product_id, price, created_at").eq("addon_id", itemId).order("created_at"),
   ]);
 
   const item = (itemResult.data ?? null) as Item | null;
+  const addonProducts = (addonResult.data ?? []).map((r: { product_id: string; price: number }) => ({
+    id: r.product_id,
+    price: Number(r.price),
+  }));
   const setProducts: SetProductEntry[] = (setItemsResult.data ?? []).map(
     (r: { product_id: string; qty: number }) => ({ id: r.product_id, qty: r.qty })
   );
@@ -493,7 +507,7 @@ export async function getProductFormData(itemId?: string): Promise<ProductFormDa
   // Exclude self from available products (can't be inside its own set)
   const filteredProducts = products.filter((p) => p.id !== itemId);
 
-  return { categories, units, products: filteredProducts, item, setProducts, unitLocked };
+  return { categories, units, products: filteredProducts, item, setProducts, addonProducts, unitLocked };
 }
 
 export async function createProductItem(input: unknown): Promise<ActionResult> {
@@ -503,7 +517,7 @@ export async function createProductItem(input: unknown): Promise<ActionResult> {
 
   const parsed = productSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
-  const { name, category_id, product_kind, unit, status, is_sellable, sell_price, is_addon, station, image_url, description, sku, set_products = [] } = parsed.data;
+  const { name, category_id, product_kind, unit, status, is_sellable, sell_price, is_addon, station, image_url, description, sku, set_products = [], addon_products = [] } = parsed.data;
 
   const supabase = await createClient();
 
@@ -522,8 +536,27 @@ export async function createProductItem(input: unknown): Promise<ActionResult> {
     if (setError) return { ok: false, error: setError.message };
   }
 
+  const addonError = await saveAddonProducts(supabase, data.id, is_addon ? addon_products : []);
+  if (addonError) return { ok: false, error: addonError };
+
   revalidatePath("/inventory", "layout");
   return { ok: true, id: data.id };
+}
+
+/** Replace which products an add-on goes on, and its +price on each. */
+async function saveAddonProducts(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  addonId: string,
+  rows: { id: string; price: number }[],
+): Promise<string | null> {
+  const { error: delError } = await supabase.from("product_addons").delete().eq("addon_id", addonId);
+  if (delError) return delError.message;
+  const unique = [...new Map(rows.filter((r) => r.id !== addonId).map((r) => [r.id, r])).values()];
+  if (!unique.length) return null;
+  const { error } = await supabase
+    .from("product_addons")
+    .insert(unique.map((r) => ({ addon_id: addonId, product_id: r.id, price: r.price })));
+  return error?.message ?? null;
 }
 
 export async function updateProductItem(id: string, input: unknown): Promise<ActionResult> {
@@ -533,7 +566,7 @@ export async function updateProductItem(id: string, input: unknown): Promise<Act
 
   const parsed = productSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
-  const { name, category_id, product_kind, unit, status, is_sellable, sell_price, is_addon, station, image_url, description, sku, set_products = [] } = parsed.data;
+  const { name, category_id, product_kind, unit, status, is_sellable, sell_price, is_addon, station, image_url, description, sku, set_products = [], addon_products = [] } = parsed.data;
 
   const supabase = await createClient();
 
@@ -552,6 +585,9 @@ export async function updateProductItem(id: string, input: unknown): Promise<Act
       .insert(set_products.map((p) => ({ set_id: id, product_id: p.id, qty: p.qty })));
     if (setError) return { ok: false, error: setError.message };
   }
+
+  const addonError = await saveAddonProducts(supabase, id, is_addon ? addon_products : []);
+  if (addonError) return { ok: false, error: addonError };
 
   revalidatePath("/inventory", "layout");
   return { ok: true };

@@ -22,12 +22,13 @@ import {
   TableHeaderCell,
   TableRow,
   Tag,
+  Text,
   Textarea,
   Toggle,
   Tooltip,
   toast,
 } from "@/pixel";
-import { X } from "@/pixel/icons";
+import { CircleMinus, X } from "@/pixel/icons";
 import { cleanDecimal } from "@/components/shared/decimal";
 import { CategoryCombobox } from "./category-combobox";
 import { UnitCombobox } from "./unit-combobox";
@@ -39,6 +40,11 @@ import type { SetProductEntry, ProductFormData } from "@/app/actions/inventory";
 
 const NAME_MAX = 120;
 const DESCRIPTION_MAX = 2000;
+/** Under a toggle, fields start at its label: the 30px switch + its 12px gap. */
+const TOGGLE_INDENT = "calc(30px + var(--mp-spacing-3))";
+
+type AddonRow = { id: string | null; price: string };
+
 const STATION_OPTIONS = [
   { value: "bar", label: "Bar" },
   { value: "kitchen", label: "Kitchen" },
@@ -52,6 +58,8 @@ type Props = {
   products: ProductFormData["products"];
   item?: Item & { product_kind?: string };
   setProducts?: SetProductEntry[];
+  /** For an add-on: the products it goes on, and its +price on each. */
+  addonProducts?: { id: string; price: number }[];
   unitLocked?: boolean;
   onSuccess?: () => void;
   onCancel?: () => void;
@@ -64,6 +72,7 @@ export function ProductForm({
   products,
   item,
   setProducts: initialSetProducts = [],
+  addonProducts: initialAddonProducts = [],
   unitLocked = false,
   onSuccess,
   onCancel,
@@ -93,12 +102,21 @@ export function ProductForm({
   const [isSellable, setIsSellable] = useState(itemAny?.is_sellable ?? false);
   const [sellPrice, setSellPrice] = useState(itemAny?.sell_price != null ? String(itemAny.sell_price) : "");
   const [isAddon, setIsAddon] = useState(itemAny?.is_addon ?? false);
+  const [addonRows, setAddonRows] = useState<AddonRow[]>(() =>
+    initialAddonProducts.length
+      ? initialAddonProducts.map((r) => ({ id: r.id, price: String(r.price) }))
+      : [{ id: null, price: "" }],
+  );
+  const updateAddonRow = (i: number, patch: Partial<AddonRow>) => {
+    setAddonRows((rows) => rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+    setErrors((x) => ({ ...x, addon: undefined }));
+  };
   const [station, setStation] = useState<"bar" | "kitchen">(itemAny?.station ?? "bar");
   const [imageUrl, setImageUrl] = useState<string | null>(item?.image_url ?? null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [newItemFolder] = useState(() => item?.id ?? crypto.randomUUID());
 
-  const [errors, setErrors] = useState<{ name?: string; setProducts?: string }>({});
+  const [errors, setErrors] = useState<{ name?: string; setProducts?: string; addon?: string }>({});
   const [serverError, setServerError] = useState<string | null>(null);
 
   function handleKindChange(kind: ProductKind) {
@@ -130,8 +148,11 @@ export function ProductForm({
       if (productKind === "set" && setProducts.length === 0) {
         next.setProducts = "You must select at least one product";
       }
+      if (isAddon && !addonRows.some((r) => r.id)) {
+        next.addon = "You must select at least one product";
+      }
       setErrors(next);
-      if (next.name || next.setProducts) return;
+      if (next.name || next.setProducts || next.addon) return;
     }
     setServerError(null);
     setSubmitting(targetStatus);
@@ -151,6 +172,9 @@ export function ProductForm({
         description: description.trim() || null,
         sku: sku.trim() || null,
         set_products: productKind === "set" ? setProducts : [],
+        addon_products: isAddon
+          ? addonRows.flatMap((r) => (r.id ? [{ id: r.id, price: r.price.trim() ? parseDecimal(r.price) : 0 }] : []))
+          : [],
       };
 
       const res = isEdit ? await updateProductItem(item!.id, payload) : await createProductItem(payload);
@@ -225,7 +249,6 @@ export function ProductForm({
           />
         </FormControl>
 
-        {/* Optional stock-keeping code, unique per item. Half the form, like other short fields. */}
         <FormRow>
           <FormControl label="SKU" htmlFor="product-sku" helpText="Must be unique.">
             <Input
@@ -235,6 +258,20 @@ export function ProductForm({
               value={sku}
               onChange={(e) => setSku(e.target.value)}
             />
+          </FormControl>
+          <FormControl label="Unit" htmlFor="product-unit">
+            {productKind === "set" ? (
+              <Input id="product-unit" isFullWidth value="set" readOnly disabled />
+            ) : (
+              <UnitCombobox
+                id="product-unit"
+                units={units}
+                onUnitsChange={setUnits}
+                value={unit}
+                onChange={setUnit}
+                isDisabled={unitLocked}
+              />
+            )}
           </FormControl>
         </FormRow>
 
@@ -254,41 +291,27 @@ export function ProductForm({
           />
         </FormControl>
 
-        <FormControl label="Category" htmlFor="product-category">
-          <CategoryCombobox
-            id="product-category"
-            categories={categories}
-            value={categoryId}
-            onChange={setCategoryId}
-            catType="product"
-          />
-        </FormControl>
-
-        <FormControl label="Unit" htmlFor="product-unit">
-          {productKind === "set" ? (
-            <Input id="product-unit" isFullWidth value="set" readOnly disabled />
-          ) : (
-            <UnitCombobox
-              id="product-unit"
-              units={units}
-              onUnitsChange={setUnits}
-              value={unit}
-              onChange={setUnit}
-              isDisabled={unitLocked}
+        <FormRow>
+          <FormControl label="Category" htmlFor="product-category">
+            <CategoryCombobox
+              id="product-category"
+              categories={categories}
+              value={categoryId}
+              onChange={setCategoryId}
+              catType="product"
             />
-          )}
-        </FormControl>
-
-        {/* Every product has a station (add and edit alike), on the menu or not. */}
-        <FormControl label="Station" htmlFor="station" helpText="The order docket prints at this station's printer.">
-          <Select
-            id="station"
-            isFullWidth
-            value={station}
-            onChange={(e) => setStation(e.target.value as "bar" | "kitchen")}
-            options={STATION_OPTIONS}
-          />
-        </FormControl>
+          </FormControl>
+          {/* Every product has a station (add and edit alike), on the menu or not. */}
+          <FormControl label="Station" htmlFor="station" helpText="The order docket prints at this station's printer.">
+            <Select
+              id="station"
+              isFullWidth
+              value={station}
+              onChange={(e) => setStation(e.target.value as "bar" | "kitchen")}
+              options={STATION_OPTIONS}
+            />
+          </FormControl>
+        </FormRow>
         <Toggle
           id="sellable"
           label="Show on the order menu"
@@ -314,10 +337,85 @@ export function ProductForm({
 
         <Toggle
           id="addon"
-          label="Sell as add-on (extra topping/side offered on other products)"
+          label="Add-on"
           checked={isAddon}
-          onChange={(e) => setIsAddon(e.target.checked)}
+          onChange={(e) => {
+            setIsAddon(e.target.checked);
+            setErrors((x) => ({ ...x, addon: undefined }));
+          }}
         />
+        {isAddon && (
+          // Indented to the toggle's label. Each row: the product (half the
+          // remaining width) and the extra it costs on that product.
+          <div style={{ paddingLeft: TOGGLE_INDENT, display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+            {addonRows.map((row, i) => {
+              const used = new Set(addonRows.filter((_, j) => j !== i).map((r) => r.id));
+              const options = products
+                .filter((p) => !p.isAddon && !used.has(p.id))
+                .map((p) => ({ value: p.id, label: productLabel(p) }));
+              const productName = products.find((p) => p.id === row.id)?.name ?? "product";
+              return (
+                <div key={i} style={{ display: "flex", alignItems: "flex-end", gap: "var(--mp-spacing-2)" }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <FormRow>
+                      <FormControl
+                        label="Product"
+                        htmlFor={`addon-product-${i}`}
+                        isInvalid={!!errors.addon && !row.id}
+                      >
+                        <Autocomplete
+                          id={`addon-product-${i}`}
+                          placeholder="Select product"
+                          value={row.id}
+                          onChange={(v) => updateAddonRow(i, { id: v })}
+                          options={options}
+                          emptyText="No products available."
+                          isInvalid={!!errors.addon && !row.id}
+                        />
+                      </FormControl>
+                      <FormControl label="Add-on price" htmlFor={`addon-price-${i}`}>
+                        <Input
+                          id={`addon-price-${i}`}
+                          inputMode="decimal"
+                          autoComplete="off"
+                          prefix="+Rp"
+                          isFullWidth
+                          value={row.price}
+                          onChange={(e) => updateAddonRow(i, { price: cleanDecimal(e.target.value) })}
+                        />
+                      </FormControl>
+                    </FormRow>
+                  </div>
+                  <Tooltip content="Remove product">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      iconOnly
+                      aria-label={`Remove ${productName}`}
+                      onClick={() =>
+                        setAddonRows((rows) => (rows.length > 1 ? rows.filter((_, j) => j !== i) : [{ id: null, price: "" }]))
+                      }
+                    >
+                      <Icon size="sm">
+                        <CircleMinus />
+                      </Icon>
+                    </Button>
+                  </Tooltip>
+                </div>
+              );
+            })}
+            {errors.addon && (
+              <Text size="body-small" style={{ color: "var(--mp-colors-text-danger)" }}>
+                {errors.addon}
+              </Text>
+            )}
+            <div>
+              <Button type="button" variant="secondary" onClick={() => setAddonRows((rows) => [...rows, { id: null, price: "" }])}>
+                Add product
+              </Button>
+            </div>
+          </div>
+        )}
 
         {productKind === "set" && (
           <FormControl

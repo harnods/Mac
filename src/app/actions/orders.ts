@@ -25,6 +25,8 @@ const createOrderSchema = z.object({
     .array(
       z.object({
         item_id: z.string().uuid(),
+        /** For an add-on: the product it was added to (prices it). */
+        for_item_id: z.string().uuid().optional(),
         qty: z.coerce.number().int().positive(),
         note: z.string().trim().max(200).optional(),
       }),
@@ -48,28 +50,52 @@ export async function createCustomerOrder(raw: unknown): Promise<CreateOrderResu
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const { phone, name, notes, tableId, items } = parsed.data;
 
+  // Products and add-ons arrive as separate lines; an add-on line names the
+  // product it was added to (for_item_id), which sets its price.
+  const productLines = items.filter((it) => !it.for_item_id);
+  const addonLines = items.filter((it) => it.for_item_id);
+
   // Merge duplicate item rows defensively; keep the last non-empty per-item note.
   const qtyByItem = new Map<string, number>();
   const noteByItem = new Map<string, string>();
-  for (const it of items) {
+  for (const it of productLines) {
     qtyByItem.set(it.item_id, (qtyByItem.get(it.item_id) ?? 0) + it.qty);
     if (it.note) noteByItem.set(it.item_id, it.note);
   }
-  const itemIds = [...qtyByItem.keys()];
+  const qtyByAddon = new Map<string, number>(); // key: addon|product
+  for (const it of addonLines) {
+    const key = `${it.item_id}|${it.for_item_id}`;
+    qtyByAddon.set(key, (qtyByAddon.get(key) ?? 0) + it.qty);
+  }
+  const itemIds = [...new Set([...qtyByItem.keys(), ...addonLines.map((a) => a.item_id)])];
 
   const supabase = createServiceClient();
 
   // Re-read the products: must be sellable, not deleted, not draft. Snapshot name + price.
-  const { data: products, error: prodError } = await supabase
-    .from("items")
-    .select("id, name, sell_price, is_sellable, deleted_at, status")
-    .in("id", itemIds);
+  const [{ data: products, error: prodError }, { data: addonPrices }] = await Promise.all([
+    supabase.from("items").select("id, name, sell_price, is_sellable, is_addon, deleted_at, status").in("id", itemIds),
+    addonLines.length
+      ? supabase.from("product_addons").select("addon_id, product_id, price").in("addon_id", addonLines.map((a) => a.item_id))
+      : Promise.resolve({ data: [] as { addon_id: string; product_id: string; price: number }[] }),
+  ]);
 
   if (prodError) return { ok: false, error: prodError.message };
 
+  const active = (p: { deleted_at: string | null; status: string | null }) => !p.deleted_at && (p.status ?? "active") === "active";
   // Sellable, not deleted, and active (drafts and archived products are never orderable).
-  const valid = (products ?? []).filter((p) => p.is_sellable && !p.deleted_at && (p.status ?? "active") === "active");
+  const valid = (products ?? []).filter((p) => qtyByItem.has(p.id) && p.is_sellable && active(p));
   if (valid.length === 0) return { ok: false, error: "None of the selected products are available" };
+  const validIds = new Set(valid.map((p) => p.id));
+  const byId = new Map((products ?? []).map((p) => [p.id, p]));
+  const priceOf = new Map((addonPrices ?? []).map((r) => [`${r.addon_id}|${r.product_id}`, Number(r.price)]));
+  // An add-on counts only if it's active, linked to that product, and the product is ordered.
+  const validAddons = [...qtyByAddon.entries()].flatMap(([key, qty]) => {
+    const [addonId, productId] = key.split("|");
+    const addon = byId.get(addonId);
+    const price = priceOf.get(key);
+    if (!addon || !addon.is_addon || !active(addon) || price === undefined || !validIds.has(productId)) return [];
+    return [{ addon, productId, qty, price }];
+  });
 
   let customerId: string | null = null;
   let phoneNorm: string | null = null;
@@ -104,8 +130,20 @@ export async function createCustomerOrder(raw: unknown): Promise<CreateOrderResu
       unit_price: unitPrice,
       line_total: unitPrice * qty,
       note: noteByItem.get(p.id) ?? null,
+      addon_for_item_id: null as string | null,
     };
   });
+  for (const a of validAddons) {
+    lines.push({
+      item_id: a.addon.id,
+      name_snapshot: `+ ${a.addon.name} (${byId.get(a.productId)?.name ?? ""})`,
+      qty: a.qty,
+      unit_price: a.price,
+      line_total: a.price * a.qty,
+      note: null,
+      addon_for_item_id: a.productId,
+    });
+  }
   const subtotal = lines.reduce((sum, l) => sum + l.line_total, 0);
   const { serviceCharge, taxTotal, total } = calculateOrderCharges(subtotal);
   const { rpPerPoint } = await getLoyaltySettings();

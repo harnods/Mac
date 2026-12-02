@@ -17,12 +17,11 @@ export default async function TableOrderPage({ params }: { params: Promise<{ cod
 
   if (!tableData) notFound();
 
-  const { categories, addons } = await loadMenu();
+  const { categories } = await loadMenu();
 
   return (
     <MenuClient
       categories={categories}
-      addons={addons}
       table={{ id: tableData.id as string, name: tableData.name as string, code: tableData.code as string }}
     />
   );
