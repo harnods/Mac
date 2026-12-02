@@ -3,7 +3,7 @@ import { getCurrentProfile } from "@/lib/auth";
 import { modulePerms } from "@/lib/permissions";
 import { NoViewState } from "@/components/shared/no-view-state";
 import { Banner, Button, EmptyState, FilterBar, Page, UrlSearchInput } from "@/pixel";
-import { getCrewWithoutOvertime, getOvertimeCompensations, getOvertimeCriteriaOptions, getUsedOvertimeCompensationIds } from "@/app/actions/overtime";
+import { getOvertimeCoverage, getOvertimeCompensations, getOvertimeCriteriaOptions, getUsedOvertimeCompensationIds } from "@/app/actions/overtime";
 import { overtimeAppliesTo } from "@/lib/overtime";
 import { OvertimeCompManager, type OvertimeRow } from "@/components/employees/overtime-comp-manager";
 import { AddOvertimeCompButton } from "@/components/employees/add-overtime-comp-button";
@@ -35,12 +35,13 @@ export default async function OvertimeSettingsPage({
 
   const [{ compensations, versions }, options] = await Promise.all([getOvertimeCompensations(), getOvertimeCriteriaOptions()]);
   // Crew no setting applies to get no overtime pay: surface them.
-  const uncovered = await getCrewWithoutOvertime(compensations);
+  const { bySetting, uncovered } = await getOvertimeCoverage(compensations);
 
   const all: OvertimeRow[] = compensations.map((compensation) => ({
     compensation,
     versions: versions.filter((v) => v.compensation_id === compensation.id),
     appliesTo: overtimeAppliesTo(compensation, options),
+    crewCount: bySetting[compensation.id]?.length ?? 0,
   }));
   const needle = q.trim().toLowerCase();
   const items = needle ? all.filter((r) => r.compensation.name.toLowerCase().includes(needle)) : all;

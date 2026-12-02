@@ -3,14 +3,16 @@
 import { useState } from "react";
 import {
   Badge,
+  DetailBody,
+  DetailSection,
   InfoList,
+  PageTabs,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeaderCell,
   TableRow,
-  PageTabs,
   Tabs,
   badgeColor,
 } from "@/pixel";
@@ -23,12 +25,16 @@ type Tab = "details" | "history";
 export function OvertimeCompDetail({
   compensation,
   versions,
-  appliesTo,
+  criteria,
+  crew,
   today,
 }: {
   compensation: OvertimeCompensation;
   versions: OvertimeCompensationVersion[];
-  appliesTo: string;
+  /** Each criterion's value ("All …" when unused). */
+  criteria: { label: string; value: string }[];
+  /** Current crew who get this setting (after the most-specific-wins rule). */
+  crew: { id: string; name: string }[];
   today: string;
 }) {
   const [tab, setTab] = useState<Tab>("details");
@@ -50,15 +56,30 @@ export function OvertimeCompDetail({
       </PageTabs>
 
       {tab === "details" ? (
-        <InfoList
-          rows={[
-            { label: "Name", value: compensation.name },
-            { label: "Applies to", value: appliesTo },
-            { label: "Amount", value: current ? `${formatRp(current.amount_per_hour)} /hour` : null },
-            { label: "Max overtime", value: current ? overtimeCapLabel(current) : null },
-            { label: "Effective date", value: current ? formatDate(current.effective_date) : null },
-          ]}
-        />
+        <DetailBody>
+          <DetailSection title="Compensation">
+            <InfoList
+              rows={[
+                { label: "Name", value: compensation.name },
+                { label: "Amount", value: current ? `${formatRp(current.amount_per_hour)} /hour` : null },
+                { label: "Max overtime", value: current ? overtimeCapLabel(current) : null },
+                { label: "Effective date", value: current ? formatDate(current.effective_date) : null },
+              ]}
+            />
+          </DetailSection>
+          <DetailSection title="Applies to">
+            <InfoList
+              rows={[
+                ...criteria,
+                {
+                  label: "Crew",
+                  // Crew a more specific setting covers aren't counted here.
+                  value: crew.length ? `${crew.length} crew: ${crew.map((c) => c.name).join(", ")}` : "No crew right now",
+                },
+              ]}
+            />
+          </DetailSection>
+        </DetailBody>
       ) : (
         <Table>
           <TableHead>

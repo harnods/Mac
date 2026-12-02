@@ -182,8 +182,15 @@ export async function getOvertimeCriteriaOptions(): Promise<OvertimeCriteriaOpti
   };
 }
 
-/** Current crew that no overtime setting applies to (they get no overtime pay). */
-export async function getCrewWithoutOvertime(rules: OvertimeCompensation[]): Promise<{ id: string; name: string }[]> {
+/**
+ * Who gets which overtime setting today: per setting, the current crew it
+ * applies to (after the most-specific-wins rule), and the crew no setting
+ * covers (they get no overtime pay).
+ */
+export async function getOvertimeCoverage(rules: OvertimeCompensation[]): Promise<{
+  bySetting: Record<string, { id: string; name: string }[]>;
+  uncovered: { id: string; name: string }[];
+}> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("employees")
@@ -191,7 +198,13 @@ export async function getCrewWithoutOvertime(rules: OvertimeCompensation[]): Pro
     .is("deleted_at", null)
     .order("name");
   type Crew = CrewTenure & { id: string; name: string } & Record<keyof OvertimeCriteria, string | null>;
-  return ((data ?? []) as Crew[])
-    .filter((c) => !crewHasLeft(c) && !pickOvertimeRule(rules, c))
-    .map(({ id, name }) => ({ id, name }));
+  const bySetting: Record<string, { id: string; name: string }[]> = {};
+  const uncovered: { id: string; name: string }[] = [];
+  for (const c of (data ?? []) as Crew[]) {
+    if (crewHasLeft(c)) continue;
+    const rule = pickOvertimeRule(rules, c);
+    if (rule) (bySetting[rule.id] ??= []).push({ id: c.id, name: c.name });
+    else uncovered.push({ id: c.id, name: c.name });
+  }
+  return { bySetting, uncovered };
 }

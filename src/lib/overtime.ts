@@ -106,11 +106,19 @@ export const OVERTIME_CRITERIA_DISPLAY = [
   { key: "employment_status_id", label: "Employment type", any: "All employment types" },
 ] as const;
 
-/** "Marketing · Staff · Full-time", or "All crew" when it has no criteria. */
+/** "Department: Marketing · Job level: Staff", or "All crew" when it has no criteria. */
 export function overtimeAppliesTo(rule: OvertimeCriteria, options: OvertimeCriteriaOptions): string {
-  const parts = OVERTIME_CRITERIA_DISPLAY.flatMap(({ key }) => {
+  const parts = OVERTIME_CRITERIA_DISPLAY.flatMap(({ key, label }) => {
     const id = rule[key];
-    return id ? [options[key].find((o) => o.id === id)?.name ?? "—"] : [];
+    return id ? [`${label}: ${options[key].find((o) => o.id === id)?.name ?? "—"}`] : [];
   });
   return parts.length ? parts.join(" · ") : "All crew";
+}
+
+/** Each criterion's value for a details list: the name, or "All …" when unused. */
+export function overtimeCriteriaRows(rule: OvertimeCriteria, options: OvertimeCriteriaOptions) {
+  return OVERTIME_CRITERIA_DISPLAY.map(({ key, label, any }) => {
+    const id = rule[key];
+    return { label, value: id ? options[key].find((o) => o.id === id)?.name ?? "—" : any };
+  });
 }

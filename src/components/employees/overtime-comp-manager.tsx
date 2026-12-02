@@ -28,6 +28,8 @@ export type OvertimeRow = {
   versions: OvertimeCompensationVersion[];
   /** Who it applies to, e.g. "Marketing · Staff · Full-time" or "All crew". */
   appliesTo: string;
+  /** Current crew who get this setting (after the most-specific-wins rule). */
+  crewCount: number;
 };
 
 /**
@@ -98,6 +100,7 @@ export function OvertimeCompManager({
             <TableRow>
               <TableHeaderCell>Name</TableHeaderCell>
               <TableHeaderCell>Applies to</TableHeaderCell>
+              <TableHeaderCell align="right">Crew</TableHeaderCell>
               <TableHeaderCell align="right">Amount</TableHeaderCell>
               <TableHeaderCell>Max overtime</TableHeaderCell>
               <TableHeaderCell aria-label="Actions" />
@@ -123,6 +126,7 @@ export function OvertimeCompManager({
                     </TextLink>
                   </TableCell>
                   <TableCell>{row.appliesTo}</TableCell>
+                  <TableCell align="right">{row.crewCount}</TableCell>
                   <TableCell align="right" className="pxl-datatable__td--nowrap">
                     {v ? (
                       <>

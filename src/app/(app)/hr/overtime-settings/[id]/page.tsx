@@ -2,8 +2,8 @@ import { notFound, redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth";
 import { modulePerms } from "@/lib/permissions";
 import { Page } from "@/pixel";
-import { getOvertimeCompensation, getOvertimeCriteriaOptions, getUsedOvertimeCompensationIds } from "@/app/actions/overtime";
-import { activeOvertimeVersion, overtimeAppliesTo } from "@/lib/overtime";
+import { getOvertimeCompensation, getOvertimeCompensations, getOvertimeCoverage, getOvertimeCriteriaOptions, getUsedOvertimeCompensationIds } from "@/app/actions/overtime";
+import { activeOvertimeVersion, overtimeCriteriaRows } from "@/lib/overtime";
 import { OvertimeCompDetail } from "@/components/employees/overtime-comp-detail";
 import { EditOvertimeCompButton } from "@/components/employees/edit-overtime-comp-button";
 
@@ -24,6 +24,9 @@ export default async function OvertimeCompDetailPage({
     getOvertimeCriteriaOptions(),
   ]);
   if (!compensation) notFound();
+  // Who gets it depends on the other settings too (most specific wins).
+  const { compensations: all } = await getOvertimeCompensations();
+  const crew = (await getOvertimeCoverage(all)).bySetting[compensation.id] ?? [];
 
   const current = activeOvertimeVersion(versions, today);
   // Once a payroll run has used it, the setting can't be deleted.
@@ -57,7 +60,7 @@ export default async function OvertimeCompDetailPage({
         ) : undefined
       }
     >
-      <OvertimeCompDetail compensation={compensation} versions={versions} appliesTo={overtimeAppliesTo(compensation, options)} today={today} />
+      <OvertimeCompDetail compensation={compensation} versions={versions} criteria={overtimeCriteriaRows(compensation, options)} crew={crew} today={today} />
     </Page>
   );
 }
