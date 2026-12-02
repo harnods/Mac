@@ -42,12 +42,12 @@
 }
 
 /* ── Font ──
-   Pixel's body font is Inter (--mp-fonts-body), loaded by next/font in the
-   root layout. While the back-office shell is on the page, the app's own
-   --font-sans (still used by pages not yet on Pixel) follows it, dialogs and
-   menus portalled to <body> included. Public pages keep Geist. */
-html:has(.pxl-layout) {
-  --font-sans: var(--font-inter);
+   The one switch for the back-office font: Pixel's --mp-fonts-body reads
+   --pxl-font-body. It is Geist (next/font's --font-sans, the same font the
+   public pages and the app's own --font-sans use). For Pixel's default Inter,
+   set it to var(--font-inter). Both are loaded by next/font in the root layout. */
+:root {
+  --pxl-font-body: var(--font-sans);
 }
 
 /* ── Index-table pagination ──

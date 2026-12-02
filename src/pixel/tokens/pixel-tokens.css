@@ -354,7 +354,7 @@
     --mp-durations-slow: 100ms;
     --mp-durations-normal: 250ms;
     --mp-durations-fast: 300ms;
-    --mp-fonts-body: var(--font-inter, "Inter"), -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif, Segoe UI, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+    --mp-fonts-body: var(--pxl-font-body, var(--font-inter, "Inter")), -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif, Segoe UI, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
     --mp-fonts-mono: SFMono-Regular, Menlo, Monaco,Consolas, "Liberation Mono", "Courier New", monospace;
     --mp-font-sizes-xs: 0.625rem;
     --mp-font-sizes-sm: 0.75rem;
@@ -649,7 +649,7 @@
     --mp-durations-slow: 100ms;
     --mp-durations-normal: 250ms;
     --mp-durations-fast: 300ms;
-    --mp-fonts-body: var(--font-inter, "Inter"), -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif, Segoe UI, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+    --mp-fonts-body: var(--pxl-font-body, var(--font-inter, "Inter")), -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif, Segoe UI, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
     --mp-fonts-mono: SFMono-Regular, Menlo, Monaco,Consolas, "Liberation Mono", "Courier New", monospace;
     --mp-font-sizes-xs: 0.625rem;
     --mp-font-sizes-sm: 0.75rem;
@@ -1615,7 +1615,7 @@
 
   .mp-button--size_md {
     border-radius: var(--mp-radii-md);
-    font-family: var(--font-inter);
+    font-family: var(--mp-fonts-body);
     font-size: var(--mp-font-sizes-md);
     line-height: var(--mp-line-heights-md);
     font-weight: var(--mp-font-weights-semi-bold);
@@ -1916,7 +1916,7 @@
 
   .mp-button--size_sm {
     border-radius: var(--mp-radii-sm);
-    font-family: var(--font-inter);
+    font-family: var(--mp-fonts-body);
     font-size: var(--mp-font-sizes-md);
     line-height: var(--mp-line-heights-md);
     font-weight: var(--mp-font-weights-regular);
