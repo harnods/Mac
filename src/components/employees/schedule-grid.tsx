@@ -62,6 +62,8 @@ export function ScheduleGrid({
   crew: {
     id: string; name: string; join_date?: string | null; inactive_date?: string | null;
     termination_date?: string | null; last_day?: string | null;
+    /** Shown under the name. */
+    jobPosition?: string | null;
   }[];
   shifts: ShiftOpt[];
   cutoffStartDay: number;
@@ -168,7 +170,15 @@ export function ScheduleGrid({
             {visibleCrew.map((c) => (
               <TableRow key={c.id}>
                 <TableCell className="pxl-datatable__td--nowrap" style={stickyCell}>
-                  {c.name}
+                  {/* The crew's name with their job position underneath. */}
+                  <Text as="span" style={{ display: "block" }}>
+                    {c.name}
+                  </Text>
+                  {c.jobPosition && (
+                    <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+                      {c.jobPosition}
+                    </Text>
+                  )}
                 </TableCell>
                 {days.map((day) => {
                   // Not schedulable before join date or after they stopped working.

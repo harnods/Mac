@@ -40,7 +40,7 @@ export default async function SchedulePage() {
   // grid shows only crew whose window overlaps the viewed period.
   const crewQuery = supabase
     .from("employees")
-    .select("id,name,join_date,inactive_date,termination_date,last_day")
+    .select("id,name,join_date,inactive_date,termination_date,last_day,job_positions(name)")
     .is("deleted_at", null)
     .order("name");
 
@@ -50,10 +50,10 @@ export default async function SchedulePage() {
     getScheduleLogs(),
   ]);
 
-  const crew = (crewData ?? []) as {
+  const crew = ((crewData ?? []) as unknown as {
     id: string; name: string; join_date: string | null; inactive_date: string | null;
-    termination_date: string | null; last_day: string | null;
-  }[];
+    termination_date: string | null; last_day: string | null; job_positions: { name: string } | null;
+  }[]).map(({ job_positions, ...c }) => ({ ...c, jobPosition: job_positions?.name ?? null }));
   const shifts = (shiftRows ?? []) as { id: string; name: string; start_time: string | null; end_time: string | null; active: boolean }[];
 
   return (

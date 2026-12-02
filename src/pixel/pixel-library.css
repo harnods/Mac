@@ -2870,6 +2870,16 @@ html[data-color-mode='dark'] {
   color: var(--mp-colors-text-secondary);
 }
 
+/* An accordion used as a section: its title at the h3 size, 12px to the
+   content (the section-title rule). */
+.pxl-accordion--h3 .pxl-accordion__header-title {
+  font-size: var(--mp-font-sizes-lg);
+  line-height: 24px;
+}
+.pxl-accordion--h3 .pxl-accordion__panel {
+  padding-top: var(--mp-spacing-3);
+}
+
 /* ── Popover ───────────────────────────────────────────────────────────
    `@mekari/pixel3-theme/src/recipes/popover.ts`, `isDark=false` variant,
    `_nextTheme` branch. */
