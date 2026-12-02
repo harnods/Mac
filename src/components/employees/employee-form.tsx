@@ -255,7 +255,8 @@ export function EmployeeForm({
             isInvalid={!!errors.photo}
             preview={photoUrl ? { url: photoUrl, name: name || "Crew photo" } : null}
             onClearPreview={() => setPhotoUrl(null)}
-            placeholder={uploadingPhoto ? "Uploading…" : "Drag & drop a photo, or click to browse"}
+            shape="avatar"
+            placeholder={uploadingPhoto ? "Uploading…" : "Upload photo"}
           />
         </FormControl>
 

@@ -12,6 +12,12 @@ export interface DropzoneProps {
   preview?: { url: string; name: string } | null;
   onClearPreview?: () => void;
   placeholder?: ReactNode;
+  /**
+   * `avatar`: a fixed 120×120 box for a profile photo, the photo cropped to
+   * fill it (Pixel's avatar preview shape). Default: full width, the preview
+   * fitted inside.
+   */
+  shape?: 'default' | 'avatar';
 }
 
 /**
@@ -50,6 +56,7 @@ export function Dropzone({
   preview,
   onClearPreview,
   placeholder = 'Drag & drop a file, or click to browse',
+  shape = 'default',
 }: DropzoneProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -70,7 +77,7 @@ export function Dropzone({
   }
 
   return (
-    <div className="pxl-dropzone">
+    <div className={shape === 'avatar' ? 'pxl-dropzone pxl-dropzone--avatar' : 'pxl-dropzone'}>
       <div
         className="pxl-dropzone__wrapper"
         data-invalid={isInvalid}
