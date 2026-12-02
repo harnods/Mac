@@ -13,6 +13,8 @@ export interface TabsProps {
   value: string;
   onChange: (value: string) => void;
   hasBorder?: boolean;
+  /** Spread the tabs evenly across the full width (e.g. a strip of days). */
+  isFitted?: boolean;
   className?: string;
 }
 
@@ -25,9 +27,9 @@ export interface TabsProps {
  * this port only implements the one Enterprise-real selected treatment.
  * `Tabs` renders the tab bar only; panel content is the caller's own.
  */
-export function Tabs({ items, value, onChange, hasBorder = true, className }: TabsProps) {
+export function Tabs({ items, value, onChange, hasBorder = true, isFitted = false, className }: TabsProps) {
   return (
-    <div className={['pxl-tabs', className].filter(Boolean).join(' ')} data-border={hasBorder}>
+    <div className={['pxl-tabs', className].filter(Boolean).join(' ')} data-border={hasBorder} data-fitted={isFitted}>
       <div className="pxl-tabs__list" role="tablist">
         {items.map((item) => {
           const isSelected = item.value === value;

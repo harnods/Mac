@@ -79,6 +79,7 @@ export function AttendanceDateBar({ selectedDate, today }: { selectedDate: strin
 
       <div ref={stripRef}>
         <Tabs
+          isFitted
           value={selectedDate}
           onChange={pushDate}
           items={days.map((d) => {

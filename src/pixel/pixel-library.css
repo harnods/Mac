@@ -2663,7 +2663,17 @@ html[data-color-mode='dark'] {
   width: 100%;
 }
 
-.pxl-tabs[data-border='true'] .pxl-tabs__list {
+.pxl-tabs[data-border='true'] /* Fitted: the tabs share the full width evenly (still scroll when too narrow). */
+.pxl-tabs[data-fitted='true'] .pxl-tabs__list {
+  gap: 0;
+}
+
+.pxl-tabs[data-fitted='true'] .pxl-tab {
+  flex: 1 0 0;
+  min-width: max-content;
+}
+
+.pxl-tabs__list {
   box-shadow: inset 0 calc(-1 * var(--mp-border-widths-sm)) 0 var(--pxl-border-default);
 }
 
