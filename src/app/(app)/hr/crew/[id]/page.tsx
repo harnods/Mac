@@ -123,21 +123,28 @@ export default async function EmployeeDetailPage({
       title={emp.name}
       breadcrumb={[{ label: "Crew", href: "/hr/crew" }]}
       leading={<Avatar src={emp.photo_url ?? undefined} alt={emp.name} fallback={emp.name} size="lg" />}
-      titleAdornment={<Badge variant="additionalInformation" color={badgeColor(status.key)}>{status.label}</Badge>}
-      actions={
+      titleAdornment={
         <>
-          <CrewSwitcher currentId={id} name={emp.name} crew={crewOptions} />
-          {isAdmin && (
-            <EmployeeDetailActions
-              id={id}
-              name={emp.name}
-              canDelete={!emp.mac_user?.is_owner}
-              active={emp.active}
-              terminationDate={emp.termination_date}
-              lastDay={emp.last_day}
-            />
+          {/* Active is the normal state: only an inactive or resigned crew gets a badge. */}
+          {status.key !== "active" && (
+            <Badge variant="additionalInformation" color={badgeColor(status.key)}>
+              {status.label}
+            </Badge>
           )}
+          <CrewSwitcher currentId={id} crew={crewOptions} />
         </>
+      }
+      actions={
+        isAdmin ? (
+          <EmployeeDetailActions
+            id={id}
+            name={emp.name}
+            canDelete={!emp.mac_user?.is_owner}
+            active={emp.active}
+            terminationDate={emp.termination_date}
+            lastDay={emp.last_day}
+          />
+        ) : undefined
       }
     >
       {/* Tabs — Crew profile holds the detail content; the rest are related records */}

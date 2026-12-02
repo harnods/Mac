@@ -3154,6 +3154,8 @@ html[data-color-mode='dark'] {
   flex-direction: row;
   gap: var(--mp-spacing-6);
   align-items: baseline;
+  /* Detail-page key/value rows: 6px above and below each row (owner, 2026-12-02). */
+  padding: var(--mp-spacing-1\.5) 0;
 }
 
 .pxl-content-list--horizontal .pxl-content-list__label {
@@ -5838,6 +5840,8 @@ button.pxl-upload-list__name:hover {
 .pxl-pagetitle__adornment {
   display: inline-flex;
   align-items: center;
+  /* Status badge, then the jump-to chevron (DetailJumpTo). */
+  gap: var(--mp-spacing-2);
 }
 
 .pxl-pagetitle__leading {

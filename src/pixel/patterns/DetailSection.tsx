@@ -59,10 +59,10 @@ export interface InfoRow {
   hidden?: boolean;
 }
 
-/** Label/value rows; null, undefined and "" values read "—". */
+/** Label/value rows, 6px above and below each (no extra gap); null, undefined and "" read "—". */
 export function InfoList({ rows }: { rows: InfoRow[] }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--mp-spacing-3)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column' }}>
       {rows
         .filter((r) => !r.hidden)
         .map((r, i) => (

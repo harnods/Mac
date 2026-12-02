@@ -227,6 +227,8 @@ export type {
 // ── Machitori app-level patterns and helpers (single source with the library) ──
 export { buttonClassName } from './Button';
 export { Page, PageSkeleton, PageTabs } from './patterns/Page';
+export { DetailJumpTo } from './patterns/DetailJumpTo';
+export type { JumpItem } from './patterns/DetailJumpTo';
 export type { PageProps, PageCrumb } from './patterns/Page';
 export { EmptyState } from './patterns/EmptyState';
 export { ToastHost } from './patterns/ToastHost';
