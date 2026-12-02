@@ -189,6 +189,7 @@ export function ItemBulkTable({
     true, // name (with the select checkbox and photo)
     showBrand && isVisible("brand"),
     showCategory && isVisible("category"),
+    showSellable && isVisible("station"),
     showLocation && isVisible("location"),
     stockMode === "full" && isVisible("onHand"),
     stockMode === "full" && isVisible("reserved"),
@@ -276,6 +277,7 @@ export function ItemBulkTable({
                 </TableHeaderCell>
                 {showBrand && isVisible("brand") && <TableHeaderCell>Brand</TableHeaderCell>}
                 {showCategory && isVisible("category") && <TableHeaderCell>Category</TableHeaderCell>}
+                {showSellable && isVisible("station") && <TableHeaderCell>Station</TableHeaderCell>}
                 {showLocation && isVisible("location") && <TableHeaderCell>Location</TableHeaderCell>}
                 {stockMode === "full" && isVisible("onHand") && <TableHeaderCell align="right">On hand</TableHeaderCell>}
                 {stockMode === "full" && isVisible("reserved") && <TableHeaderCell align="right">Reserved</TableHeaderCell>}
@@ -304,6 +306,7 @@ export function ItemBulkTable({
               showPhoto={showPhoto}
               showBrand={showBrand && isVisible("brand")}
               showCategory={showCategory && isVisible("category")}
+              showStation={!!showSellable && isVisible("station")}
               showLocation={showLocation && isVisible("location")}
               showOnHand={stockMode === "full" && isVisible("onHand")}
               showReserved={stockMode === "full" && isVisible("reserved")}

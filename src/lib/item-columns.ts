@@ -17,6 +17,8 @@ export function getItemColumns(flags: ItemColumnFlags): ColumnDef[] {
   const cols: ColumnDef[] = [];
   if (flags.showBrand) cols.push({ key: "brand", label: "Brand" });
   if (flags.showCategory) cols.push({ key: "category", label: "Category" });
+  // Products (and prep items for sale) are made at a station: Bar or Kitchen.
+  if (flags.showSellable) cols.push({ key: "station", label: "Station" });
   if (flags.showLocation) cols.push({ key: "location", label: "Location" });
   if (flags.stockMode === "full") cols.push({ key: "onHand", label: "On hand" });
   if (flags.stockMode === "full") cols.push({ key: "reserved", label: "Reserved" });

@@ -49,6 +49,7 @@ export function ItemTableRow({
   showAvgCost = false,
   showDefaultCost = false,
   showSellable = false,
+  showStation = false,
   showSellingPrice = false,
   showAddOn = false,
   showRecipe = true,
@@ -78,6 +79,8 @@ export function ItemTableRow({
   showAvgCost?: boolean;
   showDefaultCost?: boolean;
   showSellable?: boolean;
+  /** Bar / Kitchen (products and prep items for sale). */
+  showStation?: boolean;
   showSellingPrice?: boolean;
   showAddOn?: boolean;
   showRecipe?: boolean;
@@ -155,6 +158,14 @@ export function ItemTableRow({
         </TableCell>
         {showBrand && <TableCell>{item.brand ?? "—"}</TableCell>}
         {showCategory && <TableCell>{item.categories?.name ?? "—"}</TableCell>}
+        {showStation && (
+          <TableCell>
+            {(() => {
+              const station = (item as { station?: string | null }).station;
+              return station === "kitchen" ? "Kitchen" : station === "bar" ? "Bar" : "—";
+            })()}
+          </TableCell>
+        )}
         {showLocation && <TableCell>{item.location?.name ?? "—"}</TableCell>}
         {showOnHand && (
           <TableCell align="right" className="pxl-datatable__td--nowrap">

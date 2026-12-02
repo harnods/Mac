@@ -2654,9 +2654,12 @@ html[data-color-mode='dark'] {
 /* The space under the tabs sits outside them, and the line is the list's own bottom edge, so
    the selected tab's underline always sits right on the line, with no gap, in any layout (owner,
    2026-11-23). `hasBorder={false}` drops the line; the underline stays. */
+/* No margin of its own: in the stage, the tabs' container puts 24px between
+   the tabs and their content; outside the stage (the page-title row) the tabs
+   sit right on the stage with no gap and no line (owner rule, 2026-12-03). */
 .pxl-tabs {
   position: relative;
-  margin-bottom: var(--mp-spacing-6);
+  margin-bottom: 0;
 }
 
 /* With its line, a tab bar always takes the full width of its container (full bleed), even in
@@ -2665,7 +2668,11 @@ html[data-color-mode='dark'] {
   width: 100%;
 }
 
-.pxl-tabs[data-border='true'] /* Fitted: the tabs share the full width evenly (still scroll when too narrow). */
+.pxl-tabs[data-border='true'] .pxl-tabs__list {
+  box-shadow: inset 0 calc(-1 * var(--mp-border-widths-sm)) 0 var(--pxl-border-default);
+}
+
+/* Fitted: the tabs share the full width evenly (still scroll when too narrow). */
 .pxl-tabs[data-fitted='true'] .pxl-tabs__list {
   gap: 0;
 }
@@ -2673,10 +2680,6 @@ html[data-color-mode='dark'] {
 .pxl-tabs[data-fitted='true'] .pxl-tab {
   flex: 1 0 0;
   min-width: max-content;
-}
-
-.pxl-tabs__list {
-  box-shadow: inset 0 calc(-1 * var(--mp-border-widths-sm)) 0 var(--pxl-border-default);
 }
 
 .pxl-tabs__list {
@@ -5773,6 +5776,8 @@ button.pxl-upload-list__name:hover {
 .pxl-pagetitle__tabs .pxl-tabs__list {
   margin-bottom: 0;
   padding: 2px 0 0;
+  /* Outside the stage: no line under the tabs (owner rule). */
+  box-shadow: none;
 }
 
 .pxl-pagetitle {

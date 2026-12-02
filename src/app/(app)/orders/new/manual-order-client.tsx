@@ -159,77 +159,81 @@ export function ManualOrderClient({
           onClear={() => setQ("")}
         />
 
-        <Tabs
-          value={activeCat}
-          onChange={setActiveCat}
-          items={[{ value: "all", label: "Semua" }, ...categories.map((c) => ({ value: c.name, label: c.name }))]}
-        />
-
-        {filteredCategories.length === 0 ? (
-          <EmptyState inline title="No results found" description="Tidak ada produk yang cocok." />
-        ) : (
-          filteredCategories.map((cat) => (
-            <section key={cat.name} style={stack("var(--mp-spacing-3)")}>
-              <Text as="h2" size="h3" weight="semiBold">
-                {cat.name}
-              </Text>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fill, minmax(var(--mp-spacing-40), 1fr))",
-                  gap: "var(--mp-spacing-2)",
-                }}
-              >
-                {cat.items.map((item) => {
-                  const qty = cart[item.id] ?? 0;
-                  return (
-                    <div
-                      key={item.id}
-                      style={{
-                        ...surface,
-                        ...stack("var(--mp-spacing-2)"),
-                        padding: "var(--mp-spacing-2)",
-                        borderColor: qty > 0 ? "var(--pxl-selected-border)" : "var(--pxl-border-default)",
-                      }}
-                    >
-                      <div
-                        style={{
-                          aspectRatio: "1 / 1",
-                          width: "100%",
-                          overflow: "hidden",
-                          borderRadius: "var(--pxl-radius-sm)",
-                          background: "var(--mp-colors-background-neutral-subtle)",
-                        }}
-                      >
-                        {item.imageUrl && (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={item.imageUrl}
-                            alt={item.name}
-                            style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }}
-                          />
-                        )}
-                      </div>
-                      <Text as="span" size="body" weight="semiBold">
-                        {item.name}
-                      </Text>
-                      <Text as="span" size="body" style={secondary}>
-                        {item.price > 0 ? formatRp(item.price) : "—"}
-                      </Text>
-                      {qty > 0 ? (
-                        <QtyStepper name={item.name} qty={qty} onChange={(d) => setQty(item.id, d)} />
-                      ) : (
-                        <Button variant="secondary" onClick={() => setQty(item.id, 1)}>
-                          Tambah
-                        </Button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          ))
-        )}
+        {/* Tabs in the stage: 24px to their content (owner rule). */}
+        <div style={stack("var(--mp-spacing-6)")}>
+          <Tabs
+            value={activeCat}
+            onChange={setActiveCat}
+            items={[{ value: "all", label: "Semua" }, ...categories.map((c) => ({ value: c.name, label: c.name }))]}
+          />
+          <div style={stack("var(--mp-spacing-4)")}>
+            {filteredCategories.length === 0 ? (
+              <EmptyState inline title="No results found" description="Tidak ada produk yang cocok." />
+            ) : (
+              filteredCategories.map((cat) => (
+                <section key={cat.name} style={stack("var(--mp-spacing-3)")}>
+                  <Text as="h2" size="h3" weight="semiBold">
+                    {cat.name}
+                  </Text>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fill, minmax(var(--mp-spacing-40), 1fr))",
+                      gap: "var(--mp-spacing-2)",
+                    }}
+                  >
+                    {cat.items.map((item) => {
+                      const qty = cart[item.id] ?? 0;
+                      return (
+                        <div
+                          key={item.id}
+                          style={{
+                            ...surface,
+                            ...stack("var(--mp-spacing-2)"),
+                            padding: "var(--mp-spacing-2)",
+                            borderColor: qty > 0 ? "var(--pxl-selected-border)" : "var(--pxl-border-default)",
+                          }}
+                        >
+                          <div
+                            style={{
+                              aspectRatio: "1 / 1",
+                              width: "100%",
+                              overflow: "hidden",
+                              borderRadius: "var(--pxl-radius-sm)",
+                              background: "var(--mp-colors-background-neutral-subtle)",
+                            }}
+                          >
+                            {item.imageUrl && (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={item.imageUrl}
+                                alt={item.name}
+                                style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }}
+                              />
+                            )}
+                          </div>
+                          <Text as="span" size="body" weight="semiBold">
+                            {item.name}
+                          </Text>
+                          <Text as="span" size="body" style={secondary}>
+                            {item.price > 0 ? formatRp(item.price) : "—"}
+                          </Text>
+                          {qty > 0 ? (
+                            <QtyStepper name={item.name} qty={qty} onChange={(d) => setQty(item.id, d)} />
+                          ) : (
+                            <Button variant="secondary" onClick={() => setQty(item.id, 1)}>
+                              Tambah
+                            </Button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))
+            )}
+          </div>
+        </div>
       </div>
 
       {/* ── Cart ─────────────────────────────────────────── */}

@@ -143,7 +143,8 @@ export function ItemUsageTabs({
   ];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+    // Tabs in the stage: 24px to their content (owner rule).
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-6)" }}>
       <Tabs items={items} value={tab} onChange={(v) => setTab(v as Tab)} />
 
       {tab === "prep" && hasPrepTab ? (
