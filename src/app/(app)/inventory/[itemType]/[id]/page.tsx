@@ -9,7 +9,6 @@ import { updaterName } from "@/lib/format";
 import { ItemDetailActions } from "@/components/inventory/item-detail-actions";
 import { ITEM_TYPE_CONFIG, type ItemTypeSlug } from "@/lib/item-types";
 import { Badge, Button, DetailBody, DetailSection, Page, Text, badgeColor } from "@/pixel";
-import { ItemThumb } from "@/components/inventory/item-thumb";
 import { ItemUsageTabs, type LedgerRow, type UsedInRecipeRow } from "@/components/inventory/item-usage-tabs";
 import type { UnitConversionRow } from "@/components/inventory/unit-conversions-panel";
 import { ItemSuppliersPanel, type ItemSupplierRow } from "@/components/inventory/item-suppliers-panel";
@@ -174,11 +173,6 @@ export default async function ItemDetailPage({
     <Page
       title={item.name}
       breadcrumb={[{ label: config.label, href: `/inventory/${itemType}` }]}
-      leading={
-        config.showPhoto ? (
-          <ItemThumb src={item.image_url} name={item.name} />
-        ) : undefined
-      }
       titleAdornment={item.status === "draft" ? <Badge variant="additionalInformation" color={badgeColor("draft")}>Draft</Badge> : undefined}
       actions={
         perms.edit || perms.delete ? (
@@ -252,6 +246,7 @@ export default async function ItemDetailPage({
         station={config.dbType === "product" ? (item.station ?? "bar") : null}
         updatedAt={item.updated_at}
         updaterLabel={item.updater ? updaterName(item.updater) : null}
+        photo={config.showPhoto ? { src: item.image_url, name: item.name } : undefined}
       />
 
       {/* Recipe — product only */}

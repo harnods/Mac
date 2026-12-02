@@ -7,6 +7,7 @@ import { formatDate, formatRp } from "@/lib/format";
 import { defaultCostBreakdown } from "@/lib/cogs";
 import type { StockMode } from "@/lib/item-types";
 import type { UnitCode } from "@/lib/supabase/types";
+import { ItemPhoto } from "@/components/inventory/item-thumb";
 
 type Props = {
   /** The info section's heading, e.g. "Ingredient info". */
@@ -31,6 +32,8 @@ type Props = {
   station?: string | null;
   updatedAt: string;
   updaterLabel: string | null;
+  /** Shown 320×320 left of the info (products). */
+  photo?: { src: string | null; name: string };
 };
 
 /**
@@ -60,6 +63,7 @@ export function ItemStockSection({
   station = null,
   updatedAt,
   updaterLabel,
+  photo,
 }: Props) {
   const available = onHand - reserved;
   const breakdown = defaultCostBreakdown({
@@ -134,12 +138,18 @@ export function ItemStockSection({
   return (
     <>
       <DetailSection title={title}>
-        <InfoList rows={infoRows} />
-        {updaterLabel && (
-          <Text size="body-small" style={{ color: "var(--mp-colors-text-secondary)" }}>
-            Last updated by {updaterLabel} on {formatDate(updatedAt)}
-          </Text>
-        )}
+        {/* With a photo: the photo (320×320) on the left, the info on the right. */}
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "var(--mp-spacing-8)" }}>
+          {photo && <ItemPhoto src={photo.src} name={photo.name} />}
+          <div style={{ flex: "1 1 320px", minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+            <InfoList rows={infoRows} />
+            {updaterLabel && (
+              <Text size="body-small" style={{ color: "var(--mp-colors-text-secondary)" }}>
+                Last updated by {updaterLabel} on {formatDate(updatedAt)}
+              </Text>
+            )}
+          </div>
+        </div>
       </DetailSection>
       {stockMode !== "none" && (
         <DetailSection title="Stock">
