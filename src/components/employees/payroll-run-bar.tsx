@@ -2,7 +2,18 @@
 
 import { useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Button, Select, toast } from "@/pixel";
+import {
+  Button,
+  ButtonGroup,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  Select,
+  toast,
+} from "@/pixel";
 import { runPayroll, confirmPayrollRun, sendPayslips } from "@/app/actions/payroll-run";
 
 /** The payroll period picker (?ym=YYYY-MM) for the filter bar. */
@@ -34,6 +45,8 @@ export function PayrollMonthSelect({
 
 type Step = "run" | "confirm" | "send";
 
+const MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
 /**
  * The payroll run's title-bar actions, one step at a time: Run payroll (no
  * run yet) → Re-run preview + Confirm payroll (preview) → Send payslips
@@ -61,12 +74,15 @@ export function PayrollRunActions({
   const router = useRouter();
   const [pending, start] = useTransition();
   const [busy, setBusy] = useState<Step | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const periodLabel = `${MONTH[anchorMonth]} ${anchorYear}`;
 
-  function run(step: Step, fn: () => Promise<{ ok: boolean; error?: string }>, ok: string) {
+  function run(step: Step, fn: () => Promise<{ ok: boolean; error?: string }>, ok: string, after?: () => void) {
     setBusy(step);
     start(async () => {
       const res = await fn();
       setBusy(null);
+      after?.();
       if (!res.ok) {
         // A failed run / confirm / send has no field to show it next to.
         toast.error(res.error ?? "Something went wrong"); // pixel-police-allow-toast-error
@@ -92,12 +108,38 @@ export function PayrollRunActions({
       )}
 
       {canEdit && status === "draft" && runId && (
-        <Button
-          isLoading={loading("confirm")}
-          onClick={() => run("confirm", () => confirmPayrollRun(runId), "Payroll confirmed")}
-        >
-          Confirm payroll
-        </Button>
+        <>
+          <Button onClick={() => setConfirmOpen(true)}>Confirm payroll</Button>
+          {/* Confirming locks the period, so ask first. */}
+          <Modal isOpen={confirmOpen} onClose={() => setConfirmOpen(false)} size="sm">
+            <ModalContent>
+              <ModalHeader>
+                Confirm payroll for {periodLabel}?
+                <ModalCloseButton />
+              </ModalHeader>
+              <ModalBody>
+                The payroll for {periodLabel} will be locked and can&apos;t be re-run. After that, you can send the
+                payslips to crew.
+              </ModalBody>
+              <ModalFooter>
+                <ButtonGroup footer>
+                  <Button type="button" variant="ghost" onClick={() => setConfirmOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    isLoading={loading("confirm")}
+                    onClick={() =>
+                      run("confirm", () => confirmPayrollRun(runId), "Payroll confirmed", () => setConfirmOpen(false))
+                    }
+                  >
+                    Confirm payroll
+                  </Button>
+                </ButtonGroup>
+              </ModalFooter>
+            </ModalContent>
+          </Modal>
+        </>
       )}
 
       {canEdit && status === "finalized" && runId && !sentAt && (
