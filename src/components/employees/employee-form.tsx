@@ -525,100 +525,101 @@ export function EmployeeForm({
                 return (
                   <Fragment key={i}>
                     {i > 0 && <Divider />}
-                    {/* One component, all within half the form (3 of 6 columns): the
-                        select, then Amount and Rate side by side. The remove button
-                        sits just outside, to the right of the select. */}
+                    {/* One component: its number pill in a column of its own on the
+                        left, then the select and Amount + Rate, ending on the half-form
+                        line (3 of 6 columns). The remove button sits just outside, to
+                        the right of the select. */}
                     <div
                       style={{
                         display: "flex",
-                        flexDirection: "column",
+                        alignItems: "flex-start",
                         gap: "var(--mp-spacing-3)",
                         width: "calc((100% - var(--mp-spacing-6)) / 2)",
                       }}
                     >
-                      <div style={{ position: "relative" }}>
-                        <FormControl
-                          label={
-                            // The component's number as a blue pill, then "Component".
-                            <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
-                              <Badge variant="tableStatus" color="information">
-                                {i + 1}
-                              </Badge>
-                              Component
-                            </span>
-                          }
-                          htmlFor={`component-${i}`}
-                        >
-                          <Select
-                            id={`component-${i}`}
-                            placeholder="Select component"
-                            value={row.allowance_id}
-                            isFullWidth
-                            onChange={(e) => updateRow(i, { allowance_id: e.target.value })}
-                            options={opts.map((a) => ({
-                              value: a.id,
-                              label: `${a.name} · ${a.type === "deduction" ? "Deduction" : "Earning"}`,
-                            }))}
-                          />
-                        </FormControl>
-                        <div style={{ position: "absolute", bottom: 0, left: "calc(100% + var(--mp-spacing-2))" }}>
-                          <Tooltip content="Remove component">
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              iconOnly
-                              aria-label={`Remove ${componentName}`}
-                              onClick={() => setAllowanceRows((rows) => rows.filter((_, j) => j !== i))}
-                            >
-                              <Icon size="sm">
-                                <CircleMinus />
-                              </Icon>
-                            </Button>
-                          </Tooltip>
-                        </div>
+                      {/* Fixed width so every component's fields line up, whatever the number. */}
+                      <div style={{ flex: "none", width: "var(--mp-spacing-6)", display: "flex", justifyContent: "center" }}>
+                        <Badge variant="tableStatus" color="information">
+                          {i + 1}
+                        </Badge>
                       </div>
-
-                      {isFormula ? (
-                        <Text size="body-small" style={secondary}>
-                          Auto calculated. This component has a formula, so its amount is worked out when payroll runs.
-                        </Text>
-                      ) : (
-                        <>
-                          <FormRow>
-                            <FormControl label="Amount" htmlFor={`component-${i}-amount`}>
-                              <Input
-                                id={`component-${i}-amount`}
-                                inputMode="numeric"
-                                prefix="Rp"
-                                value={String(row.amount ?? "")}
-                                isFullWidth
-                                onChange={(e) => updateRow(i, { amount: Number(cleanDecimal(e.target.value, true)) || 0 })}
-                              />
-                            </FormControl>
-                            <FormControl label="Rate" htmlFor={`component-${i}-rate`}>
-                              <Select
-                                id={`component-${i}-rate`}
-                                value={unit}
-                                isFullWidth
-                                onChange={(e) => updateRow(i, { rate_unit: e.target.value as "day" | "week" | "month" })}
-                                options={RATE_UNIT_OPTIONS}
-                              />
-                            </FormControl>
-                          </FormRow>
-                          {unit === "day" && (
-                            <Checkbox
-                              label="Per attendance"
-                              description={
-                                row.per_attendance
-                                  ? "Paid only for days the crew clocked in. Absent days and day off earn nothing."
-                                  : "Paid for every working day in the period, regardless of attendance."
-                              }
-                              checked={!!row.per_attendance}
-                              onChange={(e) => updateRow(i, { per_attendance: e.target.checked })}
+                      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+                        <div style={{ position: "relative" }}>
+                          <FormControl
+                            label="Component"
+                            htmlFor={`component-${i}`}
+                          >
+                            <Select
+                              id={`component-${i}`}
+                              placeholder="Select component"
+                              value={row.allowance_id}
+                              isFullWidth
+                              onChange={(e) => updateRow(i, { allowance_id: e.target.value })}
+                              options={opts.map((a) => ({
+                                value: a.id,
+                                label: `${a.name} · ${a.type === "deduction" ? "Deduction" : "Earning"}`,
+                              }))}
                             />
-                          )}
-                        </>
-                      )}
+                          </FormControl>
+                          <div style={{ position: "absolute", bottom: 0, left: "calc(100% + var(--mp-spacing-2))" }}>
+                            <Tooltip content="Remove component">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                iconOnly
+                                aria-label={`Remove ${componentName}`}
+                                onClick={() => setAllowanceRows((rows) => rows.filter((_, j) => j !== i))}
+                              >
+                                <Icon size="sm">
+                                  <CircleMinus />
+                                </Icon>
+                              </Button>
+                            </Tooltip>
+                          </div>
+                        </div>
+
+                        {isFormula ? (
+                          <Text size="body-small" style={secondary}>
+                            Auto calculated. This component has a formula, so its amount is worked out when payroll runs.
+                          </Text>
+                        ) : (
+                          <>
+                            <FormRow>
+                              <FormControl label="Amount" htmlFor={`component-${i}-amount`}>
+                                <Input
+                                  id={`component-${i}-amount`}
+                                  inputMode="numeric"
+                                  prefix="Rp"
+                                  value={String(row.amount ?? "")}
+                                  isFullWidth
+                                  onChange={(e) => updateRow(i, { amount: Number(cleanDecimal(e.target.value, true)) || 0 })}
+                                />
+                              </FormControl>
+                              <FormControl label="Rate" htmlFor={`component-${i}-rate`}>
+                                <Select
+                                  id={`component-${i}-rate`}
+                                  value={unit}
+                                  isFullWidth
+                                  onChange={(e) => updateRow(i, { rate_unit: e.target.value as "day" | "week" | "month" })}
+                                  options={RATE_UNIT_OPTIONS}
+                                />
+                              </FormControl>
+                            </FormRow>
+                            {unit === "day" && (
+                              <Checkbox
+                                label="Per attendance"
+                                description={
+                                  row.per_attendance
+                                    ? "Paid only for days the crew clocked in. Absent days and day off earn nothing."
+                                    : "Paid for every working day in the period, regardless of attendance."
+                                }
+                                checked={!!row.per_attendance}
+                                onChange={(e) => updateRow(i, { per_attendance: e.target.checked })}
+                              />
+                            )}
+                          </>
+                        )}
+                      </div>
                     </div>
                   </Fragment>
                 );
