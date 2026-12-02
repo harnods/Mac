@@ -62,7 +62,7 @@ export { CirclePlus } from './glyphs/CirclePlus';
 export { Clock } from './glyphs/Clock';
 export { Code } from './glyphs/Code';
 export { Copy } from './glyphs/Copy';
-export { Crown } from './glyphs/Crown';
+export { Crown } from './CrownIcon';
 export { Database } from './glyphs/Database';
 export { Download } from './glyphs/Download';
 export { ArrowDownToLine } from './glyphs/ArrowDownToLine';

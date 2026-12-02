@@ -157,7 +157,8 @@ export type UserWithRole = {
   full_name: string | null;
   role: string;
   is_owner: boolean;
-  last_sign_in_at: string | null;
+  /** Last sign-in or session refresh, whichever is later. */
+  last_active_at: string | null;
   /** The crew record this user is, if any (users need not be crew). */
   crew: { id: string; name: string; left: boolean } | null;
 };
@@ -170,7 +171,7 @@ export async function getUsersWithRoles(): Promise<UserWithRole[]> {
     .from("profiles")
     .select("id,email,full_name,role,is_owner")
     .order("full_name");
-  const profiles = (data ?? []) as Omit<UserWithRole, "last_sign_in_at" | "crew">[];
+  const profiles = (data ?? []) as Omit<UserWithRole, "last_active_at" | "crew">[];
 
   // Which users are crew (an employees row linked to the login).
   const { data: crewRows } = await supabase
@@ -183,18 +184,29 @@ export async function getUsersWithRoles(): Promise<UserWithRole[]> {
     crewByUser[c.user_id] = { id: c.id, name: c.name, left: crewHasLeft(c) };
   }
 
-  // Last sign-in is tracked in auth.users — read it with the service role.
-  const lastLogin: Record<string, string | null> = {};
-  try {
-    const { data: list } = await serviceClient().auth.admin.listUsers({ page: 1, perPage: 1000 });
-    for (const u of list?.users ?? []) lastLogin[u.id] = u.last_sign_in_at ?? null;
-  } catch {
-    // If the service role is unavailable, fall back to no last-login data.
+  // Last active = the later of the last password sign-in and the last session
+  // refresh (users_last_active, migration 20261202150000). The crew app keeps
+  // people signed in, so the sign-in time alone goes stale for daily users.
+  const lastActive: Record<string, string | null> = {};
+  const { data: activity, error: activityError } = await supabase.rpc("users_last_active");
+  if (!activityError) {
+    for (const a of (activity ?? []) as { user_id: string; last_active: string | null }[]) {
+      lastActive[a.user_id] = a.last_active;
+    }
+  } else {
+    // Function not deployed yet (e.g. production before the migration): fall
+    // back to the last password sign-in.
+    try {
+      const { data: list } = await serviceClient().auth.admin.listUsers({ page: 1, perPage: 1000 });
+      for (const u of list?.users ?? []) lastActive[u.id] = u.last_sign_in_at ?? null;
+    } catch {
+      // No service role either: leave it empty.
+    }
   }
 
   return profiles.map((p) => {
     const crew = crewByUser[p.id] ?? null;
-    return { ...p, last_sign_in_at: lastLogin[p.id] ?? null, crew };
+    return { ...p, last_active_at: lastActive[p.id] ?? null, crew };
   });
 }
 

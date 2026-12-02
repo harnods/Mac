@@ -23,7 +23,6 @@ import {
   TableHead,
   TableHeaderCell,
   TableRow,
-  Tag,
   Text,
   TextLink,
   UrlFilterSelect,
@@ -42,6 +41,7 @@ import {
 } from "@/app/actions/permissions";
 import { roleLabel, DEFAULT_CREW_PASSWORD } from "@/lib/permissions";
 import { formatDateTime } from "@/lib/format";
+import { Crown } from "@/pixel/icons";
 
 type Props = {
   roles: RoleWithPermissions[];
@@ -184,7 +184,7 @@ export function UsersRoleTable({ roles, users: initialUsers, currentUserId }: Pr
               <TableRow>
                 <TableHeaderCell>Name</TableHeaderCell>
                 <TableHeaderCell>Crew</TableHeaderCell>
-                <TableHeaderCell>Last login</TableHeaderCell>
+                <TableHeaderCell>Last active</TableHeaderCell>
                 <TableHeaderCell>Role</TableHeaderCell>
                 <TableHeaderCell aria-label="Actions" />
               </TableRow>
@@ -199,7 +199,14 @@ export function UsersRoleTable({ roles, users: initialUsers, currentUserId }: Pr
                         <Text as="span" size="body">
                           {user.full_name ?? "—"}
                         </Text>
-                        {user.is_owner && <Tag size="sm">Account owner</Tag>}
+                        {user.is_owner && (
+                          <Badge color="warning">
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-1)" }}>
+                              <Crown size={14} aria-hidden="true" />
+                              Account owner
+                            </span>
+                          </Badge>
+                        )}
                       </span>
                       <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
                         {user.email}
@@ -219,7 +226,7 @@ export function UsersRoleTable({ roles, users: initialUsers, currentUserId }: Pr
                       )}
                     </TableCell>
                     <TableCell className="pxl-datatable__td--nowrap">
-                      {user.last_sign_in_at ? formatDateTime(user.last_sign_in_at) : "Never"}
+                      {user.last_active_at ? formatDateTime(user.last_active_at) : "Never"}
                     </TableCell>
                     <TableCell>
                       {user.is_owner ? (
