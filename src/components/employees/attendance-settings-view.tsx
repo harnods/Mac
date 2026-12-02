@@ -80,12 +80,7 @@ export function AttendanceSettingsView({ settings }: { settings: AttendanceSetti
             rows={[
               {
                 label: "Working days per week",
-                value: (
-                  <WithHint
-                    value={`${workDays} of 7 days`}
-                    hint={`${workDays} working day${workDays === 1 ? "" : "s"} and ${7 - workDays} day off per week.`}
-                  />
-                ),
+                value: `${workDays} of 7 days`,
               },
               {
                 label: "Late tolerance",
@@ -237,8 +232,6 @@ export function EditAttendanceSettingsButton({ settings }: { settings: Attendanc
     });
   }
 
-  const days = Number(workingDays) || 0;
-
   return (
     <>
       <Button variant="secondary" onClick={openEdit}>
@@ -257,7 +250,6 @@ export function EditAttendanceSettingsButton({ settings }: { settings: Attendanc
                 <FormControl
                   label="Working days per week"
                   htmlFor="working-days"
-                  helpText={`${days} working day${days === 1 ? "" : "s"} and ${7 - days} day off per week.`}
                 >
                   <Input
                     id="working-days"
