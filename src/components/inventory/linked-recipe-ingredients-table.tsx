@@ -31,13 +31,15 @@ export function LinkedRecipeIngredientsTable({ ingredients }: { ingredients: Rec
               <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
               <TableHeaderCell>Ingredient</TableHeaderCell>
               <TableHeaderCell align="right">Qty</TableHeaderCell>
+              {/* Spacer: Qty sits right after the ingredient, the rest of the width is empty. */}
+              <TableHeaderCell aria-hidden="true" style={{ width: "100%" }} />
             </TableRow>
           </TableHead>
           <TableBody>
             {filtered.map((ri, idx) => (
               <TableRow key={ri.id}>
                 <TableCell align="right" className="pxl-datatable__index">{idx + 1}</TableCell>
-                <TableCell>
+                <TableCell className="pxl-datatable__td--nowrap">
                   {ri.item ? (
                     <Button variant="textLink" href={`/inventory/ingredients/${ri.item.id}`}>{ri.item.name}</Button>
                   ) : (
@@ -47,6 +49,7 @@ export function LinkedRecipeIngredientsTable({ ingredients }: { ingredients: Rec
                 <TableCell align="right" className="pxl-datatable__td--nowrap">
                   <Qty value={ri.quantity} unit={ri.unit} />
                 </TableCell>
+                <TableCell aria-hidden="true" />
               </TableRow>
             ))}
           </TableBody>
