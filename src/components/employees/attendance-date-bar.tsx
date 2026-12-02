@@ -88,7 +88,20 @@ export function AttendanceDateBar({ selectedDate, today }: { selectedDate: strin
             return {
               value: dateStr,
               label: (
-                <span style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+                // Today is boxed so it's easy to find.
+                <span
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    padding: "var(--mp-spacing-1) var(--mp-spacing-2)",
+                    borderRadius: "var(--mp-radii-md)",
+                    border:
+                      dateStr === today
+                        ? "var(--mp-border-widths-sm) solid var(--mp-colors-border-bold)"
+                        : "var(--mp-border-widths-sm) solid transparent",
+                  }}
+                >
                   <Text as="span" size="body-small" style={{ color: "var(--mp-colors-text-secondary)" }}>
                     {dateStr === today ? "Today" : WEEKDAY[weekday]}
                   </Text>
