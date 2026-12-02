@@ -35,14 +35,14 @@ const LATE_DIRECTION_OPTIONS = [
   { value: "before", label: "before shift start" },
 ];
 
-/** A titled group of fields in the edit drawer. */
+/** A titled group of fields in the edit drawer: 12px under the title, 20px between fields. */
 function FormSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+    <section style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
       <Text as="h3" size="h3" weight="semiBold">
         {title}
       </Text>
-      {children}
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>{children}</div>
     </section>
   );
 }
