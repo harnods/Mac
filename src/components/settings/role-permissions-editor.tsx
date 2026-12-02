@@ -3,7 +3,6 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  ActionsMenu,
   Badge,
   Banner,
   Button,
@@ -264,115 +263,6 @@ export function RolesTable({ roles }: { roles: RoleListRow[] }) {
   );
 }
 
-/** Rename a custom role: a one-field modal (Form.md), inline errors. */
-function RenameRoleModal({ role, open, onClose }: { role: RoleWithPermissions; open: boolean; onClose: () => void }) {
-  const router = useRouter();
-  const [name, setName] = useState(role.name);
-  const [error, setError] = useState<string | null>(null);
-  const [serverError, setServerError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
-
-  function close() {
-    setName(role.name);
-    setError(null);
-    setServerError(null);
-    onClose();
-  }
-
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!name.trim()) {
-      setError("You must fill in role name");
-      return;
-    }
-    start(async () => {
-      const res = await renameRole(role.id, name);
-      if (!res.ok) {
-        if (res.field === "name") setError(res.error);
-        else setServerError(res.error);
-        return;
-      }
-      toast.success("Changes saved");
-      onClose();
-      router.refresh();
-    });
-  }
-
-  return (
-    <Modal isOpen={open} onClose={close} size="md">
-      <ModalContent>
-        <ModalHeader>
-          Edit role
-          <ModalCloseButton />
-        </ModalHeader>
-        <form onSubmit={submit} noValidate>
-          <ModalBody>
-            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
-              {serverError && <Banner variant="danger">{serverError}</Banner>}
-              <FormControl
-                label="Role name"
-                htmlFor="edit-role-name"
-                isRequired
-                maxLength={ROLE_NAME_MAX}
-                valueLength={name.length}
-                isInvalid={!!error}
-                errorMessage={error}
-              >
-                <Input
-                  id="edit-role-name"
-                  value={name}
-                  maxLength={ROLE_NAME_MAX}
-                  isInvalid={!!error}
-                  isFullWidth
-                  autoFocus
-                  onChange={(e) => {
-                    setName(e.target.value);
-                    setError(null);
-                  }}
-                />
-              </FormControl>
-            </div>
-          </ModalBody>
-          <ModalFooter>
-            <ButtonGroup footer>
-              <Button type="button" variant="ghost" onClick={close}>
-                Cancel
-              </Button>
-              <Button type="submit" isLoading={pending}>
-                Save changes
-              </Button>
-            </ButtonGroup>
-          </ModalFooter>
-        </form>
-      </ModalContent>
-    </Modal>
-  );
-}
-
-/**
- * The role page's title-bar "Actions" (custom roles only): Edit (rename), then
- * Delete — offered once nobody holds the role.
- */
-export function RoleDetailActions({ role, userCount }: { role: RoleWithPermissions; userCount: number }) {
-  const router = useRouter();
-  const [editOpen, setEditOpen] = useState(false);
-  const del = useDeleteRole(() => router.push(LIST));
-  if (role.is_system) return null;
-  return (
-    <>
-      <ActionsMenu
-        variant="secondary"
-        groups={[
-          [{ label: "Edit", onClick: () => setEditOpen(true) }],
-          [{ label: "Delete", onClick: () => del.ask(role), hidden: userCount > 0 }],
-        ]}
-      />
-      <RenameRoleModal key={role.name} role={role} open={editOpen} onClose={() => setEditOpen(false)} />
-      {del.modal}
-    </>
-  );
-}
-
 type PermissionModules = typeof PERMISSION_MODULES;
 type PermissionLabelsType = typeof PERMISSION_LABELS;
 
@@ -389,10 +279,37 @@ export function RoleAccessEditor({
   permissionModules: PermissionModules;
   permissionLabels: PermissionLabelsType;
 }) {
+  const router = useRouter();
   const [role, setRole] = useState(initialRole);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [name, setName] = useState(initialRole.name);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [savingName, startSavingName] = useTransition();
   const locked = isSuperRole(role.name);
+
+  // The name saves when you leave the field (or press Enter), like the
+  // toggles and ticks below; default roles keep their names.
+  function saveName() {
+    const next = name.trim();
+    if (role.is_system || next === role.name) return;
+    if (!next) {
+      setNameError("You must fill in role name");
+      return;
+    }
+    startSavingName(async () => {
+      const res = await renameRole(role.id, next);
+      if (!res.ok) {
+        if (res.field === "name") setNameError(res.error);
+        else setError(res.error);
+        return;
+      }
+      setRole((r) => ({ ...r, name: next }));
+      setName(next);
+      toast.success("Changes saved");
+      router.refresh(); // the title and breadcrumb show the new name
+    });
+  }
 
   function togglePermission(key: PermissionKey) {
     if (locked) return;
@@ -433,8 +350,39 @@ export function RoleAccessEditor({
         </Banner>
       )}
 
-      {/* App access lives on the role; the crew app needs no setting (every crew has it). */}
-      <DetailSection title="App access">
+      {/* The role: its name, then back-office access (the crew app needs no
+          setting — every crew has it). */}
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)", maxWidth: "var(--form-max-width)" }}>
+        <FormControl
+          label="Role name"
+          htmlFor="role-name"
+          isRequired
+          maxLength={ROLE_NAME_MAX}
+          valueLength={name.length}
+          isInvalid={!!nameError}
+          errorMessage={nameError ?? undefined}
+          helpText={role.is_system ? "Super admin and Crew are default roles; their names can't change." : undefined}
+        >
+          <Input
+            id="role-name"
+            value={role.is_system ? roleLabel(role.name) : name}
+            maxLength={ROLE_NAME_MAX}
+            isFullWidth
+            disabled={role.is_system || savingName}
+            isInvalid={!!nameError}
+            onChange={(e) => {
+              setName(e.target.value);
+              setNameError(null);
+            }}
+            onBlur={saveName}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                saveName();
+              }
+            }}
+          />
+        </FormControl>
         <Toggle
           label="Back office"
           description="Users with this role can sign in to the back office. Every crew can always use the crew app."
@@ -442,7 +390,7 @@ export function RoleAccessEditor({
           disabled={isPending || locked}
           onChange={(e) => toggleBackoffice(e.target.checked)}
         />
-      </DetailSection>
+      </div>
 
       {/* Permissions per product (Orders / Store / HR); one row per module, its
           permissions side by side. */}
