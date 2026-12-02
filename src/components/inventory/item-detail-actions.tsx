@@ -19,6 +19,8 @@ import type { ItemTypeSlug } from "@/lib/item-types";
  * details-page-format.md § C): a primary "Actions" menu — Edit, the product's
  * Publish / Set as draft when it has a status, then Delete (confirm first).
  * Edit and Publish / Set as draft need `canEdit`; Delete needs `canDelete`.
+ * A product with sales gets Archive instead of Delete; an archived one only
+ * Unarchive.
  */
 export function ItemDetailActions({
   itemTypeSlug,
@@ -28,13 +30,16 @@ export function ItemDetailActions({
   productStatus,
   canEdit = true,
   canDelete = true,
+  hasSales = false,
 }: {
   itemTypeSlug: ItemTypeSlug | "prep-items";
   itemId: string;
   name: string;
   backUrl: string;
-  /** Products only: adds Publish / Set as draft. */
-  productStatus?: "active" | "draft";
+  /** Products only: adds Publish / Set as draft (or Unarchive when archived). */
+  productStatus?: "active" | "draft" | "archived";
+  /** A product with sales can't be deleted: Archive takes Delete's place. */
+  hasSales?: boolean;
   /** Shows Edit (and Publish / Set as draft). */
   canEdit?: boolean;
   /** Shows Delete. */
@@ -45,9 +50,12 @@ export function ItemDetailActions({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [, start] = useTransition();
 
-  function toggleStatus() {
+  const archived = productStatus === "archived";
+  // Sold products are archived, never deleted (their sales history stays).
+  const archiveInstead = !!productStatus && hasSales;
+
+  function changeStatus(next: "active" | "draft" | "archived") {
     setOpen(false);
-    const next = productStatus === "draft" ? "active" : "draft";
     start(async () => {
       const res = await setProductStatus(itemId, next);
       if (!res.ok) {
@@ -56,7 +64,15 @@ export function ItemDetailActions({
         toast.error(res.error); // pixel-police-allow-toast-error
         return;
       }
-      toast.success(next === "active" ? "Product published" : "Product set as draft");
+      toast.success(
+        next === "archived"
+          ? "Product archived"
+          : archived
+            ? "Product unarchived"
+            : next === "active"
+              ? "Product published"
+              : "Product set as draft",
+      );
       router.refresh();
     });
   }
@@ -77,7 +93,7 @@ export function ItemDetailActions({
           </Button>
         }
       >
-        {canEdit && (
+        {canEdit && !archived && (
           <PopoverListItem
             onClick={() => {
               setOpen(false);
@@ -87,12 +103,20 @@ export function ItemDetailActions({
             Edit
           </PopoverListItem>
         )}
-        {canEdit && productStatus && (
-          <PopoverListItem onClick={toggleStatus}>
+        {canEdit && productStatus && !archived && (
+          <PopoverListItem onClick={() => changeStatus(productStatus === "draft" ? "active" : "draft")}>
             {productStatus === "draft" ? "Publish" : "Set as draft"}
           </PopoverListItem>
         )}
-        {canDelete && (
+        {/* Unarchive brings it back as a draft: publishing it again is a separate step. */}
+        {canEdit && archived && <PopoverListItem onClick={() => changeStatus("draft")}>Unarchive</PopoverListItem>}
+        {canEdit && archiveInstead && !archived && (
+          <>
+            <PopoverDivider />
+            <PopoverListItem onClick={() => changeStatus("archived")}>Archive</PopoverListItem>
+          </>
+        )}
+        {canDelete && !archiveInstead && (
           <>
             {canEdit && <PopoverDivider />}
             <PopoverListItem
@@ -107,7 +131,7 @@ export function ItemDetailActions({
         )}
       </Popover>
 
-      {canDelete && (
+      {canDelete && !archiveInstead && (
         <ItemDeleteDialog id={itemId} name={name} open={deleteOpen} onOpenChange={setDeleteOpen} redirectAfter={backUrl} />
       )}
     </>

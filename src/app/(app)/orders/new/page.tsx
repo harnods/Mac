@@ -42,7 +42,7 @@ export default async function ManualOrderPage({
     .eq("is_sellable", true)
     .is("deleted_at", null)
     // Draft products are never on the menu, whatever On menu says.
-    .or("status.is.null,status.neq.draft")
+    .or("status.is.null,status.eq.active")
     .order("name");
 
   const rows = (data ?? []) as unknown as Row[];

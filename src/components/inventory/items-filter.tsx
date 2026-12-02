@@ -17,11 +17,14 @@ export function ItemsFilter({
   label = "items",
   itemTypeSlug,
   columnFlags,
+  showStatus = false,
 }: {
   categories: Pick<Category, "id" | "name">[];
   label?: string;
   itemTypeSlug: ItemTypeSlug;
   columnFlags: ItemColumnFlags;
+  /** Products: Active / Draft / Archived (archived are hidden until chosen). */
+  showStatus?: boolean;
 }) {
   const columns = getItemColumns(columnFlags);
   const { isVisible, toggle } = useColumnVisibility(`items-${itemTypeSlug}`, columns);
@@ -29,12 +32,27 @@ export function ItemsFilter({
   return (
     <FilterBar
       left={
-        categories.length > 0 ? (
-          <UrlFilterSelect
-            param="cat"
-            placeholder="Category"
-            options={categories.map((c) => ({ value: c.id, label: c.name }))}
-          />
+        categories.length > 0 || showStatus ? (
+          <>
+            {categories.length > 0 && (
+              <UrlFilterSelect
+                param="cat"
+                placeholder="Category"
+                options={categories.map((c) => ({ value: c.id, label: c.name }))}
+              />
+            )}
+            {showStatus && (
+              <UrlFilterSelect
+                param="status"
+                placeholder="Status"
+                options={[
+                  { value: "active", label: "Active" },
+                  { value: "draft", label: "Draft" },
+                  { value: "archived", label: "Archived" },
+                ]}
+              />
+            )}
+          </>
         ) : null
       }
       right={

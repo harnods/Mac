@@ -207,7 +207,13 @@ export default async function ItemDetailPage({
     <Page
       title={item.name}
       breadcrumb={[{ label: config.label, href: `/inventory/${itemType}` }]}
-      titleAdornment={item.status === "draft" ? <Badge variant="additionalInformation" color={badgeColor("draft")}>Draft</Badge> : undefined}
+      titleAdornment={
+        item.status === "draft" || item.status === "archived" ? (
+          <Badge variant="additionalInformation" color={badgeColor(item.status)}>
+            {item.status === "draft" ? "Draft" : "Archived"}
+          </Badge>
+        ) : undefined
+      }
       actions={
         perms.edit || perms.delete ? (
           <ItemDetailActions
@@ -217,9 +223,10 @@ export default async function ItemDetailPage({
             backUrl={`/inventory/${itemType}`}
             productStatus={
               config.dbType === "product" && item.status != null
-                ? ((item.status ?? "active") as "active" | "draft")
+                ? ((item.status ?? "active") as "active" | "draft" | "archived")
                 : undefined
             }
+            hasSales={productSales.length > 0}
             canEdit={perms.edit}
             canDelete={perms.delete}
           />

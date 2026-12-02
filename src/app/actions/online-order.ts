@@ -79,7 +79,7 @@ export async function createOnlineOrder(input: {
   const ids = [...new Set(wanted.map((i) => i.itemId))];
   const { data: prods } = await db.from("items").select("id,name,sell_price,is_sellable,deleted_at,status").in("id", ids);
   const valid = new Map((((prods ?? []) as { id: string; name: string; sell_price: number | null; is_sellable: boolean; deleted_at: string | null; status: string | null }[])
-    .filter((p) => p.is_sellable && !p.deleted_at && p.status !== "draft").map((p) => [p.id, p])));
+    .filter((p) => p.is_sellable && !p.deleted_at && (p.status ?? "active") === "active").map((p) => [p.id, p])));
 
   const lines = wanted
     .map((w) => { const p = valid.get(w.itemId); if (!p) return null; const qty = Math.min(99, Math.max(1, Math.floor(w.qty))); const unit = Number(p.sell_price ?? 0); return { item_id: p.id, name_snapshot: p.name, unit_price: unit, qty, line_total: unit * qty }; })

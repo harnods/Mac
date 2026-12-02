@@ -23,10 +23,10 @@ export default async function ItemTypePage({
   searchParams,
 }: {
   params: Promise<{ itemType: string }>;
-  searchParams: Promise<{ q?: string; cat?: string; page?: string; size?: string }>;
+  searchParams: Promise<{ q?: string; cat?: string; status?: string; page?: string; size?: string }>;
 }) {
   const { itemType } = await params;
-  const { q = "", cat, page: rawPageStr, size: rawSizeStr } = await searchParams;
+  const { q = "", cat, status, page: rawPageStr, size: rawSizeStr } = await searchParams;
   const rawPage = Number(rawPageStr ?? 1);
   const page = Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1;
   const PAGE_SIZE = parsePageSize(rawSizeStr);
@@ -74,7 +74,8 @@ export default async function ItemTypePage({
   const viewCost = canViewCost(profile);
   const showCost = config.showCost && viewCost;
   const showDefaultCost = config.showDefaultCost && viewCost;
-  const isFiltered = !!q.trim() || !!cat;
+  const statusFilter = config.dbType === "product" && (status === "active" || status === "draft" || status === "archived") ? status : null;
+  const isFiltered = !!q.trim() || !!cat || !!statusFilter;
 
   let query = supabase
     .from("items")
@@ -92,6 +93,10 @@ export default async function ItemTypePage({
 
   if (q.trim()) query = query.ilike("name", `%${q.trim()}%`);
   if (cat) query = query.eq("category_id", cat);
+  // Archived products stay out of the list unless the Status filter asks for them.
+  if (config.dbType === "product") {
+    query = statusFilter ? query.eq("status", statusFilter) : query.neq("status", "archived");
+  }
 
   // For products, resolve their linked product-recipes up front (with station) so
   // we can badge them AND hide products whose recipe station this role can't
@@ -175,6 +180,7 @@ export default async function ItemTypePage({
               categories={cats}
               label={entities}
               itemTypeSlug={itemType as ItemTypeSlug}
+              showStatus={config.dbType === "product"}
               columnFlags={{
                 showBrand: config.dbType === "supply",
                 showCategory: config.hasCategories,

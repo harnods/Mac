@@ -284,7 +284,16 @@ export async function updateItem(id: string, input: unknown): Promise<ActionResu
   return { ok: true };
 }
 
-export async function deleteItem(id: string): Promise<ActionResult> {
+/** Product ids (of `ids`) that appear on a sales entry: those can't be deleted, only archived. */
+async function soldProductIds(supabase: Awaited<ReturnType<typeof createClient>>, ids: string[]): Promise<Set<string>> {
+  if (!ids.length) return new Set();
+  const { data } = await supabase.from("sales_entry_items").select("product_id").in("product_id", ids);
+  return new Set((data ?? []).map((r: { product_id: string }) => r.product_id));
+}
+
+export type DeleteItemResult = ActionResult | { ok: false; error: string; archivable: true };
+
+export async function deleteItem(id: string): Promise<DeleteItemResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
 
@@ -293,6 +302,9 @@ export async function deleteItem(id: string): Promise<ActionResult> {
   const { data: existing } = await supabase.from("items").select("type").eq("id", id).maybeSingle();
   if (!existing) return { ok: false, error: "Item not found" };
   if (!itemPerms(profile, existing.type).delete) return { ok: false, error: "No permission" };
+  if (existing.type === "product" && (await soldProductIds(supabase, [id])).size > 0) {
+    return { ok: false, archivable: true, error: "This product has sales, so it can't be deleted. Archive it instead." };
+  }
 
   // Soft-delete: preserve references in purchases, recipes, purchase requests
   const { error } = await supabase
@@ -545,7 +557,7 @@ export async function updateProductItem(id: string, input: unknown): Promise<Act
   return { ok: true };
 }
 
-export async function setProductStatus(id: string, status: "active" | "draft"): Promise<ActionResult> {
+export async function setProductStatus(id: string, status: "active" | "draft" | "archived"): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
   if (!can(profile, P.PRODUCTS_EDIT)) return { ok: false, error: "No permission" };
@@ -847,6 +859,15 @@ export async function bulkDeleteItems(ids: string[]): Promise<ActionResult> {
 
   const supabase = await createClient();
   if (!(await canOnAllItemTypes(profile, supabase, ids, "delete"))) return { ok: false, error: "No permission" };
+  const sold = (await soldProductIds(supabase, ids)).size;
+  if (sold > 0) {
+    return {
+      ok: false,
+      error: sold === 1
+        ? "1 selected product has sales, so it can't be deleted. Archive it from its page instead."
+        : `${sold} selected products have sales, so they can't be deleted. Archive them from their pages instead.`,
+    };
+  }
   const { error } = await supabase
     .from("items")
     .update({ deleted_at: new Date().toISOString(), updated_by: profile.id })

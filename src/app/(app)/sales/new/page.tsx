@@ -19,6 +19,7 @@ export default async function NewSalesEntryPage() {
     .select("id, name, unit, sell_price")
     .eq("type", "product")
     .is("deleted_at", null)
+    .neq("status", "archived")
     .order("name");
 
   const products = (data ?? []) as { id: string; name: string; unit: string; sell_price: number | null }[];

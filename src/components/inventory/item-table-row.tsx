@@ -116,7 +116,7 @@ export function ItemTableRow({
   // item shown in the Products list) — route it to its own detail/edit pages.
   const rowSlug = item.type === "prep_item" ? "prep-items" : itemTypeSlug;
   const href = `/inventory/${rowSlug}/${item.id}`;
-  const isDraft = (item as ItemWithCategory & { status?: string }).status === "draft";
+  const rowStatus = (item as ItemWithCategory & { status?: string }).status;
 
   const go = (to: string) => {
     setMenuOpen(false);
@@ -152,7 +152,9 @@ export function ItemTableRow({
               >
                 {item.name}
               </TextLink>
-              {isDraft && <Badge color={badgeColor("draft")}>Draft</Badge>}
+              {(rowStatus === "draft" || rowStatus === "archived") && (
+                <Badge color={badgeColor(rowStatus)}>{rowStatus === "draft" ? "Draft" : "Archived"}</Badge>
+              )}
             </span>
           </TableSelectLead>
         </TableCell>

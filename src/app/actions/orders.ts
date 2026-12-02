@@ -67,8 +67,8 @@ export async function createCustomerOrder(raw: unknown): Promise<CreateOrderResu
 
   if (prodError) return { ok: false, error: prodError.message };
 
-  // Sellable, not deleted, and not a draft (drafts are never orderable).
-  const valid = (products ?? []).filter((p) => p.is_sellable && !p.deleted_at && p.status !== "draft");
+  // Sellable, not deleted, and active (drafts and archived products are never orderable).
+  const valid = (products ?? []).filter((p) => p.is_sellable && !p.deleted_at && (p.status ?? "active") === "active");
   if (valid.length === 0) return { ok: false, error: "None of the selected products are available" };
 
   let customerId: string | null = null;
