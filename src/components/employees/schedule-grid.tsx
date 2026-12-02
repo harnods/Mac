@@ -33,15 +33,6 @@ function eachDay(startISO: string, endISO: string) {
   return out;
 }
 
-/** The crew column stays put while the days scroll sideways. */
-const stickyHead: CSSProperties = { left: 0, zIndex: 2 };
-const stickyCell: CSSProperties = {
-  position: "sticky",
-  left: 0,
-  zIndex: 1,
-  background: "var(--mp-colors-background-stage)",
-  borderRight: "var(--mp-border-widths-sm) solid var(--mp-colors-border-default)",
-};
 const danger: CSSProperties = { color: "var(--mp-colors-text-danger)" };
 const secondary: CSSProperties = { color: "var(--mp-colors-text-secondary)" };
 
@@ -150,7 +141,7 @@ export function ScheduleGrid({
         <Table aria-label="Shift schedule">
           <TableHead>
             <TableRow>
-              <TableHeaderCell style={stickyHead}>Crew</TableHeaderCell>
+              <TableHeaderCell className="pxl-datatable__sticky-col">Crew</TableHeaderCell>
               {days.map((day) => {
                 const { wd, dm } = label(day);
                 const isToday = day === today;
@@ -170,7 +161,7 @@ export function ScheduleGrid({
           <TableBody>
             {visibleCrew.map((c) => (
               <TableRow key={c.id}>
-                <TableCell className="pxl-datatable__td--nowrap" style={stickyCell}>
+                <TableCell className="pxl-datatable__td--nowrap pxl-datatable__sticky-col">
                   {/* The crew's name with their job position underneath. */}
                   <Text as="span" style={{ display: "block" }}>
                     <CrewName id={c.id} name={c.name} />

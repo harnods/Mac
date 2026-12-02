@@ -45,15 +45,6 @@ function shiftLabel(s: ShiftOpt) {
   return s.start_time && s.end_time ? `${s.name} (${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)})` : s.name;
 }
 
-/** The crew column stays put while the weekdays scroll sideways. */
-const stickyHead: CSSProperties = { left: 0, zIndex: 2 };
-const stickyCell: CSSProperties = {
-  position: "sticky",
-  left: 0,
-  zIndex: 1,
-  background: "var(--mp-colors-background-stage)",
-  borderRight: "var(--mp-border-widths-sm) solid var(--mp-colors-border-default)",
-};
 const secondary: CSSProperties = { color: "var(--mp-colors-text-secondary)" };
 
 /**
@@ -246,7 +237,7 @@ export function RosterBuilder({
         <Table aria-label="Weekly shifts">
           <TableHead>
             <TableRow>
-              <TableHeaderCell style={stickyHead}>Crew</TableHeaderCell>
+              <TableHeaderCell className="pxl-datatable__sticky-col">Crew</TableHeaderCell>
               {WD.map((d) => (
                 <TableHeaderCell key={d}>{d}</TableHeaderCell>
               ))}
@@ -255,7 +246,7 @@ export function RosterBuilder({
           <TableBody>
             {crew.map((c) => (
               <TableRow key={c.id}>
-                <TableCell className="pxl-datatable__td--nowrap" style={stickyCell}>
+                <TableCell className="pxl-datatable__td--nowrap pxl-datatable__sticky-col">
                   <CrewName id={c.id} name={c.name} />
                 </TableCell>
                 {WD.map((d, w) => (

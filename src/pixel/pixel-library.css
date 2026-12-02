@@ -6133,6 +6133,22 @@ button.pxl-upload-list__name:hover {
   margin-block: -8px;
 }
 
+/* A sticky first column (the crew in a schedule grid) that stays put while
+   the rest scrolls sideways. Its right line is an inset shadow, not a border:
+   a collapsed table border belongs to the grid and doesn't stick with the
+   cell, so it vanished on scroll. 1.5px (--mp-border-widths-md). */
+.pxl-datatable__sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--mp-colors-background-stage);
+  box-shadow: inset calc(var(--mp-border-widths-md) * -1) 0 0 var(--mp-colors-border-default);
+}
+.pxl-datatable__th.pxl-datatable__sticky-col {
+  z-index: 2;
+  background: var(--mp-background-neutral-hovered);
+}
+
 /* A cell's caption (the second line) is secondary text, app-wide. */
 .pxl-datatable__td .pxl-datatable__sub {
   color: var(--mp-colors-text-secondary);
