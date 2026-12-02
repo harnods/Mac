@@ -6,12 +6,11 @@ import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
 import { payrollPeriod } from "@/lib/payroll";
 import { activeSettingsVersion } from "@/lib/payroll-settings";
-import { activeOvertimeVersion } from "@/lib/overtime";
+import { activeOvertimeVersion, pickOvertimeRule, type OvertimeCriteria } from "@/lib/overtime";
 import { computePayslip, type CalcAttendance, type ComponentMeta, type FormulaBasis } from "@/lib/payroll-calc";
 import { getAttendanceSettings } from "@/app/actions/attendance";
 import type {
   PayrollSettingsVersion,
-  OvertimeCompensation,
   OvertimeCompensationVersion,
   PayrollRun,
   Payslip,
@@ -38,7 +37,10 @@ type CrewRow = {
   salary_unit: "day" | "month" | null;
   daily_allowance: number | null;
   allowances: EmployeeAllowance[] | null;
+  department_id: string | null;
+  job_position_id: string | null;
   job_level_id: string | null;
+  employment_status_id: string | null;
   join_date: string | null;
   termination_date: string | null;
   last_day: string | null;
@@ -73,13 +75,13 @@ export async function runPayroll(anchorYear: number, anchorMonth: number): Promi
     (() => {
       const q = supabase
         .from("employees")
-        .select("id,name,basic_salary,salary_unit,daily_allowance,allowances,job_level_id,join_date,termination_date,last_day,employment_statuses(name)")
+        .select("id,name,basic_salary,salary_unit,daily_allowance,allowances,department_id,job_position_id,job_level_id,employment_status_id,join_date,termination_date,last_day,employment_statuses(name)")
         .is("deleted_at", null);
       return q;
     })(),
     supabase.from("allowances").select("id,name,type"),
     supabase.from("payroll_component_versions").select("component_id,effective_date,formula_basis,formula_rate"),
-    supabase.from("overtime_compensations").select("id,job_level_id"),
+    supabase.from("overtime_compensations").select("id,department_id,job_position_id,job_level_id,employment_status_id"),
     supabase.from("overtime_compensation_versions").select("id,compensation_id,effective_date,amount_per_hour,cap_hours,max_hours_per_day,created_by,created_at"),
     supabase
       .from("attendance")
@@ -133,12 +135,14 @@ export async function runPayroll(anchorYear: number, anchorMonth: number): Promi
     list.push(v);
     otByComp.set(v.compensation_id, list);
   }
-  const overtimeByLevel = new Map<string, { compensation_id: string; amount_per_hour: number; cap_hours: boolean; max_hours_per_day: number }>();
-  for (const c of (otComps ?? []) as Pick<OvertimeCompensation, "id" | "job_level_id">[]) {
-    if (!c.job_level_id) continue;
+  // Each overtime setting with its version in effect at period end; a crew
+  // gets the most specific setting that matches them (lib/overtime.ts).
+  const overtimeRules = ((otComps ?? []) as (OvertimeCriteria & { id: string })[]).flatMap((c) => {
     const active = activeOvertimeVersion(otByComp.get(c.id) ?? [], period.end);
-    if (active) overtimeByLevel.set(c.job_level_id, { compensation_id: c.id, amount_per_hour: active.amount_per_hour, cap_hours: active.cap_hours, max_hours_per_day: active.max_hours_per_day });
-  }
+    return active
+      ? [{ ...c, compensation_id: c.id, amount_per_hour: active.amount_per_hour, cap_hours: active.cap_hours, max_hours_per_day: active.max_hours_per_day }]
+      : [];
+  });
 
   // Attendance grouped by employee.
   const attByEmp = new Map<string, CalcAttendance[]>();
@@ -184,7 +188,10 @@ export async function runPayroll(anchorYear: number, anchorMonth: number): Promi
 
   for (const c of activeCrew) {
     const salaryPerDay = c.salary_unit === "day";
-    const overtime = c.job_level_id ? overtimeByLevel.get(c.job_level_id) ?? null : null;
+    const rule = pickOvertimeRule(overtimeRules, c);
+    const overtime = rule
+      ? { compensation_id: rule.compensation_id, amount_per_hour: rule.amount_per_hour, cap_hours: rule.cap_hours, max_hours_per_day: rule.max_hours_per_day }
+      : null;
     // Prorate to the crew's tenure within the period: joined mid-period → count
     // only from the join date; resigned mid-period → up to the last day.
     const effStart = c.join_date && c.join_date > period.start ? c.join_date : period.start;

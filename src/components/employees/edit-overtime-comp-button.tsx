@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ActionsMenu, Banner, DeleteConfirmModal, Text, toast } from "@/pixel";
+import type { OvertimeCriteriaOptions } from "@/lib/overtime";
 import { OvertimeCompDrawer, type OvertimePrefill } from "@/components/employees/overtime-comp-drawer";
 import { deleteOvertimeCompensation } from "@/app/actions/overtime";
 
@@ -13,13 +14,13 @@ import { deleteOvertimeCompensation } from "@/app/actions/overtime";
  */
 export function EditOvertimeCompButton({
   prefill,
-  jobLevels,
+  options,
   today,
   canEdit,
   canDelete,
 }: {
   prefill: OvertimePrefill;
-  jobLevels: { id: string; name: string }[];
+  options: OvertimeCriteriaOptions;
   today: string;
   canEdit: boolean;
   /** False too once a payroll run has used this setting. */
@@ -61,7 +62,7 @@ export function EditOvertimeCompButton({
           ],
         ]}
       />
-      <OvertimeCompDrawer open={open} onOpenChange={setOpen} jobLevels={jobLevels} prefill={prefill} today={today} />
+      <OvertimeCompDrawer open={open} onOpenChange={setOpen} options={options} prefill={prefill} today={today} />
       <DeleteConfirmModal
         isOpen={deleteOpen}
         onClose={() => setDeleteOpen(false)}

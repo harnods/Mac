@@ -371,7 +371,11 @@ export type PayrollSettingsVersion = {
 export type OvertimeCompensation = {
   id: string;
   name: string;
+  // Who it applies to; each optional, none = all crew (see lib/overtime.ts).
+  department_id: string | null;
+  job_position_id: string | null;
   job_level_id: string | null;
+  employment_status_id: string | null;
   updated_by: string | null;
   updated_at: string;
   created_at: string;

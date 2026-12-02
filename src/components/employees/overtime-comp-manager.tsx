@@ -19,14 +19,15 @@ import {
 } from "@/pixel";
 import { OvertimeCompDrawer, type OvertimePrefill } from "@/components/employees/overtime-comp-drawer";
 import { deleteOvertimeCompensation } from "@/app/actions/overtime";
-import { activeOvertimeVersion, overtimeCapLabel } from "@/lib/overtime";
+import { activeOvertimeVersion, overtimeCapLabel, type OvertimeCriteriaOptions } from "@/lib/overtime";
 import { formatRp } from "@/lib/format";
 import type { OvertimeCompensation, OvertimeCompensationVersion } from "@/lib/supabase/types";
 
 export type OvertimeRow = {
   compensation: OvertimeCompensation;
   versions: OvertimeCompensationVersion[];
-  jobLevelName: string | null;
+  /** Who it applies to, e.g. "Marketing · Staff · Full-time" or "All crew". */
+  appliesTo: string;
 };
 
 /**
@@ -35,14 +36,14 @@ export type OvertimeRow = {
  */
 export function OvertimeCompManager({
   items,
-  jobLevels,
+  options,
   canEdit,
   canDelete,
   usedIds = [],
   today,
 }: {
   items: OvertimeRow[];
-  jobLevels: { id: string; name: string }[];
+  options: OvertimeCriteriaOptions;
   canEdit: boolean;
   canDelete: boolean;
   /** Settings a payroll run has used: they can't be deleted. */
@@ -62,7 +63,10 @@ export function OvertimeCompManager({
     setEditing({
       id: row.compensation.id,
       name: row.compensation.name,
+      department_id: row.compensation.department_id,
+      job_position_id: row.compensation.job_position_id,
       job_level_id: row.compensation.job_level_id,
+      employment_status_id: row.compensation.employment_status_id,
       amount_per_hour: v?.amount_per_hour ?? 0,
       cap_hours: v?.cap_hours ?? true,
       max_hours_per_day: v?.max_hours_per_day ?? 4.5,
@@ -93,7 +97,7 @@ export function OvertimeCompManager({
           <TableHead>
             <TableRow>
               <TableHeaderCell>Name</TableHeaderCell>
-              <TableHeaderCell>Job level</TableHeaderCell>
+              <TableHeaderCell>Applies to</TableHeaderCell>
               <TableHeaderCell align="right">Amount</TableHeaderCell>
               <TableHeaderCell>Max overtime</TableHeaderCell>
               <TableHeaderCell aria-label="Actions" />
@@ -118,7 +122,7 @@ export function OvertimeCompManager({
                       {row.compensation.name}
                     </TextLink>
                   </TableCell>
-                  <TableCell>{row.jobLevelName ?? "—"}</TableCell>
+                  <TableCell>{row.appliesTo}</TableCell>
                   <TableCell align="right" className="pxl-datatable__td--nowrap">
                     {v ? (
                       <>
@@ -164,7 +168,7 @@ export function OvertimeCompManager({
       <OvertimeCompDrawer
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
-        jobLevels={jobLevels}
+        options={options}
         prefill={editing}
         today={today}
       />

@@ -23,12 +23,12 @@ type Tab = "details" | "history";
 export function OvertimeCompDetail({
   compensation,
   versions,
-  jobLevelName,
+  appliesTo,
   today,
 }: {
   compensation: OvertimeCompensation;
   versions: OvertimeCompensationVersion[];
-  jobLevelName: string | null;
+  appliesTo: string;
   today: string;
 }) {
   const [tab, setTab] = useState<Tab>("details");
@@ -53,7 +53,7 @@ export function OvertimeCompDetail({
         <InfoList
           rows={[
             { label: "Name", value: compensation.name },
-            { label: "Job level", value: jobLevelName },
+            { label: "Applies to", value: appliesTo },
             { label: "Amount", value: current ? `${formatRp(current.amount_per_hour)} /hour` : null },
             { label: "Max overtime", value: current ? overtimeCapLabel(current) : null },
             { label: "Effective date", value: current ? formatDate(current.effective_date) : null },

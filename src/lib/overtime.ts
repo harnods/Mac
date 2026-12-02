@@ -37,3 +37,80 @@ export function activeOvertimeVersion(versions: OvertimeCompensationVersion[], t
 export function overtimeCapLabel(v: OvertimeCompensationVersion): string {
   return v.cap_hours ? `Max ${v.max_hours_per_day} hrs/day` : "No cap";
 }
+
+// ─── Who an overtime setting applies to ────────────────────────────────────
+
+/** An overtime setting's criteria. Each is optional; empty = any crew. */
+export type OvertimeCriteria = {
+  department_id: string | null;
+  job_position_id: string | null;
+  job_level_id: string | null;
+  employment_status_id: string | null;
+};
+
+/**
+ * The criteria in tie-break order: when two matching settings have the same
+ * number of criteria, the one set on the earlier criterion here wins.
+ */
+export const OVERTIME_CRITERIA = [
+  { key: "job_position_id", label: "Job position" },
+  { key: "job_level_id", label: "Job level" },
+  { key: "department_id", label: "Department" },
+  { key: "employment_status_id", label: "Employment type" },
+] as const;
+
+type CrewCriteria = { [K in keyof OvertimeCriteria]?: string | null };
+
+/** Whether every criterion the setting has matches the crew. */
+export function overtimeMatches(rule: OvertimeCriteria, crew: CrewCriteria): boolean {
+  return OVERTIME_CRITERIA.every(({ key }) => !rule[key] || rule[key] === crew[key]);
+}
+
+/** How a setting ranks: more criteria first, then the tie-break order. */
+function rank(rule: OvertimeCriteria): number[] {
+  const set = OVERTIME_CRITERIA.map(({ key }) => (rule[key] ? 1 : 0));
+  return [set.reduce((a: number, b) => a + b, 0), ...set];
+}
+
+/**
+ * The overtime setting for a crew: of the settings that match, the most
+ * specific one (most criteria; ties broken by OVERTIME_CRITERIA order).
+ */
+export function pickOvertimeRule<T extends OvertimeCriteria>(rules: T[], crew: CrewCriteria): T | null {
+  let best: T | null = null;
+  for (const r of rules) {
+    if (overtimeMatches(r, crew) && (!best || outranks(rank(r), rank(best)))) best = r;
+  }
+  return best;
+}
+
+/** Lexicographic "a > b" over two ranks. */
+function outranks(a: number[], b: number[]): boolean {
+  const i = a.findIndex((v, j) => v !== b[j]);
+  return i !== -1 && a[i] > b[i];
+}
+
+/** Whether two settings have exactly the same criteria. */
+export function sameOvertimeCriteria(a: OvertimeCriteria, b: OvertimeCriteria): boolean {
+  return OVERTIME_CRITERIA.every(({ key }) => (a[key] ?? null) === (b[key] ?? null));
+}
+
+/** The choices for each criterion (id + name), keyed like the criteria. */
+export type OvertimeCriteriaOptions = Record<keyof OvertimeCriteria, { id: string; name: string }[]>;
+
+/** The criteria in reading order, for forms and summaries. */
+export const OVERTIME_CRITERIA_DISPLAY = [
+  { key: "department_id", label: "Department", any: "All departments" },
+  { key: "job_position_id", label: "Job position", any: "All job positions" },
+  { key: "job_level_id", label: "Job level", any: "All job levels" },
+  { key: "employment_status_id", label: "Employment type", any: "All employment types" },
+] as const;
+
+/** "Marketing · Staff · Full-time", or "All crew" when it has no criteria. */
+export function overtimeAppliesTo(rule: OvertimeCriteria, options: OvertimeCriteriaOptions): string {
+  const parts = OVERTIME_CRITERIA_DISPLAY.flatMap(({ key }) => {
+    const id = rule[key];
+    return id ? [options[key].find((o) => o.id === id)?.name ?? "—"] : [];
+  });
+  return parts.length ? parts.join(" · ") : "All crew";
+}

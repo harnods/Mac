@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { modulePerms } from "@/lib/permissions";
 import { NoViewState } from "@/components/shared/no-view-state";
-import { Button, EmptyState, FilterBar, Page, UrlSearchInput } from "@/pixel";
-import { getOvertimeCompensations, getUsedOvertimeCompensationIds } from "@/app/actions/overtime";
+import { Banner, Button, EmptyState, FilterBar, Page, UrlSearchInput } from "@/pixel";
+import { getCrewWithoutOvertime, getOvertimeCompensations, getOvertimeCriteriaOptions, getUsedOvertimeCompensationIds } from "@/app/actions/overtime";
+import { overtimeAppliesTo } from "@/lib/overtime";
 import { OvertimeCompManager, type OvertimeRow } from "@/components/employees/overtime-comp-manager";
 import { AddOvertimeCompButton } from "@/components/employees/add-overtime-comp-button";
 
@@ -19,34 +19,28 @@ export default async function OvertimeSettingsPage({
   const profile = await getCurrentProfile();
   const perms = modulePerms(profile, "employees");
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
-  const supabase = await createClient();
-  const jobLevelsQuery = supabase.from("job_levels").select("id,name").order("name");
 
   // Add without View: no list, just the way to add.
   if (!perms.view) {
-    const { data: levelData } = perms.create ? await jobLevelsQuery : { data: [] };
-    const jobLevels = (levelData ?? []) as { id: string; name: string }[];
+    const options = await getOvertimeCriteriaOptions();
     return (
       <Page
         title="Overtime settings"
-        actions={perms.create ? <AddOvertimeCompButton jobLevels={jobLevels} today={today} /> : undefined}
+        actions={perms.create ? <AddOvertimeCompButton options={options} today={today} /> : undefined}
       >
         <NoViewState />
       </Page>
     );
   }
 
-  const [{ compensations, versions }, { data: levelData }] = await Promise.all([
-    getOvertimeCompensations(),
-    jobLevelsQuery,
-  ]);
-  const jobLevels = (levelData ?? []) as { id: string; name: string }[];
-  const levelName = (id: string | null) => (id ? jobLevels.find((l) => l.id === id)?.name ?? null : null);
+  const [{ compensations, versions }, options] = await Promise.all([getOvertimeCompensations(), getOvertimeCriteriaOptions()]);
+  // Crew no setting applies to get no overtime pay: surface them.
+  const uncovered = await getCrewWithoutOvertime(compensations);
 
   const all: OvertimeRow[] = compensations.map((compensation) => ({
     compensation,
     versions: versions.filter((v) => v.compensation_id === compensation.id),
-    jobLevelName: levelName(compensation.job_level_id),
+    appliesTo: overtimeAppliesTo(compensation, options),
   }));
   const needle = q.trim().toLowerCase();
   const items = needle ? all.filter((r) => r.compensation.name.toLowerCase().includes(needle)) : all;
@@ -54,15 +48,24 @@ export default async function OvertimeSettingsPage({
   return (
     <Page
       title="Overtime settings"
-      actions={perms.create ? <AddOvertimeCompButton jobLevels={jobLevels} today={today} /> : undefined}
+      actions={perms.create ? <AddOvertimeCompButton options={options} today={today} /> : undefined}
     >
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+        {uncovered.length > 0 && (
+          <Banner
+            variant="warning"
+            title={`${uncovered.length} crew ${uncovered.length === 1 ? "isn't" : "aren't"} covered by any overtime setting`}
+          >
+            They get no overtime pay: {uncovered.map((c) => c.name).join(", ")}. Add a setting that applies to them, or one
+            with no criteria for all crew.
+          </Banner>
+        )}
         {all.length === 0 ? (
           <EmptyState
             title="No overtime compensation"
             description="Overtime compensation will appear here."
             action={
-              perms.create ? <AddOvertimeCompButton jobLevels={jobLevels} today={today} variant="secondary" /> : undefined
+              perms.create ? <AddOvertimeCompButton options={options} today={today} variant="secondary" /> : undefined
             }
           />
         ) : (
@@ -84,7 +87,7 @@ export default async function OvertimeSettingsPage({
             ) : (
               <OvertimeCompManager
                 items={items}
-                jobLevels={jobLevels}
+                options={options}
                 canEdit={perms.edit}
                 canDelete={perms.delete}
                 usedIds={perms.delete ? await getUsedOvertimeCompensationIds() : []}

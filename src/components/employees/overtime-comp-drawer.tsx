@@ -19,32 +19,33 @@ import {
 } from "@/pixel";
 import { cleanDecimal } from "@/components/shared/decimal";
 import { createOvertimeCompensation, updateOvertimeCompensation } from "@/app/actions/overtime";
+import { OVERTIME_CRITERIA_DISPLAY, type OvertimeCriteria, type OvertimeCriteriaOptions } from "@/lib/overtime";
 
-export type OvertimePrefill = {
+export type OvertimePrefill = OvertimeCriteria & {
   id: string;
   name: string;
-  job_level_id: string | null;
   amount_per_hour: number;
   cap_hours: boolean;
   max_hours_per_day: number;
   effective_date: string;
 };
 
-type JobLevel = { id: string; name: string };
-type Errors = { name?: string; level?: string; date?: string };
+type Errors = { name?: string; date?: string };
+
+const NO_CRITERIA: OvertimeCriteria = { department_id: null, job_position_id: null, job_level_id: null, employment_status_id: null };
 
 const toNumber = (v: string) => (v === "" ? 0 : Number(v.replace(",", ".")));
 
 export function OvertimeCompDrawer({
   open,
   onOpenChange,
-  jobLevels,
+  options,
   prefill,
   today,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  jobLevels: JobLevel[];
+  options: OvertimeCriteriaOptions;
   prefill?: OvertimePrefill;
   today: string;
 }) {
@@ -53,7 +54,7 @@ export function OvertimeCompDrawer({
   const isEdit = !!prefill;
 
   const [name, setName] = useState("");
-  const [jobLevelId, setJobLevelId] = useState<string>("");
+  const [criteria, setCriteria] = useState<OvertimeCriteria>(NO_CRITERIA);
   const [amount, setAmount] = useState("");
   const [capHours, setCapHours] = useState(true);
   const [maxHours, setMaxHours] = useState("4.5");
@@ -65,7 +66,16 @@ export function OvertimeCompDrawer({
     if (!open) return;
     /* eslint-disable react-hooks/set-state-in-effect -- re-seed the form on open */
     setName(prefill?.name ?? "");
-    setJobLevelId(prefill?.job_level_id ?? "");
+    setCriteria(
+      prefill
+        ? {
+            department_id: prefill.department_id,
+            job_position_id: prefill.job_position_id,
+            job_level_id: prefill.job_level_id,
+            employment_status_id: prefill.employment_status_id,
+          }
+        : NO_CRITERIA,
+    );
     setAmount(prefill ? String(prefill.amount_per_hour) : "");
     setCapHours(prefill?.cap_hours ?? true);
     setMaxHours(prefill ? String(prefill.max_hours_per_day) : "4.5");
@@ -81,7 +91,6 @@ export function OvertimeCompDrawer({
     e.preventDefault();
     const next: Errors = {};
     if (!name.trim()) next.name = "You must fill in name";
-    if (!jobLevelId) next.level = "You must select job level";
     if (!effectiveDate) next.date = "You must fill in effective date";
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -89,7 +98,7 @@ export function OvertimeCompDrawer({
     start(async () => {
       const input = {
         name: name.trim(),
-        job_level_id: jobLevelId,
+        ...criteria,
         amount_per_hour: toNumber(amount),
         cap_hours: capHours,
         max_hours_per_day: toNumber(maxHours),
@@ -128,23 +137,25 @@ export function OvertimeCompDrawer({
                 autoFocus
               />
             </FormControl>
+            {/* Who it applies to. A crew gets the matching setting with the
+                most criteria; "All …" leaves that criterion out. */}
             <FormControl
-              label="Job level"
-              htmlFor="ot-level"
-              isRequired
-              isInvalid={!!errors.level}
-              errorMessage={errors.level}
-              helpText="Overtime compensation is set per job level."
+              label="Applies to"
+              helpText="Crew matching every criterion get this rate. When several settings match a crew, the one with the most criteria applies."
             >
-              <Select
-                id="ot-level"
-                value={jobLevelId}
-                onChange={(e) => setJobLevelId(e.target.value)}
-                placeholder="Select job level"
-                options={jobLevels.map((l) => ({ value: l.id, label: l.name }))}
-                isInvalid={!!errors.level}
-                isFullWidth
-              />
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+                {OVERTIME_CRITERIA_DISPLAY.map(({ key, label, any }) => (
+                  <Select
+                    key={key}
+                    id={`ot-${key}`}
+                    aria-label={label}
+                    value={criteria[key] ?? ""}
+                    onChange={(e) => setCriteria((c) => ({ ...c, [key]: e.target.value || null }))}
+                    options={[{ value: "", label: any }, ...options[key].map((o) => ({ value: o.id, label: o.name }))]}
+                    isFullWidth
+                  />
+                ))}
+              </div>
             </FormControl>
             <FormControl label="Amount per hour" htmlFor="ot-amount">
               <Input

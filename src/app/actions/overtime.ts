@@ -6,16 +6,22 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
 import type { OvertimeCompensation, OvertimeCompensationVersion } from "@/lib/supabase/types";
+import { pickOvertimeRule, type OvertimeCriteria, type OvertimeCriteriaOptions } from "@/lib/overtime";
+import { crewHasLeft, type CrewTenure } from "@/lib/crew-access";
 
 export type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
 
-const COMP_COLUMNS = "id,name,job_level_id,updated_by,updated_at,created_at";
+const COMP_COLUMNS = "id,name,department_id,job_position_id,job_level_id,employment_status_id,updated_by,updated_at,created_at";
 const VERSION_COLUMNS =
   "id,compensation_id,effective_date,amount_per_hour,cap_hours,max_hours_per_day,created_by,created_at";
 
 const overtimeSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(120),
-  job_level_id: z.string().uuid("Job level is required"),
+  // Who it applies to; empty = any.
+  department_id: z.string().uuid().nullable().optional(),
+  job_position_id: z.string().uuid().nullable().optional(),
+  job_level_id: z.string().uuid().nullable().optional(),
+  employment_status_id: z.string().uuid().nullable().optional(),
   amount_per_hour: z.coerce.number().min(0),
   cap_hours: z.coerce.boolean(),
   max_hours_per_day: z.coerce.number().min(0).max(24),
@@ -61,10 +67,10 @@ export async function createOvertimeCompensation(input: unknown): Promise<Action
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("overtime_compensations")
-    .insert({ name: d.name, job_level_id: d.job_level_id, updated_by: profile.id })
+    .insert({ name: d.name, ...criteriaOf(d), updated_by: profile.id })
     .select("id")
     .single();
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: criteriaError(error) };
 
   const { error: verr } = await supabase.from("overtime_compensation_versions").insert({
     compensation_id: data.id,
@@ -96,9 +102,9 @@ export async function updateOvertimeCompensation(id: string, input: unknown): Pr
   const supabase = await createClient();
   const { error } = await supabase
     .from("overtime_compensations")
-    .update({ name: d.name, job_level_id: d.job_level_id, updated_by: profile.id, updated_at: new Date().toISOString() })
+    .update({ name: d.name, ...criteriaOf(d), updated_by: profile.id, updated_at: new Date().toISOString() })
     .eq("id", id);
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: criteriaError(error) };
 
   const { error: verr } = await supabase.from("overtime_compensation_versions").upsert(
     {
@@ -145,4 +151,47 @@ export async function getUsedOvertimeCompensationIds(): Promise<string[]> {
   const supabase = await createClient();
   const { data } = await supabase.from("payslips").select("overtime_compensation_id").not("overtime_compensation_id", "is", null);
   return [...new Set((data ?? []).map((r: { overtime_compensation_id: string }) => r.overtime_compensation_id))];
+}
+
+/** The criteria columns from a parsed form (empty → null = any). */
+function criteriaOf(d: z.infer<typeof overtimeSchema>) {
+  return {
+    department_id: d.department_id || null,
+    job_position_id: d.job_position_id || null,
+    job_level_id: d.job_level_id || null,
+    employment_status_id: d.employment_status_id || null,
+  };
+}
+
+function criteriaError(error: { code?: string; message: string }): string {
+  return error.code === "23505"
+    ? "Another overtime setting already has exactly these criteria. Change the criteria or edit that setting."
+    : error.message;
+}
+
+/** The departments, job positions, job levels and employment types to pick from. */
+export async function getOvertimeCriteriaOptions(): Promise<OvertimeCriteriaOptions> {
+  const supabase = await createClient();
+  const list = (table: string) => supabase.from(table).select("id,name").order("name");
+  const [d, p, l, e] = await Promise.all([list("departments"), list("job_positions"), list("job_levels"), list("employment_statuses")]);
+  return {
+    department_id: d.data ?? [],
+    job_position_id: p.data ?? [],
+    job_level_id: l.data ?? [],
+    employment_status_id: e.data ?? [],
+  };
+}
+
+/** Current crew that no overtime setting applies to (they get no overtime pay). */
+export async function getCrewWithoutOvertime(rules: OvertimeCompensation[]): Promise<{ id: string; name: string }[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("employees")
+    .select("id,name,department_id,job_position_id,job_level_id,employment_status_id,active,inactive_date,termination_date,last_day")
+    .is("deleted_at", null)
+    .order("name");
+  type Crew = CrewTenure & { id: string; name: string } & Record<keyof OvertimeCriteria, string | null>;
+  return ((data ?? []) as Crew[])
+    .filter((c) => !crewHasLeft(c) && !pickOvertimeRule(rules, c))
+    .map(({ id, name }) => ({ id, name }));
 }
