@@ -8,11 +8,12 @@ import { SetIncludedProductsTable } from "@/components/inventory/set-included-pr
 import { updaterName } from "@/lib/format";
 import { ItemDetailActions } from "@/components/inventory/item-detail-actions";
 import { ITEM_TYPE_CONFIG, type ItemTypeSlug } from "@/lib/item-types";
-import { Badge, Button, DetailBody, DetailSection, Page, Text, badgeColor } from "@/pixel";
+import { Badge, Button, DetailBody, Page, Text, badgeColor } from "@/pixel";
 import { ItemUsageTabs, type LedgerRow, type UsedInRecipeRow } from "@/components/inventory/item-usage-tabs";
 import type { UnitConversionRow } from "@/components/inventory/unit-conversions-panel";
 import { ItemSuppliersPanel, type ItemSupplierRow } from "@/components/inventory/item-suppliers-panel";
 import type { ItemWithCategory, Updater } from "@/lib/supabase/types";
+import { ProductDetailTabs, type ItemLogRow, type ProductSaleRow } from "@/components/inventory/product-detail-tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -141,6 +142,39 @@ export default async function ItemDetailPage({
   type LinkedRecipe = { id: string; name: string; recipe_items: RecipeIngredient[] };
   const linkedRecipe = recipeData as LinkedRecipe | null;
 
+  // Product tabs: its sales, and the activity log (every item type logs, only
+  // products show it for now).
+  const isProduct = config.dbType === "product";
+  const [{ data: saleData }, { data: logData }, { data: catNames }, { data: locNames }] = isProduct
+    ? await Promise.all([
+        supabase
+          .from("sales_entry_items")
+          .select("qty, unit, entry:sales_entries!inner(id, entry_date, shift)")
+          .eq("product_id", id)
+          .limit(1000),
+        supabase
+          .from("item_logs")
+          .select("id, action, changes, created_at, actor:profiles!actor_id(full_name,email)")
+          .eq("item_id", id)
+          .order("created_at", { ascending: false })
+          .limit(500),
+        supabase.from("categories").select("id,name"),
+        supabase.from("locations").select("id,name"),
+      ])
+    : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
+  const productSales: ProductSaleRow[] = ((saleData ?? []) as unknown as {
+    qty: number; unit: string; entry: { id: string; entry_date: string; shift: string | null };
+  }[])
+    .map((r) => ({ entryId: r.entry.id, date: r.entry.entry_date, shift: r.entry.shift, qty: Number(r.qty), unit: r.unit }))
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const itemLogs: ItemLogRow[] = ((logData ?? []) as unknown as {
+    id: string; action: ItemLogRow["action"]; changes: ItemLogRow["changes"]; created_at: string; actor: Updater | null;
+  }[]).map((l) => ({ id: l.id, action: l.action, changes: l.changes ?? {}, actorName: l.actor ? updaterName(l.actor) : null, createdAt: l.created_at }));
+  const logNames: Record<string, string> = Object.fromEntries(
+    [...((catNames ?? []) as { id: string; name: string }[]), ...((locNames ?? []) as { id: string; name: string }[])].map((r) => [r.id, r.name]),
+  );
+  const todayJakarta = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+
   // Suppliers tab (ingredients): primary first, then by name.
   const itemSuppliers: ItemSupplierRow[] = ((itemSuppliersData ?? []) as unknown as {
     supplier_id: string;
@@ -251,47 +285,52 @@ export default async function ItemDetailPage({
         photo={config.showPhoto ? { src: item.image_url, name: item.name } : undefined}
       />
 
-      {/* Recipe — product only */}
-      {config.dbType === "product" && !linkedRecipe && perms.edit && (
-        <DetailSection title="Recipe">
-          <Text size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
-            No recipe yet.{" "}
-            <Button variant="textLink" href={`/recipes/new?productId=${item.id}&type=product`}>
-              Create recipe
-            </Button>
-          </Text>
-        </DetailSection>
-      )}
-      {linkedRecipe && (
-        <DetailSection
-          title="Recipe"
-          actions={
-            <Button variant="textLink" href={`/recipes/${linkedRecipe.id}`}>
-              {linkedRecipe.name}
-            </Button>
+      {isProduct && (
+        <ProductDetailTabs
+          sales={productSales}
+          logs={itemLogs}
+          names={logNames}
+          today={todayJakarta}
+          recipeSlot={
+            linkedRecipe ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+                <Text size="body">
+                  Recipe:{" "}
+                  <Button variant="textLink" href={`/recipes/${linkedRecipe.id}`}>
+                    {linkedRecipe.name}
+                  </Button>
+                </Text>
+                {linkedRecipe.recipe_items.length === 0 ? (
+                  <Text size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
+                    No ingredients in recipe.
+                  </Text>
+                ) : (
+                  <LinkedRecipeIngredientsTable ingredients={linkedRecipe.recipe_items} />
+                )}
+              </div>
+            ) : (
+              <Text size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
+                No recipe yet.{" "}
+                {perms.edit && (
+                  <Button variant="textLink" href={`/recipes/new?productId=${item.id}&type=product`}>
+                    Create recipe
+                  </Button>
+                )}
+              </Text>
+            )
           }
-        >
-          {linkedRecipe.recipe_items.length === 0 ? (
-            <Text size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
-              No ingredients in recipe.
-            </Text>
-          ) : (
-            <LinkedRecipeIngredientsTable ingredients={linkedRecipe.recipe_items} />
-          )}
-        </DetailSection>
-      )}
-
-      {/* Included products — set only */}
-      {item.product_kind === "set" && (
-        <DetailSection title="Included products">
-          {setItems.length === 0 ? (
-            <Text size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
-              No products in this set.
-            </Text>
-          ) : (
-            <SetIncludedProductsTable items={setItems} />
-          )}
-        </DetailSection>
+          setSlot={
+            item.product_kind === "set" ? (
+              setItems.length === 0 ? (
+                <Text size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
+                  No products in this set.
+                </Text>
+              ) : (
+                <SetIncludedProductsTable items={setItems} />
+              )
+            ) : undefined
+          }
+        />
       )}
 
       {/* Stock and usage — only for items with stock */}
