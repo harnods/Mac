@@ -272,7 +272,7 @@ export function EditAttendanceSettingsButton({ settings }: { settings: Attendanc
                     onChange={(e) => setNetworkOn(e.target.checked)}
                   />
                   {networkOn && (
-                    <div style={{ paddingLeft: "var(--mp-spacing-6)" }}>
+                    <div style={{ paddingLeft: "calc(var(--mp-sizes-4) + var(--mp-spacing-3))" }}>
                       <FormControl
                         label="IP address or CIDR range"
                         htmlFor="allowed-ips"
@@ -300,7 +300,7 @@ export function EditAttendanceSettingsButton({ settings }: { settings: Attendanc
                     onChange={(e) => setGpsOn(e.target.checked)}
                   />
                   {gpsOn && (
-                    <div style={{ paddingLeft: "var(--mp-spacing-6)" }}>
+                    <div style={{ paddingLeft: "calc(var(--mp-sizes-4) + var(--mp-spacing-3))" }}>
                       <FormRow columns={3}>
                         <FormControl label="Latitude" htmlFor="store-lat" isRequired isInvalid={!!errors.storeLat} errorMessage={errors.storeLat}>
                           <Input
@@ -350,21 +350,24 @@ export function EditAttendanceSettingsButton({ settings }: { settings: Attendanc
                   onChange={(e) => setWindowOn(e.target.checked)}
                 />
                 {windowOn && (
-                  <FormRow>
-                    <FormControl label="From" htmlFor="clock-in-earliest" isInvalid={!!errors.window} errorMessage={errors.window}>
-                      <Input
-                        id="clock-in-earliest"
-                        type="time"
-                        value={earliest}
-                        isFullWidth
-                        isInvalid={!!errors.window}
-                        onChange={(e) => setEarliest(e.target.value)}
-                      />
-                    </FormControl>
-                    <FormControl label="Until" htmlFor="clock-in-latest" helpText="Leave one empty for no limit on that side.">
-                      <Input id="clock-in-latest" type="time" value={latest} isFullWidth onChange={(e) => setLatest(e.target.value)} />
-                    </FormControl>
-                  </FormRow>
+                  // Lined up with the toggle label (30px switch + its gap).
+                  <div style={{ paddingLeft: "calc(30px + var(--mp-spacing-3))" }}>
+                    <FormRow>
+                      <FormControl label="From" htmlFor="clock-in-earliest" isInvalid={!!errors.window} errorMessage={errors.window}>
+                        <Input
+                          id="clock-in-earliest"
+                          type="time"
+                          value={earliest}
+                          isFullWidth
+                          isInvalid={!!errors.window}
+                          onChange={(e) => setEarliest(e.target.value)}
+                        />
+                      </FormControl>
+                      <FormControl label="Until" htmlFor="clock-in-latest" helpText="Leave one empty for no limit on that side.">
+                        <Input id="clock-in-latest" type="time" value={latest} isFullWidth onChange={(e) => setLatest(e.target.value)} />
+                      </FormControl>
+                    </FormRow>
+                  </div>
                 )}
               </FormSection>
 
