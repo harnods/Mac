@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import {
   Badge,
   Button,
@@ -205,35 +205,27 @@ export function CrewAttendancePanel({
         />
       </div>
 
-      {/* All the figures on one line: each box is as wide as its share of the
-          eight stats (1, 4, 3). */}
+      {/* The period's figures in one plain row, no groups or boxes. */}
       <div
         style={{
-          display: "grid",
-          gridTemplateColumns: "minmax(0, 1fr) minmax(0, 4fr) minmax(0, 3fr)",
-          gap: "var(--mp-spacing-5)",
+          display: "flex",
+          flexWrap: "wrap",
+          gap: "var(--mp-spacing-4) var(--mp-spacing-10)",
           opacity: pending ? 0.6 : 1,
         }}
       >
-        {/* Group 1: working days */}
-        <StatBox>
-          <Stat label="Working days" value={stats.workingDays} caption={`${ordinal(cutoffStartDay)}–${ordinal(cutoffEndDay)} − ${MANDATORY_DAYS_OFF} days off`} />
-        </StatBox>
-
-        {/* Group 2: attendance breakdown */}
-        <StatBox columns={4}>
-          <Stat label="Present" value={stats.present} />
-          <Stat label="Day offs" value={stats.dayOff} />
-          <Stat label="Unpaid" value={stats.absent} />
-          <Stat label="Incomplete" value={stats.incomplete} />
-        </StatBox>
-
-        {/* Group 3: punctuality */}
-        <StatBox columns={3} last>
-          <Stat label="On time" value={stats.onTime} />
-          <Stat label="Late" value={stats.late} />
-          <Stat label="Early leave" value={stats.early} />
-        </StatBox>
+        <Stat
+          label="Working days"
+          value={stats.workingDays}
+          caption={`${ordinal(cutoffStartDay)}–${ordinal(cutoffEndDay)} − ${MANDATORY_DAYS_OFF} days off`}
+        />
+        <Stat label="Present" value={stats.present} />
+        <Stat label="Day offs" value={stats.dayOff} />
+        <Stat label="Unpaid" value={stats.absent} />
+        <Stat label="Incomplete" value={stats.incomplete} />
+        <Stat label="On time" value={stats.onTime} />
+        <Stat label="Late" value={stats.late} />
+        <Stat label="Early leave" value={stats.early} />
       </div>
 
       <div style={{ opacity: pending ? 0.6 : 1 }}>
@@ -347,24 +339,6 @@ export function CrewAttendancePanel({
 }
 
 /** One bordered stats box; its figures sit in `columns` columns. */
-/** A group of stats: no box, just a line on its right (none after the last group). */
-function StatBox({ columns = 1, last = false, children }: { columns?: number; last?: boolean; children: ReactNode }) {
-  return (
-    <div
-      style={{
-        display: "grid",
-        gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-        alignContent: "start",
-        gap: "var(--mp-spacing-3)",
-        paddingRight: last ? undefined : "var(--mp-spacing-5)",
-        borderRight: last ? undefined : "var(--mp-border-widths-sm) solid var(--mp-colors-border-default)",
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
 /** A labelled figure: 12px label, the number at the h2 size, optional caption. */
 function Stat({ label, value, caption }: { label: string; value: number; caption?: string }) {
   return (
