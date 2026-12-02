@@ -223,7 +223,7 @@ export function AdjustmentForm({ items }: { items: Item[] }) {
           <TableHead>
             <TableRow>
               <TableHeaderCell aria-label="Reorder" />
-              <TableHeaderCell align="right">#</TableHeaderCell>
+              <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
               <TableHeaderCell>Item</TableHeaderCell>
               <TableHeaderCell>Qty</TableHeaderCell>
               <TableHeaderCell>Unit</TableHeaderCell>
@@ -337,7 +337,7 @@ function AdjustmentRowField({
         ) : null}
       </TableCell>
 
-      <TableCell align="right">
+      <TableCell align="right" className="pxl-datatable__index">
         <Muted>{index + 1}.</Muted>
       </TableCell>
 

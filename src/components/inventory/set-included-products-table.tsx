@@ -26,7 +26,7 @@ export function SetIncludedProductsTable({ items }: { items: SetItem[] }) {
         <Table>
           <TableHead>
             <TableRow>
-              <TableHeaderCell align="right">#</TableHeaderCell>
+              <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
               <TableHeaderCell>Product</TableHeaderCell>
               <TableHeaderCell align="right">Qty</TableHeaderCell>
             </TableRow>
@@ -34,7 +34,7 @@ export function SetIncludedProductsTable({ items }: { items: SetItem[] }) {
           <TableBody>
             {filtered.map((si, idx) => (
               <TableRow key={si.product_id}>
-                <TableCell align="right">{idx + 1}</TableCell>
+                <TableCell align="right" className="pxl-datatable__index">{idx + 1}</TableCell>
                 <TableCell>
                   {si.product ? (
                     <Button variant="textLink" href={`/inventory/products/${si.product.id}`}>{si.product.name}</Button>

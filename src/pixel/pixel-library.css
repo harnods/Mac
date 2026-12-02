@@ -6149,6 +6149,12 @@ button.pxl-upload-list__name:hover {
   background: var(--mp-background-neutral-hovered);
 }
 
+/* A row-number column ("#"): only as wide as its numbers. */
+.pxl-datatable__index {
+  width: 1%;
+  white-space: nowrap;
+}
+
 /* A cell's caption (the second line) is secondary text, app-wide. */
 .pxl-datatable__td .pxl-datatable__sub {
   color: var(--mp-colors-text-secondary);

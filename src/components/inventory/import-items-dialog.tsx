@@ -533,7 +533,7 @@ export function ImportItemsDialog({ itemTypeSlug, open, onOpenChange }: Props) {
         <Table>
           <TableHead>
             <TableRow>
-              <TableHeaderCell align="right">#</TableHeaderCell>
+              <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
               <TableHeaderCell>Name</TableHeaderCell>
               {config.hasCategories && <TableHeaderCell>Category</TableHeaderCell>}
               <TableHeaderCell>Unit</TableHeaderCell>
@@ -543,7 +543,7 @@ export function ImportItemsDialog({ itemTypeSlug, open, onOpenChange }: Props) {
           <TableBody>
             {rows.map((row, i) => (
               <TableRow key={row._rowNum}>
-                <TableCell align="right">{row._rowNum}</TableCell>
+                <TableCell align="right" className="pxl-datatable__index">{row._rowNum}</TableCell>
                 <TableCell>{row.name || "—"}</TableCell>
                 {config.hasCategories && <TableCell>{row.category_name || "—"}</TableCell>}
                 <TableCell>{row.unit || "—"}</TableCell>

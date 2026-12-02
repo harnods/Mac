@@ -462,7 +462,7 @@ export function PrepOrderForm({ recipes }: { recipes: RecipeForPrep[] }) {
           <Table>
             <TableHead>
               <TableRow>
-                <TableHeaderCell align="right">#</TableHeaderCell>
+                <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
                 <TableHeaderCell>Ingredient</TableHeaderCell>
                 <TableHeaderCell align="right">Per prep</TableHeaderCell>
                 <TableHeaderCell align="right">Needed</TableHeaderCell>
@@ -477,7 +477,7 @@ export function PrepOrderForm({ recipes }: { recipes: RecipeForPrep[] }) {
                 const fmt = (val: number) => formatNum(toDisplay(val, row.recipe_unit, du));
                 return (
                   <TableRow key={row.item_id}>
-                    <TableCell align="right">
+                    <TableCell align="right" className="pxl-datatable__index">
                       <Muted>{idx + 1}</Muted>
                     </TableCell>
                     <TableCell>{row.item_name}</TableCell>

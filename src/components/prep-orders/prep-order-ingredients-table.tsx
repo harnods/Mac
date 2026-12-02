@@ -62,7 +62,7 @@ export function PrepOrderIngredientsTable({
         <Table>
           <TableHead>
             <TableRow>
-              <TableHeaderCell align="right">#</TableHeaderCell>
+              <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
               <TableHeaderCell>Ingredient</TableHeaderCell>
               <TableHeaderCell align="right">{columnLabel}</TableHeaderCell>
             </TableRow>
@@ -70,7 +70,7 @@ export function PrepOrderIngredientsTable({
           <TableBody>
             {filtered.map((oi, idx) => (
               <TableRow key={oi.id}>
-                <TableCell align="right">
+                <TableCell align="right" className="pxl-datatable__index">
                   <Muted>{idx + 1}</Muted>
                 </TableCell>
                 <TableCell>{oi.item?.name ?? "—"}</TableCell>
