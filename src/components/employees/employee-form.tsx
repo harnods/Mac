@@ -158,7 +158,8 @@ export function EmployeeForm({
 
     setUploadingPhoto(true);
     try {
-      const compressed = await compressImage(file);
+      // Center-cropped to a square, like the apply form: every avatar is a square crop shown round.
+      const compressed = await compressImage(file, 512, 0.82, true);
       const supabase = createClient();
       const path = `${employee?.id ?? crypto.randomUUID()}/${Date.now()}.jpg`;
       const { error } = await supabase.storage
