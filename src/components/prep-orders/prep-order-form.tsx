@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
+  DatePicker,
   Autocomplete,
   Badge,
   Banner,
@@ -272,7 +273,7 @@ export function PrepOrderForm({ recipes }: { recipes: RecipeForPrep[] }) {
         <FormSection title="Prep details">
           <FormRow>
             <FormControl label="Date" htmlFor="prep-date" isRequired>
-              <Input id="prep-date" type="date" value={prepDate} onChange={(e) => setPrepDate(e.target.value)} isFullWidth />
+              <DatePicker id="prep-date" value={prepDate} onChange={setPrepDate} />
             </FormControl>
 
             <FormControl label="Recipe" isRequired isInvalid={!!errors.recipe} errorMessage={errors.recipe}>

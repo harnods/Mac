@@ -3,6 +3,7 @@
 import { useState, useTransition, useEffect, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
+  DatePicker,
   Banner,
   Button,
   ButtonGroup,
@@ -155,13 +156,11 @@ export function PayrollComponentDrawer({
                   : "Fixed amounts are set per crew."
               }
             >
-              <Input
+              <DatePicker
                 id="pc-effective"
-                type="date"
                 value={effectiveDate}
-                onChange={(e) => setEffectiveDate(e.target.value)}
+                onChange={setEffectiveDate}
                 isInvalid={!!errors.date}
-                isFullWidth
               />
             </FormControl>
             <FormControl

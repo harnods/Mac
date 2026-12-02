@@ -3,6 +3,7 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
+  DatePicker,
   Autocomplete,
   Banner,
   Button,
@@ -139,7 +140,7 @@ export function AttendanceFormDialog({ formData, record, triggerLabel, open: con
                 </FormControl>
                 <FormRow>
                   <FormControl label="Date" htmlFor="att-date">
-                    <Input id="att-date" type="date" value={workDate} isFullWidth onChange={(e) => setWorkDate(e.target.value)} />
+                    <DatePicker id="att-date" value={workDate} onChange={setWorkDate} />
                   </FormControl>
                   <FormControl label="Shift">
                     <Autocomplete

@@ -3,6 +3,7 @@
 import { useState, useTransition, type HTMLAttributes } from "react";
 import { useRouter } from "next/navigation";
 import {
+  DatePicker,
   Banner,
   Button,
   FormActions,
@@ -174,7 +175,7 @@ export function AdjustmentForm({ items }: { items: Item[] }) {
       <div style={{ maxWidth: "var(--form-max-width)" }}>
         <FormSection title="Details">
           <FormControl label="Date" htmlFor="adj-date" isRequired>
-            <Input id="adj-date" type="date" required value={date} onChange={(e) => setDate(e.target.value)} isFullWidth />
+            <DatePicker id="adj-date" value={date} onChange={setDate} />
           </FormControl>
 
           <FormControl label="Direction">

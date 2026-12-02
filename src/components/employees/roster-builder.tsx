@@ -3,6 +3,7 @@
 import { useState, useTransition, type CSSProperties, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
+  DatePicker,
   Autocomplete,
   Banner,
   Button,
@@ -214,14 +215,12 @@ export function RosterBuilder({
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", gap: "var(--mp-spacing-6)" }}>
           <div style={{ width: "var(--mp-sizes-56)" }}>
             <FormControl label="Effective date" htmlFor="eff" isRequired isInvalid={!!effError} errorMessage={effError}>
-              <Input
+              <DatePicker
                 id="eff"
-                type="date"
                 value={eff}
-                isFullWidth
                 isInvalid={!!effError}
-                onChange={(e) => {
-                  setEff(e.target.value);
+                onChange={(v) => {
+                  setEff(v);
                   setEffError(null);
                 }}
               />
@@ -389,7 +388,7 @@ export function RosterBuilder({
                 />
                 {scope === "from" && (
                   <FormControl label="Apply from" htmlFor="apply-from">
-                    <Input id="apply-from" type="date" value={applyFrom} min={eff} onChange={(e) => setApplyFrom(e.target.value)} />
+                    <DatePicker isFullWidth={false} id="apply-from" value={applyFrom} min={eff} onChange={setApplyFrom} />
                   </FormControl>
                 )}
               </div>

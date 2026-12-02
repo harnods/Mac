@@ -3,11 +3,11 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
+  DatePicker,
   Banner,
   Button,
   ButtonGroup,
   FormControl,
-  Input,
   Modal,
   ModalBody,
   ModalCloseButton,
@@ -86,12 +86,12 @@ export function EmployeeResignDialog({
                 isInvalid={!!errors.termination}
                 errorMessage={errors.termination}
               >
-                <Input
+                <DatePicker
+                  isFullWidth={false}
                   id="termination-date"
-                  type="date"
                   value={terminationDate}
                   isInvalid={!!errors.termination}
-                  onChange={(e) => setTerminationDate(e.target.value)}
+                  onChange={setTerminationDate}
                 />
               </FormControl>
               <FormControl
@@ -101,12 +101,12 @@ export function EmployeeResignDialog({
                 isInvalid={!!errors.lastDay}
                 errorMessage={errors.lastDay}
               >
-                <Input
+                <DatePicker
+                  isFullWidth={false}
                   id="last-day"
-                  type="date"
                   value={lastDay}
                   isInvalid={!!errors.lastDay}
-                  onChange={(e) => setLastDay(e.target.value)}
+                  onChange={setLastDay}
                 />
               </FormControl>
             </div>

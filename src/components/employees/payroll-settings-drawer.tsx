@@ -3,6 +3,7 @@
 import { useState, useTransition, useEffect, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
+  DatePicker,
   Banner,
   Button,
   ButtonGroup,
@@ -12,7 +13,6 @@ import {
   DrawerFooter,
   DrawerHeader,
   FormControl,
-  Input,
   Select,
   Toggle,
   toast,
@@ -114,13 +114,11 @@ export function PayrollSettingsDrawer({
               errorMessage={dateError}
               helpText="Keeping the same date updates the current settings. A new effective date adds a new entry to the history."
             >
-              <Input
+              <DatePicker
                 id="ps-effective"
-                type="date"
                 value={effectiveDate}
-                onChange={(e) => setEffectiveDate(e.target.value)}
+                onChange={setEffectiveDate}
                 isInvalid={!!dateError}
-                isFullWidth
               />
             </FormControl>
             {/* The end day is always the day before the start (cutoffEndDay). */}

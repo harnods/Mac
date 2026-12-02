@@ -63,7 +63,7 @@ tooltip → `Tooltip`; skeleton → `Skeleton` / `TableSkeleton`; key/value → 
 (`ContentList` horizontal); delete confirm → `DeleteConfirmModal`; quantities →
 `@/components/shared/{qty,item-qty,qty-text}`; decimal fields → `Input
 inputMode="decimal"` + `cleanDecimal` from `@/components/shared/decimal`;
-dates → `Input type="date"`.
+dates → `DatePicker` (value/onChange as YYYY-MM-DD; never a native `type="date"`).
 
 **Lists** (`index-page-format.md`): `FilterBar` (left: max 2 `UrlFilterSelect`,
 placeholder = filter name, no "All …" option; right: `ColumnsMenu` if the table

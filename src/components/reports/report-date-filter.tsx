@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useTransition } from "react";
-import { FilterBar, Input } from "@/pixel";
+import { DatePicker, FilterBar } from "@/pixel";
 
 /**
  * A report's filter bar: the From / To dates, synced to ?from= and ?to= so
@@ -25,19 +25,21 @@ export function ReportDateFilter({ from, to }: { from: string; to: string }) {
     <FilterBar
       left={
         <>
-          <Input
-            type="date"
+          <DatePicker
+            isFullWidth={false}
             aria-label="From date"
             prefix="From"
-            defaultValue={from}
-            onChange={(e) => setParam("from", e.target.value)}
+            value={from}
+            max={to || undefined}
+            onChange={(v) => setParam("from", v)}
           />
-          <Input
-            type="date"
+          <DatePicker
+            isFullWidth={false}
             aria-label="To date"
             prefix="To"
-            defaultValue={to}
-            onChange={(e) => setParam("to", e.target.value)}
+            value={to}
+            min={from || undefined}
+            onChange={(v) => setParam("to", v)}
           />
         </>
       }

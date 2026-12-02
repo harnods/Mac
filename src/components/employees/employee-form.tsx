@@ -3,6 +3,7 @@
 import { useState, useTransition, type FormEvent, Fragment } from "react";
 import { useRouter } from "next/navigation";
 import {
+  DatePicker,
   Badge,
   Divider,
   Banner,
@@ -300,7 +301,7 @@ export function EmployeeForm({
 
           <FormRow>
             <FormControl label="Birthdate" htmlFor="birthdate">
-              <Input id="birthdate" type="date" value={birthdate} isFullWidth onChange={(e) => setBirthdate(e.target.value)} />
+              <DatePicker id="birthdate" value={birthdate} onChange={setBirthdate} />
             </FormControl>
             <FormControl label="NIK" htmlFor="nik">
               <Input id="nik" type="text" value={nik} isFullWidth onChange={(e) => setNik(e.target.value)} />
@@ -330,14 +331,12 @@ export function EmployeeForm({
         <FormSection title="Employment info">
           <FormRow>
             <FormControl label="Join date" htmlFor="join-date" isRequired isInvalid={!!errors.joinDate} errorMessage={errors.joinDate}>
-              <Input
+              <DatePicker
                 id="join-date"
-                type="date"
                 value={joinDate}
-                isFullWidth
                 isInvalid={!!errors.joinDate}
-                onChange={(e) => {
-                  setJoinDate(e.target.value);
+                onChange={(v) => {
+                  setJoinDate(v);
                   clearError("joinDate");
                 }}
               />

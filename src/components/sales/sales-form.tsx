@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
+  DatePicker,
   Autocomplete,
   Banner,
   Button,
@@ -160,7 +161,7 @@ export function SalesForm({ products, paymentMethods }: { products: Product[]; p
       <FormSection title="Details">
         <FormRow>
           <FormControl label="Date" htmlFor="entry-date">
-            <Input id="entry-date" type="date" value={entryDate} onChange={(e) => setEntryDate(e.target.value)} isFullWidth />
+            <DatePicker id="entry-date" value={entryDate} onChange={setEntryDate} />
           </FormControl>
           <FormControl label="Shift" htmlFor="shift" maxLength={SHIFT_MAX} valueLength={shift.length}>
             <Input id="shift" value={shift} onChange={(e) => setShift(e.target.value)} maxLength={SHIFT_MAX} isFullWidth />

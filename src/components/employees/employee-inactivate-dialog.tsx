@@ -3,11 +3,11 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
+  DatePicker,
   Banner,
   Button,
   ButtonGroup,
   FormControl,
-  Input,
   Modal,
   ModalBody,
   ModalCloseButton,
@@ -85,13 +85,13 @@ export function EmployeeInactivateDialog({
                 isInvalid={!!error}
                 errorMessage={error}
               >
-                <Input
+                <DatePicker
+                  isFullWidth={false}
                   id="inactive-date"
-                  type="date"
                   value={date}
                   isInvalid={!!error}
-                  onChange={(e) => {
-                    setDate(e.target.value);
+                  onChange={(v) => {
+                    setDate(v);
                     setError(null);
                   }}
                 />

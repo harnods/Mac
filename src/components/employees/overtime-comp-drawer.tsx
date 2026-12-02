@@ -3,6 +3,7 @@
 import { useState, useTransition, useEffect, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
+  DatePicker,
   Banner,
   Button,
   ButtonGroup,
@@ -199,13 +200,11 @@ export function OvertimeCompDrawer({
               errorMessage={errors.date}
               helpText={isEdit ? "A new effective date adds a new entry to this compensation’s history." : undefined}
             >
-              <Input
+              <DatePicker
                 id="ot-effective"
-                type="date"
                 value={effectiveDate}
-                onChange={(e) => setEffectiveDate(e.target.value)}
+                onChange={setEffectiveDate}
                 isInvalid={!!errors.date}
-                isFullWidth
               />
             </FormControl>
           </div>

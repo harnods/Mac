@@ -3,6 +3,7 @@
 import { useState, useTransition, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
+  DatePicker,
   Autocomplete,
   Badge,
   Banner,
@@ -286,13 +287,11 @@ export function PurchaseForm({
               isInvalid={dateError}
               errorMessage="You must fill in transaction date"
             >
-              <Input
+              <DatePicker
                 id="transaction-date"
-                type="date"
                 value={transactionDate}
-                onChange={(e) => setTransactionDate(e.target.value)}
+                onChange={setTransactionDate}
                 isInvalid={dateError}
-                isFullWidth
               />
             </FormControl>
 

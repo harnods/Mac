@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
+  DatePicker,
   Banner,
   Button,
   ButtonGroup,
@@ -142,7 +143,7 @@ export function DailyCountForm({
             isRequired
             helpText="Record the day's sales first, then create the count. Opening is each item's on hand right now with this date's sales added back, and the Sold column subtracts them again."
           >
-            <Input id="count-date" type="date" value={countDate} onChange={(e) => setCountDate(e.target.value)} isFullWidth />
+            <DatePicker id="count-date" value={countDate} onChange={setCountDate} />
           </FormControl>
           <FormControl label="Note" htmlFor="count-note" maxLength={NOTE_MAX} valueLength={note.length}>
             <Textarea

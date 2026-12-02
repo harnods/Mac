@@ -3,6 +3,7 @@
 import { useState, useTransition, type FormEvent, type MouseEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  DatePicker,
   Autocomplete,
   Badge,
   Banner,
@@ -157,14 +158,12 @@ function OvertimeFormModal({
               </FormControl>
               <FormRow>
                 <FormControl label="Date" htmlFor="ot-date" isRequired isInvalid={!!errors.date} errorMessage={errors.date}>
-                  <Input
+                  <DatePicker
                     id="ot-date"
-                    type="date"
                     value={workDate}
-                    isFullWidth
                     isInvalid={!!errors.date}
-                    onChange={(e) => {
-                      setWorkDate(e.target.value);
+                    onChange={(v) => {
+                      setWorkDate(v);
                       setErrors((p) => ({ ...p, date: undefined }));
                     }}
                   />
