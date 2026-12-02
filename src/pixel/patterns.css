@@ -192,3 +192,15 @@
 .pxl-layout__body > .pxl-layout__container {
   min-width: 0;
 }
+
+/* ── Row-hover actions ──
+   A control inside a table row that only shows while the row is hovered (or
+   the control has keyboard focus), e.g. the attendance "Change shift" pencil. */
+.pxl-row-hover-reveal {
+  opacity: 0;
+}
+tr:hover .pxl-row-hover-reveal,
+.pxl-row-hover-reveal:focus-visible,
+.pxl-row-hover-reveal[aria-expanded='true'] {
+  opacity: 1;
+}

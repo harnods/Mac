@@ -276,7 +276,9 @@ export function CrewAttendancePanel({
                         {beforeJoin ? "Before join date" : "No longer active"}
                       </Text>
                     ) : (
-                      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "var(--mp-spacing-2)" }}>
+                      // The change-shift button sits right after the shift name and
+                      // shows on row hover (or keyboard focus).
+                      <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--mp-spacing-2)" }}>
                         <div>
                           {rec?.shifts ? (
                             <>
@@ -298,6 +300,7 @@ export function CrewAttendancePanel({
                             <Button
                               variant="ghost"
                               iconOnly
+                              className="pxl-row-hover-reveal"
                               aria-label={`Change shift for ${formatWeekdayDate(day)}`}
                               onClick={() => setEditState({ day, shiftId: rec?.shifts?.id ?? null })}
                             >
