@@ -229,6 +229,24 @@ export async function getEmployeeAttendance(
   return (data ?? []) as unknown as AttendanceWithRelations[];
 }
 
+/**
+ * The days in a range a crew is rostered on the "Day off" shift (from the
+ * schedule). Day offs have no attendance record, so they only show here.
+ */
+export async function getEmployeeScheduledDaysOff(employeeId: string, start: string, end: string): Promise<string[]> {
+  const profile = await getCurrentProfile();
+  if (!profile) return [];
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("schedules")
+    .select("work_date, shifts!inner(name)")
+    .eq("employee_id", employeeId)
+    .eq("shifts.name", "Day off")
+    .gte("work_date", start)
+    .lte("work_date", end);
+  return ((data ?? []) as { work_date: string }[]).map((r) => r.work_date);
+}
+
 export type AttendanceFormData = {
   crew: { id: string; name: string }[];
   shifts: Shift[];

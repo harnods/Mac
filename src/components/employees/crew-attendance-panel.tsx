@@ -18,7 +18,7 @@ import {
 } from "@/pixel";
 import { Pencil } from "@/pixel/icons";
 import { ShiftEditDialog } from "@/components/employees/shift-edit-dialog";
-import { getEmployeeAttendance, assignAttendanceShift } from "@/app/actions/attendance";
+import { getEmployeeAttendance, getEmployeeScheduledDaysOff, assignAttendanceShift } from "@/app/actions/attendance";
 import { payrollPeriod, currentPeriodAnchor } from "@/lib/payroll";
 import { attendanceStatuses, workDurationMinutes, formatMinutes, formatTime } from "@/lib/attendance";
 import { formatWeekdayDate } from "@/lib/format";
@@ -100,6 +100,8 @@ export function CrewAttendancePanel({
 
   const [anchorKey, setAnchorKey] = useState(`${current.year}-${pad(current.month + 1)}`);
   const [rows, setRows] = useState<AttendanceWithRelations[]>([]);
+  // Days rostered as "Day off" (they have no attendance record).
+  const [scheduledDaysOff, setScheduledDaysOff] = useState<string[]>([]);
   const [pending, start] = useTransition();
 
   const [aY, aM] = anchorKey.split("-").map(Number);
@@ -117,8 +119,12 @@ export function CrewAttendancePanel({
 
   useEffect(() => {
     start(async () => {
-      const data = await getEmployeeAttendance(employeeId, period.start, period.end);
+      const [data, daysOff] = await Promise.all([
+        getEmployeeAttendance(employeeId, period.start, period.end),
+        getEmployeeScheduledDaysOff(employeeId, period.start, period.end),
+      ]);
       setRows(data);
+      setScheduledDaysOff(daysOff);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [employeeId, period.start, period.end, reloadKey]);
@@ -130,7 +136,9 @@ export function CrewAttendancePanel({
     const periodDays = eachDay(period.start, period.end).length;
     const workingDays = Math.max(0, periodDays - MANDATORY_DAYS_OFF);
     const present = new Set<string>();
-    const dayOff = new Set<string>();
+    // Day offs: rostered "Day off" days (schedule) plus any attendance record
+    // on the "Day off" shift.
+    const dayOff = new Set<string>(scheduledDaysOff);
     const late = new Set<string>();
     const early = new Set<string>();
     const onTime = new Set<string>();
@@ -179,7 +187,7 @@ export function CrewAttendancePanel({
       absent,
       incomplete,
     };
-  }, [rows, period.start, period.end, today, joinDate, stopDate, lateGraceMinutes, lateToleranceDirection, earlyLeaveGraceMinutes]);
+  }, [rows, scheduledDaysOff, period.start, period.end, today, joinDate, stopDate, lateGraceMinutes, lateToleranceDirection, earlyLeaveGraceMinutes]);
 
   // One row per calendar day in the period; days with attendance show it,
   // days without stay blank (crew simply didn't clock in).
