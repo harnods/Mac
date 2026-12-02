@@ -20,6 +20,7 @@ import { Pencil } from "@/pixel/icons";
 import { ShiftEditDialog } from "@/components/employees/shift-edit-dialog";
 import { getEmployeeAttendance, assignAttendanceShift } from "@/app/actions/attendance";
 import { payrollPeriod, currentPeriodAnchor } from "@/lib/payroll";
+import { ordinal } from "@/lib/payroll-settings";
 import { attendanceStatuses, workDurationMinutes, formatMinutes, formatTime } from "@/lib/attendance";
 import { formatWeekdayDate } from "@/lib/format";
 import type { AttendanceWithRelations } from "@/lib/supabase/types";
@@ -204,29 +205,31 @@ export function CrewAttendancePanel({
         />
       </div>
 
+      {/* All the figures on one line: each box is as wide as its share of the
+          eight stats (1, 4, 3). */}
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(var(--mp-sizes-56), 1fr))",
-          gap: "var(--mp-spacing-3)",
+          gridTemplateColumns: "minmax(0, 1fr) minmax(0, 4fr) minmax(0, 3fr)",
+          gap: "var(--mp-spacing-5)",
           opacity: pending ? 0.6 : 1,
         }}
       >
-        {/* Box 1 — working days */}
+        {/* Group 1: working days */}
         <StatBox>
-          <Stat label="Working days" value={stats.workingDays} caption="21st–20th − 4 days off" />
+          <Stat label="Working days" value={stats.workingDays} caption={`${ordinal(cutoffStartDay)}–${ordinal(cutoffEndDay)} − ${MANDATORY_DAYS_OFF} days off`} />
         </StatBox>
 
-        {/* Box 2 — attendance breakdown */}
-        <StatBox columns={2}>
+        {/* Group 2: attendance breakdown */}
+        <StatBox columns={4}>
           <Stat label="Present" value={stats.present} />
           <Stat label="Day offs" value={stats.dayOff} />
           <Stat label="Unpaid" value={stats.absent} />
           <Stat label="Incomplete" value={stats.incomplete} />
         </StatBox>
 
-        {/* Box 3 — punctuality */}
-        <StatBox columns={3}>
+        {/* Group 3: punctuality */}
+        <StatBox columns={3} last>
           <Stat label="On time" value={stats.onTime} />
           <Stat label="Late" value={stats.late} />
           <Stat label="Early leave" value={stats.early} />
@@ -344,17 +347,17 @@ export function CrewAttendancePanel({
 }
 
 /** One bordered stats box; its figures sit in `columns` columns. */
-function StatBox({ columns = 1, children }: { columns?: number; children: ReactNode }) {
+/** A group of stats: no box, just a line on its right (none after the last group). */
+function StatBox({ columns = 1, last = false, children }: { columns?: number; last?: boolean; children: ReactNode }) {
   return (
     <div
       style={{
         display: "grid",
         gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-        alignContent: "center",
+        alignContent: "start",
         gap: "var(--mp-spacing-3)",
-        padding: "var(--mp-spacing-3)",
-        border: "var(--mp-border-widths-sm) solid var(--mp-colors-border-default)",
-        borderRadius: "var(--pxl-radius-md)",
+        paddingRight: last ? undefined : "var(--mp-spacing-5)",
+        borderRight: last ? undefined : "var(--mp-border-widths-sm) solid var(--mp-colors-border-default)",
       }}
     >
       {children}
