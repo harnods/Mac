@@ -264,7 +264,7 @@ export default async function EmployeeDetailPage({
                   const name = meta?.name ?? "Component";
                   const isDeduction = meta?.type === "deduction";
                   if (formulaIds.has(a.allowance_id)) {
-                    return { name, amount: "Auto — formula", deduction: isDeduction };
+                    return { name, amount: "Auto (formula)", deduction: isDeduction };
                   }
                   const unit = a.rate_unit ?? "month";
                   const perAtt = unit === "day" && a.per_attendance ? " · per attendance" : "";
