@@ -141,7 +141,6 @@ export function CrewAttendancePanel({
     const dayOff = new Set<string>(scheduledDaysOff);
     const late = new Set<string>();
     const early = new Set<string>();
-    const onTime = new Set<string>();
     const byDate = new Map<string, AttendanceWithRelations[]>();
     for (const r of rows) {
       byDate.set(r.work_date, [...(byDate.get(r.work_date) ?? []), r]);
@@ -152,7 +151,6 @@ export function CrewAttendancePanel({
         present.add(r.work_date);
         const st = attendanceStatuses(r, { lateGraceMinutes, lateToleranceDirection, earlyLeaveGraceMinutes });
         if (st.includes("late")) late.add(r.work_date);
-        else onTime.add(r.work_date);
         if (st.includes("early-leave")) early.add(r.work_date);
       }
     }
@@ -183,7 +181,9 @@ export function CrewAttendancePanel({
       dayOff: dayOff.size,
       late: late.size,
       early: early.size,
-      onTime: onTime.size,
+      // Per day, not per record: a day with a late record (e.g. one of two
+      // shifts) is Late; every other present day is On time.
+      onTime: [...present].filter((d) => !late.has(d)).length,
       absent,
       incomplete,
     };
