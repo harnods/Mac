@@ -139,14 +139,15 @@ export function ItemStockSection({
     <>
       <DetailSection title={title}>
         {/* With a photo: the photo (240×240) on the left, the info on the right. */}
-        {/* Photo and info together take at most 6 grid columns (the form width). */}
+        {/* Photo and info together take at most 8 of the 12 grid columns
+            (24px gutters: 6 columns is the form width, (100% - 24px) / 2). */}
         <div
           style={{
             display: "flex",
             flexWrap: "wrap",
             alignItems: "flex-start",
             gap: "var(--mp-spacing-8)",
-            maxWidth: "var(--form-max-width)",
+            maxWidth: "calc((100% + var(--mp-spacing-6)) * 2 / 3 - var(--mp-spacing-6))",
           }}
         >
           {photo && <ItemPhoto src={photo.src} name={photo.name} />}
