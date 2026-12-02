@@ -29,7 +29,7 @@ export function LinkedRecipeIngredientsTable({ ingredients }: { ingredients: Rec
           <TableHead>
             <TableRow>
               <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
-              <TableHeaderCell>Ingredient</TableHeaderCell>
+              <TableHeaderCell style={{ minWidth: 240 }}>Ingredient</TableHeaderCell>
               <TableHeaderCell align="right">Qty</TableHeaderCell>
               {/* Spacer: Qty sits right after the ingredient, the rest of the width is empty. */}
               <TableHeaderCell aria-hidden="true" style={{ width: "100%" }} />
