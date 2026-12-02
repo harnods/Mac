@@ -134,7 +134,7 @@ export function AttendanceFormDialog({ formData, record, triggerLabel, open: con
                     // New attendance: active crew only. Editing keeps the record's crew.
                     options={formData.crew
                       .filter((c) => c.active || c.id === record?.employee_id)
-                      .map((c) => ({ value: c.id, label: c.name }))}
+                      .map((c) => ({ value: c.id, label: c.name, description: c.jobPosition ?? undefined }))}
                   />
                 </FormControl>
                 <FormRow>

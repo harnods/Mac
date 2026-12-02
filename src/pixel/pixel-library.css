@@ -4903,6 +4903,14 @@ button.pxl-upload-list__name:hover {
   cursor: pointer;
 }
 
+/* An option's caption: a second, smaller secondary line under the label. */
+.pxl-autocomplete__option-caption {
+  display: block;
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  color: var(--mp-colors-text-secondary);
+}
+
 /* Divider under pinned rows (dividerAfter), the same rule as .pxl-divider. */
 .pxl-autocomplete__divider {
   margin: var(--mp-spacing-1) 0;

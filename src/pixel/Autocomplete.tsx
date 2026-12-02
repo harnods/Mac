@@ -17,6 +17,9 @@ import { ChevronDown, X } from './icons';
 export interface AutocompleteOption {
   label: string;
   value: string;
+  /** A caption under the label in the popover (e.g. a crew's job position);
+   *  searched too. */
+  description?: string;
   isDisabled?: boolean;
   /** Draw a divider under this row (e.g. after pinned choices); hidden while searching. */
   dividerAfter?: boolean;
@@ -115,7 +118,9 @@ export function Autocomplete({
 
   const filtered =
     isSearchable && query.trim()
-      ? options.filter((o) => o.label.toLowerCase().includes(query.trim().toLowerCase()))
+      ? options.filter((o) =>
+          `${o.label} ${o.description ?? ''}`.toLowerCase().includes(query.trim().toLowerCase()),
+        )
       : options;
 
   const activeOptionId =
@@ -391,6 +396,9 @@ export function Autocomplete({
                     }
                   >
                     {option.label}
+                    {option.description && (
+                      <span className="pxl-autocomplete__option-caption">{option.description}</span>
+                    )}
                   </button>
                 );
                 if (!option.dividerAfter || query.trim()) return row;

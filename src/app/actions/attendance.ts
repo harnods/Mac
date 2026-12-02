@@ -251,7 +251,7 @@ export async function getEmployeeScheduledDaysOff(employeeId: string, start: str
 export type AttendanceFormData = {
   /** `active`: still working (not left). New attendance offers active crew only;
    *  editing keeps the record's crew even after they've left. */
-  crew: { id: string; name: string; active: boolean }[];
+  crew: { id: string; name: string; active: boolean; jobPosition: string | null }[];
   shifts: Shift[];
 };
 
@@ -264,7 +264,7 @@ export async function getAttendanceFormData(): Promise<AttendanceFormData | null
     (() => {
       const q = supabase
         .from("employees")
-        .select("id,name,active,inactive_date,termination_date,last_day")
+        .select("id,name,active,inactive_date,termination_date,last_day,job_positions(name)")
         .is("deleted_at", null)
         .order("name");
       return q;
@@ -273,11 +273,14 @@ export async function getAttendanceFormData(): Promise<AttendanceFormData | null
   ]);
 
   return {
-    crew: ((crewResult.data ?? []) as (CrewTenure & { id: string; name: string })[]).map((c) => ({
-      id: c.id,
-      name: c.name,
-      active: !crewHasLeft(c),
-    })),
+    crew: ((crewResult.data ?? []) as unknown as (CrewTenure & { id: string; name: string; job_positions: { name: string } | null })[]).map(
+      (c) => ({
+        id: c.id,
+        name: c.name,
+        active: !crewHasLeft(c),
+        jobPosition: c.job_positions?.name ?? null,
+      }),
+    ),
     shifts: (shiftResult.data ?? []) as Shift[],
   };
 }
