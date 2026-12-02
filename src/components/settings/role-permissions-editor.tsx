@@ -408,77 +408,82 @@ export function RoleAccessEditor({
           permission scheme: one table per group, one row per module, and the
           same columns all the way down — View, Add, Edit, Delete, then anything
           extra — so ticks line up and scan at a glance. */}
-      <DetailSection title="Permissions">
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-8)" }}>
-          {PERMISSION_PRODUCTS.map((product) => (
-            <section key={product.product} style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
-              <Text as="h3" size="h3" weight="semiBold">
-                {product.label}
-              </Text>
-              <Table>
-                <TableHead>
-                  <TableRow>
-                    <TableHeaderCell style={{ width: "24%" }}>Module</TableHeaderCell>
-                    {CRUD_COLUMNS.map((c) => (
-                      <TableHeaderCell key={c.action} style={{ width: "10%" }}>
-                        {c.label}
-                      </TableHeaderCell>
-                    ))}
-                    <TableHeaderCell>Other</TableHeaderCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {product.modules.map((moduleKey) => {
-                    const mod = permissionModules.find((m) => m.module === moduleKey);
-                    if (!mod) return null;
-                    const granted = locked ? null : role.permission_keys;
-                    const has = (key: string) => (granted ? granted.includes(key as PermissionKey) : true);
-                    // View is held on while an Edit / Delete / … key needs it.
-                    const viewNeeded = !!granted && granted.some((k) => k.startsWith(`${mod.module}:`) && impliesView(k));
-                    const box = (key: PermissionKey, label: string, showLabel: boolean, disabled = false) => (
-                      <Checkbox
-                        key={key}
-                        label={showLabel ? label : undefined}
-                        aria-label={`${mod.label}: ${label}`}
-                        checked={has(key)}
-                        onChange={() => togglePermission(key)}
-                        disabled={isPending || locked || disabled}
-                      />
-                    );
-                    // A label-less box: hold it to the label line height so it lines up with Other.
-                    const bare = (node: React.ReactNode) => (
-                      <span style={{ display: "inline-flex", alignItems: "center", height: "var(--mp-sizes-5)" }}>{node}</span>
-                    );
-                    return (
-                      <TableRow key={mod.module}>
-                        <TableCell>{mod.label}</TableCell>
-                        {CRUD_COLUMNS.map((c) => {
-                          const key = `${mod.module}:${c.action}` as PermissionKey;
-                          const exists = c.action === "read" ? hasViewKey(mod.module) : mod.crud.includes(c.action);
-                          return (
-                            <TableCell key={c.action}>
-                              {exists ? bare(box(key, c.label, false, c.action === "read" && viewNeeded)) : "—"}
-                            </TableCell>
-                          );
-                        })}
-                        <TableCell>
-                          {mod.other.length === 0 ? (
-                            "—"
-                          ) : (
-                            <span style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-2)" }}>
-                              {mod.other.map((k) => box(k, permissionLabels[k] ?? k, true))}
-                            </span>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </section>
-          ))}
-        </div>
-      </DetailSection>
+      {/* Every module here is a back-office module, so a role without back
+          office has nothing to grant: hide them. The ticks are kept and come
+          back if back office is turned on again. */}
+      {(locked || role.access_backoffice) && (
+        <DetailSection title="Permissions">
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-8)" }}>
+            {PERMISSION_PRODUCTS.map((product) => (
+              <section key={product.product} style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+                <Text as="h3" size="h3" weight="semiBold">
+                  {product.label}
+                </Text>
+                <Table>
+                  <TableHead>
+                    <TableRow>
+                      <TableHeaderCell style={{ width: "24%" }}>Module</TableHeaderCell>
+                      {CRUD_COLUMNS.map((c) => (
+                        <TableHeaderCell key={c.action} style={{ width: "10%" }}>
+                          {c.label}
+                        </TableHeaderCell>
+                      ))}
+                      <TableHeaderCell>Other</TableHeaderCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {product.modules.map((moduleKey) => {
+                      const mod = permissionModules.find((m) => m.module === moduleKey);
+                      if (!mod) return null;
+                      const granted = locked ? null : role.permission_keys;
+                      const has = (key: string) => (granted ? granted.includes(key as PermissionKey) : true);
+                      // View is held on while an Edit / Delete / … key needs it.
+                      const viewNeeded = !!granted && granted.some((k) => k.startsWith(`${mod.module}:`) && impliesView(k));
+                      const box = (key: PermissionKey, label: string, showLabel: boolean, disabled = false) => (
+                        <Checkbox
+                          key={key}
+                          label={showLabel ? label : undefined}
+                          aria-label={`${mod.label}: ${label}`}
+                          checked={has(key)}
+                          onChange={() => togglePermission(key)}
+                          disabled={isPending || locked || disabled}
+                        />
+                      );
+                      // A label-less box: hold it to the label line height so it lines up with Other.
+                      const bare = (node: React.ReactNode) => (
+                        <span style={{ display: "inline-flex", alignItems: "center", height: "var(--mp-sizes-5)" }}>{node}</span>
+                      );
+                      return (
+                        <TableRow key={mod.module}>
+                          <TableCell>{mod.label}</TableCell>
+                          {CRUD_COLUMNS.map((c) => {
+                            const key = `${mod.module}:${c.action}` as PermissionKey;
+                            const exists = c.action === "read" ? hasViewKey(mod.module) : mod.crud.includes(c.action);
+                            return (
+                              <TableCell key={c.action}>
+                                {exists ? bare(box(key, c.label, false, c.action === "read" && viewNeeded)) : "—"}
+                              </TableCell>
+                            );
+                          })}
+                          <TableCell>
+                            {mod.other.length === 0 ? (
+                              "—"
+                            ) : (
+                              <span style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-2)" }}>
+                                {mod.other.map((k) => box(k, permissionLabels[k] ?? k, true))}
+                              </span>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </section>
+            ))}
+          </div>
+        </DetailSection>
+      )}
     </DetailBody>
   );
 }
