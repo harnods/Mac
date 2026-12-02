@@ -12,7 +12,7 @@ import {
   Text,
   badgeColor,
 } from "@/pixel";
-import { formatDate } from "@/lib/format";
+import { formatWeekdayDate } from "@/lib/format";
 import { formatTime, formatMinutes } from "@/lib/attendance";
 
 export type CrewOvertimeRow = {
@@ -75,7 +75,7 @@ export function CrewOvertimePanel({ overtime }: { overtime: CrewOvertimeRow[] })
       <TableBody>
         {overtime.map((r) => (
           <TableRow key={r.id}>
-            <TableCell className="pxl-datatable__td--nowrap">{formatDate(r.work_date)}</TableCell>
+            <TableCell className="pxl-datatable__td--nowrap">{formatWeekdayDate(r.work_date)}</TableCell>
             <TableCell className="pxl-datatable__td--nowrap">{formatTime(r.clock_in) || "—"}</TableCell>
             <TableCell className="pxl-datatable__td--nowrap">{formatTime(r.clock_out) || "—"}</TableCell>
             <TableCell align="right">{r.clock_in ? `${r.break_minutes}m` : "—"}</TableCell>
