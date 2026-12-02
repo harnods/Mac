@@ -32,7 +32,7 @@ type Props = {
   station?: string | null;
   updatedAt: string;
   updaterLabel: string | null;
-  /** Shown 320×320 left of the info (products). */
+  /** Shown 240×240 left of the info (products). */
   photo?: { src: string | null; name: string };
 };
 
@@ -138,7 +138,7 @@ export function ItemStockSection({
   return (
     <>
       <DetailSection title={title}>
-        {/* With a photo: the photo (320×320) on the left, the info on the right. */}
+        {/* With a photo: the photo (240×240) on the left, the info on the right. */}
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "var(--mp-spacing-8)" }}>
           {photo && <ItemPhoto src={photo.src} name={photo.name} />}
           <div style={{ flex: "1 1 320px", minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>

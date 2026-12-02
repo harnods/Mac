@@ -17,11 +17,11 @@ export function ItemThumb({ src, name, size = "lg" }: { src: string | null | und
   );
 }
 
-/** An item's photo at 320×320 (the detail page); a gray image placeholder without one. */
+/** An item's photo at 240×240 (the detail page); a gray image placeholder without one. */
 export function ItemPhoto({ src, name }: { src: string | null | undefined; name: string }) {
   const box = {
-    width: 320,
-    height: 320,
+    width: 240,
+    height: 240,
     flexShrink: 0,
     borderRadius: "var(--pxl-radius-lg)",
     overflow: "hidden",
