@@ -226,11 +226,6 @@ export function RolesTable({ roles }: { roles: RoleListRow[] }) {
                       >
                         {roleLabel(r.name)}
                       </TextLink>
-                      {r.description && (
-                        <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
-                          {r.description}
-                        </Text>
-                      )}
                     </TableCell>
                     <TableCell>{r.is_system ? "System" : "Custom"}</TableCell>
                     <TableCell>
