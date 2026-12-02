@@ -161,11 +161,12 @@ export function ItemStockSection({
             }}
           >
             <InfoList rows={infoRows} />
-            {updaterLabel && (
-              <Text size="body-small" style={{ color: "var(--mp-colors-text-secondary)" }}>
-                Last updated by {updaterLabel} on {formatDate(updatedAt)}
-              </Text>
-            )}
+            {/* Who changed it last, when known; the date always. */}
+            <Text size="body-small" style={{ color: "var(--mp-colors-text-secondary)" }}>
+              {updaterLabel
+                ? `Last updated by ${updaterLabel} on ${formatDate(updatedAt)}`
+                : `Last updated on ${formatDate(updatedAt)}`}
+            </Text>
           </div>
         </div>
       </DetailSection>
