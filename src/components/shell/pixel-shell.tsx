@@ -167,8 +167,8 @@ export function PixelShell({
         header={
           <HeaderBar
             leading={<ProductSwitcher active={app} apps={apps} />}
-            logoSrc="/machimoto-logotype-inverse.svg"
-            logoAlt="Machimoto"
+            logoSrc="/mingei-logo-inverse.svg"
+            logoAlt="Mingei"
             userSlot={userSlot}
           />
         }
