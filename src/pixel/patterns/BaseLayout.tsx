@@ -3,6 +3,11 @@ import { type ReactNode } from 'react';
 export interface BaseLayoutProps {
   /** The <HeaderBar /> pattern. */
   header?: ReactNode;
+  /**
+   * The <ProductRail /> app switcher: a dark column left of the rounded
+   * container, on the header's ground (erp-app ErpNavbarGroup).
+   */
+  productRail?: ReactNode;
   /** The <SidebarNavLevel1 /> pattern (primary nav / rail). */
   sidebarLevel1?: ReactNode;
   /** The <SidebarNavLevel2 /> pattern — omit when the active section has no submenu. */
@@ -42,6 +47,7 @@ export interface BaseLayoutProps {
  */
 export function BaseLayout({
   header,
+  productRail,
   sidebarLevel1,
   sidebarLevel2,
   pageTitle,
@@ -49,9 +55,7 @@ export function BaseLayout({
   fullBleed = false,
   bare = false,
 }: BaseLayoutProps) {
-  return (
-    <div className="pxl-layout">
-      {header}
+  const container = (
       <div className="pxl-layout__container">
         {sidebarLevel1}
         {sidebarLevel2}
@@ -66,6 +70,18 @@ export function BaseLayout({
           )}
         </div>
       </div>
+  );
+  return (
+    <div className="pxl-layout">
+      {header}
+      {productRail ? (
+        <div className="pxl-layout__body">
+          {productRail}
+          {container}
+        </div>
+      ) : (
+        container
+      )}
     </div>
   );
 }

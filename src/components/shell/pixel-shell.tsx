@@ -188,10 +188,9 @@ export function PixelShell({
             userSlot={userSlot}
           />
         }
+        // The app switcher: a product rail left of the level-1 nav (erp-app ErpNavbarGroup).
+        productRail={<ProductRail items={apps.map((a) => ({ ...a, icon: APP_ICON[a.key] }))} activeKey={app} />}
         sidebarLevel1={
-          <>
-          {/* The app switcher: a product rail left of the level-1 nav (erp-app ErpNavbarGroup). */}
-          <ProductRail items={apps.map((a) => ({ ...a, icon: APP_ICON[a.key] }))} activeKey={app} />
           <SidebarNavLevel1
             groups={[items]}
             activeId={(openNode ?? activeNode)?.label}
@@ -208,7 +207,6 @@ export function PixelShell({
               ) : undefined
             }
           />
-          </>
         }
         sidebarLevel2={
           hasPanel && openNode ? (

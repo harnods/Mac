@@ -181,3 +181,14 @@ html:has(.pxl-layout) {
   text-align: center;
   white-space: nowrap;
 }
+
+/* BaseLayout with a product rail: the rail and the rounded container side by
+   side, so the container keeps its rounded left corners next to the rail. */
+.pxl-layout__body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.pxl-layout__body > .pxl-layout__container {
+  min-width: 0;
+}
