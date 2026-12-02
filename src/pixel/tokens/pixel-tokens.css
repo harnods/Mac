@@ -253,57 +253,10 @@
     --font-inter: Inter, sans-serif;
 }
 
-  @font-face {
-    font-family: Inter;
-
-    src: url("https://cdn.mekari.design/fonts/Inter/Inter-Regular.woff2") format("woff2"),url("https://cdn.mekari.design/fonts/Inter/Inter-Regular.ttf") format("truetype");
-
-    font-style: normal;
-
-    font-weight: 400;
-
-    font-display: swap;
-
-}
-
-  @font-face {
-    font-family: Inter;
-
-    src: url("https://cdn.mekari.design/fonts/Inter/Inter-Italic.woff2") format("woff2"),url("https://cdn.mekari.design/fonts/Inter/Inter-Italic.ttf") format("truetype");
-
-    font-style: italic;
-
-    font-weight: 400;
-
-    font-display: swap;
-
-}
-
-  @font-face {
-    font-family: Inter;
-
-    src: url("https://cdn.mekari.design/fonts/Inter/Inter-SemiBold.woff2") format("woff2"),url("https://cdn.mekari.design/fonts/Inter/Inter-SemiBold.ttf") format("truetype");
-
-    font-style: normal;
-
-    font-weight: 600;
-
-    font-display: swap;
-
-}
-
-  @font-face {
-    font-family: Inter;
-
-    src: url("https://cdn.mekari.design/fonts/Inter/Inter-SemiBoldItalic.woff2") format("woff2"),url("https://cdn.mekari.design/fonts/Inter/Inter-SemiBoldItalic.ttf") format("truetype");
-
-    font-style: italic;
-
-    font-weight: 600;
-
-    font-display: swap;
-
-}
+  /* Pixel's own @font-face rules for Inter (cdn.mekari.design) are left out:
+     the app's CSP (font-src) blocks that host, and the failed 400/600 faces
+     shadowed the self-hosted next/font Inter, so text fell back to Arial.
+     Inter comes from next/font in the root layout. */
 }@layer pixel_tokens {
   :where(:root, :host) {
     --mp-border-widths-none: none;
@@ -401,7 +354,7 @@
     --mp-durations-slow: 100ms;
     --mp-durations-normal: 250ms;
     --mp-durations-fast: 300ms;
-    --mp-fonts-body: "Inter", -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif, Segoe UI, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+    --mp-fonts-body: var(--font-inter, "Inter"), -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif, Segoe UI, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
     --mp-fonts-mono: SFMono-Regular, Menlo, Monaco,Consolas, "Liberation Mono", "Courier New", monospace;
     --mp-font-sizes-xs: 0.625rem;
     --mp-font-sizes-sm: 0.75rem;
@@ -696,7 +649,7 @@
     --mp-durations-slow: 100ms;
     --mp-durations-normal: 250ms;
     --mp-durations-fast: 300ms;
-    --mp-fonts-body: "Inter", -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif, Segoe UI, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+    --mp-fonts-body: var(--font-inter, "Inter"), -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif, Segoe UI, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
     --mp-fonts-mono: SFMono-Regular, Menlo, Monaco,Consolas, "Liberation Mono", "Courier New", monospace;
     --mp-font-sizes-xs: 0.625rem;
     --mp-font-sizes-sm: 0.75rem;
