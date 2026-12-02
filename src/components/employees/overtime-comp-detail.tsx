@@ -26,15 +26,12 @@ export function OvertimeCompDetail({
   compensation,
   versions,
   criteria,
-  crew,
   today,
 }: {
   compensation: OvertimeCompensation;
   versions: OvertimeCompensationVersion[];
   /** Each criterion's value ("All …" when unused). */
   criteria: { label: string; value: string }[];
-  /** Current crew who get this setting (after the most-specific-wins rule). */
-  crew: { id: string; name: string }[];
   today: string;
 }) {
   const [tab, setTab] = useState<Tab>("details");
@@ -68,16 +65,7 @@ export function OvertimeCompDetail({
             />
           </DetailSection>
           <DetailSection title="Applies to">
-            <InfoList
-              rows={[
-                ...criteria,
-                {
-                  label: "Crew",
-                  // Crew a more specific setting covers aren't counted here.
-                  value: crew.length ? `${crew.length} crew: ${crew.map((c) => c.name).join(", ")}` : "No crew right now",
-                },
-              ]}
-            />
+            <InfoList rows={criteria} />
           </DetailSection>
         </DetailBody>
       ) : (
