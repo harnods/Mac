@@ -517,8 +517,17 @@ export function EmployeeForm({
               const componentName = addableAllowances.find((a) => a.id === row.allowance_id)?.name ?? "component";
               return (
                 <div key={i} style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
-                  <div style={{ display: "flex", alignItems: "flex-end", gap: "var(--mp-spacing-2)" }}>
-                    <div style={{ flex: 1, minWidth: 0 }}>
+                  {/* The select takes half the form (3 of 6 columns), like Amount
+                      below; the remove button sits right after it. */}
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                      gap: "var(--mp-spacing-2) var(--mp-spacing-6)",
+                      alignItems: "end",
+                    }}
+                  >
+                    <div style={{ minWidth: 0 }}>
                       <FormControl label={`Component ${i + 1}`} htmlFor={`component-${i}`}>
                         <Select
                           id={`component-${i}`}
@@ -533,24 +542,27 @@ export function EmployeeForm({
                         />
                       </FormControl>
                     </div>
-                    <Tooltip content="Remove component">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        iconOnly
-                        aria-label={`Remove ${componentName}`}
-                        onClick={() => setAllowanceRows((rows) => rows.filter((_, j) => j !== i))}
-                      >
-                        <Icon size="sm">
-                          <Trash2 />
-                        </Icon>
-                      </Button>
-                    </Tooltip>
+                    {/* 8px after the select (the grid gap is 24px). */}
+                    <div style={{ marginLeft: "calc(var(--mp-spacing-4) * -1)" }}>
+                      <Tooltip content="Remove component">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          iconOnly
+                          aria-label={`Remove ${componentName}`}
+                          onClick={() => setAllowanceRows((rows) => rows.filter((_, j) => j !== i))}
+                        >
+                          <Icon size="sm">
+                            <Trash2 />
+                          </Icon>
+                        </Button>
+                      </Tooltip>
+                    </div>
                   </div>
 
                   {isFormula ? (
                     <Text size="body-small" style={secondary}>
-                      Auto calculated — this component has a formula, so its amount is computed at payroll run.
+                      Auto calculated. This component has a formula, so its amount is worked out when payroll runs.
                     </Text>
                   ) : (
                     <>
