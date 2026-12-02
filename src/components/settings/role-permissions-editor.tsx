@@ -1,13 +1,19 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
+  ActionsMenu,
+  Badge,
   Banner,
   Button,
   ButtonGroup,
   Checkbox,
   DeleteConfirmModal,
+  DetailBody,
   DetailSection,
+  EmptyState,
+  FilterBar,
   FormControl,
   Input,
   Modal,
@@ -16,44 +22,35 @@ import {
   ModalContent,
   ModalFooter,
   ModalHeader,
-  Select,
-  Tag,
+  RowActions,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
   Text,
+  TextLink,
   Toggle,
+  UrlSearchInput,
+  toast,
+  usePagedRows,
 } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import type { RoleWithPermissions } from "@/app/actions/permissions";
 import type { PERMISSION_MODULES, PERMISSION_LABELS, PermissionKey } from "@/lib/permissions";
-import { isSuperRole, roleLabel } from "@/lib/permissions";
-import {
-  setRolePermissions,
-  setRoleBackofficeAccess,
-  createRole,
-  deleteRole,
-} from "@/app/actions/permissions";
-
-type PermissionModules = typeof PERMISSION_MODULES;
-type PermissionLabelsType = typeof PERMISSION_LABELS;
-
-type User = {
-  id: string;
-  email: string;
-  full_name: string | null;
-  role: string;
-  is_owner: boolean;
-};
-
-type Props = {
-  roles: RoleWithPermissions[];
-  users: User[];
-  permissionModules: PermissionModules;
-  permissionLabels: PermissionLabelsType;
-};
+import { ALL_PERMISSION_KEYS, isSuperRole, roleLabel } from "@/lib/permissions";
+import { setRolePermissions, setRoleBackofficeAccess, createRole, deleteRole } from "@/app/actions/permissions";
 
 const ROLE_NAME_MAX = 40;
+const LIST = "/hr/settings/roles";
 
-/** "New role" in the title bar: a one-field modal; the page reloads on save. */
+/** A role row on the index: the role plus how many users hold it. */
+export type RoleListRow = RoleWithPermissions & { userCount: number };
+
+/** "New role" in the title bar: a one-field modal, then the new role's page. */
 export function NewRoleButton() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -79,8 +76,10 @@ export function NewRoleButton() {
         setServerError(result.error);
         return;
       }
-      // The editor keeps its own copy of the roles: reload to pick up the new one.
-      window.location.reload();
+      toast.success("Role created");
+      close();
+      // Straight to the new role to set its access and permissions.
+      router.push(result.id ? `${LIST}/${result.id}` : LIST);
     });
   }
 
@@ -141,185 +140,235 @@ export function NewRoleButton() {
 }
 
 /**
- * Pick a role, then tick its permissions. Each tick saves straight away
- * (optimistic, reverted with an inline error if the server refuses).
+ * Delete a custom role (the server refuses system roles and roles still held
+ * by users). Failures have no field to sit next to: a toast.
  */
-export function RolePermissionsEditor({ roles: initialRoles, users: initialUsers, permissionModules, permissionLabels }: Props) {
-  const [roles, setRoles] = useState<RoleWithPermissions[]>(initialRoles);
-  const users = initialUsers;
-  const [selectedRoleId, setSelectedRoleId] = useState<string>(initialRoles[0]?.id ?? "");
-  const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<RoleWithPermissions | null>(null);
-
-  const selectedRole = roles.find((r) => r.id === selectedRoleId);
-
-  const usersWithRole = (roleId: string) => {
-    const role = roles.find((r) => r.id === roleId);
-    if (!role) return 0;
-    return users.filter((u) => u.role === role.name).length;
-  };
-
-  const selectedRoleLocked = isSuperRole(selectedRole?.name);
-
-  function handlePermissionToggle(key: PermissionKey) {
-    if (!selectedRole || selectedRoleLocked) return;
-    const current = selectedRole.permission_keys;
-    const next = current.includes(key)
-      ? current.filter((k) => k !== key)
-      : [...current, key];
-
-    // Optimistic update
-    setRoles((prev) =>
-      prev.map((r) => r.id === selectedRoleId ? { ...r, permission_keys: next } : r)
-    );
-
-    startTransition(async () => {
-      const result = await setRolePermissions(selectedRoleId, next);
-      if (!result.ok) {
-        setError(result.error);
-        // Revert on error
-        setRoles((prev) =>
-          prev.map((r) => r.id === selectedRoleId ? { ...r, permission_keys: current } : r)
-        );
-      }
-    });
-  }
-
-  function handleBackofficeToggle(allowed: boolean) {
-    if (!selectedRole || selectedRoleLocked) return;
-    const id = selectedRole.id;
-    setRoles((prev) => prev.map((r) => (r.id === id ? { ...r, access_backoffice: allowed } : r)));
-    startTransition(async () => {
-      const result = await setRoleBackofficeAccess(id, allowed);
-      if (!result.ok) {
-        setError(result.error);
-        setRoles((prev) => prev.map((r) => (r.id === id ? { ...r, access_backoffice: !allowed } : r)));
-      }
-    });
-  }
-
-  function handleDeleteRole() {
-    if (!deleteTarget) return;
-    const id = deleteTarget.id;
-    startTransition(async () => {
-      const result = await deleteRole(id);
-      if (!result.ok) {
-        setError(result.error);
-        setDeleteTarget(null);
+function useDeleteRole(onDone: () => void) {
+  const [target, setTarget] = useState<RoleWithPermissions | null>(null);
+  const [pending, start] = useTransition();
+  const confirm = () => {
+    if (!target) return;
+    const { id, name } = target;
+    start(async () => {
+      const res = await deleteRole(id);
+      setTarget(null);
+      if (!res.ok) {
+        toast.error(res.error); // pixel-police-allow-toast-error
         return;
       }
-      setRoles((prev) => prev.filter((r) => r.id !== id));
-      if (selectedRoleId === id) {
-        setSelectedRoleId(roles.find((r) => r.id !== id)?.id ?? "");
+      toast.success(`${roleLabel(name)} deleted`);
+      onDone();
+    });
+  };
+  const modal = (
+    <DeleteConfirmModal
+      isOpen={!!target}
+      onClose={() => setTarget(null)}
+      onConfirm={confirm}
+      isLoading={pending}
+      object="role"
+    />
+  );
+  return { ask: setTarget, modal };
+}
+
+/** The roles index (index-page-format.md): search, the table, the pager. */
+export function RolesTable({ roles }: { roles: RoleListRow[] }) {
+  const router = useRouter();
+  const q = (useSearchParams().get("q") ?? "").trim().toLowerCase();
+  const filtered = roles.filter((r) => roleLabel(r.name).toLowerCase().includes(q) || r.name.toLowerCase().includes(q));
+  const { pageRows, pagination } = usePagedRows(filtered);
+  const del = useDeleteRole(() => router.refresh());
+  const total = ALL_PERMISSION_KEYS.length;
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+      <FilterBar right={<UrlSearchInput label="Search roles" />} />
+
+      {filtered.length === 0 ? (
+        <EmptyState
+          inline
+          title="No results found"
+          description="Try another search."
+          action={
+            <Button variant="secondary" href={LIST}>
+              Clear all filters
+            </Button>
+          }
+        />
+      ) : (
+        <div>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell>Role</TableHeaderCell>
+                <TableHeaderCell>Type</TableHeaderCell>
+                <TableHeaderCell>Back office</TableHeaderCell>
+                <TableHeaderCell align="right">Users</TableHeaderCell>
+                <TableHeaderCell align="right">Permissions</TableHeaderCell>
+                <TableHeaderCell aria-label="Actions" />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {pageRows.map((r) => {
+                const href = `${LIST}/${r.id}`;
+                return (
+                  <TableRow key={r.id} interactive onClick={() => router.push(href)}>
+                    <TableCell>
+                      <TextLink
+                        href={href}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                          e.preventDefault();
+                          router.push(href);
+                        }}
+                      >
+                        {roleLabel(r.name)}
+                      </TextLink>
+                      {r.description && (
+                        <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+                          {r.description}
+                        </Text>
+                      )}
+                    </TableCell>
+                    <TableCell>{r.is_system ? "System" : "Custom"}</TableCell>
+                    <TableCell>
+                      <Badge color={r.access_backoffice ? "completed" : "announcement"}>
+                        {r.access_backoffice ? "Allowed" : "Not allowed"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell align="right">{r.userCount}</TableCell>
+                    <TableCell align="right">
+                      {isSuperRole(r.name) ? "All" : `${r.permission_keys.length} of ${total}`}
+                    </TableCell>
+                    <TableCell align="right" onClick={(e) => e.stopPropagation()}>
+                      <RowActions
+                        label={`Actions for ${roleLabel(r.name)}`}
+                        groups={[
+                          [{ label: "View details", href }],
+                          [{ label: "Delete", onClick: () => del.ask(r), hidden: r.is_system || r.userCount > 0 }],
+                        ]}
+                      />
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+          {pagination}
+        </div>
+      )}
+      {del.modal}
+    </div>
+  );
+}
+
+/** The role page's title-bar "Actions": Delete, for a custom role nobody holds. */
+export function RoleDetailActions({ role, userCount }: { role: RoleWithPermissions; userCount: number }) {
+  const router = useRouter();
+  const del = useDeleteRole(() => router.push(LIST));
+  if (role.is_system || userCount > 0) return null;
+  return (
+    <>
+      <ActionsMenu variant="secondary" groups={[[{ label: "Delete", onClick: () => del.ask(role) }]]} />
+      {del.modal}
+    </>
+  );
+}
+
+type PermissionModules = typeof PERMISSION_MODULES;
+type PermissionLabelsType = typeof PERMISSION_LABELS;
+
+/**
+ * One role's access: back office on/off, then its permissions. Each change
+ * saves straight away (optimistic, reverted with an inline error if refused).
+ */
+export function RoleAccessEditor({
+  role: initialRole,
+  permissionModules,
+  permissionLabels,
+}: {
+  role: RoleWithPermissions;
+  permissionModules: PermissionModules;
+  permissionLabels: PermissionLabelsType;
+}) {
+  const [role, setRole] = useState(initialRole);
+  const [isPending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const locked = isSuperRole(role.name);
+
+  function togglePermission(key: PermissionKey) {
+    if (locked) return;
+    const current = role.permission_keys;
+    const next = current.includes(key) ? current.filter((k) => k !== key) : [...current, key];
+    setRole((r) => ({ ...r, permission_keys: next }));
+    startTransition(async () => {
+      const result = await setRolePermissions(role.id, next);
+      if (!result.ok) {
+        setError(result.error);
+        setRole((r) => ({ ...r, permission_keys: current }));
       }
-      setDeleteTarget(null);
     });
   }
 
-  const roleOptions = roles.map((role) => {
-    const n = usersWithRole(role.id);
-    return { value: role.id, label: `${roleLabel(role.name)} · ${n} user${n !== 1 ? "s" : ""}` };
-  });
+  function toggleBackoffice(allowed: boolean) {
+    if (locked) return;
+    setRole((r) => ({ ...r, access_backoffice: allowed }));
+    startTransition(async () => {
+      const result = await setRoleBackofficeAccess(role.id, allowed);
+      if (!result.ok) {
+        setError(result.error);
+        setRole((r) => ({ ...r, access_backoffice: !allowed }));
+      }
+    });
+  }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-6)" }}>
+    <DetailBody>
       {error && (
         <Banner variant="danger" onClose={() => setError(null)}>
           {error}
         </Banner>
       )}
-
-      <div style={{ maxWidth: "var(--form-max-width)" }}>
-        <FormControl label="Role" htmlFor="role-select">
-          <Select
-            id="role-select"
-            isFullWidth
-            value={selectedRoleId}
-            onChange={(e) => setSelectedRoleId(e.target.value)}
-            options={roleOptions}
-          />
-        </FormControl>
-      </div>
-
-      {selectedRole ? (
-        <DetailSection
-          title={roleLabel(selectedRole.name)}
-          actions={
-            selectedRole.is_system ? (
-              <Tag>System role</Tag>
-            ) : (
-              <Button variant="dangerOutline" onClick={() => setDeleteTarget(selectedRole)}>
-                Delete role
-              </Button>
-            )
-          }
-        >
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-6)" }}>
-            {selectedRole.description && (
-              <Text as="p" size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
-                {selectedRole.description}
-              </Text>
-            )}
-
-            {selectedRoleLocked && (
-              <Banner variant="info">
-                The admin role always has full access. Its permissions can&apos;t be changed.
-              </Banner>
-            )}
-
-            {/* App access lives on the role; the crew app needs no setting (every crew has it). */}
-            <section style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
-              <Text as="h3" size="h3" weight="semiBold">
-                App access
-              </Text>
-              <Toggle
-                label="Back office"
-                description="Users with this role can sign in to the back office. Every crew can always use the crew app."
-                checked={selectedRoleLocked ? true : selectedRole.access_backoffice}
-                disabled={isPending || selectedRoleLocked}
-                onChange={(e) => handleBackofficeToggle(e.target.checked)}
-              />
-            </section>
-
-            {permissionModules.map((mod) => (
-              <section
-                key={mod.module}
-                style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}
-              >
-                <Text as="h3" size="h3" weight="semiBold">
-                  {mod.label}
-                </Text>
-                {mod.keys.map((key) => {
-                  const checked = selectedRole.permission_keys.includes(key);
-                  return (
-                    <Checkbox
-                      key={key}
-                      label={permissionLabels[key as PermissionKey]}
-                      description={key}
-                      checked={selectedRoleLocked ? true : checked}
-                      onChange={() => handlePermissionToggle(key as PermissionKey)}
-                      disabled={isPending || selectedRoleLocked}
-                    />
-                  );
-                })}
-              </section>
-            ))}
-          </div>
-        </DetailSection>
-      ) : (
-        <Text as="p" size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
-          Select a role to edit permissions.
-        </Text>
+      {locked && (
+        <Banner variant="info">
+          The admin role always has full access. Its access and permissions can&apos;t be changed.
+        </Banner>
       )}
 
-      <DeleteConfirmModal
-        isOpen={!!deleteTarget}
-        onClose={() => setDeleteTarget(null)}
-        onConfirm={handleDeleteRole}
-        isLoading={isPending}
-        object="role"
-      />
-    </div>
+      {/* App access lives on the role; the crew app needs no setting (every crew has it). */}
+      <DetailSection title="App access">
+        <Toggle
+          label="Back office"
+          description="Users with this role can sign in to the back office. Every crew can always use the crew app."
+          checked={locked ? true : role.access_backoffice}
+          disabled={isPending || locked}
+          onChange={(e) => toggleBackoffice(e.target.checked)}
+        />
+      </DetailSection>
+
+      <DetailSection title="Permissions">
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-6)" }}>
+          {permissionModules.map((mod) => (
+            <section key={mod.module} style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+              <Text as="h3" size="h3" weight="semiBold">
+                {mod.label}
+              </Text>
+              {mod.keys.map((key) => (
+                <Checkbox
+                  key={key}
+                  label={permissionLabels[key as PermissionKey]}
+                  description={key}
+                  checked={locked ? true : role.permission_keys.includes(key)}
+                  onChange={() => togglePermission(key as PermissionKey)}
+                  disabled={isPending || locked}
+                />
+              ))}
+            </section>
+          ))}
+        </div>
+      </DetailSection>
+    </DetailBody>
   );
 }
