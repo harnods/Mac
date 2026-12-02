@@ -204,3 +204,50 @@ tr:hover .pxl-row-hover-reveal,
 .pxl-row-hover-reveal[aria-expanded='true'] {
   opacity: 1;
 }
+
+/* ── Day strip ──
+   A month's days as boxes (AttendanceDateBar): each day a light box sharing
+   the full width, the selected day dark. Scrolls sideways when too narrow. */
+.pxl-daystrip {
+  display: flex;
+  gap: var(--mp-spacing-2);
+  overflow-x: auto;
+  padding-bottom: var(--mp-spacing-1);
+}
+.pxl-daystrip__day {
+  flex: 1 0 0;
+  min-width: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--mp-spacing-1);
+  padding: var(--mp-spacing-2) var(--mp-spacing-1);
+  border: none;
+  border-radius: var(--mp-radii-md);
+  background: var(--mp-colors-background-neutral-subtle);
+  color: var(--mp-colors-text-default);
+  font-family: var(--mp-fonts-body);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.pxl-daystrip__day:hover {
+  filter: brightness(0.96);
+}
+.pxl-daystrip__day:focus-visible {
+  outline: 2px solid var(--mp-colors-border-focused);
+  outline-offset: 2px;
+}
+.pxl-daystrip__day[aria-selected='true'] {
+  background: var(--mp-colors-background-neutral-bold);
+  color: var(--mp-colors-text-inverse);
+}
+.pxl-daystrip__weekday {
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+}
+.pxl-daystrip__date {
+  font-size: var(--mp-font-sizes-md);
+  line-height: 20px;
+  font-weight: var(--mp-font-weights-semi-bold);
+}
+

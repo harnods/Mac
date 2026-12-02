@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Select, Tabs, Text } from "@/pixel";
+import { Select } from "@/pixel";
 
 // "2026-06-25" -> parts
 function parse(dateStr: string) {
@@ -21,7 +21,7 @@ const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "O
 
 /**
  * Pick the day (?date=YYYY-MM-DD): a month Select, then the month's days as a
- * Pixel Tabs strip (weekday over the day number; today reads "Today"). Used by
+ * strip of boxes (weekday over the day number; today reads "Today"). Used by
  * the back-office attendance list and the crew app's schedule.
  */
 export function AttendanceDateBar({ selectedDate, today }: { selectedDate: string; today: string }) {
@@ -77,42 +77,27 @@ export function AttendanceDateBar({ selectedDate, today }: { selectedDate: strin
         />
       </div>
 
-      <div ref={stripRef}>
-        <Tabs
-          isFitted
-          value={selectedDate}
-          onChange={pushDate}
-          items={days.map((d) => {
-            const dateStr = ymd(sel.y, sel.m, d);
-            const weekday = new Date(sel.y, sel.m, d).getDay();
-            return {
-              value: dateStr,
-              label: (
-                // Today is boxed so it's easy to find.
-                <span
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    padding: "var(--mp-spacing-1) var(--mp-spacing-2)",
-                    borderRadius: "var(--mp-radii-md)",
-                    border:
-                      dateStr === today
-                        ? "var(--mp-border-widths-sm) solid var(--mp-colors-border-bold)"
-                        : "var(--mp-border-widths-sm) solid transparent",
-                  }}
-                >
-                  <Text as="span" size="body-small" style={{ color: "var(--mp-colors-text-secondary)" }}>
-                    {dateStr === today ? "Today" : WEEKDAY[weekday]}
-                  </Text>
-                  <Text as="span" weight="semiBold">
-                    {d}
-                  </Text>
-                </span>
-              ),
-            };
-          })}
-        />
+      {/* The month's days as boxes: each day a light box, the selected day
+          dark; today reads "Today". */}
+      <div ref={stripRef} className="pxl-daystrip" role="tablist" aria-label="Day">
+        {days.map((d) => {
+          const dateStr = ymd(sel.y, sel.m, d);
+          const weekday = new Date(sel.y, sel.m, d).getDay();
+          const selected = dateStr === selectedDate;
+          return (
+            <button
+              key={dateStr}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              className="pxl-daystrip__day"
+              onClick={() => pushDate(dateStr)}
+            >
+              <span className="pxl-daystrip__weekday">{dateStr === today ? "Today" : WEEKDAY[weekday]}</span>
+              <span className="pxl-daystrip__date">{d}</span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
