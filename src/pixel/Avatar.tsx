@@ -35,17 +35,32 @@ export interface AvatarProps {
  * `xl` is the only other size actually used (large profile headers);
  * `sm`/`md` aren't used in the Pixel design system at all, though the raw Pixel recipe
  * supports them and they're kept here for completeness.
+ *
+ * Colour: without `color`, the avatar takes one of the pastel hues, chosen
+ * from `fallback`/`alt` so a person keeps the same colour everywhere; the
+ * initials are the dark shade of that hue. `color="gray"` keeps the neutral look.
  */
+const HUES: AvatarColor[] = ['sky', 'teal', 'violet', 'amber', 'rose', 'stone', 'lime', 'pink'];
+
+/** A stable pick from the pastel hues for a name: random-looking, the same on every render. */
+function hueFor(key: string): AvatarColor {
+  let h = 0;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0;
+  return HUES[Math.abs(h) % HUES.length];
+}
+
 export function Avatar({
   src,
   alt,
   fallback,
   icon,
   variant = 'circle',
-  color = 'gray',
+  color: colorProp,
   size = 'lg',
   className,
 }: AvatarProps) {
+  // No colour given: a pastel picked from the name (owner, 2026-12-02), never grey.
+  const color = colorProp ?? hueFor(fallback ?? alt ?? '');
   const classes = [
     'pxl-avatar',
     `pxl-avatar--${variant}`,

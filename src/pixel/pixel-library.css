@@ -1980,10 +1980,16 @@ html[data-color-mode='dark'] {
 .pxl-avatar--pink {
   --pxl-avatar-hue: var(--mp-colors-chart-cat08-bold);
 }
-.pxl-avatar:not(.pxl-avatar--gray),
 .message-avatar--user {
   background: var(--pxl-avatar-hue);
   color: var(--text-on-accent);
+}
+
+/* Coloured avatars: a pastel of the hue behind initials in a dark shade of the
+   same hue (owner, 2026-12-02). */
+.pxl-avatar:not(.pxl-avatar--gray) {
+  background: color-mix(in srgb, var(--pxl-avatar-hue) 18%, var(--mp-colors-background-stage));
+  color: color-mix(in srgb, var(--pxl-avatar-hue) 55%, var(--mp-colors-text-default));
 }
 
 .pxl-avatar__image {
