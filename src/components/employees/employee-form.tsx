@@ -77,8 +77,8 @@ const secondary = { color: "var(--mp-colors-text-secondary)" };
 const stack = { display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" } as const;
 
 /** Create / edit a crew (docs/patterns/Form.md): stacked sections, inline errors. */
-/** Down to the first field: the section title (h2, 28px line) + its 20px gap. */
-const PHOTO_OFFSET = "calc(28px + var(--mp-spacing-5))";
+/** Down to the first field: the section title (h2, 28px line) + its 12px gap. */
+const PHOTO_OFFSET = "calc(28px + var(--mp-spacing-3))";
 
 export function EmployeeForm({
   departments,

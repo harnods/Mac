@@ -47,13 +47,14 @@ export function FormLayout({ isFullWidth = false, style, children, ...rest }: Fo
 /** A titled group of fields (h2: the page title is the one h1). */
 export function FormSection({ title, children }: { title?: ReactNode; children: ReactNode }) {
   return (
-    <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--mp-spacing-5)' }}>
+    // 12px under the title (app-wide rule), 20px between fields.
+    <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--mp-spacing-3)' }}>
       {title ? (
         <Text as="h2" size="h2" weight="semiBold">
           {title}
         </Text>
       ) : null}
-      {children}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--mp-spacing-5)' }}>{children}</div>
     </section>
   );
 }

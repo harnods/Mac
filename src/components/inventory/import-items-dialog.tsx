@@ -608,7 +608,7 @@ export function ImportItemsDialog({ itemTypeSlug, open, onOpenChange }: Props) {
         )}
 
         {importResult.skipped.length > 0 && (
-          <div style={stack("var(--mp-spacing-2)")}>
+          <div style={stack("var(--mp-spacing-3)")}>
             <Text as="h3" size="h3" weight="semiBold">
               Skipped rows ({importResult.skipped.length})
             </Text>

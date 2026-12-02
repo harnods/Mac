@@ -46,7 +46,7 @@ export default async function MeAttendancePage() {
             alignItems: "center",
             justifyContent: "space-between",
             gap: "var(--mp-spacing-3)",
-            marginBottom: "var(--mp-spacing-1)",
+            marginBottom: "var(--mp-spacing-3)",
           }}
         >
           <Text as="h2" size="h3" weight="semiBold">

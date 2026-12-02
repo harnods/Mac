@@ -184,7 +184,7 @@ export function PrepItemSaleSection({
       />
 
       {item.is_sellable && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
           <div
             style={{
               display: "flex",

@@ -169,7 +169,7 @@ export function ManualOrderClient({
           <EmptyState inline title="No results found" description="Tidak ada produk yang cocok." />
         ) : (
           filteredCategories.map((cat) => (
-            <section key={cat.name} style={stack("var(--mp-spacing-2)")}>
+            <section key={cat.name} style={stack("var(--mp-spacing-3)")}>
               <Text as="h2" size="h3" weight="semiBold">
                 {cat.name}
               </Text>

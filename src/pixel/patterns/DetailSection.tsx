@@ -28,7 +28,8 @@ export function DetailSection({
   children: ReactNode;
 }) {
   return (
-    <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--mp-spacing-4)' }}>
+    // 12px between the section title and its content (app-wide rule).
+    <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--mp-spacing-3)' }}>
       {title || actions ? (
         <div
           style={{
