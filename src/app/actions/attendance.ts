@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
+import { crewHasLeft, type CrewTenure } from "@/lib/crew-access";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
@@ -248,7 +249,9 @@ export async function getEmployeeScheduledDaysOff(employeeId: string, start: str
 }
 
 export type AttendanceFormData = {
-  crew: { id: string; name: string }[];
+  /** `active`: still working (not left). New attendance offers active crew only;
+   *  editing keeps the record's crew even after they've left. */
+  crew: { id: string; name: string; active: boolean }[];
   shifts: Shift[];
 };
 
@@ -259,14 +262,22 @@ export async function getAttendanceFormData(): Promise<AttendanceFormData | null
   const supabase = await createClient();
   const [crewResult, shiftResult] = await Promise.all([
     (() => {
-      const q = supabase.from("employees").select("id,name").is("deleted_at", null).order("name");
+      const q = supabase
+        .from("employees")
+        .select("id,name,active,inactive_date,termination_date,last_day")
+        .is("deleted_at", null)
+        .order("name");
       return q;
     })(),
     supabase.from("shifts").select("id,name,start_time,end_time,updated_by,updated_at").order("start_time"),
   ]);
 
   return {
-    crew: (crewResult.data ?? []) as { id: string; name: string }[],
+    crew: ((crewResult.data ?? []) as (CrewTenure & { id: string; name: string })[]).map((c) => ({
+      id: c.id,
+      name: c.name,
+      active: !crewHasLeft(c),
+    })),
     shifts: (shiftResult.data ?? []) as Shift[],
   };
 }
