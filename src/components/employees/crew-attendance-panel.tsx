@@ -20,7 +20,6 @@ import { Pencil } from "@/pixel/icons";
 import { ShiftEditDialog } from "@/components/employees/shift-edit-dialog";
 import { getEmployeeAttendance, assignAttendanceShift } from "@/app/actions/attendance";
 import { payrollPeriod, currentPeriodAnchor } from "@/lib/payroll";
-import { ordinal } from "@/lib/payroll-settings";
 import { attendanceStatuses, workDurationMinutes, formatMinutes, formatTime } from "@/lib/attendance";
 import { formatWeekdayDate } from "@/lib/format";
 import type { AttendanceWithRelations } from "@/lib/supabase/types";
@@ -36,6 +35,12 @@ const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "O
 /** Mandatory days off every crew gets per payroll period (subtracted from the
  *  calendar days to get working days). */
 const MANDATORY_DAYS_OFF = 4;
+
+/** "21 Nov" from YYYY-MM-DD. */
+function shortDate(iso: string) {
+  const [, m, d] = iso.split("-").map(Number);
+  return `${d} ${MONTH[m - 1]}`;
+}
 
 function pad(n: number) {
   return String(n).padStart(2, "0");
@@ -205,19 +210,20 @@ export function CrewAttendancePanel({
         />
       </div>
 
-      {/* The period's figures in one plain row, no groups or boxes. */}
+      {/* The period's figures in one plain row, no groups or boxes, spread
+          evenly across the width. */}
       <div
         style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "var(--mp-spacing-4) var(--mp-spacing-10)",
+          display: "grid",
+          gridTemplateColumns: "repeat(8, minmax(0, 1fr))",
+          gap: "var(--mp-spacing-5)",
           opacity: pending ? 0.6 : 1,
         }}
       >
         <Stat
           label="Working days"
           value={stats.workingDays}
-          caption={`${ordinal(cutoffStartDay)}–${ordinal(cutoffEndDay)} − ${MANDATORY_DAYS_OFF} days off`}
+          caption={`${shortDate(period.start)} – ${shortDate(period.end)}`}
         />
         <Stat label="Present" value={stats.present} />
         <Stat label="Day offs" value={stats.dayOff} />
