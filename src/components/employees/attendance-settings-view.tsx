@@ -264,111 +264,117 @@ export function EditAttendanceSettingsButton({ settings }: { settings: Attendanc
 
               {/* Where crew may clock in/out from the crew app. */}
               <FormSection title="Clock in/out via crew app">
-                <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
-                  <Checkbox
-                    label="Allowed network"
-                    description="Only allow clock in/out from the store wifi. To get it: connect a phone or laptop to the store wifi, open ifconfig.me and copy the IP shown. Enter that IP (or a CIDR range, e.g. 203.0.113.10/32); separate several with commas."
-                    checked={networkOn}
-                    onChange={(e) => setNetworkOn(e.target.checked)}
-                  />
-                  {networkOn && (
-                    <div style={{ paddingLeft: "calc(var(--mp-sizes-4) + var(--mp-spacing-3))" }}>
-                      <FormControl
-                        label="IP address or CIDR range"
-                        htmlFor="allowed-ips"
-                        isRequired
-                        isInvalid={!!errors.allowedIps}
-                        errorMessage={errors.allowedIps}
-                        helpText="Use the store's exact IP, not a broad range like /24: crew on the same internet provider could clock in from home."
-                      >
-                        <Input
-                          id="allowed-ips"
-                          placeholder="e.g. 203.0.113.10"
-                          value={allowedIps}
-                          isFullWidth
+                <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+                    <Checkbox
+                      label="Allowed network"
+                      description="Only allow clock in/out from the store wifi. To get it: connect a phone or laptop to the store wifi, open ifconfig.me and copy the IP shown. Enter that IP (or a CIDR range, e.g. 203.0.113.10/32); separate several with commas."
+                      checked={networkOn}
+                      onChange={(e) => setNetworkOn(e.target.checked)}
+                    />
+                    {networkOn && (
+                      <div style={{ paddingLeft: "calc(var(--mp-sizes-4) + var(--mp-spacing-3))" }}>
+                        <FormControl
+                          label="IP address or CIDR range"
+                          htmlFor="allowed-ips"
+                          isRequired
                           isInvalid={!!errors.allowedIps}
-                          onChange={(e) => setAllowedIps(e.target.value)}
-                        />
-                      </FormControl>
-                    </div>
-                  )}
+                          errorMessage={errors.allowedIps}
+                          helpText="Use the store's exact IP, not a broad range like /24: crew on the same internet provider could clock in from home."
+                        >
+                          <Input
+                            id="allowed-ips"
+                            placeholder="e.g. 203.0.113.10"
+                            value={allowedIps}
+                            isFullWidth
+                            isInvalid={!!errors.allowedIps}
+                            onChange={(e) => setAllowedIps(e.target.value)}
+                          />
+                        </FormControl>
+                      </div>
+                    )}
+                  </div>
 
-                  <Checkbox
-                    label="GPS location"
-                    description="Only allow clock in/out within a radius of the store. To get the coordinates: at the store, open Google Maps, press and hold your spot on the map (right-click on a computer) and copy the numbers shown — latitude first, then longitude."
-                    checked={gpsOn}
-                    onChange={(e) => setGpsOn(e.target.checked)}
+                  <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+                    <Checkbox
+                      label="GPS location"
+                      description="Only allow clock in/out within a radius of the store. To get the coordinates: at the store, open Google Maps, press and hold your spot on the map (right-click on a computer) and copy the numbers shown — latitude first, then longitude."
+                      checked={gpsOn}
+                      onChange={(e) => setGpsOn(e.target.checked)}
+                    />
+                    {gpsOn && (
+                      <div style={{ paddingLeft: "calc(var(--mp-sizes-4) + var(--mp-spacing-3))" }}>
+                        <FormRow columns={3}>
+                          <FormControl label="Latitude" htmlFor="store-lat" isRequired isInvalid={!!errors.storeLat} errorMessage={errors.storeLat}>
+                            <Input
+                              id="store-lat"
+                              inputMode="decimal"
+                              placeholder="-6.200000"
+                              value={storeLat}
+                              isFullWidth
+                              isInvalid={!!errors.storeLat}
+                              onChange={(e) => setStoreLat(e.target.value)}
+                            />
+                          </FormControl>
+                          <FormControl label="Longitude" htmlFor="store-lng" isRequired isInvalid={!!errors.storeLng} errorMessage={errors.storeLng}>
+                            <Input
+                              id="store-lng"
+                              inputMode="decimal"
+                              placeholder="106.816666"
+                              value={storeLng}
+                              isFullWidth
+                              isInvalid={!!errors.storeLng}
+                              onChange={(e) => setStoreLng(e.target.value)}
+                            />
+                          </FormControl>
+                          <FormControl label="Radius" htmlFor="store-radius" isRequired isInvalid={!!errors.radius} errorMessage={errors.radius}>
+                            <Input
+                              id="store-radius"
+                              inputMode="numeric"
+                              suffix="m"
+                              placeholder="100"
+                              value={radius}
+                              isFullWidth
+                              isInvalid={!!errors.radius}
+                              onChange={(e) => setRadius(cleanDecimal(e.target.value, true))}
+                            />
+                          </FormControl>
+                        </FormRow>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </FormSection>
+
+              <FormSection title="Clock-in window">
+                <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+                  <Toggle
+                    label="Limit clock-in time"
+                    description="Only allow clock-in between these times. Off: crew can clock in any time."
+                    checked={windowOn}
+                    onChange={(e) => setWindowOn(e.target.checked)}
                   />
-                  {gpsOn && (
-                    <div style={{ paddingLeft: "calc(var(--mp-sizes-4) + var(--mp-spacing-3))" }}>
-                      <FormRow columns={3}>
-                        <FormControl label="Latitude" htmlFor="store-lat" isRequired isInvalid={!!errors.storeLat} errorMessage={errors.storeLat}>
+                  {windowOn && (
+                    // Lined up with the toggle label (30px switch + its gap).
+                    <div style={{ paddingLeft: "calc(30px + var(--mp-spacing-3))" }}>
+                      <FormRow>
+                        <FormControl label="From" htmlFor="clock-in-earliest" isInvalid={!!errors.window} errorMessage={errors.window}>
                           <Input
-                            id="store-lat"
-                            inputMode="decimal"
-                            placeholder="-6.200000"
-                            value={storeLat}
+                            id="clock-in-earliest"
+                            type="time"
+                            value={earliest}
                             isFullWidth
-                            isInvalid={!!errors.storeLat}
-                            onChange={(e) => setStoreLat(e.target.value)}
+                            isInvalid={!!errors.window}
+                            onChange={(e) => setEarliest(e.target.value)}
                           />
                         </FormControl>
-                        <FormControl label="Longitude" htmlFor="store-lng" isRequired isInvalid={!!errors.storeLng} errorMessage={errors.storeLng}>
-                          <Input
-                            id="store-lng"
-                            inputMode="decimal"
-                            placeholder="106.816666"
-                            value={storeLng}
-                            isFullWidth
-                            isInvalid={!!errors.storeLng}
-                            onChange={(e) => setStoreLng(e.target.value)}
-                          />
-                        </FormControl>
-                        <FormControl label="Radius" htmlFor="store-radius" isRequired isInvalid={!!errors.radius} errorMessage={errors.radius}>
-                          <Input
-                            id="store-radius"
-                            inputMode="numeric"
-                            suffix="m"
-                            placeholder="100"
-                            value={radius}
-                            isFullWidth
-                            isInvalid={!!errors.radius}
-                            onChange={(e) => setRadius(cleanDecimal(e.target.value, true))}
-                          />
+                        <FormControl label="Until" htmlFor="clock-in-latest" helpText="Leave one empty for no limit on that side.">
+                          <Input id="clock-in-latest" type="time" value={latest} isFullWidth onChange={(e) => setLatest(e.target.value)} />
                         </FormControl>
                       </FormRow>
                     </div>
                   )}
                 </div>
-              </FormSection>
-
-              <FormSection title="Clock-in window">
-                <Toggle
-                  label="Limit clock-in time"
-                  description="Only allow clock-in between these times. Off: crew can clock in any time."
-                  checked={windowOn}
-                  onChange={(e) => setWindowOn(e.target.checked)}
-                />
-                {windowOn && (
-                  // Lined up with the toggle label (30px switch + its gap).
-                  <div style={{ paddingLeft: "calc(30px + var(--mp-spacing-3))" }}>
-                    <FormRow>
-                      <FormControl label="From" htmlFor="clock-in-earliest" isInvalid={!!errors.window} errorMessage={errors.window}>
-                        <Input
-                          id="clock-in-earliest"
-                          type="time"
-                          value={earliest}
-                          isFullWidth
-                          isInvalid={!!errors.window}
-                          onChange={(e) => setEarliest(e.target.value)}
-                        />
-                      </FormControl>
-                      <FormControl label="Until" htmlFor="clock-in-latest" helpText="Leave one empty for no limit on that side.">
-                        <Input id="clock-in-latest" type="time" value={latest} isFullWidth onChange={(e) => setLatest(e.target.value)} />
-                      </FormControl>
-                    </FormRow>
-                  </div>
-                )}
               </FormSection>
 
               <FormSection title="Tolerance">
