@@ -50,7 +50,7 @@ export function CompensationSection({
                   {allowances.map((a, i) => (
                     <span
                       key={i}
-                      style={{ display: "flex", justifyContent: "space-between", gap: "var(--mp-spacing-8)" }}
+                      style={{ display: "flex", justifyContent: "space-between", gap: "var(--mp-spacing-12)" }}
                     >
                       <Text as="span">
                         {a.name}
