@@ -510,7 +510,8 @@ export type Attendance = {
 };
 
 export type AttendanceWithRelations = Attendance & {
-  employees: Pick<Employee, 'id' | 'name'> | null;
+  // job_positions: only where the query asks for it (the attendance list).
+  employees: (Pick<Employee, 'id' | 'name'> & { job_positions?: { name: string } | null }) | null;
   shifts: Pick<Shift, 'id' | 'name' | 'start_time' | 'end_time'> | null;
   creator: Updater | null;
   updater: Updater | null;

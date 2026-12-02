@@ -50,7 +50,7 @@ export default async function AttendancePage({
       let query = supabase
         .from("attendance")
         .select(
-          "*, employees!inner(id,name), shifts(id,name,start_time,end_time), creator:profiles!created_by(full_name,email), updater:profiles!updated_by(full_name,email)",
+          "*, employees!inner(id,name,job_positions(name)), shifts(id,name,start_time,end_time), creator:profiles!created_by(full_name,email), updater:profiles!updated_by(full_name,email)",
         )
         .eq("work_date", date)
         .order("clock_in", { ascending: true, nullsFirst: false });

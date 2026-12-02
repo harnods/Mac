@@ -109,7 +109,17 @@ export function AttendanceTableRow({
   return (
     <>
       <TableRow>
-        <TableCell className="pxl-datatable__td--nowrap">{record.employees?.name ?? "—"}</TableCell>
+        <TableCell className="pxl-datatable__td--nowrap">
+          {/* The crew's name with their job position underneath. */}
+          <Text as="span" style={{ display: "block" }}>
+            {record.employees?.name ?? "—"}
+          </Text>
+          {record.employees?.job_positions?.name && (
+            <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+              {record.employees.job_positions.name}
+            </Text>
+          )}
+        </TableCell>
         {showDate && <TableCell className="pxl-datatable__td--nowrap">{formatDate(record.work_date)}</TableCell>}
         {showShift && (
           <TableCell className="pxl-datatable__td--nowrap">
