@@ -8,6 +8,11 @@ import { Text } from '../Text';
  * (--form-max-width; full width below 1180px), and the actions come last in a
  * footer ButtonGroup: ghost Cancel, then the primary (rule/btn-footer-group).
  *
+ * Select, Autocomplete and DatePicker fields are never wider than 3 grid
+ * columns (owner rule): half of a 6-column form, a quarter of a full-width
+ * one. The form is a size container and `.pxl-form` caps them in CSS, so no
+ * form has to remember it. Fields inside tables are left alone.
+ *
  *   <FormLayout onSubmit={…}>
  *     <FormSection title="Ingredient info">
  *       <FormControl label="Name">…</FormControl>
@@ -26,11 +31,13 @@ export interface FormLayoutProps extends FormHTMLAttributes<HTMLFormElement> {
   children: ReactNode;
 }
 
-export function FormLayout({ isFullWidth = false, style, children, ...rest }: FormLayoutProps) {
+export function FormLayout({ isFullWidth = false, className, style, children, ...rest }: FormLayoutProps) {
   return (
     <form
       noValidate
       {...rest}
+      className={['pxl-form', className].filter(Boolean).join(' ')}
+      data-full-width={isFullWidth || undefined}
       style={{
         display: 'flex',
         flexDirection: 'column',

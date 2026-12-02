@@ -6530,3 +6530,28 @@ button.pxl-upload-list__name:hover {
   margin-top: var(--mp-spacing-3);
 }
 
+
+/* ── Form field widths ─────────────────────────────────────────────────
+   Owner rule: a Select / Autocomplete / DatePicker / popover combobox
+   (ComboboxTrigger) in a form is at most 3
+   grid columns: half a 6-column form ((W - 24px) / 2, one cell of a FormRow),
+   or 3 of the stage's 12 columns in a full-width form ((W - 3 × 24px) / 4).
+   Not inside tables (line-item cells size with their column). */
+.pxl-form {
+  container-type: inline-size;
+  --pxl-form-field-max: calc((100cqi - var(--mp-spacing-6)) / 2);
+}
+.pxl-form[data-full-width='true'] {
+  --pxl-form-field-max: calc((100cqi - 3 * var(--mp-spacing-6)) / 4);
+}
+@media (min-width: 640px) {
+  .pxl-form :is(
+      .pxl-select-field--full,
+      .pxl-autocomplete--full,
+      .pxl-datepicker[data-full-width='true'],
+      .pxl-popover-wrapper:has(> .pxl-autocomplete__control),
+      .pxl-autocomplete__control
+    ):not(table *) {
+    max-width: var(--pxl-form-field-max);
+  }
+}
