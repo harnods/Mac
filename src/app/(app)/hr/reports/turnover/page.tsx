@@ -19,6 +19,7 @@ import { ReportYearFilter } from "@/components/employees/report-year-filter";
 import { TurnoverTrendChart } from "@/components/employees/turnover-trend-chart";
 import { turnoverForYear, leaversInYear, formatPercent, type TurnoverEmployee } from "@/lib/turnover";
 import { formatDate, durationSince } from "@/lib/format";
+import { CrewName } from "@/components/shared/crew-name";
 
 export const dynamic = "force-dynamic";
 
@@ -174,7 +175,9 @@ export default async function TurnoverReportPage({
               <TableBody>
                 {leavers.map((e) => (
                   <TableRow key={e.id}>
-                    <TableCell>{e.name}</TableCell>
+                    <TableCell className="pxl-datatable__td--nowrap">
+                      <CrewName id={e.id} name={e.name} />
+                    </TableCell>
                     <TableCell>{e.department ?? "—"}</TableCell>
                     <TableCell className="pxl-datatable__td--nowrap">
                       {e.join_date ? formatDate(e.join_date) : "—"}

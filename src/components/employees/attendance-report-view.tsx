@@ -23,6 +23,7 @@ import {
 } from "@/pixel";
 import { Download, Info } from "@/pixel/icons";
 import { formatDate } from "@/lib/format";
+import { CrewName } from "@/components/shared/crew-name";
 
 export type ReportRow = {
   employeeId: string;
@@ -284,7 +285,9 @@ export function AttendanceReportView({
             <TableBody>
               {pageRows.map((r) => (
                 <TableRow key={r.employeeId}>
-                  <TableCell>{r.name}</TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap">
+                    <CrewName id={r.employeeId} name={r.name} />
+                  </TableCell>
                   <TableCell>{r.department ?? "—"}</TableCell>
                   <TableCell align="right">
                     {r.present}/{r.workingDays}
