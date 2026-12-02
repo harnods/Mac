@@ -36,7 +36,8 @@ export async function getMenu(): Promise<MenuCategory[]> {
   const order: string[] = [];
   for (const it of (items ?? []) as { id: string; name: string; description: string | null; sell_price: number | null; image_url: string | null; category_id: string | null; is_addon: boolean | null; status: string | null }[]) {
     if (it.is_addon) continue; // add-ons aren't standalone menu items
-    if (/\[wip\]/i.test(it.name) || it.status === "archived") continue;
+    // Draft products are never on the menu, whatever On menu says.
+    if (/\[wip\]/i.test(it.name) || it.status === "archived" || it.status === "draft") continue;
     const key = it.category_id ?? "_uncat";
     if (!groups.has(key)) { groups.set(key, { id: key, name: it.category_id ? catName.get(it.category_id) ?? "Other" : "Other", items: [] }); order.push(key); }
     groups.get(key)!.items.push({ id: it.id, name: it.name, description: it.description, price: Number(it.sell_price ?? 0), imageUrl: it.image_url });
@@ -76,9 +77,9 @@ export async function createOnlineOrder(input: {
 
   const db = service();
   const ids = [...new Set(wanted.map((i) => i.itemId))];
-  const { data: prods } = await db.from("items").select("id,name,sell_price,is_sellable,deleted_at").in("id", ids);
-  const valid = new Map((((prods ?? []) as { id: string; name: string; sell_price: number | null; is_sellable: boolean; deleted_at: string | null }[])
-    .filter((p) => p.is_sellable && !p.deleted_at).map((p) => [p.id, p])));
+  const { data: prods } = await db.from("items").select("id,name,sell_price,is_sellable,deleted_at,status").in("id", ids);
+  const valid = new Map((((prods ?? []) as { id: string; name: string; sell_price: number | null; is_sellable: boolean; deleted_at: string | null; status: string | null }[])
+    .filter((p) => p.is_sellable && !p.deleted_at && p.status !== "draft").map((p) => [p.id, p])));
 
   const lines = wanted
     .map((w) => { const p = valid.get(w.itemId); if (!p) return null; const qty = Math.min(99, Math.max(1, Math.floor(w.qty))); const unit = Number(p.sell_price ?? 0); return { item_id: p.id, name_snapshot: p.name, unit_price: unit, qty, line_total: unit * qty }; })

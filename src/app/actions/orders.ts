@@ -59,15 +59,16 @@ export async function createCustomerOrder(raw: unknown): Promise<CreateOrderResu
 
   const supabase = createServiceClient();
 
-  // Re-read the products: must be sellable, not deleted. Snapshot name + price.
+  // Re-read the products: must be sellable, not deleted, not draft. Snapshot name + price.
   const { data: products, error: prodError } = await supabase
     .from("items")
-    .select("id, name, sell_price, is_sellable, deleted_at")
+    .select("id, name, sell_price, is_sellable, deleted_at, status")
     .in("id", itemIds);
 
   if (prodError) return { ok: false, error: prodError.message };
 
-  const valid = (products ?? []).filter((p) => p.is_sellable && !p.deleted_at);
+  // Sellable, not deleted, and not a draft (drafts are never orderable).
+  const valid = (products ?? []).filter((p) => p.is_sellable && !p.deleted_at && p.status !== "draft");
   if (valid.length === 0) return { ok: false, error: "None of the selected products are available" };
 
   let customerId: string | null = null;
