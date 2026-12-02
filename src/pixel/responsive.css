@@ -1,0 +1,220 @@
+/*
+ * Narrow screens for the back office. Kept apart from pixel-library.css so the
+ * breakpoints read in one place. All of it keys off the `pxl-layout` container
+ * (BaseLayout), so a narrow layout and a narrow window behave the same.
+ *
+ *   ≤900px  level-2 panel hidden (library), level 1 becomes the icon rail;
+ *           a parent item opens its submenu in a drawer (pixel-shell.tsx).
+ *   ≤720px  phones: product rail and level 1 hidden, the header's menu button
+ *           opens the whole menu in a drawer. Title bar, filter bar, tabs and
+ *           forms wrap or stack instead of running off the screen.
+ */
+
+/* The phone menu button only exists on phones. */
+.shell-menu-btn {
+  display: none;
+}
+
+/* App switch at the top of the phone menu drawer. */
+.shell-app-switch {
+  display: flex;
+  width: 100%;
+  margin-bottom: var(--mp-spacing-3);
+}
+.shell-app-switch > * {
+  flex: 1 1 0;
+}
+/* The phone menu fills the drawer body instead of the 216px panel column. */
+.shell-phone-nav.pxl-nav2 {
+  display: flex;
+  width: 100%;
+  padding: 0;
+}
+.shell-phone-nav .pxl-nav2__title {
+  display: none;
+}
+
+@container pxl-layout (max-width: 900px) {
+  .pxl-layout .pxl-nav1:not(.pxl-nav1--rail) {
+    width: 52px;
+    align-items: center;
+  }
+  .pxl-layout .pxl-nav1:not(.pxl-nav1--rail) .pxl-nav1__label,
+  .pxl-layout .pxl-nav1:not(.pxl-nav1--rail) .pxl-nav1__footer {
+    display: none;
+  }
+  .pxl-layout .pxl-nav1:not(.pxl-nav1--rail) .pxl-nav1__item {
+    width: 36px;
+    justify-content: center;
+    padding: var(--mp-spacing-2) 0;
+  }
+}
+
+@container pxl-layout (max-width: 720px) {
+  /* ── Shell ── */
+  .pxl-layout .shell-menu-btn {
+    display: inline-flex;
+  }
+  .pxl-layout .pxl-product-rail,
+  .pxl-layout .pxl-nav1 {
+    display: none;
+  }
+  .pxl-layout .pxl-headerbar {
+    padding: 0 var(--mp-spacing-4);
+    gap: var(--mp-spacing-2);
+  }
+  .pxl-layout .pxl-headerbar__right {
+    gap: var(--mp-spacing-1);
+  }
+  .pxl-layout__container {
+    border-left-width: 0;
+    border-right-width: 0;
+    border-bottom-width: 0;
+    border-radius: var(--pxl-radius-xl) var(--pxl-radius-xl) 0 0;
+  }
+  .pxl-layout__stage {
+    border-left: 0;
+    padding-top: var(--mp-spacing-4);
+    padding-bottom: var(--mp-spacing-4);
+  }
+
+  /* ── Page title bar: grows to wrap instead of a fixed 72px row ── */
+  .pxl-layout .pxl-pagetitle {
+    height: auto;
+    min-height: 56px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--mp-spacing-2) var(--mp-spacing-3);
+    padding-top: var(--mp-spacing-3);
+    padding-bottom: var(--mp-spacing-3);
+  }
+  .pxl-layout .pxl-pagetitle__main {
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+  .pxl-layout .pxl-pagetitle__breadcrumb {
+    flex-wrap: wrap;
+  }
+  .pxl-layout .pxl-pagetitle__heading {
+    font-size: var(--mp-font-sizes-xl);
+    line-height: 28px;
+  }
+  .pxl-layout .pxl-pagetitle__actions {
+    flex-shrink: 1;
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .pxl-layout .pxl-pagetitle__actions .pxl-btn-group {
+    flex-wrap: wrap;
+  }
+  .pxl-layout .pxl-pagetitle__tabs {
+    padding-left: var(--mp-spacing-4);
+    padding-right: var(--mp-spacing-4);
+  }
+
+  /* ── Tabs scroll sideways instead of overflowing ── */
+  .pxl-layout .pxl-tabs__list {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  /* ── Filter bar: each group takes the row, filters share it ── */
+  .pxl-layout .pxl-filterbar {
+    align-items: stretch;
+  }
+  .pxl-layout .pxl-filterbar__group {
+    flex-wrap: wrap;
+    flex: 1 1 100%;
+  }
+  .pxl-layout .pxl-filterbar__group:empty {
+    display: none;
+  }
+  .pxl-layout .pxl-filterbar__group > .pxl-autocomplete,
+  .pxl-layout .pxl-filterbar__group > .pxl-select {
+    flex: 1 1 140px;
+    width: auto;
+    min-width: 0;
+  }
+  .pxl-layout .pxl-filterbar__group > .pxl-input,
+  .pxl-layout .pxl-filterbar__group > .pxl-input-group,
+  .pxl-layout .pxl-filterbar__group > form,
+  .pxl-layout .pxl-filterbar__group > div:has(> input),
+  .pxl-layout .pxl-filterbar__group > div:has(> .pxl-input) {
+    flex: 1 1 180px;
+    width: auto;
+    min-width: 0;
+  }
+}
+
+/* ── Everywhere: chips and tabs never break inside a word ── */
+.pxl-datatable .pxl-tag,
+.pxl-datatable .pxl-badge {
+  white-space: nowrap;
+}
+.pxl-datatable .pxl-tag__label {
+  overflow-wrap: normal;
+}
+.pxl-tab {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.pxl-detail-section__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-4);
+  min-width: 0;
+}
+
+@container pxl-layout (max-width: 720px) {
+  /* ── Detail pages ── */
+  /* Section heading and its actions (search, buttons) wrap under each other. */
+  .pxl-layout .pxl-detail-section__head {
+    flex-wrap: wrap;
+    row-gap: var(--mp-spacing-3);
+  }
+  .pxl-layout .pxl-detail-section__actions {
+    flex: 1 1 auto;
+    max-width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+  .pxl-layout .pxl-detail-section__actions > div {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 100%;
+  }
+  .pxl-layout .pxl-detail-section__actions .pxl-input {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+  .pxl-layout .pxl-detail-section__actions .pxl-input__control {
+    min-width: 0 !important;
+  }
+  /* Label/value rows: label above its value instead of a 184px column. */
+  .pxl-layout .pxl-content-list--horizontal {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--mp-spacing-0-5);
+  }
+  .pxl-layout .pxl-content-list--horizontal .pxl-content-list__label {
+    width: auto;
+    font-size: var(--mp-font-sizes-sm);
+    line-height: 16px;
+    color: var(--mp-colors-text-secondary);
+  }
+  /* Transaction header (date, shift, … · total): two columns, total below. */
+  .pxl-layout .txn-summary__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    flex: 1 1 100% !important;
+  }
+  .pxl-layout .txn-summary__emphasis {
+    text-align: left !important;
+  }
+
+  /* ── Forms: paired fields stack ── */
+  .pxl-layout .pxl-form-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: var(--mp-spacing-5) !important;
+  }
+}

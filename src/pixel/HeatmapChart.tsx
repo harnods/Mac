@@ -39,7 +39,7 @@ function levelFill(level: number, color: string): string {
 }
 
 function defaultFormat(value: number): string {
-  return Math.round(value).toLocaleString('en-US');
+  return Math.round(value).toLocaleString('id-ID');
 }
 
 /**

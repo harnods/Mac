@@ -215,13 +215,13 @@ export function computePayslip(args: {
       const days = perAttendance ? presentDays : workingDays;
       return {
         amount: round(rate * days),
-        detail: `${days} ${perAttendance ? "attended" : "working"} day(s) × Rp ${rate.toLocaleString("id-ID")}`,
+        detail: `${days} ${perAttendance ? "attended" : "working"} day(s) × Rp${rate.toLocaleString("id-ID")}`,
       };
     }
     if (unit === "week") {
       return {
         amount: round(rate * weeksInPeriod),
-        detail: `${weeksInPeriod} week(s) × Rp ${rate.toLocaleString("id-ID")}`,
+        detail: `${weeksInPeriod} week(s) × Rp${rate.toLocaleString("id-ID")}`,
       };
     }
     const amt = round(rate * prorata);
@@ -232,7 +232,7 @@ export function computePayslip(args: {
   // ── Earnings ──────────────────────────────────────────────────────────────
   if (employee.salary_per_day) {
     const amount = round(basic * presentDays);
-    lines.push({ kind: "earning", label: "Basic salary", detail: `${presentDays} day(s) × Rp ${basic.toLocaleString("id-ID")}/day`, amount });
+    lines.push({ kind: "earning", label: "Basic salary", detail: `${presentDays} day(s) × Rp${basic.toLocaleString("id-ID")}/day`, amount });
   } else {
     const prorated = round(basic * prorata);
     const detail = prorata < 1 ? `Prorated ${periodDays}/${fullDays} days` : "Monthly";
@@ -243,7 +243,7 @@ export function computePayslip(args: {
     lines.push({
       kind: "earning",
       label: "Overtime",
-      detail: `${overtimeHours} hr(s) × Rp ${overtime.amount_per_hour.toLocaleString("id-ID")}/hr`,
+      detail: `${overtimeHours} hr(s) × Rp${overtime.amount_per_hour.toLocaleString("id-ID")}/hr`,
       amount: round(overtimeHours * overtime.amount_per_hour),
     });
   }
@@ -260,7 +260,7 @@ export function computePayslip(args: {
       lines.push({
         kind: meta.type,
         label: meta.name,
-        detail: `${value} ${FORMULA_BASIS_LABELS[meta.formula.basis]} × Rp ${meta.formula.rate.toLocaleString("id-ID")}`,
+        detail: `${value} ${FORMULA_BASIS_LABELS[meta.formula.basis]} × Rp${meta.formula.rate.toLocaleString("id-ID")}`,
         amount,
       });
     } else if (a.amount) {
@@ -279,7 +279,7 @@ export function computePayslip(args: {
     lines.push({
       kind: "deduction",
       label: "Absence deduction",
-      detail: `${absentDays} absent day(s) × (Rp ${salaryBase.toLocaleString("id-ID")} ÷ ${workingDays})`,
+      detail: `${absentDays} absent day(s) × (Rp${salaryBase.toLocaleString("id-ID")} ÷ ${workingDays})`,
       amount,
     });
   }
@@ -295,7 +295,7 @@ export function computePayslip(args: {
       lines.push({
         kind: adj.type,
         label: adj.label,
-        detail: `One-time · ${value} ${FORMULA_BASIS_LABELS[meta.formula.basis]} × Rp ${meta.formula.rate.toLocaleString("id-ID")}`,
+        detail: `One-time · ${value} ${FORMULA_BASIS_LABELS[meta.formula.basis]} × Rp${meta.formula.rate.toLocaleString("id-ID")}`,
         amount,
       });
     } else {

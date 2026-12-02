@@ -184,6 +184,7 @@ export function useStageMove(hireComponents: HireComponent[]) {
                   id="hire-salary"
                   inputMode="numeric"
                   prefix="Rp"
+                  thousands={false}
                   value={basicSalary}
                   onChange={(e) => setBasicSalary(money(e.target.value))}
                   isFullWidth
@@ -213,6 +214,7 @@ export function useStageMove(hireComponents: HireComponent[]) {
                                 aria-label={`${h.name} amount`}
                                 inputMode="numeric"
                                 prefix="Rp"
+                  thousands={false}
                                 value={row.amount}
                                 onChange={(e) => setRow(h.id, { ...row, amount: money(e.target.value) })}
                                 isFullWidth

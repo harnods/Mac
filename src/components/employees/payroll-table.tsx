@@ -61,7 +61,7 @@ const muted: CSSProperties = { display: "block", color: "var(--mp-colors-text-se
 const stack = (gap: string): CSSProperties => ({ display: "flex", flexDirection: "column", gap });
 
 const rateCaption = (amount: number, unit: RateUnit, perAttendance: boolean) =>
-  `Rp ${amount.toLocaleString("id-ID")} ${UNIT_LABEL[unit]}${unit === "day" && perAttendance ? " · per attendance" : ""}`;
+  `Rp${amount.toLocaleString("id-ID")} ${UNIT_LABEL[unit]}${unit === "day" && perAttendance ? " · per attendance" : ""}`;
 
 /**
  * The payroll run as a Pixel Table: one row per crew, the whole row expands

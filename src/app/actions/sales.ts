@@ -66,7 +66,7 @@ export async function createSalesEntry(raw: unknown): Promise<ActionResult> {
   if (payments.length) {
     const paySum = payments.reduce((s, p) => s + p.amount, 0);
     if (Math.round(paySum) !== Math.round(netSales))
-      return { ok: false, error: `Payments (Rp ${Math.round(paySum).toLocaleString("id-ID")}) must equal net sales (Rp ${Math.round(netSales).toLocaleString("id-ID")})` };
+      return { ok: false, error: `Payments (Rp${Math.round(paySum).toLocaleString("id-ID")}) must equal net sales (Rp${Math.round(netSales).toLocaleString("id-ID")})` };
   }
 
   // Create the sales entry
@@ -160,7 +160,7 @@ export async function updateSalesEntry(id: string, raw: unknown): Promise<Action
   if (payments.length) {
     const paySum = payments.reduce((s, p) => s + p.amount, 0);
     if (Math.round(paySum) !== Math.round(netSales))
-      return { ok: false, error: `Payments (Rp ${Math.round(paySum).toLocaleString("id-ID")}) must equal net sales (Rp ${Math.round(netSales).toLocaleString("id-ID")})` };
+      return { ok: false, error: `Payments (Rp${Math.round(paySum).toLocaleString("id-ID")}) must equal net sales (Rp${Math.round(netSales).toLocaleString("id-ID")})` };
   }
 
   const { error } = await supabase

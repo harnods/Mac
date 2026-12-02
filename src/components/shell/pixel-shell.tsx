@@ -11,6 +11,7 @@ import {
   DrawerCloseButton,
   DrawerHeader,
   HeaderBar,
+  SegmentedControl,
   SidebarNavLevel1,
   SidebarNavLevel2,
   type SidebarNavItem,
@@ -26,12 +27,16 @@ import { APPS, APP_ICON, type AppKey } from "./apps";
  * a menu item that owns sub-pages, and the page title bar above the stage.
  * Menus and permission filtering come from app-sidebar.tsx.
  *
- * Narrow screens: the library hides the level-2 panel at ≤900px and turns
- * level 1 into the icon rail at ≤720px, so there a parent item opens its
- * submenu in a Pixel Drawer instead.
+ * Narrow screens: at ≤900px the level-2 panel is hidden and level 1 is the
+ * icon rail (src/pixel/responsive.css), so a parent item opens its submenu in
+ * a Pixel Drawer instead. At ≤720px (phones) the product rail and level 1 go
+ * too: a menu button in the header opens the whole menu, apps included, in
+ * the drawer.
  */
 
 const PANEL_HIDDEN_QUERY = "(max-width: 900px)";
+const PHONE_QUERY = "(max-width: 720px)";
+const MENU_ICON = "url(/pixel-icons/text-editor-align-justify.svg)";
 
 function appFor(pathname: string): AppKey {
   if (pathname.startsWith("/orders")) return "orders";
@@ -93,6 +98,28 @@ function sectionsFor(node: MenuNode): SidebarNavSection[] {
   return sections;
 }
 
+/**
+ * The whole menu as level-2 sections, for the phone drawer: top-level leaves
+ * run together untitled, each parent becomes a section titled with its label.
+ */
+function allSections(menu: MenuNode[]): SidebarNavSection[] {
+  const out: SidebarNavSection[] = [];
+  let loose: SidebarNavSection = { id: "top0", title: "", items: [] };
+  for (const node of menu) {
+    if (!node.children) {
+      loose.items.push({ id: node.href, label: node.label });
+      continue;
+    }
+    if (loose.items.length) out.push(loose);
+    loose = { id: `top${out.length + 1}`, title: "", items: [] };
+    sectionsFor(node).forEach((sec, i) =>
+      out.push({ ...sec, id: `${node.label}-${sec.id}`, title: i === 0 ? sec.title || node.label : sec.title }),
+    );
+  }
+  if (loose.items.length) out.push(loose);
+  return out;
+}
+
 function useMediaQuery(query: string) {
   const [matches, setMatches] = useState(false);
   useEffect(() => {
@@ -129,6 +156,8 @@ export function PixelShell({
   const current = activeHref(pathname, menu);
   const activeNode = menu.find((n) => current !== undefined && leaves(n).includes(current));
   const panelHiddenByWidth = useMediaQuery(PANEL_HIDDEN_QUERY);
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const [phoneMenuOpen, setPhoneMenuOpen] = useState(false);
 
   // Which parent's submenu the level-2 panel shows. Follows the route, but a
   // click on another parent previews its submenu without navigating. The
@@ -190,6 +219,17 @@ export function PixelShell({
             logoSrc="/mingei-logo-inverse.svg"
             logoAlt="Mingei"
             userSlot={userSlot}
+            actionsSlot={
+              <button
+                type="button"
+                className="pxl-headerbar__icon-btn shell-menu-btn"
+                aria-label="Menu"
+                aria-expanded={phoneMenuOpen}
+                onClick={() => setPhoneMenuOpen(true)}
+              >
+                <span style={{ WebkitMaskImage: MENU_ICON, maskImage: MENU_ICON }} aria-hidden="true" />
+              </button>
+            }
           />
         }
         // The app switcher: a product rail left of the level-1 nav (erp-app ErpNavbarGroup).
@@ -266,6 +306,53 @@ export function PixelShell({
             </DrawerBody>
           </>
         ) : null}
+      </Drawer>
+
+      {/* Phones: the whole menu, apps first. */}
+      <Drawer
+        isOpen={isPhone && phoneMenuOpen}
+        onClose={() => setPhoneMenuOpen(false)}
+        size="sm"
+        aria-labelledby="phone-menu-title"
+      >
+        <DrawerHeader id="phone-menu-title">
+          Menu
+          <DrawerCloseButton onClose={() => setPhoneMenuOpen(false)} />
+        </DrawerHeader>
+        <DrawerBody>
+          {apps.length > 1 ? (
+            <SegmentedControl
+              name="shell-app"
+              ariaLabel="App"
+              className="shell-app-switch"
+              options={apps.map((a) => ({ value: a.key, label: a.label }))}
+              value={app}
+              onChange={(key) => {
+                const target = apps.find((a) => a.key === key);
+                if (!target) return;
+                setPhoneMenuOpen(false);
+                router.push(target.href);
+              }}
+            />
+          ) : null}
+          <SidebarNavLevel2
+            title="Menu"
+            className="shell-phone-nav"
+            items={[]}
+            sections={[
+              ...allSections(menu),
+              ...(app === "orders"
+                ? [{ id: "shift", title: "Shift", items: [], after: <OrderShiftSidebar showTitle={false} /> }]
+                : []),
+            ]}
+            activeId={current}
+            onSelect={(href) => {
+              setPhoneMenuOpen(false);
+              router.push(href);
+            }}
+            getHref={(href) => href}
+          />
+        </DrawerBody>
       </Drawer>
     </div>
   );

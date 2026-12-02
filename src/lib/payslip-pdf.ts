@@ -24,7 +24,7 @@ function longDate(iso: string) {
   return `${d} ${MONTH[m - 1]} ${y}`;
 }
 function rp(n: number) {
-  return `Rp ${Math.round(n).toLocaleString("id-ID")}`;
+  return `Rp${Math.round(n).toLocaleString("id-ID")}`;
 }
 
 const INK = rgb(0.13, 0.15, 0.18);

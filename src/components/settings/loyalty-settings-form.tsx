@@ -38,7 +38,7 @@ export function LoyaltySettingsForm({ rpPerPoint }: { rpPerPoint: number }) {
   function save(e: FormEvent) {
     e.preventDefault();
     if (!valid) {
-      setError(value.trim() ? "Minimal Rp 100 per point" : "You must fill in rupiah per point");
+      setError(value.trim() ? "Minimal Rp100 per point" : "You must fill in rupiah per point");
       return;
     }
     startSave(async () => {
@@ -63,7 +63,7 @@ export function LoyaltySettingsForm({ rpPerPoint }: { rpPerPoint: number }) {
           isRequired
           isInvalid={!!error}
           errorMessage={error}
-          helpText="Minimal Rp 100. Contoh: isi 1000 berarti setiap Rp 1.000 = 1 point."
+          helpText="Minimal Rp100. Contoh: isi 1.000 berarti setiap Rp1.000 = 1 point."
         >
           <Input
             id="rpp"

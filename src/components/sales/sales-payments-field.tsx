@@ -61,6 +61,7 @@ export function SalesPaymentsField({
             <Input
               aria-label={`Amount ${i + 1}`}
               inputMode="decimal"
+              thousands
               value={p.amount}
               onChange={(e) => update(p.key, { amount: cleanDecimal(e.target.value) })}
               isInvalid={!!error}

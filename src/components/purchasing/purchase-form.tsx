@@ -590,6 +590,7 @@ function PurchaseRowField({
               <Input
                 aria-label={`Cost, row ${n}`}
                 inputMode="decimal"
+                thousands
                 value={row.cost}
                 onChange={(e) => onCostChange(cleanDecimal(e.target.value))}
                 isInvalid={costError}

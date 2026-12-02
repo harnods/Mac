@@ -11,13 +11,14 @@ export function formatId(id: string): string {
   return `${raw.slice(0, 4)}-${raw.slice(4)}`;
 }
 
+/**
+ * Rupiah, "Rp" right against the number and "." between thousands:
+ * Rp90.000, -Rp1.250.000. (Intl's id-ID currency style puts a space after Rp.)
+ */
 export function formatRp(value: number): string {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(value);
+  const n = Math.round(value);
+  const abs = Math.abs(n).toLocaleString("id-ID", { maximumFractionDigits: 0 });
+  return `${n < 0 ? "-" : ""}Rp${abs}`;
 }
 
 export function formatDate(iso: string) {

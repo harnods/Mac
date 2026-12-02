@@ -32,7 +32,7 @@ export async function updateLoyaltySettings(rpPerPoint: number): Promise<ActionR
   if (!profile || profile.role !== "admin") return { ok: false, error: "Admin only" };
 
   if (!Number.isInteger(rpPerPoint) || rpPerPoint < 100) {
-    return { ok: false, error: "Minimal Rp 100 per point" };
+    return { ok: false, error: "Minimal Rp100 per point" };
   }
 
   const supabase = await createClient();

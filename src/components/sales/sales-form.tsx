@@ -235,6 +235,7 @@ export function SalesForm({ products, paymentMethods }: { products: Product[]; p
                 <Input
                   aria-label="Total discount"
                   inputMode="decimal"
+                  thousands
                   value={discountText}
                   onChange={(e) => setDiscountText(cleanDecimal(e.target.value))}
                   style={{ width: "var(--mp-spacing-40)", textAlign: "right" }}

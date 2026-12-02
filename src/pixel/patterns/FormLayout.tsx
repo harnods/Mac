@@ -70,6 +70,7 @@ export function FormSection({ title, children }: { title?: ReactNode; children: 
 export function FormRow({ children, columns = 2 }: { children: ReactNode; columns?: number }) {
   return (
     <div
+      className="pxl-form-row"
       style={{
         display: 'grid',
         gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,

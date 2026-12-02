@@ -31,7 +31,7 @@ const PAD = { top: 12, right: 12, bottom: 28, left: 44 };
 const TICKS = 4;
 
 function defaultFormat(value: number): string {
-  return Math.round(value).toLocaleString('en-US');
+  return Math.round(value).toLocaleString('id-ID');
 }
 
 /**

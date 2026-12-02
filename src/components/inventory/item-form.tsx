@@ -281,7 +281,7 @@ export function ItemForm({
           <>
           <Checkbox
             label="Use purchase unit"
-            description="For packaging bought as a different unit than it's tracked in, e.g. 1 bungkus = 5000 g."
+            description="For packaging bought as a different unit than it's tracked in, e.g. 1 bungkus = 5.000 g."
             checked={usePurchaseUnit}
             onChange={(e) => handleUsePurchaseUnitChange(e.target.checked)}
           />

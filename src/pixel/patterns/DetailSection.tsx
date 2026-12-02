@@ -32,6 +32,7 @@ export function DetailSection({
     <section style={{ display: 'flex', flexDirection: 'column', gap: 'var(--mp-spacing-3)' }}>
       {title || actions ? (
         <div
+          className="pxl-detail-section__head"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -46,7 +47,7 @@ export function DetailSection({
           ) : (
             <span />
           )}
-          {actions}
+          {actions ? <div className="pxl-detail-section__actions">{actions}</div> : null}
         </div>
       ) : null}
       {children}
