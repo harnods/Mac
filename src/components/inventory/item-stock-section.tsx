@@ -1,6 +1,6 @@
 "use client";
 
-import { DetailSection, InfoList, Text, type InfoRow } from "@/pixel";
+import { DetailSection, InfoList, Text, TextLink, type InfoRow } from "@/pixel";
 import { formatNum } from "@/lib/units";
 import { ItemQty } from "@/components/shared/item-qty";
 import { formatDate, formatRp } from "@/lib/format";
@@ -15,6 +15,8 @@ type Props = {
   description?: string | null;
   /** Shown first in the info (products); null shows "—", undefined hides the row. */
   sku?: string | null;
+  /** The product's recipe, linked (null: none yet; undefined hides the row). */
+  recipe?: { id: string; name: string } | null;
   baseUnit: UnitCode;
   onHand: number;
   reserved: number;
@@ -49,6 +51,7 @@ export function ItemStockSection({
   title,
   description = null,
   sku,
+  recipe,
   baseUnit,
   onHand,
   reserved,
@@ -91,6 +94,11 @@ export function ItemStockSection({
     { label: "On menu", value: onMenu ? "Yes" : "No", hidden: onMenu == null },
     { label: "Selling price", value: sellPrice != null ? formatRp(sellPrice) : null, hidden: !showSellPrice },
     { label: "Station", value: station === "kitchen" ? "Kitchen" : "Bar", hidden: !station },
+    {
+      label: "Recipe",
+      hidden: recipe === undefined,
+      value: recipe ? <TextLink href={`/recipes/${recipe.id}`}>{recipe.name}</TextLink> : null,
+    },
     {
       label: "Purchase unit",
       value: `1 ${purchaseUnit} = ${formatNum(purchaseUnitQty ?? 0)} ${baseUnit}`,

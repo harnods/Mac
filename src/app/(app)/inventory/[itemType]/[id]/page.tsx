@@ -262,6 +262,7 @@ export default async function ItemDetailPage({
         title={`${config.singular} info`}
         description={item.description}
         sku={config.dbType === "product" ? ((item as { sku?: string | null }).sku ?? null) : undefined}
+        recipe={isProduct ? (linkedRecipe ? { id: linkedRecipe.id, name: linkedRecipe.name } : null) : undefined}
         baseUnit={item.unit}
         onHand={onHand}
         reserved={reserved}
@@ -293,21 +294,13 @@ export default async function ItemDetailPage({
           today={todayJakarta}
           recipeSlot={
             linkedRecipe ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
-                <Text size="body">
-                  Recipe:{" "}
-                  <Button variant="textLink" href={`/recipes/${linkedRecipe.id}`}>
-                    {linkedRecipe.name}
-                  </Button>
+              linkedRecipe.recipe_items.length === 0 ? (
+                <Text size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
+                  No ingredients in the recipe yet.
                 </Text>
-                {linkedRecipe.recipe_items.length === 0 ? (
-                  <Text size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
-                    No ingredients in recipe.
-                  </Text>
-                ) : (
-                  <LinkedRecipeIngredientsTable ingredients={linkedRecipe.recipe_items} />
-                )}
-              </div>
+              ) : (
+                <LinkedRecipeIngredientsTable ingredients={linkedRecipe.recipe_items} />
+              )
             ) : (
               <Text size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
                 No recipe yet.{" "}
