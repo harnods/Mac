@@ -24,7 +24,7 @@ export function getItemColumns(flags: ItemColumnFlags): ColumnDef[] {
   if (flags.showCost) cols.push({ key: "lastCost", label: "Last cost" });
   if (flags.showCost) cols.push({ key: "avgCost", label: "Avg. cost" });
   if (flags.showDefaultCost) cols.push({ key: "defaultCost", label: "Default cost" });
-  if (flags.showSellable) cols.push({ key: "sellable", label: "Sellable" });
+  if (flags.showSellable) cols.push({ key: "sellable", label: "On menu" });
   if (flags.showSellable) cols.push({ key: "sellingPrice", label: "Selling price" });
   if (flags.showSellable) cols.push({ key: "addOn", label: "Add-on" });
   if (flags.hasRecipeColumn) cols.push({ key: "recipe", label: "Recipe" });

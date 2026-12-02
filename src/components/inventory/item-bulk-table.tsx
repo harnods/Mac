@@ -283,7 +283,7 @@ export function ItemBulkTable({
                 {showCost && isVisible("lastCost") && <TableHeaderCell align="right">Last cost</TableHeaderCell>}
                 {showCost && isVisible("avgCost") && <TableHeaderCell align="right">Avg. cost</TableHeaderCell>}
                 {showDefaultCost && isVisible("defaultCost") && <TableHeaderCell align="right">Default cost</TableHeaderCell>}
-                {showSellable && isVisible("sellable") && <TableHeaderCell>Sellable</TableHeaderCell>}
+                {showSellable && isVisible("sellable") && <TableHeaderCell>On menu</TableHeaderCell>}
                 {showSellable && isVisible("sellingPrice") && <TableHeaderCell align="right">Selling price</TableHeaderCell>}
                 {showSellable && isVisible("addOn") && <TableHeaderCell>Add-on</TableHeaderCell>}
                 {linkedRecipeProductIds && isVisible("recipe") && <TableHeaderCell>Recipe</TableHeaderCell>}

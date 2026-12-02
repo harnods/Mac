@@ -270,7 +270,8 @@ export function ProductForm({
       <FormSection title="Sales">
         <Toggle
           id="sellable"
-          label="Sell to customers (shown on the order menu)"
+          label="Show on the order menu"
+          description="Customers can order this product."
           checked={isSellable}
           onChange={(e) => setIsSellable(e.target.checked)}
         />
