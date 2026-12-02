@@ -6104,6 +6104,11 @@ button.pxl-upload-list__name:hover {
   margin-block: -8px;
 }
 
+/* A cell's caption (the second line) is secondary text, app-wide. */
+.pxl-datatable__td .pxl-datatable__sub {
+  color: var(--mp-colors-text-secondary);
+}
+
 /* A date or timestamp never breaks over two lines (owner, 2026-11-10;
    rule/table-date-nowrap): "10 Nov 2026, 09:58" reads as one value. */
 .pxl-datatable__td--nowrap {
