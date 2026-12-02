@@ -202,7 +202,6 @@ export function RolesTable({ roles }: { roles: RoleListRow[] }) {
             <TableHead>
               <TableRow>
                 <TableHeaderCell>Role</TableHeaderCell>
-                <TableHeaderCell>Type</TableHeaderCell>
                 <TableHeaderCell>Back office</TableHeaderCell>
                 <TableHeaderCell align="right">Users</TableHeaderCell>
                 <TableHeaderCell align="right">Permissions</TableHeaderCell>
@@ -215,19 +214,25 @@ export function RolesTable({ roles }: { roles: RoleListRow[] }) {
                 return (
                   <TableRow key={r.id} interactive onClick={() => router.push(href)}>
                     <TableCell>
-                      <TextLink
-                        href={href}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                          e.preventDefault();
-                          router.push(href);
-                        }}
-                      >
-                        {roleLabel(r.name)}
-                      </TextLink>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                        <TextLink
+                          href={href}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                            e.preventDefault();
+                            router.push(href);
+                          }}
+                        >
+                          {roleLabel(r.name)}
+                        </TextLink>
+                        {r.is_system && (
+                          <Badge color="announcement">
+                            Default
+                          </Badge>
+                        )}
+                      </span>
                     </TableCell>
-                    <TableCell>{r.is_system ? "Default" : "Custom"}</TableCell>
                     <TableCell>
                       <Badge color={r.access_backoffice ? "completed" : "announcement"}>
                         {r.access_backoffice ? "Allowed" : "Not allowed"}

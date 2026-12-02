@@ -3,7 +3,7 @@ import { getCurrentProfile } from "@/lib/auth";
 import { can, P, PERMISSION_LABELS, PERMISSION_MODULES, roleLabel } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { getRolesWithPermissions } from "@/app/actions/permissions";
-import { EmptyState, Page, Tag } from "@/pixel";
+import { Badge, EmptyState, Page } from "@/pixel";
 import { RoleAccessEditor, RoleDetailActions } from "@/components/settings/role-permissions-editor";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +35,7 @@ export default async function RoleDetailPage({ params }: { params: Promise<{ id:
     <Page
       title={roleLabel(role.name)}
       breadcrumb={[{ label: "Roles & permissions", href: "/hr/settings/roles" }]}
-      titleAdornment={<Tag>{role.is_system ? "Default role" : "Custom role"}</Tag>}
+      titleAdornment={role.is_system ? <Badge variant="additionalInformation" color="announcement">Default</Badge> : undefined}
       actions={<RoleDetailActions role={role} userCount={userCount} />}
     >
       <RoleAccessEditor role={role} permissionModules={PERMISSION_MODULES} permissionLabels={PERMISSION_LABELS} />
