@@ -227,7 +227,7 @@ export function RolesTable({ roles }: { roles: RoleListRow[] }) {
                         {roleLabel(r.name)}
                       </TextLink>
                     </TableCell>
-                    <TableCell>{r.is_system ? "System" : "Custom"}</TableCell>
+                    <TableCell>{r.is_system ? "Default" : "Custom"}</TableCell>
                     <TableCell>
                       <Badge color={r.access_backoffice ? "completed" : "announcement"}>
                         {r.access_backoffice ? "Allowed" : "Not allowed"}

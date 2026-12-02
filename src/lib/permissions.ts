@@ -63,7 +63,9 @@ export function isSuperRole(roleName: string | null | undefined): boolean {
  */
 export function roleLabel(roleName: string | null | undefined): string {
   if (!roleName) return "—";
-  return isSuperRole(roleName) ? "Super admin" : roleName;
+  if (isSuperRole(roleName)) return "Super admin";
+  if (roleName === "crew") return "Crew";
+  return roleName;
 }
 
 // Groups for the settings UI

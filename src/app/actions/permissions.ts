@@ -135,7 +135,7 @@ export async function deleteRole(id: string): Promise<ActionResult> {
 
   const supabase = await createClient();
   const { data: role } = await supabase.from("roles").select("is_system,name").eq("id", id).maybeSingle();
-  if (role?.is_system) return { ok: false, error: "Cannot delete a system role" };
+  if (role?.is_system) return { ok: false, error: "Super admin and Crew are default roles and can't be deleted." };
 
   if (role) {
     const { count } = await supabase

@@ -35,7 +35,7 @@ export default async function RoleDetailPage({ params }: { params: Promise<{ id:
     <Page
       title={roleLabel(role.name)}
       breadcrumb={[{ label: "Roles & permissions", href: "/hr/settings/roles" }]}
-      titleAdornment={<Tag>{role.is_system ? "System role" : "Custom role"}</Tag>}
+      titleAdornment={<Tag>{role.is_system ? "Default role" : "Custom role"}</Tag>}
       actions={<RoleDetailActions role={role} userCount={userCount} />}
     >
       <RoleAccessEditor role={role} permissionModules={PERMISSION_MODULES} permissionLabels={PERMISSION_LABELS} />
