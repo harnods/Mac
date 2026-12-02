@@ -38,12 +38,15 @@ export function OvertimeCompManager({
   jobLevels,
   canEdit,
   canDelete,
+  usedIds = [],
   today,
 }: {
   items: OvertimeRow[];
   jobLevels: { id: string; name: string }[];
   canEdit: boolean;
   canDelete: boolean;
+  /** Settings a payroll run has used: they can't be deleted. */
+  usedIds?: string[];
   today: string;
 }) {
   const { pageRows, pagination } = usePagedRows(items);
@@ -140,7 +143,7 @@ export function OvertimeCompManager({
                         [
                           {
                             label: "Delete",
-                            hidden: !canDelete,
+                            hidden: !canDelete || usedIds.includes(row.compensation.id),
                             onClick: () => {
                               setDeleteError(null);
                               setDeleteTarget(row.compensation);

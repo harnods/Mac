@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { modulePerms } from "@/lib/permissions";
 import { Page } from "@/pixel";
-import { getOvertimeCompensation } from "@/app/actions/overtime";
+import { getOvertimeCompensation, getUsedOvertimeCompensationIds } from "@/app/actions/overtime";
 import { activeOvertimeVersion } from "@/lib/overtime";
 import { OvertimeCompDetail } from "@/components/employees/overtime-comp-detail";
 import { EditOvertimeCompButton } from "@/components/employees/edit-overtime-comp-button";
@@ -33,18 +33,21 @@ export default async function OvertimeCompDetailPage({
     ? jobLevels.find((l) => l.id === compensation.job_level_id)?.name ?? null
     : null;
   const current = activeOvertimeVersion(versions, today);
+  // Once a payroll run has used it, the setting can't be deleted.
+  const usedInPayroll = perms.delete && (await getUsedOvertimeCompensationIds()).includes(compensation.id);
+  const canDelete = perms.delete && !usedInPayroll;
 
   return (
     <Page
       title={compensation.name}
       breadcrumb={[{ label: "Overtime settings", href: "/hr/overtime-settings" }]}
       actions={
-        perms.edit || perms.delete ? (
+        perms.edit || canDelete ? (
           <EditOvertimeCompButton
             jobLevels={jobLevels}
             today={today}
             canEdit={perms.edit}
-            canDelete={perms.delete}
+            canDelete={canDelete}
             prefill={{
               id: compensation.id,
               name: compensation.name,

@@ -133,11 +133,11 @@ export async function runPayroll(anchorYear: number, anchorMonth: number): Promi
     list.push(v);
     otByComp.set(v.compensation_id, list);
   }
-  const overtimeByLevel = new Map<string, { amount_per_hour: number; cap_hours: boolean; max_hours_per_day: number }>();
+  const overtimeByLevel = new Map<string, { compensation_id: string; amount_per_hour: number; cap_hours: boolean; max_hours_per_day: number }>();
   for (const c of (otComps ?? []) as Pick<OvertimeCompensation, "id" | "job_level_id">[]) {
     if (!c.job_level_id) continue;
     const active = activeOvertimeVersion(otByComp.get(c.id) ?? [], period.end);
-    if (active) overtimeByLevel.set(c.job_level_id, { amount_per_hour: active.amount_per_hour, cap_hours: active.cap_hours, max_hours_per_day: active.max_hours_per_day });
+    if (active) overtimeByLevel.set(c.job_level_id, { compensation_id: c.id, amount_per_hour: active.amount_per_hour, cap_hours: active.cap_hours, max_hours_per_day: active.max_hours_per_day });
   }
 
   // Attendance grouped by employee.
@@ -224,6 +224,9 @@ export async function runPayroll(anchorYear: number, anchorMonth: number): Promi
         absent_days: result.absent_days,
         day_off_days: result.day_off_days,
         overtime_hours: result.overtime_hours,
+        // The overtime setting this payslip's overtime was paid from; it can't
+        // be deleted once used.
+        overtime_compensation_id: overtime && result.overtime_hours > 0 ? overtime.compensation_id : null,
         earnings_total: result.earnings_total,
         deductions_total: result.deductions_total,
         thp: result.thp,

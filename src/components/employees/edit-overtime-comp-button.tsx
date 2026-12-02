@@ -22,6 +22,7 @@ export function EditOvertimeCompButton({
   jobLevels: { id: string; name: string }[];
   today: string;
   canEdit: boolean;
+  /** False too once a payroll run has used this setting. */
   canDelete: boolean;
 }) {
   const router = useRouter();

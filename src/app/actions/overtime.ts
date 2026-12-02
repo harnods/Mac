@@ -123,8 +123,26 @@ export async function deleteOvertimeCompensation(id: string): Promise<ActionResu
   if (!can(profile, P.EMPLOYEES_DELETE)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
+  if (await isOvertimeCompensationUsed(supabase, id))
+    return { ok: false, error: "This overtime setting has been used in a payroll run and can't be deleted." };
   const { error } = await supabase.from("overtime_compensations").delete().eq("id", id);
   if (error) return { ok: false, error: error.message };
   revalidatePath("/hr", "layout");
   return { ok: true };
+}
+
+/** Whether a payroll run has paid overtime from this setting. */
+async function isOvertimeCompensationUsed(supabase: Awaited<ReturnType<typeof createClient>>, id: string): Promise<boolean> {
+  const { count } = await supabase
+    .from("payslips")
+    .select("id", { count: "exact", head: true })
+    .eq("overtime_compensation_id", id);
+  return (count ?? 0) > 0;
+}
+
+/** Ids of the overtime settings a payroll run has used (they can't be deleted). */
+export async function getUsedOvertimeCompensationIds(): Promise<string[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("payslips").select("overtime_compensation_id").not("overtime_compensation_id", "is", null);
+  return [...new Set((data ?? []).map((r: { overtime_compensation_id: string }) => r.overtime_compensation_id))];
 }

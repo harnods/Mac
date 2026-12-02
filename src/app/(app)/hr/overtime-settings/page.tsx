@@ -4,7 +4,7 @@ import { getCurrentProfile } from "@/lib/auth";
 import { modulePerms } from "@/lib/permissions";
 import { NoViewState } from "@/components/shared/no-view-state";
 import { Button, EmptyState, FilterBar, Page, UrlSearchInput } from "@/pixel";
-import { getOvertimeCompensations } from "@/app/actions/overtime";
+import { getOvertimeCompensations, getUsedOvertimeCompensationIds } from "@/app/actions/overtime";
 import { OvertimeCompManager, type OvertimeRow } from "@/components/employees/overtime-comp-manager";
 import { AddOvertimeCompButton } from "@/components/employees/add-overtime-comp-button";
 
@@ -87,6 +87,7 @@ export default async function OvertimeSettingsPage({
                 jobLevels={jobLevels}
                 canEdit={perms.edit}
                 canDelete={perms.delete}
+                usedIds={perms.delete ? await getUsedOvertimeCompensationIds() : []}
                 today={today}
               />
             )}
