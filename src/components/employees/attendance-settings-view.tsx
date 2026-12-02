@@ -21,6 +21,7 @@ import {
   Input,
   Select,
   Text,
+  Toggle,
   toast,
 } from "@/pixel";
 import { cleanDecimal } from "@/components/shared/decimal";
@@ -33,6 +34,18 @@ const LATE_DIRECTION_OPTIONS = [
   { value: "after", label: "after shift start" },
   { value: "before", label: "before shift start" },
 ];
+
+/** A titled group of fields in the edit drawer. */
+function FormSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+      <Text as="h3" size="h3" weight="semiBold">
+        {title}
+      </Text>
+      {children}
+    </section>
+  );
+}
 
 /** A setting's value with its explanation on the line below. */
 function WithHint({ value, hint }: { value: ReactNode; hint: string }) {
@@ -161,9 +174,13 @@ export function EditAttendanceSettingsButton({ settings }: { settings: Attendanc
   const [storeLat, setStoreLat] = useState("");
   const [storeLng, setStoreLng] = useState("");
   const [radius, setRadius] = useState("");
-  const [requireLocation, setRequireLocation] = useState(false);
   const [earliest, setEarliest] = useState("");
   const [latest, setLatest] = useState("");
+  // Each crew-app restriction is on when its values are set; off clears them.
+  const [networkOn, setNetworkOn] = useState(false);
+  const [gpsOn, setGpsOn] = useState(false);
+  const [windowOn, setWindowOn] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   function openEdit() {
     setLateGrace(String(settings.late_grace_minutes));
@@ -174,28 +191,41 @@ export function EditAttendanceSettingsButton({ settings }: { settings: Attendanc
     setStoreLat(settings.store_lat != null ? String(settings.store_lat) : "");
     setStoreLng(settings.store_lng != null ? String(settings.store_lng) : "");
     setRadius(settings.geofence_radius_m != null ? String(settings.geofence_radius_m) : "");
-    setRequireLocation(settings.require_location);
     setEarliest(settings.clock_in_earliest?.slice(0, 5) ?? "");
     setLatest(settings.clock_in_latest?.slice(0, 5) ?? "");
+    setNetworkOn(!!settings.allowed_ips?.trim());
+    setGpsOn(settings.store_lat != null && settings.store_lng != null && settings.geofence_radius_m != null);
+    setWindowOn(!!(settings.clock_in_earliest || settings.clock_in_latest));
+    setErrors({});
     setServerError(null);
     setOpen(true);
   }
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    const next: Record<string, string> = {};
+    if (networkOn && !allowedIps.trim()) next.allowedIps = "You must fill in allowed network";
+    if (gpsOn) {
+      if (!storeLat.trim()) next.storeLat = "You must fill in latitude";
+      if (!storeLng.trim()) next.storeLng = "You must fill in longitude";
+      if (!radius.trim()) next.radius = "You must fill in radius";
+    }
+    if (windowOn && !earliest && !latest) next.window = "You must fill in at least one time";
+    setErrors(next);
+    if (Object.keys(next).length) return;
     start(async () => {
       const res = await updateAttendanceSettings(settings.id, {
         working_days_per_week: Number(workingDays),
-        allowed_ips: allowedIps,
+        allowed_ips: networkOn ? allowedIps : "",
         late_grace_minutes: Number(lateGrace),
         late_tolerance_direction: lateDir,
         early_leave_grace_minutes: Number(earlyGrace),
-        store_lat: storeLat.trim() ? Number(storeLat) : null,
-        store_lng: storeLng.trim() ? Number(storeLng) : null,
-        geofence_radius_m: radius.trim() ? Number(radius) : null,
-        require_location: requireLocation,
-        clock_in_earliest: earliest,
-        clock_in_latest: latest,
+        store_lat: gpsOn ? Number(storeLat) : null,
+        store_lng: gpsOn ? Number(storeLng) : null,
+        geofence_radius_m: gpsOn ? Number(radius) : null,
+        require_location: gpsOn,
+        clock_in_earliest: windowOn ? earliest : "",
+        clock_in_latest: windowOn ? latest : "",
       });
       if (!res.ok) {
         setServerError(res.error);
@@ -221,124 +251,177 @@ export function EditAttendanceSettingsButton({ settings }: { settings: Attendanc
             <DrawerCloseButton onClose={() => setOpen(false)} />
           </DrawerHeader>
           <DrawerBody>
-            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-8)" }}>
               {serverError && <Banner variant="danger">{serverError}</Banner>}
-              <FormControl
-                label="Working days per week"
-                htmlFor="working-days"
-                helpText={`${days} working day${days === 1 ? "" : "s"} and ${7 - days} day off per week.`}
-              >
-                <Input
-                  id="working-days"
-                  inputMode="numeric"
-                  suffix="of 7 days"
-                  value={workingDays}
-                  isFullWidth
-                  onChange={(e) => setWorkingDays(cleanDecimal(e.target.value, true))}
-                />
-              </FormControl>
-
-              <FormControl
-                label="Allowed network (store wifi)"
-                htmlFor="allowed-ips"
-                helpText="Store's public IP address(es) or CIDR range(s), comma-separated. Crew can only clock in/out from these. Leave empty to allow any network. Tip: use the store's exact public IP, not a broad /24 — an ISP block can let crew on the same provider clock in from home."
-              >
-                <Input id="allowed-ips" value={allowedIps} isFullWidth onChange={(e) => setAllowedIps(e.target.value)} />
-              </FormControl>
-
-              <FormRow columns={3}>
-                <FormControl label="Latitude" htmlFor="store-lat">
-                  <Input
-                    id="store-lat"
-                    inputMode="decimal"
-                    value={storeLat}
-                    isFullWidth
-                    onChange={(e) => setStoreLat(e.target.value)}
-                  />
-                </FormControl>
-                <FormControl label="Longitude" htmlFor="store-lng">
-                  <Input
-                    id="store-lng"
-                    inputMode="decimal"
-                    value={storeLng}
-                    isFullWidth
-                    onChange={(e) => setStoreLng(e.target.value)}
-                  />
-                </FormControl>
-                <FormControl label="Radius (m)" htmlFor="store-radius">
-                  <Input
-                    id="store-radius"
-                    inputMode="numeric"
-                    value={radius}
-                    isFullWidth
-                    onChange={(e) => setRadius(cleanDecimal(e.target.value, true))}
-                  />
-                </FormControl>
-              </FormRow>
-              <Checkbox
-                label="Require GPS location to clock in/out"
-                description="Set the store's coordinates + radius (metres) to only allow clock-in within that circle. Tip: open Google Maps at the store, right-click → copy the lat, long."
-                checked={requireLocation}
-                onChange={(e) => setRequireLocation(e.target.checked)}
-              />
-
-              <FormRow>
-                <FormControl label="Clock-in from" htmlFor="clock-in-earliest">
-                  <Input id="clock-in-earliest" type="time" value={earliest} isFullWidth onChange={(e) => setEarliest(e.target.value)} />
-                </FormControl>
+              <FormSection title="General">
                 <FormControl
-                  label="Clock-in until"
-                  htmlFor="clock-in-latest"
-                  helpText="Clock-in is blocked outside this window. Leave empty for no limit."
-                >
-                  <Input id="clock-in-latest" type="time" value={latest} isFullWidth onChange={(e) => setLatest(e.target.value)} />
-                </FormControl>
-              </FormRow>
-
-              <FormRow>
-                <FormControl
-                  label="Late tolerance"
-                  htmlFor="late-grace"
-                  helpText={
-                    lateDir === "after"
-                      ? "Clock-in later than this past the shift start is marked Late."
-                      : "Crew must clock in at least this early; clocking in later is marked Late."
-                  }
+                  label="Working days per week"
+                  htmlFor="working-days"
+                  helpText={`${days} working day${days === 1 ? "" : "s"} and ${7 - days} day off per week.`}
                 >
                   <Input
-                    id="late-grace"
+                    id="working-days"
                     inputMode="numeric"
-                    suffix="min"
-                    value={lateGrace}
+                    suffix="of 7 days"
+                    value={workingDays}
                     isFullWidth
-                    onChange={(e) => setLateGrace(cleanDecimal(e.target.value, true))}
+                    onChange={(e) => setWorkingDays(cleanDecimal(e.target.value, true))}
                   />
                 </FormControl>
-                <FormControl label="Counted from" htmlFor="late-dir">
-                  <Select
-                    id="late-dir"
-                    value={lateDir}
-                    isFullWidth
-                    onChange={(e) => setLateDir(e.target.value as "before" | "after")}
-                    options={LATE_DIRECTION_OPTIONS}
-                  />
-                </FormControl>
-              </FormRow>
+              </FormSection>
 
-              <FormControl
-                label="Early clock-out tolerance"
-                htmlFor="early-grace"
-                helpText="Clock-out earlier than this before the shift end is marked Early leave."
-              >
-                <Input
-                  id="early-grace"
-                  inputMode="numeric"
-                  suffix="min before end"
-                  value={earlyGrace}
-                  isFullWidth
-                  onChange={(e) => setEarlyGrace(cleanDecimal(e.target.value, true))}
+              {/* Where crew may clock in/out from the crew app. */}
+              <FormSection title="Clock in/out via crew app">
+                <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
+                  <Checkbox
+                    label="Allowed network"
+                    description="Only allow clock in/out from the store wifi. To get it: connect a phone or laptop to the store wifi, open ifconfig.me and copy the IP shown. Enter that IP (or a CIDR range, e.g. 203.0.113.10/32); separate several with commas."
+                    checked={networkOn}
+                    onChange={(e) => setNetworkOn(e.target.checked)}
+                  />
+                  {networkOn && (
+                    <div style={{ paddingLeft: "var(--mp-spacing-6)" }}>
+                      <FormControl
+                        label="IP address or CIDR range"
+                        htmlFor="allowed-ips"
+                        isRequired
+                        isInvalid={!!errors.allowedIps}
+                        errorMessage={errors.allowedIps}
+                        helpText="Use the store's exact IP, not a broad range like /24: crew on the same internet provider could clock in from home."
+                      >
+                        <Input
+                          id="allowed-ips"
+                          placeholder="e.g. 203.0.113.10"
+                          value={allowedIps}
+                          isFullWidth
+                          isInvalid={!!errors.allowedIps}
+                          onChange={(e) => setAllowedIps(e.target.value)}
+                        />
+                      </FormControl>
+                    </div>
+                  )}
+
+                  <Checkbox
+                    label="GPS location"
+                    description="Only allow clock in/out within a radius of the store. To get the coordinates: at the store, open Google Maps, press and hold your spot on the map (right-click on a computer) and copy the numbers shown — latitude first, then longitude."
+                    checked={gpsOn}
+                    onChange={(e) => setGpsOn(e.target.checked)}
+                  />
+                  {gpsOn && (
+                    <div style={{ paddingLeft: "var(--mp-spacing-6)" }}>
+                      <FormRow columns={3}>
+                        <FormControl label="Latitude" htmlFor="store-lat" isRequired isInvalid={!!errors.storeLat} errorMessage={errors.storeLat}>
+                          <Input
+                            id="store-lat"
+                            inputMode="decimal"
+                            placeholder="-6.200000"
+                            value={storeLat}
+                            isFullWidth
+                            isInvalid={!!errors.storeLat}
+                            onChange={(e) => setStoreLat(e.target.value)}
+                          />
+                        </FormControl>
+                        <FormControl label="Longitude" htmlFor="store-lng" isRequired isInvalid={!!errors.storeLng} errorMessage={errors.storeLng}>
+                          <Input
+                            id="store-lng"
+                            inputMode="decimal"
+                            placeholder="106.816666"
+                            value={storeLng}
+                            isFullWidth
+                            isInvalid={!!errors.storeLng}
+                            onChange={(e) => setStoreLng(e.target.value)}
+                          />
+                        </FormControl>
+                        <FormControl label="Radius" htmlFor="store-radius" isRequired isInvalid={!!errors.radius} errorMessage={errors.radius}>
+                          <Input
+                            id="store-radius"
+                            inputMode="numeric"
+                            suffix="m"
+                            placeholder="100"
+                            value={radius}
+                            isFullWidth
+                            isInvalid={!!errors.radius}
+                            onChange={(e) => setRadius(cleanDecimal(e.target.value, true))}
+                          />
+                        </FormControl>
+                      </FormRow>
+                    </div>
+                  )}
+                </div>
+              </FormSection>
+
+              <FormSection title="Clock-in window">
+                <Toggle
+                  label="Limit clock-in time"
+                  description="Only allow clock-in between these times. Off: crew can clock in any time."
+                  checked={windowOn}
+                  onChange={(e) => setWindowOn(e.target.checked)}
                 />
-              </FormControl>
+                {windowOn && (
+                  <FormRow>
+                    <FormControl label="From" htmlFor="clock-in-earliest" isInvalid={!!errors.window} errorMessage={errors.window}>
+                      <Input
+                        id="clock-in-earliest"
+                        type="time"
+                        value={earliest}
+                        isFullWidth
+                        isInvalid={!!errors.window}
+                        onChange={(e) => setEarliest(e.target.value)}
+                      />
+                    </FormControl>
+                    <FormControl label="Until" htmlFor="clock-in-latest" helpText="Leave one empty for no limit on that side.">
+                      <Input id="clock-in-latest" type="time" value={latest} isFullWidth onChange={(e) => setLatest(e.target.value)} />
+                    </FormControl>
+                  </FormRow>
+                )}
+              </FormSection>
+
+              <FormSection title="Tolerance">
+                <FormRow>
+                  <FormControl
+                    label="Late tolerance"
+                    htmlFor="late-grace"
+                    helpText={
+                      lateDir === "after"
+                        ? "Clock-in later than this past the shift start is marked Late."
+                        : "Crew must clock in at least this early; clocking in later is marked Late."
+                    }
+                  >
+                    <Input
+                      id="late-grace"
+                      inputMode="numeric"
+                      suffix="min"
+                      value={lateGrace}
+                      isFullWidth
+                      onChange={(e) => setLateGrace(cleanDecimal(e.target.value, true))}
+                    />
+                  </FormControl>
+                  <FormControl label="Counted from" htmlFor="late-dir">
+                    <Select
+                      id="late-dir"
+                      value={lateDir}
+                      isFullWidth
+                      onChange={(e) => setLateDir(e.target.value as "before" | "after")}
+                      options={LATE_DIRECTION_OPTIONS}
+                    />
+                  </FormControl>
+                </FormRow>
+
+                <FormControl
+                  label="Early clock-out tolerance"
+                  htmlFor="early-grace"
+                  helpText="Clock-out earlier than this before the shift end is marked Early leave."
+                >
+                  <Input
+                    id="early-grace"
+                    inputMode="numeric"
+                    suffix="min before end"
+                    value={earlyGrace}
+                    isFullWidth
+                    onChange={(e) => setEarlyGrace(cleanDecimal(e.target.value, true))}
+                  />
+                </FormControl>
+              </FormSection>
             </div>
           </DrawerBody>
           <DrawerFooter>
