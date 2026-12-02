@@ -141,7 +141,17 @@ export function ItemStockSection({
         {/* With a photo: the photo (240×240) on the left, the info on the right. */}
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "var(--mp-spacing-8)" }}>
           {photo && <ItemPhoto src={photo.src} name={photo.name} />}
-          <div style={{ flex: "1 1 320px", minWidth: 0, display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+          {/* The info is at most 6 grid columns wide (the form width). */}
+          <div
+            style={{
+              flex: "1 1 320px",
+              maxWidth: "var(--form-max-width)",
+              minWidth: 0,
+              display: "flex",
+              flexDirection: "column",
+              gap: "var(--mp-spacing-3)",
+            }}
+          >
             <InfoList rows={infoRows} />
             {updaterLabel && (
               <Text size="body-small" style={{ color: "var(--mp-colors-text-secondary)" }}>
