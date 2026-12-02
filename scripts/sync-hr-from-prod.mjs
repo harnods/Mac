@@ -7,8 +7,11 @@
 //   .env.local.prod-backup (gitignored). Nothing is written to production.
 // - Replaces the HR tables below in the local DB (127.0.0.1:54322) in one
 //   transaction. Other modules and the users (profiles / auth.users) are untouched.
-// - Production user ids (employees.user_id, updated_by, …) are mapped to local
-//   users by email; ones with no local user become null (crew without a login).
+// - Production users missing locally are created as local logins first (same
+//   email, name, role and app access; password = the default crew-2026, to be
+//   changed on first sign-in). Production passwords are never copied. Then
+//   production user ids (employees.user_id, updated_by, …) map to local users by
+//   email.
 // - Storage files (candidate photos / CVs) are not copied.
 // - The generated SQL holds crew personal data: it is written to a temp file
 //   and deleted after loading.
@@ -19,18 +22,26 @@ import { execFileSync } from "node:child_process";
 
 const LOCAL_DB = process.env.LOCAL_DB_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 const PROD_ENV = path.resolve(".env.local.prod-backup");
+const LOCAL_ENV = path.resolve(".env.local");
+const DEFAULT_PASSWORD = "crew-2026";
 
 if (!process.argv.includes("--yes")) {
   console.error("This replaces the HR tables in the LOCAL database with production data. Re-run with --yes.");
   process.exit(1);
 }
 
-const env = Object.fromEntries(
-  fs.readFileSync(PROD_ENV, "utf8").split("\n").filter((l) => l.includes("=")).map((l) => {
-    const i = l.indexOf("=");
-    return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^"|"$/g, "")];
-  }),
-);
+const readEnv = (file) =>
+  Object.fromEntries(
+    fs.readFileSync(file, "utf8").split("\n").filter((l) => l.includes("=") && !l.trim().startsWith("#")).map((l) => {
+      const i = l.indexOf("=");
+      return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^"|"$/g, "")];
+    }),
+  );
+const env = readEnv(PROD_ENV);
+const localEnv = readEnv(LOCAL_ENV);
+const LOCAL_URL = localEnv.NEXT_PUBLIC_SUPABASE_URL;
+const LOCAL_KEY = localEnv.SUPABASE_SERVICE_ROLE_KEY;
+if (!/^https?:\/\/(127\.0\.0\.1|localhost)/.test(LOCAL_URL ?? "")) throw new Error(".env.local must point at the local Supabase — refusing.");
 const PROD_URL = env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = env.SUPABASE_SERVICE_ROLE_KEY;
 if (!PROD_URL || !KEY) throw new Error(`${PROD_ENV} needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY`);
@@ -76,11 +87,37 @@ async function fetchAll(table, select = "*") {
 const psql = (args, input) =>
   execFileSync("psql", ["-v", "ON_ERROR_STOP=1", "-q", "-At", LOCAL_DB, ...args], { input, encoding: "utf8" });
 
+const loadLocalUsers = () =>
+  JSON.parse(psql(["-c", "select coalesce(json_agg(json_build_object('id',id,'email',email)),'[]') from profiles"]));
+const prodUsers = await fetchAll("profiles", "id,email,full_name,role,access_backoffice,access_crew");
+
+// Create the production users the local DB doesn't have yet.
+const localRoles = new Set(psql(["-c", "select name from roles"]).trim().split("\n"));
+const known = new Set(loadLocalUsers().map((u) => u.email.toLowerCase()));
+const created = [];
+for (const u of prodUsers) {
+  const email = (u.email ?? "").toLowerCase();
+  if (!email || known.has(email)) continue;
+  const role = localRoles.has(u.role) ? u.role : "crew";
+  const res = await fetch(`${LOCAL_URL}/auth/v1/admin/users`, {
+    method: "POST",
+    headers: { apikey: LOCAL_KEY, Authorization: `Bearer ${LOCAL_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password: DEFAULT_PASSWORD, email_confirm: true, user_metadata: { full_name: u.full_name, role } }),
+  });
+  if (!res.ok) throw new Error(`create local user ${email}: ${res.status} ${await res.text()}`);
+  const { id } = await res.json();
+  psql([
+    "-v", `id=${id}`, "-v", `email=${email}`, "-v", `name=${u.full_name ?? ""}`, "-v", `role=${role}`,
+    "-v", `bo=${!!u.access_backoffice}`, "-v", `crew=${!!u.access_crew}`,
+  ], // variables only expand in SQL read from stdin, not -c
+    "insert into profiles (id, email, full_name, role, access_backoffice, access_crew, must_change_password) values (:'id', :'email', nullif(:'name',''), :'role', :'bo', :'crew', true) on conflict (id) do update set email = excluded.email, full_name = excluded.full_name, role = excluded.role, access_backoffice = excluded.access_backoffice, access_crew = excluded.access_crew, must_change_password = true;\n",
+  );
+  created.push(email);
+}
+
 // Prod user id → local user id, by email.
-const localUsers = JSON.parse(psql(["-c", "select coalesce(json_agg(json_build_object('id',id,'email',email)),'[]') from profiles"]));
-const localByEmail = new Map(localUsers.map((u) => [u.email.toLowerCase(), u.id]));
+const localByEmail = new Map(loadLocalUsers().map((u) => [u.email.toLowerCase(), u.id]));
 const idMap = new Map();
-const prodUsers = await fetchAll("profiles", "id,email");
 for (const u of prodUsers) {
   const local = localByEmail.get((u.email ?? "").toLowerCase());
   if (local) idMap.set(u.id, local);
@@ -109,4 +146,5 @@ try {
 }
 
 console.log(summary.join(" "));
-console.log(`Users mapped by email: ${idMap.size}/${prodUsers.length} (unmapped crew have no login locally).`);
+console.log(`Local logins created: ${created.length}${created.length ? ` (password ${DEFAULT_PASSWORD}, change on first sign-in)` : ""}`);
+console.log(`Users mapped by email: ${idMap.size}/${prodUsers.length}.`);
