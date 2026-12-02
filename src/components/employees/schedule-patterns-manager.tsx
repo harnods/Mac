@@ -102,60 +102,62 @@ export function SchedulePatternsManager({
           }
         />
       ) : (
-      <Table>
-        <TableHead>
-          <TableRow>
-            <TableHeaderCell>Effective date</TableHeaderCell>
-            <TableHeaderCell>Name</TableHeaderCell>
-            <TableHeaderCell>Last updated</TableHeaderCell>
-            <TableHeaderCell aria-label="Actions" />
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {pageRows.map((p) => {
-            const href = `/hr/schedule-patterns/${p.id}`;
-            return (
-              <TableRow key={p.id}>
-                <TableCell className="pxl-datatable__td--nowrap">
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
-                    {isAdmin ? <TextLink href={href}>{formatDate(p.effective_date)}</TextLink> : formatDate(p.effective_date)}
-                    {p.active && <Badge color={badgeColor("active")}>Active</Badge>}
-                  </span>
-                </TableCell>
-                <TableCell>{p.name ?? "—"}</TableCell>
-                <TableCell className="pxl-datatable__td--nowrap">
-                  {p.updatedAt ? (
-                    <>
-                      <Text as="span">{formatDateTime(p.updatedAt)}</Text>
-                      {p.updatedBy && (
-                        <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
-                          by {p.updatedBy}
-                        </Text>
-                      )}
-                    </>
-                  ) : (
-                    "—"
-                  )}
-                </TableCell>
-                <TableCell align="right" onClick={stop}>
-                  <RowActions
-                    label={`Actions for the schedule from ${formatDate(p.effective_date)}`}
-                    groups={[
-                      [
-                        { label: "Edit", href, hidden: !isAdmin },
-                        { label: "View change log", onClick: () => setLogFor(p) },
-                      ],
-                      [{ label: "Delete", onClick: () => setDel(p), hidden: !isAdmin }],
-                    ]}
-                  />
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
+      <div>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>Effective date</TableHeaderCell>
+              <TableHeaderCell>Name</TableHeaderCell>
+              <TableHeaderCell>Last updated</TableHeaderCell>
+              <TableHeaderCell aria-label="Actions" />
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {pageRows.map((p) => {
+              const href = `/hr/schedule-patterns/${p.id}`;
+              return (
+                <TableRow key={p.id}>
+                  <TableCell className="pxl-datatable__td--nowrap">
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                      {isAdmin ? <TextLink href={href}>{formatDate(p.effective_date)}</TextLink> : formatDate(p.effective_date)}
+                      {p.active && <Badge color={badgeColor("active")}>Active</Badge>}
+                    </span>
+                  </TableCell>
+                  <TableCell>{p.name ?? "—"}</TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap">
+                    {p.updatedAt ? (
+                      <>
+                        <Text as="span">{formatDateTime(p.updatedAt)}</Text>
+                        {p.updatedBy && (
+                          <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+                            by {p.updatedBy}
+                          </Text>
+                        )}
+                      </>
+                    ) : (
+                      "—"
+                    )}
+                  </TableCell>
+                  <TableCell align="right" onClick={stop}>
+                    <RowActions
+                      label={`Actions for the schedule from ${formatDate(p.effective_date)}`}
+                      groups={[
+                        [
+                          { label: "Edit", href, hidden: !isAdmin },
+                          { label: "View change log", onClick: () => setLogFor(p) },
+                        ],
+                        [{ label: "Delete", onClick: () => setDel(p), hidden: !isAdmin }],
+                      ]}
+                    />
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+        {pagination}
+      </div>
       )}
-      {pagination}
 
       <Drawer isOpen={!!logFor} onClose={() => setLogFor(null)} size="md" isCloseOnEsc={false} isCloseOnOverlayClick={false}>
         <DrawerHeader>

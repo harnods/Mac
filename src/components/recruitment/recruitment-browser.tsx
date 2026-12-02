@@ -162,53 +162,55 @@ function Results({ hits, query, onClear }: { hits: CandidateHit[] | null; query:
       <Text as="span" style={muted}>
         {hits.length} candidate{hits.length === 1 ? "" : "s"} found
       </Text>
-      <Table>
-        {head}
-        <TableBody>
-          {pageRows.map((h) => {
-            const href = `/hr/recruitment/${h.job_position_id}/c/${h.id}`;
-            return (
-              <TableRow key={h.id} interactive onClick={() => router.push(href)}>
-                <TableCell>
-                  <TextLink
-                    href={href}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                      e.preventDefault();
-                      router.push(href);
-                    }}
-                  >
-                    {h.name}
-                  </TextLink>
-                  {h.snippet && (
-                    <Text
-                      as="span"
-                      size="body-small"
-                      className="pxl-datatable__sub"
-                      style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+      <div>
+        <Table>
+          {head}
+          <TableBody>
+            {pageRows.map((h) => {
+              const href = `/hr/recruitment/${h.job_position_id}/c/${h.id}`;
+              return (
+                <TableRow key={h.id} interactive onClick={() => router.push(href)}>
+                  <TableCell>
+                    <TextLink
+                      href={href}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                        e.preventDefault();
+                        router.push(href);
+                      }}
                     >
-                      {h.snippet}
-                    </Text>
-                  )}
-                </TableCell>
-                <TableCell>{h.position_name || "—"}</TableCell>
-                <TableCell>
-                  <Badge color={badgeColor(h.stage)}>{HIRING_STAGE_LABEL[h.stage]}</Badge>
-                </TableCell>
-                <TableCell>
-                  {h.fresh_graduate
-                    ? "Fresh graduate"
-                    : h.experience_years != null
-                      ? `${h.experience_years} yr${h.experience_years === 1 ? "" : "s"}`
-                      : "—"}
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-      {pagination}
+                      {h.name}
+                    </TextLink>
+                    {h.snippet && (
+                      <Text
+                        as="span"
+                        size="body-small"
+                        className="pxl-datatable__sub"
+                        style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                      >
+                        {h.snippet}
+                      </Text>
+                    )}
+                  </TableCell>
+                  <TableCell>{h.position_name || "—"}</TableCell>
+                  <TableCell>
+                    <Badge color={badgeColor(h.stage)}>{HIRING_STAGE_LABEL[h.stage]}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    {h.fresh_graduate
+                      ? "Fresh graduate"
+                      : h.experience_years != null
+                        ? `${h.experience_years} yr${h.experience_years === 1 ? "" : "s"}`
+                        : "—"}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+        {pagination}
+      </div>
     </div>
   );
 }

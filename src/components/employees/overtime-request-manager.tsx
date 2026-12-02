@@ -333,83 +333,85 @@ export function OvertimeRequestManager({
           }
         />
       ) : (
-      <Table>
-        <TableHead>
-          <TableRow>
-            <TableHeaderCell>Crew</TableHeaderCell>
-            <TableHeaderCell>Date</TableHeaderCell>
-            <TableHeaderCell>Clock in</TableHeaderCell>
-            <TableHeaderCell>Clock out</TableHeaderCell>
-            <TableHeaderCell align="right">Break</TableHeaderCell>
-            <TableHeaderCell align="right">Duration</TableHeaderCell>
-            <TableHeaderCell>Reason</TableHeaderCell>
-            <TableHeaderCell>Status</TableHeaderCell>
-            {isAdmin && <TableHeaderCell aria-label="Actions" />}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {pageRows.map((r) => {
-            const name = r.employees?.name ?? "crew";
-            return (
-              <TableRow key={r.id}>
-                <TableCell>{r.employees?.name ?? "—"}</TableCell>
-                <TableCell className="pxl-datatable__td--nowrap">{formatDate(r.work_date)}</TableCell>
-                <TableCell className="pxl-datatable__td--nowrap">{formatTime(r.clock_in) || "—"}</TableCell>
-                <TableCell className="pxl-datatable__td--nowrap">{formatTime(r.clock_out) || "—"}</TableCell>
-                <TableCell align="right">{r.clock_in ? `${r.break_minutes}m` : "—"}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">
-                  {r.hours ? formatMinutes(Math.round(r.hours * 60)) : "—"}
-                </TableCell>
-                <TableCell>
-                  <OvertimeReasons reasonIn={r.reason_in ?? r.reason} reasonOut={r.reason_out} />
-                </TableCell>
-                <TableCell className="pxl-datatable__td--nowrap">
-                  {r.status === "pending" && isAdmin ? (
-                    <ButtonGroup>
-                      <Button
-                        variant="secondary"
-                        isLoading={reviewing === `${r.id}|approved`}
-                        aria-label={`Approve overtime for ${name}`}
-                        onClick={() => review(r.id, "approved")}
-                      >
-                        Approve
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        isLoading={reviewing === `${r.id}|rejected`}
-                        aria-label={`Reject overtime for ${name}`}
-                        onClick={() => review(r.id, "rejected")}
-                      >
-                        Reject
-                      </Button>
-                    </ButtonGroup>
-                  ) : (
-                    <Badge color={badgeColor(r.status)}>{OVERTIME_STATUS_LABEL[r.status]}</Badge>
-                  )}
-                </TableCell>
-                {isAdmin && (
-                  <TableCell align="right" onClick={stop}>
-                    <RowActions
-                      label={`Actions for ${name}'s overtime`}
-                      groups={[
-                        [
-                          { label: "Approve", onClick: () => review(r.id, "approved"), hidden: r.status === "approved" },
-                          { label: "Reject", onClick: () => review(r.id, "rejected"), hidden: r.status === "rejected" },
-                          { label: "Reset to pending", onClick: () => review(r.id, "pending"), hidden: r.status === "pending" },
-                        ],
-                        [{ label: "Edit", onClick: () => setEditReq(r) }],
-                        [{ label: "Delete", onClick: () => setDeleteId(r.id) }],
-                      ]}
-                    />
+      <div>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>Crew</TableHeaderCell>
+              <TableHeaderCell>Date</TableHeaderCell>
+              <TableHeaderCell>Clock in</TableHeaderCell>
+              <TableHeaderCell>Clock out</TableHeaderCell>
+              <TableHeaderCell align="right">Break</TableHeaderCell>
+              <TableHeaderCell align="right">Duration</TableHeaderCell>
+              <TableHeaderCell>Reason</TableHeaderCell>
+              <TableHeaderCell>Status</TableHeaderCell>
+              {isAdmin && <TableHeaderCell aria-label="Actions" />}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {pageRows.map((r) => {
+              const name = r.employees?.name ?? "crew";
+              return (
+                <TableRow key={r.id}>
+                  <TableCell>{r.employees?.name ?? "—"}</TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap">{formatDate(r.work_date)}</TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap">{formatTime(r.clock_in) || "—"}</TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap">{formatTime(r.clock_out) || "—"}</TableCell>
+                  <TableCell align="right">{r.clock_in ? `${r.break_minutes}m` : "—"}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    {r.hours ? formatMinutes(Math.round(r.hours * 60)) : "—"}
                   </TableCell>
-                )}
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
+                  <TableCell>
+                    <OvertimeReasons reasonIn={r.reason_in ?? r.reason} reasonOut={r.reason_out} />
+                  </TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap">
+                    {r.status === "pending" && isAdmin ? (
+                      <ButtonGroup>
+                        <Button
+                          variant="secondary"
+                          isLoading={reviewing === `${r.id}|approved`}
+                          aria-label={`Approve overtime for ${name}`}
+                          onClick={() => review(r.id, "approved")}
+                        >
+                          Approve
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          isLoading={reviewing === `${r.id}|rejected`}
+                          aria-label={`Reject overtime for ${name}`}
+                          onClick={() => review(r.id, "rejected")}
+                        >
+                          Reject
+                        </Button>
+                      </ButtonGroup>
+                    ) : (
+                      <Badge color={badgeColor(r.status)}>{OVERTIME_STATUS_LABEL[r.status]}</Badge>
+                    )}
+                  </TableCell>
+                  {isAdmin && (
+                    <TableCell align="right" onClick={stop}>
+                      <RowActions
+                        label={`Actions for ${name}'s overtime`}
+                        groups={[
+                          [
+                            { label: "Approve", onClick: () => review(r.id, "approved"), hidden: r.status === "approved" },
+                            { label: "Reject", onClick: () => review(r.id, "rejected"), hidden: r.status === "rejected" },
+                            { label: "Reset to pending", onClick: () => review(r.id, "pending"), hidden: r.status === "pending" },
+                          ],
+                          [{ label: "Edit", onClick: () => setEditReq(r) }],
+                          [{ label: "Delete", onClick: () => setDeleteId(r.id) }],
+                        ]}
+                      />
+                    </TableCell>
+                  )}
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+        {pagination}
+      </div>
       )}
-      {pagination}
 
       <OvertimeFormModal req={editReq ?? undefined} crew={crew} open={!!editReq} onClose={() => setEditReq(null)} />
 

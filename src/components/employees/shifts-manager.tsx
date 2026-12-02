@@ -302,66 +302,68 @@ export function ShiftsManager({ shifts, isAdmin }: { shifts: Shift[]; isAdmin: b
           }
         />
       ) : (
-        <Table>
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell>Shift name</TableHeaderCell>
-              <TableHeaderCell>Start time</TableHeaderCell>
-              <TableHeaderCell>End time</TableHeaderCell>
-              <TableHeaderCell>Break</TableHeaderCell>
-              <TableHeaderCell>Status</TableHeaderCell>
-              {isAdmin && <TableHeaderCell aria-label="Actions" />}
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {pageRows.map((shift) => {
-              const dayOff = !shift.start_time && !shift.end_time;
-              const locked = LOCKED_SHIFTS.includes(shift.name);
-              return (
-                <TableRow key={shift.id}>
-                  <TableCell>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
-                      {shift.name}
-                      {locked && <Badge color={badgeColor("default")}>Default</Badge>}
-                    </span>
-                  </TableCell>
-                  <TableCell className="pxl-datatable__td--nowrap">{shift.start_time ? hhmm(shift.start_time) : "—"}</TableCell>
-                  <TableCell className="pxl-datatable__td--nowrap">{shift.end_time ? hhmm(shift.end_time) : "—"}</TableCell>
-                  <TableCell>{dayOff ? "—" : breakLabel(shift.break_minutes ?? 0)}</TableCell>
-                  <TableCell>
-                    {locked ? (
-                      "—"
-                    ) : shift.active === false ? (
-                      <Badge color={badgeColor("inactive")}>Inactive</Badge>
-                    ) : (
-                      <Badge color={badgeColor("active")}>Active</Badge>
-                    )}
-                  </TableCell>
-                  {isAdmin && (
-                    <TableCell align="right" onClick={stop}>
-                      {!locked && (
-                        <RowActions
-                          label={`Actions for ${shift.name}`}
-                          groups={[
-                            [
-                              { label: "Edit", onClick: () => setModal({ type: "edit", shift }) },
-                              shift.active === false
-                                ? { label: "Mark as active", onClick: () => !pending && setActive(shift, true) }
-                                : { label: "Mark as inactive", onClick: () => setModal({ type: "deactivate", shift }) },
-                            ],
-                            [{ label: "Delete", onClick: () => setModal({ type: "delete", shift }) }],
-                          ]}
-                        />
+        <div>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell>Shift name</TableHeaderCell>
+                <TableHeaderCell>Start time</TableHeaderCell>
+                <TableHeaderCell>End time</TableHeaderCell>
+                <TableHeaderCell>Break</TableHeaderCell>
+                <TableHeaderCell>Status</TableHeaderCell>
+                {isAdmin && <TableHeaderCell aria-label="Actions" />}
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {pageRows.map((shift) => {
+                const dayOff = !shift.start_time && !shift.end_time;
+                const locked = LOCKED_SHIFTS.includes(shift.name);
+                return (
+                  <TableRow key={shift.id}>
+                    <TableCell>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                        {shift.name}
+                        {locked && <Badge color={badgeColor("default")}>Default</Badge>}
+                      </span>
+                    </TableCell>
+                    <TableCell className="pxl-datatable__td--nowrap">{shift.start_time ? hhmm(shift.start_time) : "—"}</TableCell>
+                    <TableCell className="pxl-datatable__td--nowrap">{shift.end_time ? hhmm(shift.end_time) : "—"}</TableCell>
+                    <TableCell>{dayOff ? "—" : breakLabel(shift.break_minutes ?? 0)}</TableCell>
+                    <TableCell>
+                      {locked ? (
+                        "—"
+                      ) : shift.active === false ? (
+                        <Badge color={badgeColor("inactive")}>Inactive</Badge>
+                      ) : (
+                        <Badge color={badgeColor("active")}>Active</Badge>
                       )}
                     </TableCell>
-                  )}
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+                    {isAdmin && (
+                      <TableCell align="right" onClick={stop}>
+                        {!locked && (
+                          <RowActions
+                            label={`Actions for ${shift.name}`}
+                            groups={[
+                              [
+                                { label: "Edit", onClick: () => setModal({ type: "edit", shift }) },
+                                shift.active === false
+                                  ? { label: "Mark as active", onClick: () => !pending && setActive(shift, true) }
+                                  : { label: "Mark as inactive", onClick: () => setModal({ type: "deactivate", shift }) },
+                              ],
+                              [{ label: "Delete", onClick: () => setModal({ type: "delete", shift }) }],
+                            ]}
+                          />
+                        )}
+                      </TableCell>
+                    )}
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+          {pagination}
+        </div>
       )}
-      {pagination}
 
       <ShiftFormModal
         shift={modal?.type === "edit" ? modal.shift : undefined}

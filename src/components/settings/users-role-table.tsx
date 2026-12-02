@@ -194,103 +194,104 @@ export function UsersRoleTable({ roles, users: initialUsers, currentUserId }: Pr
           }
         />
       ) : (
-        <Table>
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell>Name</TableHeaderCell>
-              <TableHeaderCell>Crew</TableHeaderCell>
-              <TableHeaderCell>Last login</TableHeaderCell>
-              <TableHeaderCell>App access</TableHeaderCell>
-              <TableHeaderCell>Role</TableHeaderCell>
-              <TableHeaderCell aria-label="Actions" />
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {shown.map((user) => {
-              const lockBackoffice = user.is_owner || user.id === currentUserId;
-              const canRevoke = !user.is_owner && user.id !== currentUserId;
-              return (
-                <TableRow key={user.id}>
-                  <TableCell>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
-                      <Text as="span" size="body">
-                        {user.full_name ?? "—"}
-                      </Text>
-                      {user.is_owner && <Tag size="sm">Account owner</Tag>}
-                    </span>
-                    <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
-                      {user.email}
-                    </Text>
-                  </TableCell>
-                  <TableCell>
-                    {/* Every crew is a user; a user is crew only when linked to a crew record. */}
-                    {user.crew ? (
+        <div>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell>Name</TableHeaderCell>
+                <TableHeaderCell>Crew</TableHeaderCell>
+                <TableHeaderCell>Last login</TableHeaderCell>
+                <TableHeaderCell>App access</TableHeaderCell>
+                <TableHeaderCell>Role</TableHeaderCell>
+                <TableHeaderCell aria-label="Actions" />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {shown.map((user) => {
+                const lockBackoffice = user.is_owner || user.id === currentUserId;
+                const canRevoke = !user.is_owner && user.id !== currentUserId;
+                return (
+                  <TableRow key={user.id}>
+                    <TableCell>
                       <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
-                        <TextLink href={`/hr/crew/${user.crew.id}`}>{user.crew.name}</TextLink>
-                        {user.crew.left && <Badge color={badgeColor("inactive")}>Left</Badge>}
+                        <Text as="span" size="body">
+                          {user.full_name ?? "—"}
+                        </Text>
+                        {user.is_owner && <Tag size="sm">Account owner</Tag>}
                       </span>
-                    ) : (
-                      <Text as="span" style={{ color: "var(--mp-colors-text-secondary)" }}>
-                        Not crew
+                      <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+                        {user.email}
                       </Text>
-                    )}
-                  </TableCell>
-                  <TableCell className="pxl-datatable__td--nowrap">
-                    {user.last_sign_in_at ? formatDateTime(user.last_sign_in_at) : "Never"}
-                  </TableCell>
-                  <TableCell>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-4)" }}>
-                      <Checkbox
-                        label="Backoffice"
-                        checked={user.access_backoffice}
-                        disabled={isPending || lockBackoffice}
-                        onChange={(e) =>
-                          handleAccessChange(user, { backoffice: e.target.checked, crew: user.access_crew })
-                        }
-                      />
-                      <Checkbox
-                        label="Crew app"
-                        checked={user.access_crew}
-                        // The crew app is for crew only.
-                        disabled={isPending || !user.crew}
-                        onChange={(e) =>
-                          handleAccessChange(user, { backoffice: user.access_backoffice, crew: e.target.checked })
-                        }
-                      />
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    {user.is_owner ? (
-                      roleLabel(user.role)
-                    ) : (
-                      <Select
-                        aria-label={`Role for ${userName(user)}`}
-                        value={user.role}
-                        disabled={isPending}
-                        onChange={(e) => handleRoleChange(user.id, e.target.value)}
-                        options={roleOptions}
-                      />
-                    )}
-                  </TableCell>
-                  <TableCell align="right">
-                    {!user.is_owner && (
-                      <RowActions
-                        label={`Actions for ${userName(user)}`}
-                        groups={[
-                          [{ label: "Reset password", onClick: () => openReset(user) }],
-                          [{ label: "Revoke access", onClick: () => setRevokeTarget(user), hidden: !canRevoke }],
-                        ]}
-                      />
-                    )}
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+                    </TableCell>
+                    <TableCell>
+                      {/* Every crew is a user; a user is crew only when linked to a crew record. */}
+                      {user.crew ? (
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                          <TextLink href={`/hr/crew/${user.crew.id}`}>{user.crew.name}</TextLink>
+                          {user.crew.left && <Badge color={badgeColor("inactive")}>Left</Badge>}
+                        </span>
+                      ) : (
+                        <Text as="span" style={{ color: "var(--mp-colors-text-secondary)" }}>
+                          Not crew
+                        </Text>
+                      )}
+                    </TableCell>
+                    <TableCell className="pxl-datatable__td--nowrap">
+                      {user.last_sign_in_at ? formatDateTime(user.last_sign_in_at) : "Never"}
+                    </TableCell>
+                    <TableCell>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-4)" }}>
+                        <Checkbox
+                          label="Backoffice"
+                          checked={user.access_backoffice}
+                          disabled={isPending || lockBackoffice}
+                          onChange={(e) =>
+                            handleAccessChange(user, { backoffice: e.target.checked, crew: user.access_crew })
+                          }
+                        />
+                        <Checkbox
+                          label="Crew app"
+                          checked={user.access_crew}
+                          // The crew app is for crew only.
+                          disabled={isPending || !user.crew}
+                          onChange={(e) =>
+                            handleAccessChange(user, { backoffice: user.access_backoffice, crew: e.target.checked })
+                          }
+                        />
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      {user.is_owner ? (
+                        roleLabel(user.role)
+                      ) : (
+                        <Select
+                          aria-label={`Role for ${userName(user)}`}
+                          value={user.role}
+                          disabled={isPending}
+                          onChange={(e) => handleRoleChange(user.id, e.target.value)}
+                          options={roleOptions}
+                        />
+                      )}
+                    </TableCell>
+                    <TableCell align="right">
+                      {!user.is_owner && (
+                        <RowActions
+                          label={`Actions for ${userName(user)}`}
+                          groups={[
+                            [{ label: "Reset password", onClick: () => openReset(user) }],
+                            [{ label: "Revoke access", onClick: () => setRevokeTarget(user), hidden: !canRevoke }],
+                          ]}
+                        />
+                      )}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+          <UrlPagination page={page} total={filtered.length} perPage={perPage} />
+        </div>
       )}
-
-      {filtered.length > 0 && <UrlPagination page={page} total={filtered.length} perPage={perPage} />}
 
       {/* Reset password: confirm, then show the temporary password. */}
       <Modal isOpen={resetTarget !== null} onClose={() => setResetTarget(null)} size="md">

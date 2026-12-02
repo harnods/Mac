@@ -83,76 +83,78 @@ export function OvertimeCompManager({
 
   return (
     <>
-      <Table>
-        <TableHead>
-          <TableRow>
-            <TableHeaderCell>Name</TableHeaderCell>
-            <TableHeaderCell>Job level</TableHeaderCell>
-            <TableHeaderCell align="right">Amount</TableHeaderCell>
-            <TableHeaderCell>Max overtime</TableHeaderCell>
-            <TableHeaderCell aria-label="Actions" />
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {pageRows.map((row) => {
-            const v = activeOvertimeVersion(row.versions, today);
-            const href = `/hr/overtime-settings/${row.compensation.id}`;
-            return (
-              <TableRow key={row.compensation.id} interactive onClick={() => router.push(href)}>
-                <TableCell>
-                  <TextLink
-                    href={href}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                      e.preventDefault();
-                      router.push(href);
-                    }}
-                  >
-                    {row.compensation.name}
-                  </TextLink>
-                </TableCell>
-                <TableCell>{row.jobLevelName ?? "—"}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">
-                  {v ? (
-                    <>
-                      {formatRp(v.amount_per_hour)}{" "}
-                      <Text as="span" style={{ color: "var(--mp-colors-text-secondary)" }}>
-                        /hour
-                      </Text>
-                    </>
-                  ) : (
-                    "—"
-                  )}
-                </TableCell>
-                <TableCell>{v ? overtimeCapLabel(v) : "—"}</TableCell>
-                <TableCell align="right">
-                  <RowActions
-                    label={`Actions for ${row.compensation.name}`}
-                    groups={[
-                      [
-                        { label: "View details", href },
-                        { label: "Edit", hidden: !isAdmin, onClick: () => openEdit(row) },
-                      ],
-                      [
-                        {
-                          label: "Delete",
-                          hidden: !isAdmin,
-                          onClick: () => {
-                            setDeleteError(null);
-                            setDeleteTarget(row.compensation);
+      <div>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>Name</TableHeaderCell>
+              <TableHeaderCell>Job level</TableHeaderCell>
+              <TableHeaderCell align="right">Amount</TableHeaderCell>
+              <TableHeaderCell>Max overtime</TableHeaderCell>
+              <TableHeaderCell aria-label="Actions" />
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {pageRows.map((row) => {
+              const v = activeOvertimeVersion(row.versions, today);
+              const href = `/hr/overtime-settings/${row.compensation.id}`;
+              return (
+                <TableRow key={row.compensation.id} interactive onClick={() => router.push(href)}>
+                  <TableCell>
+                    <TextLink
+                      href={href}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                        e.preventDefault();
+                        router.push(href);
+                      }}
+                    >
+                      {row.compensation.name}
+                    </TextLink>
+                  </TableCell>
+                  <TableCell>{row.jobLevelName ?? "—"}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    {v ? (
+                      <>
+                        {formatRp(v.amount_per_hour)}{" "}
+                        <Text as="span" style={{ color: "var(--mp-colors-text-secondary)" }}>
+                          /hour
+                        </Text>
+                      </>
+                    ) : (
+                      "—"
+                    )}
+                  </TableCell>
+                  <TableCell>{v ? overtimeCapLabel(v) : "—"}</TableCell>
+                  <TableCell align="right">
+                    <RowActions
+                      label={`Actions for ${row.compensation.name}`}
+                      groups={[
+                        [
+                          { label: "View details", href },
+                          { label: "Edit", hidden: !isAdmin, onClick: () => openEdit(row) },
+                        ],
+                        [
+                          {
+                            label: "Delete",
+                            hidden: !isAdmin,
+                            onClick: () => {
+                              setDeleteError(null);
+                              setDeleteTarget(row.compensation);
+                            },
                           },
-                        },
-                      ],
-                    ]}
-                  />
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-      {pagination}
+                        ],
+                      ]}
+                    />
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+        {pagination}
+      </div>
 
       <OvertimeCompDrawer
         open={drawerOpen}

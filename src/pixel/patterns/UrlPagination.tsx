@@ -45,8 +45,10 @@ export function UrlPagination({ page, total, perPage }: { page: number; total: n
  * under the table. Page and rows per page live in the URL like UrlPagination.
  *
  *   const { pageRows, pagination } = usePagedRows(filtered);
- *   …{pageRows.map(…)}…
- *   {pagination}
+ *   <div>                       ← table + pager share one wrapper:
+ *     <Table>…{pageRows.map(…)}…</Table>
+ *     {pagination}              ← sits flush under the table, no gap
+ *   </div>
  */
 export function usePagedRows<T>(rows: T[]): { pageRows: T[]; pagination: ReactNode } {
   const params = useSearchParams();

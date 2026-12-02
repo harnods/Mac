@@ -105,69 +105,71 @@ export function MasterDataManager({
 
   return (
     <>
-      <Table>
-        <TableHead>
-          <TableRow>
-            <TableHeaderCell>Name</TableHeaderCell>
-            {showDepartment && <TableHeaderCell>Department</TableHeaderCell>}
-            <TableHeaderCell align="right">Crew</TableHeaderCell>
-            {showSortOrder && isVisible("sortOrder") && <TableHeaderCell align="right">Sort order</TableHeaderCell>}
-            {isVisible("lastUpdated") && <TableHeaderCell>Last updated</TableHeaderCell>}
-            {isAdmin && <TableHeaderCell aria-label="Actions" />}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {pageRows.map((item) => (
-            <TableRow key={item.id}>
-              <TableCell>
-                <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
-                  {item.name}
-                  {defaultSet.has(item.name) && <Badge color={badgeColor("default")}>Default</Badge>}
-                </span>
-              </TableCell>
-              {showDepartment && <TableCell>{item.departments?.name ?? "—"}</TableCell>}
-              <TableCell align="right">{item.crew_count ?? 0}</TableCell>
-              {showSortOrder && isVisible("sortOrder") && <TableCell align="right">{item.sort_order ?? 0}</TableCell>}
-              {isVisible("lastUpdated") && (
-                <TableCell className="pxl-datatable__td--nowrap">
-                  {item.updated_at ? (
-                    <>
-                      <Text as="span">{formatDate(item.updated_at)}</Text>
-                      <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
-                        {updaterName(item.updater ?? null)}
-                      </Text>
-                    </>
-                  ) : (
-                    "—"
-                  )}
-                </TableCell>
-              )}
-              {isAdmin && (
-                <TableCell align="right">
-                  {!isLocked(item.name) && (
-                    <RowActions
-                      label={`Actions for ${item.name}`}
-                      groups={[
-                        [{ label: "Edit", onClick: () => setEditing(item) }],
-                        [
-                          {
-                            label: "Delete",
-                            onClick: () => {
-                              setDeleteError(null);
-                              setDeleting(item);
-                            },
-                          },
-                        ],
-                      ]}
-                    />
-                  )}
-                </TableCell>
-              )}
+      <div>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>Name</TableHeaderCell>
+              {showDepartment && <TableHeaderCell>Department</TableHeaderCell>}
+              <TableHeaderCell align="right">Crew</TableHeaderCell>
+              {showSortOrder && isVisible("sortOrder") && <TableHeaderCell align="right">Sort order</TableHeaderCell>}
+              {isVisible("lastUpdated") && <TableHeaderCell>Last updated</TableHeaderCell>}
+              {isAdmin && <TableHeaderCell aria-label="Actions" />}
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-      {pagination}
+          </TableHead>
+          <TableBody>
+            {pageRows.map((item) => (
+              <TableRow key={item.id}>
+                <TableCell>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                    {item.name}
+                    {defaultSet.has(item.name) && <Badge color={badgeColor("default")}>Default</Badge>}
+                  </span>
+                </TableCell>
+                {showDepartment && <TableCell>{item.departments?.name ?? "—"}</TableCell>}
+                <TableCell align="right">{item.crew_count ?? 0}</TableCell>
+                {showSortOrder && isVisible("sortOrder") && <TableCell align="right">{item.sort_order ?? 0}</TableCell>}
+                {isVisible("lastUpdated") && (
+                  <TableCell className="pxl-datatable__td--nowrap">
+                    {item.updated_at ? (
+                      <>
+                        <Text as="span">{formatDate(item.updated_at)}</Text>
+                        <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+                          {updaterName(item.updater ?? null)}
+                        </Text>
+                      </>
+                    ) : (
+                      "—"
+                    )}
+                  </TableCell>
+                )}
+                {isAdmin && (
+                  <TableCell align="right">
+                    {!isLocked(item.name) && (
+                      <RowActions
+                        label={`Actions for ${item.name}`}
+                        groups={[
+                          [{ label: "Edit", onClick: () => setEditing(item) }],
+                          [
+                            {
+                              label: "Delete",
+                              onClick: () => {
+                                setDeleteError(null);
+                                setDeleting(item);
+                              },
+                            },
+                          ],
+                        ]}
+                      />
+                    )}
+                  </TableCell>
+                )}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        {pagination}
+      </div>
 
       {editing && (
         <MasterDataFormModal

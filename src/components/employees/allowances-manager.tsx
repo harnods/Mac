@@ -72,78 +72,80 @@ export function AllowancesManager({ items, isAdmin, today }: { items: ComponentR
 
   return (
     <>
-      <Table>
-        <TableHead>
-          <TableRow>
-            <TableHeaderCell>Name</TableHeaderCell>
-            <TableHeaderCell>Type</TableHeaderCell>
-            <TableHeaderCell>Formula</TableHeaderCell>
-            <TableHeaderCell>Effective date</TableHeaderCell>
-            <TableHeaderCell aria-label="Actions" />
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {pageRows.map((row) => {
-            const v = activeVersion(row.versions, today);
-            const href = `/hr/allowances/${row.component.id}`;
-            return (
-              <TableRow key={row.component.id} interactive onClick={() => router.push(href)}>
-                <TableCell>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
-                    <TextLink
-                      href={href}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                        e.preventDefault();
-                        router.push(href);
-                      }}
-                    >
-                      {row.component.name}
-                    </TextLink>
-                    {row.component.is_default && <Badge color={badgeColor("default")}>Default</Badge>}
-                  </span>
-                </TableCell>
-                <TableCell>
-                  <Tag>{row.component.type === "earning" ? "Earning" : "Deduction"}</Tag>
-                </TableCell>
-                <TableCell>
-                  {v?.formula_basis ? (
-                    `${formatRp(v.formula_rate ?? 0)} × ${FORMULA_BASIS_LABEL[v.formula_basis]}`
-                  ) : (
-                    <Text as="span" style={{ color: "var(--mp-colors-text-secondary)" }}>
-                      Fixed amount
-                    </Text>
-                  )}
-                </TableCell>
-                <TableCell className="pxl-datatable__td--nowrap">{v ? formatDate(v.effective_date) : "—"}</TableCell>
-                <TableCell align="right">
-                  <RowActions
-                    label={`Actions for ${row.component.name}`}
-                    groups={[
-                      [
-                        { label: "View details", href },
-                        { label: "Edit", hidden: !isAdmin, onClick: () => openEdit(row) },
-                      ],
-                      [
-                        {
-                          label: "Delete",
-                          hidden: !isAdmin || row.component.is_default,
-                          onClick: () => {
-                            setDeleteError(null);
-                            setDeleteTarget(row.component);
+      <div>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>Name</TableHeaderCell>
+              <TableHeaderCell>Type</TableHeaderCell>
+              <TableHeaderCell>Formula</TableHeaderCell>
+              <TableHeaderCell>Effective date</TableHeaderCell>
+              <TableHeaderCell aria-label="Actions" />
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {pageRows.map((row) => {
+              const v = activeVersion(row.versions, today);
+              const href = `/hr/allowances/${row.component.id}`;
+              return (
+                <TableRow key={row.component.id} interactive onClick={() => router.push(href)}>
+                  <TableCell>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                      <TextLink
+                        href={href}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                          e.preventDefault();
+                          router.push(href);
+                        }}
+                      >
+                        {row.component.name}
+                      </TextLink>
+                      {row.component.is_default && <Badge color={badgeColor("default")}>Default</Badge>}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <Tag>{row.component.type === "earning" ? "Earning" : "Deduction"}</Tag>
+                  </TableCell>
+                  <TableCell>
+                    {v?.formula_basis ? (
+                      `${formatRp(v.formula_rate ?? 0)} × ${FORMULA_BASIS_LABEL[v.formula_basis]}`
+                    ) : (
+                      <Text as="span" style={{ color: "var(--mp-colors-text-secondary)" }}>
+                        Fixed amount
+                      </Text>
+                    )}
+                  </TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap">{v ? formatDate(v.effective_date) : "—"}</TableCell>
+                  <TableCell align="right">
+                    <RowActions
+                      label={`Actions for ${row.component.name}`}
+                      groups={[
+                        [
+                          { label: "View details", href },
+                          { label: "Edit", hidden: !isAdmin, onClick: () => openEdit(row) },
+                        ],
+                        [
+                          {
+                            label: "Delete",
+                            hidden: !isAdmin || row.component.is_default,
+                            onClick: () => {
+                              setDeleteError(null);
+                              setDeleteTarget(row.component);
+                            },
                           },
-                        },
-                      ],
-                    ]}
-                  />
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-      {pagination}
+                        ],
+                      ]}
+                    />
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+        {pagination}
+      </div>
 
       <PayrollComponentDrawer open={drawerOpen} onOpenChange={setDrawerOpen} prefill={editing} today={today} />
 

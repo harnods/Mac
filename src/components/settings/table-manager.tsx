@@ -287,34 +287,36 @@ export function TableManager({ initialTables }: { initialTables: TableRow[] }) {
           }
         />
       ) : (
-        <Table>
-          <TableHead>
-            <PixelTableRow>
-              <TableHeaderCell>Name</TableHeaderCell>
-              <TableHeaderCell>Order link</TableHeaderCell>
-              <TableHeaderCell aria-label="Actions" />
-            </PixelTableRow>
-          </TableHead>
-          <TableBody>
-            {pageRows.map((t) => (
-              <PixelTableRow key={t.id}>
-                <TableCell>{t.name}</TableCell>
-                <TableCell>/order/t/{t.code}</TableCell>
-                <TableCell align="right">
-                  <RowActions
-                    label={`Actions for ${t.name}`}
-                    groups={[
-                      [{ label: "View QR code", onClick: () => setQrTable(t) }],
-                      [{ label: "Delete", onClick: () => setDel(t) }],
-                    ]}
-                  />
-                </TableCell>
+        <div>
+          <Table>
+            <TableHead>
+              <PixelTableRow>
+                <TableHeaderCell>Name</TableHeaderCell>
+                <TableHeaderCell>Order link</TableHeaderCell>
+                <TableHeaderCell aria-label="Actions" />
               </PixelTableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHead>
+            <TableBody>
+              {pageRows.map((t) => (
+                <PixelTableRow key={t.id}>
+                  <TableCell>{t.name}</TableCell>
+                  <TableCell>/order/t/{t.code}</TableCell>
+                  <TableCell align="right">
+                    <RowActions
+                      label={`Actions for ${t.name}`}
+                      groups={[
+                        [{ label: "View QR code", onClick: () => setQrTable(t) }],
+                        [{ label: "Delete", onClick: () => setDel(t) }],
+                      ]}
+                    />
+                  </TableCell>
+                </PixelTableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {pagination}
+        </div>
       )}
-      {pagination}
 
       <QrModal table={qrTable} origin={origin} onClose={() => setQrTable(null)} />
 

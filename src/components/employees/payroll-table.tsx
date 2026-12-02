@@ -88,82 +88,84 @@ export function PayrollTable({
 
   return (
     <>
-    <Table>
-      <TableHead>
-        <TableRow>
-          <TableHeaderCell aria-label="Expand" />
-          <TableHeaderCell>Crew</TableHeaderCell>
-          <TableHeaderCell align="right">Present</TableHeaderCell>
-          <TableHeaderCell align="right">Absent</TableHeaderCell>
-          <TableHeaderCell align="right">Earnings</TableHeaderCell>
-          <TableHeaderCell align="right">Deductions</TableHeaderCell>
-          <TableHeaderCell align="right">Take home pay</TableHeaderCell>
-        </TableRow>
-      </TableHead>
-      <TableBody>
-        {pageRows.map((r) => {
-          const isOpen = open.has(r.id);
-          const ps = r.payslip;
-          return (
-            <Fragment key={r.id}>
-              <TableRow interactive onClick={() => toggle(r.id)} aria-expanded={isOpen}>
-                <TableCell>
-                  <Tooltip content={isOpen ? "Hide components" : "Show components"} placement="right">
-                    <Button
-                      variant="ghost"
-                      iconOnly
-                      aria-label={isOpen ? `Hide components for ${r.name}` : `Show components for ${r.name}`}
-                      aria-expanded={isOpen}
-                      onClick={(e: MouseEvent) => {
-                        e.stopPropagation();
-                        toggle(r.id);
-                      }}
-                    >
-                      <Icon size="sm">{isOpen ? <ChevronDown /> : <ChevronRight />}</Icon>
-                    </Button>
-                  </Tooltip>
-                </TableCell>
-                <TableCell>{r.name}</TableCell>
-                <TableCell align="right">
-                  {ps
-                    ? r.isPartTime
-                      ? `${ps.present_days}d`
-                      : `${ps.present_days}/${ps.working_days}`
-                    : r.presentDays
-                      ? `${r.presentDays}d`
-                      : "—"}
-                </TableCell>
-                <TableCell align="right">{ps ? ps.absent_days || "—" : "—"}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">
-                  {ps ? formatRp(ps.earnings_total) : "—"}
-                </TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">
-                  {ps && ps.deductions_total ? `−${formatRp(ps.deductions_total)}` : "—"}
-                </TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">
-                  {ps ? formatRp(ps.thp) : "—"}
-                </TableCell>
-              </TableRow>
-              {isOpen && (
-                <TableRow>
-                  <TableCell />
-                  <TableCell colSpan={6}>
-                    <PayrollDetail
-                      row={r}
-                      components={components}
-                      anchorYear={anchorYear}
-                      anchorMonth={anchorMonth}
-                      isAdmin={isAdmin}
-                    />
+    <div>
+      <Table>
+        <TableHead>
+          <TableRow>
+            <TableHeaderCell aria-label="Expand" />
+            <TableHeaderCell>Crew</TableHeaderCell>
+            <TableHeaderCell align="right">Present</TableHeaderCell>
+            <TableHeaderCell align="right">Absent</TableHeaderCell>
+            <TableHeaderCell align="right">Earnings</TableHeaderCell>
+            <TableHeaderCell align="right">Deductions</TableHeaderCell>
+            <TableHeaderCell align="right">Take home pay</TableHeaderCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {pageRows.map((r) => {
+            const isOpen = open.has(r.id);
+            const ps = r.payslip;
+            return (
+              <Fragment key={r.id}>
+                <TableRow interactive onClick={() => toggle(r.id)} aria-expanded={isOpen}>
+                  <TableCell>
+                    <Tooltip content={isOpen ? "Hide components" : "Show components"} placement="right">
+                      <Button
+                        variant="ghost"
+                        iconOnly
+                        aria-label={isOpen ? `Hide components for ${r.name}` : `Show components for ${r.name}`}
+                        aria-expanded={isOpen}
+                        onClick={(e: MouseEvent) => {
+                          e.stopPropagation();
+                          toggle(r.id);
+                        }}
+                      >
+                        <Icon size="sm">{isOpen ? <ChevronDown /> : <ChevronRight />}</Icon>
+                      </Button>
+                    </Tooltip>
+                  </TableCell>
+                  <TableCell>{r.name}</TableCell>
+                  <TableCell align="right">
+                    {ps
+                      ? r.isPartTime
+                        ? `${ps.present_days}d`
+                        : `${ps.present_days}/${ps.working_days}`
+                      : r.presentDays
+                        ? `${r.presentDays}d`
+                        : "—"}
+                  </TableCell>
+                  <TableCell align="right">{ps ? ps.absent_days || "—" : "—"}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    {ps ? formatRp(ps.earnings_total) : "—"}
+                  </TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    {ps && ps.deductions_total ? `−${formatRp(ps.deductions_total)}` : "—"}
+                  </TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    {ps ? formatRp(ps.thp) : "—"}
                   </TableCell>
                 </TableRow>
-              )}
-            </Fragment>
-          );
-        })}
-      </TableBody>
-    </Table>
-    {pagination}
+                {isOpen && (
+                  <TableRow>
+                    <TableCell />
+                    <TableCell colSpan={6}>
+                      <PayrollDetail
+                        row={r}
+                        components={components}
+                        anchorYear={anchorYear}
+                        anchorMonth={anchorMonth}
+                        isAdmin={isAdmin}
+                      />
+                    </TableCell>
+                  </TableRow>
+                )}
+              </Fragment>
+            );
+          })}
+        </TableBody>
+      </Table>
+      {pagination}
+    </div>
     </>
   );
 }

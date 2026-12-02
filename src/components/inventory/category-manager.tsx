@@ -63,52 +63,54 @@ export function CategoryManager({
 
   return (
     <>
-      <Table>
-        <TableHead>
-          <TableRow>
-            <TableHeaderCell>Name</TableHeaderCell>
-            <TableHeaderCell align="right">Items</TableHeaderCell>
-            {isVisible("lastUpdated") && <TableHeaderCell>Last updated</TableHeaderCell>}
-            {isAdmin && <TableHeaderCell aria-label="Actions" />}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {pageRows.map((c) => (
-            <TableRow key={c.id}>
-              <TableCell>{c.name}</TableCell>
-              <TableCell align="right">{itemCounts[c.id] ?? 0}</TableCell>
-              {isVisible("lastUpdated") && (
-                <TableCell className="pxl-datatable__td--nowrap">
-                  {c.is_default ? (
-                    "—"
-                  ) : (
-                    <>
-                      <Text as="span">{formatDate(c.updated_at)}</Text>
-                      <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
-                        {updaterName(c.updater)}
-                      </Text>
-                    </>
-                  )}
-                </TableCell>
-              )}
-              {isAdmin && (
-                <TableCell align="right">
-                  {!c.is_default && (
-                    <RowActions
-                      label={`Actions for ${c.name}`}
-                      groups={[
-                        [{ label: "Edit", onClick: () => setEditing(c) }],
-                        [{ label: "Delete", onClick: () => setDeleting(c) }],
-                      ]}
-                    />
-                  )}
-                </TableCell>
-              )}
+      <div>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>Name</TableHeaderCell>
+              <TableHeaderCell align="right">Items</TableHeaderCell>
+              {isVisible("lastUpdated") && <TableHeaderCell>Last updated</TableHeaderCell>}
+              {isAdmin && <TableHeaderCell aria-label="Actions" />}
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-      {pagination}
+          </TableHead>
+          <TableBody>
+            {pageRows.map((c) => (
+              <TableRow key={c.id}>
+                <TableCell>{c.name}</TableCell>
+                <TableCell align="right">{itemCounts[c.id] ?? 0}</TableCell>
+                {isVisible("lastUpdated") && (
+                  <TableCell className="pxl-datatable__td--nowrap">
+                    {c.is_default ? (
+                      "—"
+                    ) : (
+                      <>
+                        <Text as="span">{formatDate(c.updated_at)}</Text>
+                        <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+                          {updaterName(c.updater)}
+                        </Text>
+                      </>
+                    )}
+                  </TableCell>
+                )}
+                {isAdmin && (
+                  <TableCell align="right">
+                    {!c.is_default && (
+                      <RowActions
+                        label={`Actions for ${c.name}`}
+                        groups={[
+                          [{ label: "Edit", onClick: () => setEditing(c) }],
+                          [{ label: "Delete", onClick: () => setDeleting(c) }],
+                        ]}
+                      />
+                    )}
+                  </TableCell>
+                )}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        {pagination}
+      </div>
 
       <NameModal
         isOpen={!!editing}

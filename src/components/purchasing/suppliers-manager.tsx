@@ -75,67 +75,69 @@ export function SuppliersManager({ suppliers, canEdit }: { suppliers: SupplierLi
           }
         />
       ) : (
-        <Table>
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell>Supplier</TableHeaderCell>
-              <TableHeaderCell>PIC &amp; WhatsApp</TableHeaderCell>
-              <TableHeaderCell align="right">Ingredients</TableHeaderCell>
-              <TableHeaderCell aria-label="Actions" />
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {pageRows.map((s) => {
-              const href = `/purchasing/suppliers/${s.id}`;
-              return (
-                <TableRow key={s.id} interactive onClick={() => router.push(href)}>
-                  <TableCell>
-                    <Button variant="textLink" href={href} onClick={stop}>
-                      {s.name}
-                    </Button>
-                  </TableCell>
-                  <TableCell>
-                    {s.supplier_pics.length === 0
-                      ? "—"
-                      : s.supplier_pics.map((p) => (
-                          <span
-                            key={p.id}
-                            style={{ display: "flex", flexWrap: "wrap", columnGap: "var(--mp-spacing-2)" }}
-                          >
-                            <span>{p.name}</span>
-                            {p.whatsapp && (
-                              <TextLink
-                                href={waLink(p.whatsapp)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={stop}
-                              >
-                                {p.whatsapp}
-                              </TextLink>
-                            )}
-                          </span>
-                        ))}
-                  </TableCell>
-                  <TableCell align="right">{s.ingredientCount}</TableCell>
-                  <TableCell align="right" onClick={stop}>
-                    <RowActions
-                      label={`Actions for ${s.name}`}
-                      groups={[
-                        [
-                          { label: "View details", href },
-                          { label: "Edit", onClick: () => setEditing(s), hidden: !canEdit },
-                        ],
-                        [{ label: "Delete", onClick: () => setDel(s), hidden: !canEdit }],
-                      ]}
-                    />
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+        <div>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell>Supplier</TableHeaderCell>
+                <TableHeaderCell>PIC &amp; WhatsApp</TableHeaderCell>
+                <TableHeaderCell align="right">Ingredients</TableHeaderCell>
+                <TableHeaderCell aria-label="Actions" />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {pageRows.map((s) => {
+                const href = `/purchasing/suppliers/${s.id}`;
+                return (
+                  <TableRow key={s.id} interactive onClick={() => router.push(href)}>
+                    <TableCell>
+                      <Button variant="textLink" href={href} onClick={stop}>
+                        {s.name}
+                      </Button>
+                    </TableCell>
+                    <TableCell>
+                      {s.supplier_pics.length === 0
+                        ? "—"
+                        : s.supplier_pics.map((p) => (
+                            <span
+                              key={p.id}
+                              style={{ display: "flex", flexWrap: "wrap", columnGap: "var(--mp-spacing-2)" }}
+                            >
+                              <span>{p.name}</span>
+                              {p.whatsapp && (
+                                <TextLink
+                                  href={waLink(p.whatsapp)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={stop}
+                                >
+                                  {p.whatsapp}
+                                </TextLink>
+                              )}
+                            </span>
+                          ))}
+                    </TableCell>
+                    <TableCell align="right">{s.ingredientCount}</TableCell>
+                    <TableCell align="right" onClick={stop}>
+                      <RowActions
+                        label={`Actions for ${s.name}`}
+                        groups={[
+                          [
+                            { label: "View details", href },
+                            { label: "Edit", onClick: () => setEditing(s), hidden: !canEdit },
+                          ],
+                          [{ label: "Delete", onClick: () => setDel(s), hidden: !canEdit }],
+                        ]}
+                      />
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+          {pagination}
+        </div>
       )}
-      {pagination}
 
       <SupplierFormDialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)} supplier={editing} />
       <SupplierDeleteDialog supplier={del} open={!!del} onOpenChange={(o) => !o && setDel(null)} />

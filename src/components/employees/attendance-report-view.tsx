@@ -262,55 +262,57 @@ export function AttendanceReportView({
           <EmptyState inline title="No crew in this period" description="Pick another month." />
         )
       ) : (
-        <Table>
-          <TableHead>
-            <TableRow>
-              <Th label="Crew" />
-              <Th label="Department" />
-              <Th label="Present" align="right" hint="Days clocked in ÷ scheduled working days." />
-              <Th label="Day off" align="right" hint="Scheduled days off in this period." />
-              <Th label="No schedule" align="right" hint="Part-timer days with no shift rostered — not counted as absent." />
-              <Th label="Absent" align="right" hint="Scheduled working days with no attendance (excludes No schedule)." />
-              <Th label="No clock-in" align="right" hint="Days with a shift but the crew never tapped clock-in." />
-              <Th label="No clock-out" align="right" hint="Days the crew clocked in but never tapped clock-out." />
-              <Th label="Late" align="right" hint="Days clocked in after the shift start (beyond grace)." />
-              <Th label="Early leave" align="right" hint="Days clocked out before the shift end (beyond grace)." />
-              <Th label="Worked (h)" align="right" hint="Total net worked hours (breaks excluded)." />
-              <Th label="Overtime (h)" align="right" hint="Approved overtime hours in this period." />
-              <Th label="Rate" align="right" hint="Present days ÷ scheduled working days." />
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {pageRows.map((r) => (
-              <TableRow key={r.employeeId}>
-                <TableCell>{r.name}</TableCell>
-                <TableCell>{r.department ?? "—"}</TableCell>
-                <TableCell align="right">
-                  {r.present}/{r.workingDays}
-                </TableCell>
-                <TableCell align="right">{r.dayOff || "—"}</TableCell>
-                <TableCell align="right">{r.noSchedule || "—"}</TableCell>
-                <TableCell align="right">
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-1)" }}>
-                    {r.absent || "—"}
-                    {r.joinedDate && (
-                      <Hint text={`Joined ${formatDate(r.joinedDate)} — days before aren’t counted as absent.`} />
-                    )}
-                  </span>
-                </TableCell>
-                <TableCell align="right">{warn(r.noClockIn)}</TableCell>
-                <TableCell align="right">{warn(r.noClockOut)}</TableCell>
-                <TableCell align="right">{r.late || "—"}</TableCell>
-                <TableCell align="right">{r.earlyLeave || "—"}</TableCell>
-                <TableCell align="right">{r.workedHours}h</TableCell>
-                <TableCell align="right">{r.overtimeHours ? `${r.overtimeHours}h` : "—"}</TableCell>
-                <TableCell align="right">{Math.round(r.rate * 100)}%</TableCell>
+        <div>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <Th label="Crew" />
+                <Th label="Department" />
+                <Th label="Present" align="right" hint="Days clocked in ÷ scheduled working days." />
+                <Th label="Day off" align="right" hint="Scheduled days off in this period." />
+                <Th label="No schedule" align="right" hint="Part-timer days with no shift rostered — not counted as absent." />
+                <Th label="Absent" align="right" hint="Scheduled working days with no attendance (excludes No schedule)." />
+                <Th label="No clock-in" align="right" hint="Days with a shift but the crew never tapped clock-in." />
+                <Th label="No clock-out" align="right" hint="Days the crew clocked in but never tapped clock-out." />
+                <Th label="Late" align="right" hint="Days clocked in after the shift start (beyond grace)." />
+                <Th label="Early leave" align="right" hint="Days clocked out before the shift end (beyond grace)." />
+                <Th label="Worked (h)" align="right" hint="Total net worked hours (breaks excluded)." />
+                <Th label="Overtime (h)" align="right" hint="Approved overtime hours in this period." />
+                <Th label="Rate" align="right" hint="Present days ÷ scheduled working days." />
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHead>
+            <TableBody>
+              {pageRows.map((r) => (
+                <TableRow key={r.employeeId}>
+                  <TableCell>{r.name}</TableCell>
+                  <TableCell>{r.department ?? "—"}</TableCell>
+                  <TableCell align="right">
+                    {r.present}/{r.workingDays}
+                  </TableCell>
+                  <TableCell align="right">{r.dayOff || "—"}</TableCell>
+                  <TableCell align="right">{r.noSchedule || "—"}</TableCell>
+                  <TableCell align="right">
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-1)" }}>
+                      {r.absent || "—"}
+                      {r.joinedDate && (
+                        <Hint text={`Joined ${formatDate(r.joinedDate)} — days before aren’t counted as absent.`} />
+                      )}
+                    </span>
+                  </TableCell>
+                  <TableCell align="right">{warn(r.noClockIn)}</TableCell>
+                  <TableCell align="right">{warn(r.noClockOut)}</TableCell>
+                  <TableCell align="right">{r.late || "—"}</TableCell>
+                  <TableCell align="right">{r.earlyLeave || "—"}</TableCell>
+                  <TableCell align="right">{r.workedHours}h</TableCell>
+                  <TableCell align="right">{r.overtimeHours ? `${r.overtimeHours}h` : "—"}</TableCell>
+                  <TableCell align="right">{Math.round(r.rate * 100)}%</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {pagination}
+        </div>
       )}
-      {pagination}
     </div>
   );
 }

@@ -190,31 +190,33 @@ export function PaymentMethodsTable({ methods, canEdit }: { methods: Method[]; c
           }
         />
       ) : (
-      <Table>
-        <TableHead>
-          <TableRow>
-            <TableHeaderCell>Name</TableHeaderCell>
-            {canEdit && <TableHeaderCell aria-label="Actions" />}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {pageRows.map((m) => (
-            <TableRow key={m.id}>
-              <TableCell>{m.name}</TableCell>
-              {canEdit && (
-                <TableCell align="right">
-                  <RowActions
-                    label={`Actions for ${m.name}`}
-                    groups={[[{ label: "Edit", onClick: () => setEdit(m) }], [{ label: "Delete", onClick: () => setDel(m) }]]}
-                  />
-                </TableCell>
-              )}
+      <div>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>Name</TableHeaderCell>
+              {canEdit && <TableHeaderCell aria-label="Actions" />}
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </TableHead>
+          <TableBody>
+            {pageRows.map((m) => (
+              <TableRow key={m.id}>
+                <TableCell>{m.name}</TableCell>
+                {canEdit && (
+                  <TableCell align="right">
+                    <RowActions
+                      label={`Actions for ${m.name}`}
+                      groups={[[{ label: "Edit", onClick: () => setEdit(m) }], [{ label: "Delete", onClick: () => setDel(m) }]]}
+                    />
+                  </TableCell>
+                )}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        {pagination}
+      </div>
       )}
-      {pagination}
 
       {edit && <PaymentMethodModal key={edit.id} isOpen method={edit} onClose={() => setEdit(null)} />}
 

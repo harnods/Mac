@@ -22,52 +22,54 @@ export function PositionsList({ positions }: { positions: PositionRow[] }) {
 
   return (
     <>
-    <Table>
-      <TableHead>
-        <TableRow>
-          <TableHeaderCell>Open</TableHeaderCell>
-          <TableHeaderCell>Job position</TableHeaderCell>
-          <TableHeaderCell align="right">Candidates</TableHeaderCell>
-          <TableHeaderCell align="right">New</TableHeaderCell>
-          <TableHeaderCell align="right">Screening</TableHeaderCell>
-          <TableHeaderCell align="right">Interview</TableHeaderCell>
-          <TableHeaderCell align="right">Offer</TableHeaderCell>
-          <TableHeaderCell align="right">Hired</TableHeaderCell>
-        </TableRow>
-      </TableHead>
-      <TableBody>
-        {pageRows.map((p) => {
-          const href = `/hr/recruitment/${p.id}`;
-          return (
-            <TableRow key={p.id} interactive onClick={() => router.push(href)}>
-              <TableCell onClick={(e) => e.stopPropagation()}>
-                <PositionAcceptingToggle id={p.id} name={p.name} accepting={p.accepting_applications} />
-              </TableCell>
-              <TableCell>
-                <TextLink
-                  href={href}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                    e.preventDefault();
-                    router.push(href);
-                  }}
-                >
-                  {p.name}
-                </TextLink>
-              </TableCell>
-              <TableCell align="right">{p.candidate_count}</TableCell>
-              <TableCell align="right">{count(p.stage_counts.applied)}</TableCell>
-              <TableCell align="right">{count(p.stage_counts.screening)}</TableCell>
-              <TableCell align="right">{count(p.stage_counts.interview)}</TableCell>
-              <TableCell align="right">{count(p.stage_counts.offer)}</TableCell>
-              <TableCell align="right">{count(p.stage_counts.hired)}</TableCell>
-            </TableRow>
-          );
-        })}
-      </TableBody>
-    </Table>
-    {pagination}
+    <div>
+      <Table>
+        <TableHead>
+          <TableRow>
+            <TableHeaderCell>Open</TableHeaderCell>
+            <TableHeaderCell>Job position</TableHeaderCell>
+            <TableHeaderCell align="right">Candidates</TableHeaderCell>
+            <TableHeaderCell align="right">New</TableHeaderCell>
+            <TableHeaderCell align="right">Screening</TableHeaderCell>
+            <TableHeaderCell align="right">Interview</TableHeaderCell>
+            <TableHeaderCell align="right">Offer</TableHeaderCell>
+            <TableHeaderCell align="right">Hired</TableHeaderCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {pageRows.map((p) => {
+            const href = `/hr/recruitment/${p.id}`;
+            return (
+              <TableRow key={p.id} interactive onClick={() => router.push(href)}>
+                <TableCell onClick={(e) => e.stopPropagation()}>
+                  <PositionAcceptingToggle id={p.id} name={p.name} accepting={p.accepting_applications} />
+                </TableCell>
+                <TableCell>
+                  <TextLink
+                    href={href}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                      e.preventDefault();
+                      router.push(href);
+                    }}
+                  >
+                    {p.name}
+                  </TextLink>
+                </TableCell>
+                <TableCell align="right">{p.candidate_count}</TableCell>
+                <TableCell align="right">{count(p.stage_counts.applied)}</TableCell>
+                <TableCell align="right">{count(p.stage_counts.screening)}</TableCell>
+                <TableCell align="right">{count(p.stage_counts.interview)}</TableCell>
+                <TableCell align="right">{count(p.stage_counts.offer)}</TableCell>
+                <TableCell align="right">{count(p.stage_counts.hired)}</TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+      {pagination}
+    </div>
     </>
   );
 }
