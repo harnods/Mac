@@ -39,7 +39,7 @@ import {
 import { Plus } from "@/pixel/icons";
 import type { RoleWithPermissions } from "@/app/actions/permissions";
 import type { PERMISSION_MODULES, PERMISSION_LABELS, PermissionKey } from "@/lib/permissions";
-import { ALL_PERMISSION_KEYS, isSuperRole, roleLabel } from "@/lib/permissions";
+import { ALL_PERMISSION_KEYS, PERMISSION_PRODUCTS, isSuperRole, roleLabel } from "@/lib/permissions";
 import { setRolePermissions, setRoleBackofficeAccess, createRole, deleteRole, renameRole } from "@/app/actions/permissions";
 
 const ROLE_NAME_MAX = 40;
@@ -444,23 +444,47 @@ export function RoleAccessEditor({
         />
       </DetailSection>
 
+      {/* Permissions per product (Orders / Store / HR); one row per module, its
+          permissions side by side. */}
       <DetailSection title="Permissions">
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-6)" }}>
-          {permissionModules.map((mod) => (
-            <section key={mod.module} style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-8)" }}>
+          {PERMISSION_PRODUCTS.map((product) => (
+            <section key={product.product} style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
               <Text as="h3" size="h3" weight="semiBold">
-                {mod.label}
+                {product.label}
               </Text>
-              {mod.keys.map((key) => (
-                <Checkbox
-                  key={key}
-                  label={permissionLabels[key as PermissionKey]}
-                  description={key}
-                  checked={locked ? true : role.permission_keys.includes(key)}
-                  onChange={() => togglePermission(key as PermissionKey)}
-                  disabled={isPending || locked}
-                />
-              ))}
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
+                {product.modules.map((moduleKey) => {
+                  const mod = permissionModules.find((m) => m.module === moduleKey);
+                  if (!mod) return null;
+                  return (
+                    <div
+                      key={mod.module}
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "minmax(0, 184px) minmax(0, 1fr)",
+                        columnGap: "var(--mp-spacing-6)",
+                        alignItems: "center",
+                      }}
+                    >
+                      <Text as="span" size="body">
+                        {mod.label}
+                      </Text>
+                      <div style={{ display: "flex", flexWrap: "wrap", columnGap: "var(--mp-spacing-8)", rowGap: "var(--mp-spacing-2)" }}>
+                        {mod.keys.map((key) => (
+                          <Checkbox
+                            key={key}
+                            label={permissionLabels[key as PermissionKey]}
+                            checked={locked ? true : role.permission_keys.includes(key)}
+                            onChange={() => togglePermission(key as PermissionKey)}
+                            disabled={isPending || locked}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </section>
           ))}
         </div>

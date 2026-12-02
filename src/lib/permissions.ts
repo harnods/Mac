@@ -88,6 +88,24 @@ export const PERMISSION_MODULES = [
   { module: 'settings',    label: 'Settings',    keys: [P.SETTINGS_ROLES] },
 ] as const;
 
+/**
+ * The permission modules grouped by product (the app switcher's Orders / Store
+ * / HR), for the role page. Sales sits under Orders: it also governs online
+ * orders, sales reports and payment methods.
+ */
+export const PERMISSION_PRODUCTS = [
+  { product: 'orders', label: 'Orders', modules: ['sales'] },
+  {
+    product: 'store',
+    label: 'Store',
+    modules: [
+      'ingredients', 'assets', 'prep_items', 'products', 'categories', 'units', 'locations',
+      'stock_adjustments', 'stock_counts', 'daily_stock_counts', 'recipes', 'prep_orders', 'purchasing',
+    ],
+  },
+  { product: 'hr', label: 'HR', modules: ['employees', 'settings'] },
+] as const;
+
 export const PERMISSION_LABELS: Record<PermissionKey, string> = {
   'ingredients:read':     'View',
   'ingredients:write':    'Add / edit / delete',
