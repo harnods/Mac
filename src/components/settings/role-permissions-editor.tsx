@@ -392,47 +392,71 @@ export function RoleAccessEditor({
         />
       </div>
 
-      {/* Permissions per product (Orders / Store / HR); one row per module, its
-          permissions side by side. */}
+      {/* Permissions per product (Orders / Store / HR), as Atlassian lays out a
+          permission scheme: one table per group, one row per module, and the
+          same columns all the way down — View, the module's main "manage"
+          right, then anything extra — so ticks line up and scan at a glance. */}
       <DetailSection title="Permissions">
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-8)" }}>
           {PERMISSION_PRODUCTS.map((product) => (
-            <section key={product.product} style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
+            <section key={product.product} style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
               <Text as="h3" size="h3" weight="semiBold">
                 {product.label}
               </Text>
-              <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
-                {product.modules.map((moduleKey) => {
-                  const mod = permissionModules.find((m) => m.module === moduleKey);
-                  if (!mod) return null;
-                  return (
-                    <div
-                      key={mod.module}
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "minmax(0, 184px) minmax(0, 1fr)",
-                        columnGap: "var(--mp-spacing-6)",
-                        alignItems: "center",
-                      }}
-                    >
-                      <Text as="span" size="body">
-                        {mod.label}
-                      </Text>
-                      <div style={{ display: "flex", flexWrap: "wrap", columnGap: "var(--mp-spacing-8)", rowGap: "var(--mp-spacing-2)" }}>
-                        {mod.keys.map((key) => (
-                          <Checkbox
-                            key={key}
-                            label={permissionLabels[key as PermissionKey]}
-                            checked={locked ? true : role.permission_keys.includes(key)}
-                            onChange={() => togglePermission(key as PermissionKey)}
-                            disabled={isPending || locked}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableHeaderCell style={{ width: "22%" }}>Module</TableHeaderCell>
+                    <TableHeaderCell style={{ width: "12%" }}>View</TableHeaderCell>
+                    <TableHeaderCell style={{ width: "30%" }}>Manage</TableHeaderCell>
+                    <TableHeaderCell>Other</TableHeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {product.modules.map((moduleKey) => {
+                    const mod = permissionModules.find((m) => m.module === moduleKey);
+                    if (!mod) return null;
+                    const keys = mod.keys as readonly PermissionKey[];
+                    const view = keys.find((k) => k.endsWith(":read"));
+                    const [manage, ...other] = keys.filter((k) => k !== view);
+                    const box = (key: PermissionKey, withLabel: boolean) => (
+                      <Checkbox
+                        key={key}
+                        label={withLabel ? permissionLabels[key] : undefined}
+                        aria-label={`${mod.label}: ${permissionLabels[key]}`}
+                        checked={locked ? true : role.permission_keys.includes(key)}
+                        onChange={() => togglePermission(key)}
+                        disabled={isPending || locked}
+                      />
+                    );
+                    return (
+                      <TableRow key={mod.module}>
+                        <TableCell>{mod.label}</TableCell>
+                        <TableCell>
+                          {view ? (
+                            // A label-less box: hold it to the label line height so it lines up with Manage.
+                            <span style={{ display: "inline-flex", alignItems: "center", height: "var(--mp-sizes-5)" }}>
+                              {box(view, false)}
+                            </span>
+                          ) : (
+                            "—"
+                          )}
+                        </TableCell>
+                        <TableCell>{manage ? box(manage, true) : "—"}</TableCell>
+                        <TableCell>
+                          {other.length === 0 ? (
+                            "—"
+                          ) : (
+                            <span style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-2)" }}>
+                              {other.map((k) => box(k, true))}
+                            </span>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
             </section>
           ))}
         </div>
