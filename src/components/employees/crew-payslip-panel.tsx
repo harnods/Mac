@@ -13,7 +13,6 @@ import {
   TableRow,
   Text,
 } from "@/pixel";
-import { Download } from "@/pixel/icons";
 import { Stat } from "@/components/shared/stat";
 import { formatRp } from "@/lib/format";
 import type { Payslip, PayslipLine, PayrollRun } from "@/lib/supabase/types";
@@ -141,7 +140,6 @@ export function CrewPayslipPanel({ employeeId, payslips }: { employeeId: string;
             variant="secondary"
             href={`/hr/crew/${employeeId}/payslips/${slip.id}/pdf`}
             download
-            leftIcon={<Download size={20} aria-hidden="true" />}
           >
             Download PDF
           </Button>
