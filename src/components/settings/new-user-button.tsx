@@ -23,9 +23,10 @@ import { DEFAULT_CREW_PASSWORD, roleLabel } from "@/lib/permissions";
 type Field = "full_name" | "email" | "role";
 
 /**
- * Title-bar "New user": a login that is not crew (e.g. "Admin bar"). It gets
- * back-office access only and never shows up in crew, payroll or attendance.
- * Crew get their login from the crew form instead.
+ * Title-bar "New user": a login that is not crew (e.g. "Admin bar"). It never
+ * shows up in crew, payroll or attendance. Only roles with back-office access
+ * are offered — without it (and without being crew) the user couldn't sign in
+ * anywhere. Crew get their login from the crew form instead.
  */
 export function NewUserButton({ roles }: { roles: string[] }) {
   const [open, setOpen] = useState(false);

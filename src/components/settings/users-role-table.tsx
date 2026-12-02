@@ -7,7 +7,6 @@ import {
   Banner,
   Button,
   ButtonGroup,
-  Checkbox,
   EmptyState,
   FilterBar,
   Modal,
@@ -38,7 +37,6 @@ import {
 import type { RoleWithPermissions, UserWithRole } from "@/app/actions/permissions";
 import {
   setUserRole,
-  setUserAppAccess,
   revokeUserAccess,
   resetUserPassword,
 } from "@/app/actions/permissions";
@@ -99,20 +97,6 @@ export function UsersRoleTable({ roles, users: initialUsers, currentUserId }: Pr
       if (!result.ok) {
         setError(result.error);
         patchUser(userId, { role: prev });
-      }
-    });
-  }
-
-  function handleAccessChange(user: UserWithRole, next: { backoffice: boolean; crew: boolean }) {
-    const before = { backoffice: user.access_backoffice, crew: user.access_crew };
-    // Owner and self always keep back-office access (mirrors the server guard).
-    if (user.is_owner || user.id === currentUserId) next.backoffice = true;
-    patchUser(user.id, { access_backoffice: next.backoffice, access_crew: next.crew });
-    startTransition(async () => {
-      const result = await setUserAppAccess(user.id, next);
-      if (!result.ok) {
-        setError(result.error);
-        patchUser(user.id, { access_backoffice: before.backoffice, access_crew: before.crew });
       }
     });
   }
@@ -201,14 +185,12 @@ export function UsersRoleTable({ roles, users: initialUsers, currentUserId }: Pr
                 <TableHeaderCell>Name</TableHeaderCell>
                 <TableHeaderCell>Crew</TableHeaderCell>
                 <TableHeaderCell>Last login</TableHeaderCell>
-                <TableHeaderCell>App access</TableHeaderCell>
                 <TableHeaderCell>Role</TableHeaderCell>
                 <TableHeaderCell aria-label="Actions" />
               </TableRow>
             </TableHead>
             <TableBody>
               {shown.map((user) => {
-                const lockBackoffice = user.is_owner || user.id === currentUserId;
                 const canRevoke = !user.is_owner && user.id !== currentUserId;
                 return (
                   <TableRow key={user.id}>
@@ -238,27 +220,6 @@ export function UsersRoleTable({ roles, users: initialUsers, currentUserId }: Pr
                     </TableCell>
                     <TableCell className="pxl-datatable__td--nowrap">
                       {user.last_sign_in_at ? formatDateTime(user.last_sign_in_at) : "Never"}
-                    </TableCell>
-                    <TableCell>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-4)" }}>
-                        <Checkbox
-                          label="Backoffice"
-                          checked={user.access_backoffice}
-                          disabled={isPending || lockBackoffice}
-                          onChange={(e) =>
-                            handleAccessChange(user, { backoffice: e.target.checked, crew: user.access_crew })
-                          }
-                        />
-                        <Checkbox
-                          label="Crew app"
-                          checked={user.access_crew}
-                          // The crew app is for crew only.
-                          disabled={isPending || !user.crew}
-                          onChange={(e) =>
-                            handleAccessChange(user, { backoffice: user.access_backoffice, crew: e.target.checked })
-                          }
-                        />
-                      </span>
                     </TableCell>
                     <TableCell>
                       {user.is_owner ? (

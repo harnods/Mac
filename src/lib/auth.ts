@@ -70,12 +70,15 @@ export const getRealProfile = cache(async (): Promise<ProfileWithPermissions | n
   const profile = profileData as Profile;
   const permissions = await getPermissionsForRole(profile.role);
 
-  const { data: crew } = await supabase
-    .from("employees")
-    .select("active,inactive_date,termination_date,last_day")
-    .eq("user_id", userId)
-    .is("deleted_at", null)
-    .maybeSingle();
+  const [{ data: crew }, { data: roleRow }] = await Promise.all([
+    supabase
+      .from("employees")
+      .select("active,inactive_date,termination_date,last_day")
+      .eq("user_id", userId)
+      .is("deleted_at", null)
+      .maybeSingle(),
+    supabase.from("roles").select("access_backoffice").eq("name", profile.role).maybeSingle(),
+  ]);
 
   // A crew who has left stays in the crew directory but is no longer a user:
   // drop both apps so every layout shows the no-access screen (lib/crew-access).
@@ -83,9 +86,16 @@ export const getRealProfile = cache(async (): Promise<ProfileWithPermissions | n
     return { ...profile, permissions: [], access_backoffice: false, access_crew: false, crewLeft: true };
   }
 
-  // The crew app is for crew only: without a crew record the flag means nothing
-  // (e.g. a user whose crew record was deleted before access was revoked).
-  return { ...profile, permissions, access_crew: profile.access_crew && !!crew };
+  // App access is derived, not stored per user:
+  // - back office: set on the ROLE (Roles & permissions); the owner and the
+  //   admin role always have it;
+  // - crew app: every crew (a non-deleted crew record) has it.
+  return {
+    ...profile,
+    permissions,
+    access_backoffice: profile.is_owner || isSuperRole(profile.role) || !!roleRow?.access_backoffice,
+    access_crew: !!crew,
+  };
 });
 
 export const getCurrentProfile = cache(async (): Promise<ProfileWithPermissions | null> => {

@@ -23,12 +23,17 @@ export type RoleWithPermissions = {
   name: string;
   description: string | null;
   is_system: boolean;
+  /** Whether users with this role may use the back office (the crew app is for crew). */
+  access_backoffice: boolean;
   permission_keys: string[];
 };
 
 export async function getRolesWithPermissions(): Promise<RoleWithPermissions[]> {
   const supabase = await createClient();
-  const { data: roles } = await supabase.from("roles").select("id,name,description,is_system").order("name");
+  const { data: roles } = await supabase
+    .from("roles")
+    .select("id,name,description,is_system,access_backoffice")
+    .order("name");
   if (!roles) return [];
   const { data: rp } = await supabase.from("role_permissions").select("role_id,permission_key");
   const rpMap: Record<string, string[]> = {};
@@ -37,8 +42,29 @@ export async function getRolesWithPermissions(): Promise<RoleWithPermissions[]> 
   }
   return roles.map((r) => ({
     ...r,
+    access_backoffice: isSuperRole(r.name) || !!r.access_backoffice,
     permission_keys: isSuperRole(r.name) ? [...ALL_PERMISSION_KEYS] : (rpMap[r.id] ?? []),
   }));
+}
+
+/** Turn back-office access on or off for everyone with this role. */
+export async function setRoleBackofficeAccess(roleId: string, allowed: boolean): Promise<ActionResult> {
+  const profile = await getCurrentProfile();
+  if (!profile) return { ok: false, error: "Not authenticated" };
+  if (!can(profile, P.SETTINGS_ROLES)) return { ok: false, error: "No permission" };
+
+  const supabase = await createClient();
+  const { data: role } = await supabase.from("roles").select("name").eq("id", roleId).maybeSingle();
+  if (!role) return { ok: false, error: "Role not found" };
+  if (isSuperRole(role.name)) return { ok: false, error: "The admin role always has back-office access." };
+  // Don't let someone cut off their own way back into this page.
+  if (!allowed && role.name === profile.role && !profile.is_owner)
+    return { ok: false, error: "You can't turn off back-office access for your own role." };
+
+  const { error } = await supabase.from("roles").update({ access_backoffice: allowed }).eq("id", roleId);
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/hr/settings", "layout");
+  return { ok: true };
 }
 
 export async function setRolePermissions(roleId: string, permissionKeys: string[]): Promise<ActionResult> {
@@ -131,8 +157,6 @@ export type UserWithRole = {
   full_name: string | null;
   role: string;
   is_owner: boolean;
-  access_backoffice: boolean;
-  access_crew: boolean;
   last_sign_in_at: string | null;
   /** The crew record this user is, if any (users need not be crew). */
   crew: { id: string; name: string; left: boolean } | null;
@@ -144,7 +168,7 @@ export async function getUsersWithRoles(): Promise<UserWithRole[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("profiles")
-    .select("id,email,full_name,role,is_owner,access_backoffice,access_crew")
+    .select("id,email,full_name,role,is_owner")
     .order("full_name");
   const profiles = (data ?? []) as Omit<UserWithRole, "last_sign_in_at" | "crew">[];
 
@@ -170,8 +194,7 @@ export async function getUsersWithRoles(): Promise<UserWithRole[]> {
 
   return profiles.map((p) => {
     const crew = crewByUser[p.id] ?? null;
-    // Crew app access only counts for crew (lib/auth applies the same rule).
-    return { ...p, access_crew: p.access_crew && !!crew, last_sign_in_at: lastLogin[p.id] ?? null, crew };
+    return { ...p, last_sign_in_at: lastLogin[p.id] ?? null, crew };
   });
 }
 
@@ -218,7 +241,7 @@ export async function createUser(
   if (error || !authUser.user) return { ok: false, error: error?.message ?? "Could not create the user" };
 
   const { error: profErr } = await admin.from("profiles").upsert(
-    { id: authUser.user.id, email, full_name, role, must_change_password: true, access_backoffice: true, access_crew: false },
+    { id: authUser.user.id, email, full_name, role, must_change_password: true },
     { onConflict: "id" },
   );
   if (profErr) {
@@ -227,43 +250,6 @@ export async function createUser(
   }
 
   revalidatePath("/hr/settings", "layout");
-  return { ok: true };
-}
-
-export async function setUserAppAccess(
-  userId: string,
-  access: { backoffice: boolean; crew: boolean },
-): Promise<ActionResult> {
-  const profile = await getCurrentProfile();
-  if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.SETTINGS_ROLES)) return { ok: false, error: "No permission" };
-
-  const supabase = await createClient();
-  const { data: target } = await supabase.from("profiles").select("is_owner").eq("id", userId).maybeSingle();
-  if (!target) return { ok: false, error: "User not found" };
-
-  let backoffice = access.backoffice;
-  const crew = access.crew;
-  // The crew app is for crew only: a user who isn't crew can't be given it.
-  if (crew) {
-    const { data: crewRow } = await supabase
-      .from("employees")
-      .select("id")
-      .eq("user_id", userId)
-      .is("deleted_at", null)
-      .maybeSingle();
-    if (!crewRow) return { ok: false, error: "Only crew can use the crew app. Add them as crew first." };
-  }
-  // The account owner and the current user must keep back-office access so they
-  // can never lock themselves (or the owner) out of these settings.
-  if (target.is_owner || userId === profile.id) backoffice = true;
-
-  const { error } = await supabase
-    .from("profiles")
-    .update({ access_backoffice: backoffice, access_crew: crew })
-    .eq("id", userId);
-  if (error) return { ok: false, error: error.message };
-  revalidatePath("/settings", "layout");
   return { ok: true };
 }
 

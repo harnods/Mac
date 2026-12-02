@@ -19,6 +19,7 @@ import {
   Select,
   Tag,
   Text,
+  Toggle,
 } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import type { RoleWithPermissions } from "@/app/actions/permissions";
@@ -26,6 +27,7 @@ import type { PERMISSION_MODULES, PERMISSION_LABELS, PermissionKey } from "@/lib
 import { isSuperRole, roleLabel } from "@/lib/permissions";
 import {
   setRolePermissions,
+  setRoleBackofficeAccess,
   createRole,
   deleteRole,
 } from "@/app/actions/permissions";
@@ -184,6 +186,19 @@ export function RolePermissionsEditor({ roles: initialRoles, users: initialUsers
     });
   }
 
+  function handleBackofficeToggle(allowed: boolean) {
+    if (!selectedRole || selectedRoleLocked) return;
+    const id = selectedRole.id;
+    setRoles((prev) => prev.map((r) => (r.id === id ? { ...r, access_backoffice: allowed } : r)));
+    startTransition(async () => {
+      const result = await setRoleBackofficeAccess(id, allowed);
+      if (!result.ok) {
+        setError(result.error);
+        setRoles((prev) => prev.map((r) => (r.id === id ? { ...r, access_backoffice: !allowed } : r)));
+      }
+    });
+  }
+
   function handleDeleteRole() {
     if (!deleteTarget) return;
     const id = deleteTarget.id;
@@ -252,6 +267,20 @@ export function RolePermissionsEditor({ roles: initialRoles, users: initialUsers
                 The admin role always has full access. Its permissions can&apos;t be changed.
               </Banner>
             )}
+
+            {/* App access lives on the role; the crew app needs no setting (every crew has it). */}
+            <section style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+              <Text as="h3" size="h3" weight="semiBold">
+                App access
+              </Text>
+              <Toggle
+                label="Back office"
+                description="Users with this role can sign in to the back office. Every crew can always use the crew app."
+                checked={selectedRoleLocked ? true : selectedRole.access_backoffice}
+                disabled={isPending || selectedRoleLocked}
+                onChange={(e) => handleBackofficeToggle(e.target.checked)}
+              />
+            </section>
 
             {permissionModules.map((mod) => (
               <section

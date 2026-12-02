@@ -24,7 +24,7 @@ export default async function UsersPage() {
   ]);
 
   return (
-    <Page title="Users" actions={<NewUserButton roles={roles.map((r) => r.name)} />}>
+    <Page title="Users" actions={<NewUserButton roles={roles.filter((r) => r.access_backoffice).map((r) => r.name)} />}>
       <UsersRoleTable roles={roles} users={users} currentUserId={profile!.id} />
     </Page>
   );

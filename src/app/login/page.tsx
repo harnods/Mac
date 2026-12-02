@@ -1,6 +1,6 @@
 "use client";
 
-import { signInBlockedReason } from "@/app/actions/session";
+import { signInAccess, signInBlockedReason } from "@/app/actions/session";
 import { useState, Suspense, type CSSProperties, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -55,26 +55,20 @@ function LoginForm() {
         setServerError(blocked);
         return;
       }
-      // Route by per-account app access (not role): anyone granted back-office
-      // access lands in the office; crew-only accounts go to the mobile app.
-      const uid = signIn.user?.id;
-      if (uid) {
-        const { data: prof } = await supabase
-          .from("profiles")
-          .select("access_backoffice, access_crew, must_change_password")
-          .eq("id", uid)
-          .maybeSingle();
-        if (prof?.access_backoffice) {
-          // Has back-office access → the office (honor `next`).
-          dest = prof.must_change_password ? "/me/change-password" : next;
-        } else if (prof?.access_crew) {
+      // Route by app access: back office comes from the role, the crew app
+      // from being crew (lib/auth). Back office wins when both apply.
+      if (signIn.user?.id) {
+        const access = await signInAccess();
+        if (access.backoffice) {
+          dest = access.mustChangePassword ? "/me/change-password" : next;
+        } else if (access.crew) {
           // Crew-only belong on me.machimoto.cafe.
           const host = window.location.hostname.toLowerCase();
           if (["admin.machimoto.cafe", "machimoto.cafe", "www.machimoto.cafe"].includes(host)) {
             window.location.href = "https://me.machimoto.cafe";
             return;
           }
-          dest = prof.must_change_password ? "/me/change-password" : "/me";
+          dest = access.mustChangePassword ? "/me/change-password" : "/me";
         }
         // No access granted → fall through to `next`; the layout shows the
         // no-access screen.
