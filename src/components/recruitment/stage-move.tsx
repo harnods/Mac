@@ -131,7 +131,7 @@ export function useStageMove(hireComponents: HireComponent[]) {
             <ModalCloseButton />
           </ModalHeader>
           <ModalBody>
-            <FormControl label="Reason (optional)" htmlFor="reject-reason">
+            <FormControl label="Reason" htmlFor="reject-reason">
               <Textarea
                 id="reject-reason"
                 rows={3}

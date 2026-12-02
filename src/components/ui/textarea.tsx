@@ -2,7 +2,9 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- placeholder is dropped on purpose
+function Textarea({ className, placeholder: _placeholder, ...props }: React.ComponentProps<"textarea">) {
+  // Text fields never show a placeholder (owner rule, 2026-12-03).
   return (
     <textarea
       data-slot="textarea"

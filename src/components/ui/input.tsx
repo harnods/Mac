@@ -2,7 +2,9 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- placeholder is dropped on purpose
+function Input({ className, type, placeholder: _placeholder, ...props }: React.ComponentProps<"input">) {
+  // Text fields never show a placeholder (owner rule, 2026-12-03).
   return (
     <input
       type={type}

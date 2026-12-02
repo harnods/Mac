@@ -164,7 +164,7 @@ export function PayrollComponentDrawer({
               />
             </FormControl>
             <FormControl
-              label="Formula (optional)"
+              label="Formula"
               htmlFor="pc-formula"
               helpText="Compute the amount from attendance instead of a fixed amount, e.g. Rp30.000 × late days."
             >

@@ -132,7 +132,7 @@ export function TakeawayMenuClient({ categories }: { categories: MenuCategory[] 
 
           <div className="space-y-2">
             <label className="text-sm font-medium">Note <span className="text-muted-foreground font-normal">(optional)</span></label>
-            <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} className="resize-none text-sm" rows={3} placeholder="Contoh: kurangi es, pedas sedang…" />
+            <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} className="resize-none text-sm" rows={3} />
           </div>
 
         </div>
@@ -164,7 +164,7 @@ export function TakeawayMenuClient({ categories }: { categories: MenuCategory[] 
         <div className="px-5 py-3">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search menu…" className="h-11 pl-9" />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} className="h-11 pl-9" />
           </div>
         </div>
         {!q && categories.length > 1 && (
@@ -300,7 +300,7 @@ function ItemSheet({ item, onClose, onAdd }: { item: MenuItem | null; onClose: (
                 <p className="mt-2 text-base font-semibold tabular-nums">{formatRp(item.price)}</p>
                 <div className="mt-5 space-y-2">
                   <p className="text-sm font-semibold">Note <span className="font-normal text-muted-foreground">(optional)</span></p>
-                  <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={200} placeholder="e.g. no onion, extra spicy" className="resize-none text-sm" />
+                  <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={200} className="resize-none text-sm" />
                 </div>
               </div>
             </div>

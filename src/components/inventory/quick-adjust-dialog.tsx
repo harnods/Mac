@@ -208,7 +208,7 @@ export function QuickAdjustDialog({
                 />
               </FormControl>
 
-              <FormControl label="Note (optional)" htmlFor="qa-note" maxLength={NOTE_MAX} valueLength={note.length}>
+              <FormControl label="Note" htmlFor="qa-note" maxLength={NOTE_MAX} valueLength={note.length}>
                 <Textarea
                   id="qa-note"
                   isFullWidth

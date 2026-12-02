@@ -219,7 +219,7 @@ export function RosterBuilder({
             </FormControl>
           </div>
           <div style={{ width: "var(--mp-sizes-65)" }}>
-            <FormControl label="Name (optional)" htmlFor="pname">
+            <FormControl label="Name" htmlFor="pname">
               <Input id="pname" value={name} isFullWidth onChange={(e) => setName(e.target.value)} />
             </FormControl>
           </div>

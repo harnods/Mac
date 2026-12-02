@@ -30,6 +30,9 @@ export function Textarea({
   footer,
   disabled,
   className,
+  // Textareas never show a placeholder (owner rule, 2026-12-03).
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  placeholder: _placeholder,
   ...rest
 }: TextareaProps) {
   const textarea = (

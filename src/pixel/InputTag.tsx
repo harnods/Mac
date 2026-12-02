@@ -30,7 +30,8 @@ export interface InputTagProps {
 export function InputTag({
   value,
   onChange,
-  placeholder,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  placeholder: _placeholder,
   isDisabled = false,
   isInvalid = false,
   className,
@@ -100,7 +101,8 @@ export function InputTag({
         onKeyDown={onKeyDown}
         onBlur={commitDraft}
         disabled={isDisabled}
-        placeholder={value.length === 0 ? placeholder : undefined}
+        // No placeholder in text fields (owner rule, 2026-12-03).
+        placeholder={undefined}
       />
     </div>
   );

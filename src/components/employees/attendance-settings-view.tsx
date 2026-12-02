@@ -284,7 +284,6 @@ export function EditAttendanceSettingsButton({ settings }: { settings: Attendanc
                         >
                           <Input
                             id="allowed-ips"
-                            placeholder="e.g. 203.0.113.10"
                             value={allowedIps}
                             isFullWidth
                             isInvalid={!!errors.allowedIps}
@@ -309,7 +308,6 @@ export function EditAttendanceSettingsButton({ settings }: { settings: Attendanc
                             <Input
                               id="store-lat"
                               inputMode="decimal"
-                              placeholder="-6.200000"
                               value={storeLat}
                               isFullWidth
                               isInvalid={!!errors.storeLat}
@@ -320,7 +318,6 @@ export function EditAttendanceSettingsButton({ settings }: { settings: Attendanc
                             <Input
                               id="store-lng"
                               inputMode="decimal"
-                              placeholder="106.816666"
                               value={storeLng}
                               isFullWidth
                               isInvalid={!!errors.storeLng}
@@ -332,7 +329,6 @@ export function EditAttendanceSettingsButton({ settings }: { settings: Attendanc
                               id="store-radius"
                               inputMode="numeric"
                               suffix="m"
-                              placeholder="100"
                               value={radius}
                               isFullWidth
                               isInvalid={!!errors.radius}

@@ -58,6 +58,8 @@ export function Input({
   disabled,
   className,
   value,
+  // Text fields never show a placeholder (owner rule); only search fields do.
+  placeholder,
   ...rest
 }: InputProps) {
   const isSearch = variant === 'search';
@@ -105,7 +107,8 @@ export function Input({
       <input
         className="pxl-input__control"
         // Every search field reads "Search..." (owner, 2026-12-01); a caller may still pass its own.
-        placeholder={isSearch ? 'Search...' : undefined}
+        // Other text fields never have a placeholder (owner, 2026-12-03).
+        placeholder={isSearch ? (placeholder ?? 'Search...') : undefined}
         disabled={disabled}
         aria-invalid={isInvalid}
         value={value}

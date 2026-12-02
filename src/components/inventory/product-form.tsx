@@ -222,13 +222,12 @@ export function ProductForm({
 
         {/* Optional stock-keeping code, unique per item. Half the form, like other short fields. */}
         <FormRow>
-          <FormControl label="SKU" htmlFor="product-sku" helpText="Optional. Must be unique.">
+          <FormControl label="SKU" htmlFor="product-sku" helpText="Must be unique.">
             <Input
               id="product-sku"
               isFullWidth
               maxLength={60}
               value={sku}
-              placeholder="e.g. BEV-AFG-01"
               onChange={(e) => setSku(e.target.value)}
             />
           </FormControl>

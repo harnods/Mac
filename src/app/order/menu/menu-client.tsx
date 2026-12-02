@@ -180,7 +180,7 @@ export function MenuClient({
 
           <div className="space-y-2">
             <label className="text-sm font-medium">Note <span className="text-muted-foreground font-normal">(optional)</span></label>
-            <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} className="resize-none text-sm" rows={3} placeholder="Contoh: kurangi es, pedas sedang…" />
+            <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} className="resize-none text-sm" rows={3} />
           </div>
         </div>
 
@@ -220,7 +220,6 @@ export function MenuClient({
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search menu…"
               className="h-11 pl-9"
             />
           </div>
@@ -472,7 +471,6 @@ function ItemSheet({
                   onChange={(e) => setNote(e.target.value)}
                   rows={2}
                   maxLength={200}
-                  placeholder="e.g. no onion, extra spicy — sent to the kitchen/bar"
                   className="resize-none text-sm"
                 />
               </div>
