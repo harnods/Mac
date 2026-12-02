@@ -6,7 +6,8 @@ import { P, type PermissionKey } from "@/lib/permissions";
  * Leaves with `perm` are hidden from roles without that permission.
  */
 
-type Leaf = { label: string; href: string; perm?: PermissionKey };
+/** `also`: other routes that belong to this item (e.g. a sibling tab's route). */
+type Leaf = { label: string; href: string; perm?: PermissionKey; also?: string[] };
 type Heading = { heading: string };
 type Child = Leaf | "divider" | Heading;
 export type MenuNode =
@@ -86,7 +87,7 @@ export const HR_MENU: MenuNode[] = [
     label: "Settings",
     icon: "settings",
     children: [
-      { label: "Roles & permissions", href: "/hr/settings/roles" },
+      { label: "Roles & permissions", href: "/hr/settings/roles", also: ["/hr/settings/users"] },
       "divider",
       { label: "Job positions", href: "/hr/job-positions" },
       { label: "Job levels", href: "/hr/job-levels" },

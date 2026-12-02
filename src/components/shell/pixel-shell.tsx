@@ -48,12 +48,28 @@ function leaves(node: MenuNode): string[] {
   return node.children.flatMap((c) => (c === "divider" || "heading" in c ? [] : [c.href]));
 }
 
-/** The longest menu href the current path sits under, so /hr/settings/roles/x picks Roles. */
+/** Every route a menu item answers to: its href plus its `also` routes. */
+function routes(menu: MenuNode[]): { href: string; route: string }[] {
+  return menu.flatMap((n) =>
+    !n.children
+      ? [{ href: n.href, route: n.href }]
+      : n.children.flatMap((c) =>
+          c === "divider" || "heading" in c
+            ? []
+            : [c.href, ...(c.also ?? [])].map((route) => ({ href: c.href, route })),
+        ),
+  );
+}
+
+/**
+ * The menu href whose route the current path sits under, longest route first,
+ * so /hr/settings/roles/x picks Roles and /hr/settings/users (an `also` route)
+ * picks Roles & permissions too.
+ */
 function activeHref(pathname: string, menu: MenuNode[]): string | undefined {
-  return menu
-    .flatMap(leaves)
-    .filter((href) => isLeafActive(pathname, href))
-    .sort((a, b) => b.length - a.length)[0];
+  return routes(menu)
+    .filter((r) => isLeafActive(pathname, r.route))
+    .sort((a, b) => b.route.length - a.route.length)[0]?.href;
 }
 
 /** Split a node's children into level-2 sections at each divider or heading. */
