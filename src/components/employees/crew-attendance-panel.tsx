@@ -17,6 +17,7 @@ import {
   badgeColor,
 } from "@/pixel";
 import { Pencil } from "@/pixel/icons";
+import { Stat } from "@/components/shared/stat";
 import { ShiftEditDialog } from "@/components/employees/shift-edit-dialog";
 import { getEmployeeAttendance, getEmployeeScheduledDaysOff, assignAttendanceShift } from "@/app/actions/attendance";
 import { payrollPeriod, currentPeriodAnchor } from "@/lib/payroll";
@@ -356,21 +357,3 @@ export function CrewAttendancePanel({
 }
 
 /** One bordered stats box; its figures sit in `columns` columns. */
-/** A labelled figure: 12px label, the number at the h2 size, optional caption. */
-function Stat({ label, value, caption }: { label: string; value: number; caption?: string }) {
-  return (
-    <div>
-      <Text as="span" size="body-small" style={{ display: "block", color: "var(--mp-colors-text-secondary)" }}>
-        {label}
-      </Text>
-      <Text as="span" size="h2" weight="semiBold" style={{ display: "block" }}>
-        {value}
-      </Text>
-      {caption && (
-        <Text as="span" size="body-small" style={{ display: "block", color: "var(--mp-colors-text-secondary)" }}>
-          {caption}
-        </Text>
-      )}
-    </div>
-  );
-}

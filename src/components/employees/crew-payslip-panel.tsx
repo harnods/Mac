@@ -1,8 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { DetailBody, DetailSection, Divider, EmptyState, Select, Text } from "@/pixel";
-import { formatRp, formatDate } from "@/lib/format";
+import {
+  EmptyState,
+  Select,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+  Text,
+} from "@/pixel";
+import { Stat } from "@/components/shared/stat";
+import { formatRp } from "@/lib/format";
 import type { Payslip, PayslipLine, PayrollRun } from "@/lib/supabase/types";
 
 type PayslipWithDetail = Payslip & { run: PayrollRun; lines: PayslipLine[] };
@@ -11,39 +22,92 @@ const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "O
 function periodLabel(run: PayrollRun) {
   return `${MONTH[run.anchor_month]} ${run.anchor_year}`;
 }
+/** "21 Sep 2026" from YYYY-MM-DD. */
+function longDate(iso: string) {
+  const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
+  return `${d} ${MONTH[m - 1]} ${y}`;
+}
 
 const secondary = { color: "var(--mp-colors-text-secondary)" };
-const row = {
-  display: "flex",
-  alignItems: "flex-start",
-  justifyContent: "space-between",
-  gap: "var(--mp-spacing-4)",
-} as const;
 
-function LineRows({ lines }: { lines: PayslipLine[] }) {
-  if (lines.length === 0) return <Text style={secondary}>None</Text>;
+/**
+ * One kind of payslip line as a table (Component · Detail · Amount) under an
+ * h3, closed by a bold total row.
+ */
+function LinesTable({
+  title,
+  lines,
+  total,
+  totalLabel,
+  negative = false,
+}: {
+  title: string;
+  lines: PayslipLine[];
+  total: number;
+  totalLabel: string;
+  negative?: boolean;
+}) {
+  const amount = (n: number) => (negative && n > 0 ? `−${formatRp(n)}` : formatRp(n));
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
-      {lines.map((l) => (
-        <div key={l.id} style={row}>
-          <div style={{ minWidth: 0 }}>
-            <Text as="span" style={{ display: "block" }}>
-              {l.label}
-            </Text>
-            {l.detail && (
-              <Text as="span" size="body-small" style={{ display: "block", ...secondary }}>
-                {l.detail}
+    <section style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+      <Text as="h3" size="h3" weight="semiBold">
+        {title}
+      </Text>
+      <Table>
+        <TableHead>
+          <TableRow>
+            <TableHeaderCell style={{ width: "35%" }}>Component</TableHeaderCell>
+            <TableHeaderCell>Detail</TableHeaderCell>
+            <TableHeaderCell align="right">Amount</TableHeaderCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {lines.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={3}>
+                <Text as="span" style={secondary}>
+                  None
+                </Text>
+              </TableCell>
+            </TableRow>
+          ) : (
+            lines.map((l) => (
+              <TableRow key={l.id}>
+                <TableCell>{l.label}</TableCell>
+                <TableCell>
+                  <Text as="span" style={secondary}>
+                    {l.detail ?? "—"}
+                  </Text>
+                </TableCell>
+                <TableCell align="right" className="pxl-datatable__td--nowrap">
+                  {amount(l.amount)}
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+          <TableRow>
+            <TableCell colSpan={2}>
+              <Text as="span" weight="semiBold">
+                {totalLabel}
               </Text>
-            )}
-          </div>
-          <Text as="span">{formatRp(l.amount)}</Text>
-        </div>
-      ))}
-    </div>
+            </TableCell>
+            <TableCell align="right" className="pxl-datatable__td--nowrap">
+              <Text as="span" weight="semiBold">
+                {amount(total)}
+              </Text>
+            </TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    </section>
   );
 }
 
-/** The crew detail's Payroll tab: one payslip at a time, picked by period. */
+/**
+ * The crew detail's Payroll tab: one payslip at a time, picked by period.
+ * The headline figures sit in one row (like the Attendance tab), then the
+ * earnings and deductions as tables.
+ */
 export function CrewPayslipPanel({ payslips }: { payslips: PayslipWithDetail[] }) {
   const [selectedId, setSelectedId] = useState(payslips[0]?.id ?? "");
   const slip = payslips.find((p) => p.id === selectedId) ?? payslips[0];
@@ -54,65 +118,52 @@ export function CrewPayslipPanel({ payslips }: { payslips: PayslipWithDetail[] }
 
   const earnings = slip.lines.filter((l) => l.kind === "earning");
   const deductions = slip.lines.filter((l) => l.kind === "deduction");
-  const facts = [
-    { label: "Present", value: `${slip.present_days}/${slip.working_days}`, show: true },
-    { label: "Absent", value: String(slip.absent_days), show: slip.absent_days > 0 },
-    { label: "Day off", value: String(slip.day_off_days), show: slip.day_off_days > 0 },
-    { label: "Overtime", value: `${slip.overtime_hours}h`, show: slip.overtime_hours > 0 },
-  ].filter((f) => f.show);
 
   return (
-    <div style={{ maxWidth: "var(--form-max-width)" }}>
-      <DetailBody>
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "var(--mp-spacing-3)" }}>
-            <div style={{ width: "var(--mp-sizes-56)" }}>
-              <Select
-                aria-label="Payroll period"
-                value={slip.id}
-                onChange={(e) => setSelectedId(e.target.value)}
-                options={payslips.map((p) => ({ value: p.id, label: periodLabel(p.run) }))}
-                isFullWidth
-              />
-            </div>
-            <Text size="body-small" style={secondary}>
-              {formatDate(slip.run.period_start)} – {formatDate(slip.run.period_end)} · Payday {formatDate(slip.run.payday)}
-            </Text>
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--mp-spacing-2) var(--mp-spacing-6)" }}>
-            {facts.map((f) => (
-              <Text key={f.label} as="span">
-                <span style={secondary}>{f.label}</span> {f.value}
-              </Text>
-            ))}
-          </div>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-8)" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+        <div style={{ width: "var(--mp-sizes-56)" }}>
+          <Select
+            aria-label="Payroll period"
+            value={slip.id}
+            onChange={(e) => setSelectedId(e.target.value)}
+            options={payslips.map((p) => ({ value: p.id, label: periodLabel(p.run) }))}
+            isFullWidth
+          />
         </div>
 
-        <DetailSection title="Earnings" actions={<Text as="span">{formatRp(slip.earnings_total)}</Text>}>
-          <LineRows lines={earnings} />
-        </DetailSection>
-
-        <DetailSection
-          title="Deductions"
-          actions={
-            <Text as="span">{deductions.length ? `−${formatRp(slip.deductions_total)}` : formatRp(0)}</Text>
-          }
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(6, minmax(0, 1fr))",
+            gap: "var(--mp-spacing-5)",
+          }}
         >
-          <LineRows lines={deductions} />
-        </DetailSection>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
-          <Divider />
-          <div style={{ ...row, alignItems: "center" }}>
-            <Text as="span" size="h3" weight="semiBold">
-              Take home pay
-            </Text>
-            <Text as="span" size="h3" weight="semiBold">
-              {formatRp(slip.thp)}
-            </Text>
-          </div>
+          <Stat
+            label="Take home pay"
+            value={formatRp(slip.thp)}
+            caption={`Payday ${longDate(slip.run.payday)}`}
+          />
+          <Stat label="Earnings" value={formatRp(slip.earnings_total)} />
+          <Stat label="Deductions" value={slip.deductions_total ? `−${formatRp(slip.deductions_total)}` : formatRp(0)} />
+          <Stat
+            label="Present"
+            value={`${slip.present_days}/${slip.working_days}`}
+            caption={`${longDate(slip.run.period_start)} – ${longDate(slip.run.period_end)}`}
+          />
+          <Stat label="Day off" value={slip.day_off_days} />
+          <Stat label="Overtime" value={`${slip.overtime_hours}h`} />
         </div>
-      </DetailBody>
+      </div>
+
+      <LinesTable title="Earnings" lines={earnings} total={slip.earnings_total} totalLabel="Total earnings" />
+      <LinesTable
+        title="Deductions"
+        lines={deductions}
+        total={slip.deductions_total}
+        totalLabel="Total deductions"
+        negative
+      />
     </div>
   );
 }
