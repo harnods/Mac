@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P, ALL_PERMISSION_KEYS, isSuperRole, DEFAULT_CREW_PASSWORD } from "@/lib/permissions";
+import { crewHasLeft, type CrewTenure } from "@/lib/crew-access";
 
 type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -133,6 +134,8 @@ export type UserWithRole = {
   access_backoffice: boolean;
   access_crew: boolean;
   last_sign_in_at: string | null;
+  /** The crew record this user is, if any (users need not be crew). */
+  crew: { id: string; name: string; left: boolean } | null;
 };
 
 export async function getUsersWithRoles(): Promise<UserWithRole[]> {
@@ -143,7 +146,18 @@ export async function getUsersWithRoles(): Promise<UserWithRole[]> {
     .from("profiles")
     .select("id,email,full_name,role,is_owner,access_backoffice,access_crew")
     .order("full_name");
-  const profiles = (data ?? []) as Omit<UserWithRole, "last_sign_in_at">[];
+  const profiles = (data ?? []) as Omit<UserWithRole, "last_sign_in_at" | "crew">[];
+
+  // Which users are crew (an employees row linked to the login).
+  const { data: crewRows } = await supabase
+    .from("employees")
+    .select("id,name,user_id,active,inactive_date,termination_date,last_day")
+    .not("user_id", "is", null)
+    .is("deleted_at", null);
+  const crewByUser: Record<string, UserWithRole["crew"]> = {};
+  for (const c of (crewRows ?? []) as (CrewTenure & { id: string; name: string; user_id: string })[]) {
+    crewByUser[c.user_id] = { id: c.id, name: c.name, left: crewHasLeft(c) };
+  }
 
   // Last sign-in is tracked in auth.users — read it with the service role.
   const lastLogin: Record<string, string | null> = {};
@@ -154,7 +168,62 @@ export async function getUsersWithRoles(): Promise<UserWithRole[]> {
     // If the service role is unavailable, fall back to no last-login data.
   }
 
-  return profiles.map((p) => ({ ...p, last_sign_in_at: lastLogin[p.id] ?? null }));
+  return profiles.map((p) => ({ ...p, last_sign_in_at: lastLogin[p.id] ?? null, crew: crewByUser[p.id] ?? null }));
+}
+
+const newUserSchema = z.object({
+  full_name: z.string().trim().min(1, "You must fill in name").max(120),
+  email: z.string().trim().toLowerCase().email("Enter a valid email").max(160),
+  role: z.string().trim().min(1, "You must select role"),
+});
+
+/**
+ * Create a user who is not crew (e.g. "Admin bar", "Admin kitchen"): a login
+ * with back-office access only. They never appear in the crew directory,
+ * payroll, attendance or schedules. First password is the default, changed on
+ * first sign-in.
+ */
+export async function createUser(
+  input: unknown,
+): Promise<{ ok: true } | { ok: false; error: string; field?: "full_name" | "email" | "role" }> {
+  const profile = await getCurrentProfile();
+  if (!profile) return { ok: false, error: "Not authenticated" };
+  if (!can(profile, P.SETTINGS_ROLES)) return { ok: false, error: "No permission" };
+
+  const parsed = newUserSchema.safeParse(input);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    return { ok: false, error: issue.message, field: issue.path[0] as "full_name" | "email" | "role" };
+  }
+  const { full_name, email, role } = parsed.data;
+
+  const supabase = await createClient();
+  const { data: roleRow } = await supabase.from("roles").select("name").eq("name", role).maybeSingle();
+  if (!roleRow) return { ok: false, error: "Role not found", field: "role" };
+
+  const admin = serviceClient();
+  const { data: taken } = await admin.from("profiles").select("id").eq("email", email).maybeSingle();
+  if (taken) return { ok: false, error: "That email is already in use", field: "email" };
+
+  const { data: authUser, error } = await admin.auth.admin.createUser({
+    email,
+    password: DEFAULT_CREW_PASSWORD,
+    email_confirm: true,
+    user_metadata: { full_name, role },
+  });
+  if (error || !authUser.user) return { ok: false, error: error?.message ?? "Could not create the user" };
+
+  const { error: profErr } = await admin.from("profiles").upsert(
+    { id: authUser.user.id, email, full_name, role, must_change_password: true, access_backoffice: true, access_crew: false },
+    { onConflict: "id" },
+  );
+  if (profErr) {
+    await admin.auth.admin.deleteUser(authUser.user.id);
+    return { ok: false, error: profErr.message };
+  }
+
+  revalidatePath("/hr/settings", "layout");
+  return { ok: true };
 }
 
 export async function setUserAppAccess(

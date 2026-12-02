@@ -26,6 +26,7 @@ export function CandidateActions({
   candidateId,
   openingId,
   name,
+  email,
   currentPositionId,
   positions,
   stage,
@@ -34,6 +35,8 @@ export function CandidateActions({
   candidateId: string;
   openingId: string;
   name: string;
+  /** Pre-fills the new crew's login when hiring. */
+  email?: string | null;
   currentPositionId: string;
   positions: { id: string; name: string }[];
   stage: HiringStage;
@@ -99,7 +102,7 @@ export function CandidateActions({
               key={s}
               onClick={() => {
                 setMenuOpen(false);
-                stageMove.requestMove({ id: candidateId, name, stage }, s);
+                stageMove.requestMove({ id: candidateId, name, stage, email }, s);
               }}
             >
               {HIRING_STAGE_LABEL[s]}

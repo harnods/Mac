@@ -414,6 +414,8 @@ export async function getResumeSignedUrl(candidateId: string): Promise<ActionRes
 // ─── Pipeline ─────────────────────────────────────────────────────────────────
 
 export type HireInput = {
+  /** The new crew's login (every crew is a user). */
+  loginEmail?: string;
   basicSalary?: number | null;
   allowances?: { allowance_id: string; amount: number; rate_unit?: "day" | "week" | "month"; per_attendance?: boolean }[];
 };
@@ -481,6 +483,7 @@ export async function hireCandidate(candidateId: string, hire?: HireInput): Prom
     birthdate: toIsoDate(cand.birth_date as string | null),
     address: (cand.domicile as string | null) ?? "",
     join_date: today,
+    login_email: hire?.loginEmail ?? "",
     department_id: departmentId,
     job_position_id: cand.job_position_id ?? null,
     basic_salary: hire?.basicSalary ?? null,

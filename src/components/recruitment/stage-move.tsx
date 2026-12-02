@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Banner,
   Button,
   ButtonGroup,
   Checkbox,
@@ -24,7 +25,7 @@ import { HIRING_STAGE_LABEL as STAGE_LABEL, type HiringStage } from "@/lib/recru
 import { setCandidateStage, hireCandidate, type HireComponent } from "@/app/actions/recruitment";
 
 type CompRow = { checked: boolean; amount: string; rate_unit: "day" | "week" | "month" };
-export type StageTarget = { id: string; name: string; stage: HiringStage };
+export type StageTarget = { id: string; name: string; stage: HiringStage; email?: string | null };
 
 const RATE_OPTIONS = [
   { value: "day", label: "per day" },
@@ -50,6 +51,9 @@ export function useStageMove(hireComponents: HireComponent[]) {
   const [hireFor, setHireFor] = useState<StageTarget | null>(null);
   const [basicSalary, setBasicSalary] = useState("");
   const [comp, setComp] = useState<Record<string, CompRow>>({});
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [hireError, setHireError] = useState<string | null>(null);
 
   function move(c: StageTarget, stage: HiringStage, reason?: string) {
     if (stage === c.stage && stage !== "rejected") return;
@@ -70,6 +74,7 @@ export function useStageMove(hireComponents: HireComponent[]) {
     if (stage === "rejected") { setRejectFor(c); setRejectReason(""); return; }
     if (stage === "hired") {
       setHireFor(c); setBasicSalary("");
+      setLoginEmail(c.email ?? ""); setLoginError(null); setHireError(null);
       setComp(Object.fromEntries(hireComponents.map((h) => [h.id, { checked: false, amount: "", rate_unit: "month" as const }])));
       return;
     }
@@ -96,14 +101,19 @@ export function useStageMove(hireComponents: HireComponent[]) {
         per_attendance: false,
       }));
     const basic = basicSalary ? Number(basicSalary.replace(/[^0-9]/g, "")) : null;
-    setHireFor(null);
+    // Every crew is a user: hiring creates their login.
+    const login = loginEmail.trim();
+    if (!login) { setLoginError("You must fill in login email"); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(login)) { setLoginError("Enter a valid email"); return; }
+    setHireError(null);
     start(async () => {
-      const res = await hireCandidate(c.id, { basicSalary: basic, allowances });
+      const res = await hireCandidate(c.id, { basicSalary: basic, allowances, loginEmail: login });
       if (!res.ok) {
-        // The hire modal has already closed; nothing left to show it next to.
-        toast.error(res.error); // pixel-police-allow-toast-error
+        if (/login email/i.test(res.error)) setLoginError(res.error);
+        else setHireError(res.error);
         return;
       }
+      setHireFor(null);
       toast.success(`${c.name} hired — added to crew`);
       router.refresh();
     });
@@ -153,6 +163,24 @@ export function useStageMove(hireComponents: HireComponent[]) {
           </ModalHeader>
           <ModalBody>
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+              {hireError && <Banner variant="danger">{hireError}</Banner>}
+              <FormControl
+                label="Login email"
+                htmlFor="hire-login"
+                isRequired
+                isInvalid={!!loginError}
+                errorMessage={loginError ?? undefined}
+                helpText="Every crew is a user: they sign in to me.machimoto.cafe with this email. First password crew-2026."
+              >
+                <Input
+                  id="hire-login"
+                  type="email"
+                  value={loginEmail}
+                  isInvalid={!!loginError}
+                  onChange={(e) => { setLoginEmail(e.target.value); setLoginError(null); }}
+                  isFullWidth
+                />
+              </FormControl>
               <FormControl label="Basic salary" htmlFor="hire-salary">
                 <Input
                   id="hire-salary"

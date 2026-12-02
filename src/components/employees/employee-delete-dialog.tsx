@@ -45,7 +45,7 @@ export function EmployeeDeleteDialog({
       isLoading={pending}
       object="crew"
       title={`Delete ${name}?`}
-      description="This crew will be removed from all lists. The record is kept and can be restored if needed."
+      description="They leave the crew directory, payroll, attendance and schedules. Their user account stays: they keep back-office access if they had it, but lose the crew app."
       confirmLabel="Delete crew"
     />
   );

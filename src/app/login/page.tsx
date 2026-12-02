@@ -1,5 +1,6 @@
 "use client";
 
+import { signInBlockedReason } from "@/app/actions/session";
 import { useState, Suspense, type CSSProperties, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -45,6 +46,13 @@ function LoginForm() {
       const { data: signIn, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) {
         setServerError(error.message);
+        return;
+      }
+      // A crew who has left is no longer a user: sign straight back out.
+      const blocked = await signInBlockedReason();
+      if (blocked) {
+        await supabase.auth.signOut();
+        setServerError(blocked);
         return;
       }
       // Route by per-account app access (not role): anyone granted back-office

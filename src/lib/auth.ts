@@ -7,9 +7,12 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Profile } from "@/lib/supabase/types";
 import { ALL_PERMISSION_KEYS, isSuperRole } from "@/lib/permissions";
+import { crewHasLeft, type CrewTenure } from "@/lib/crew-access";
 
 export type ProfileWithPermissions = Profile & {
   permissions: string[];
+  /** The user is a crew who has left (resigned / inactive): no app access any more. */
+  crewLeft?: boolean;
   /** Non-null when a Super admin is previewing the app as another role. */
   viewingAsRole?: string | null;
 };
@@ -66,6 +69,21 @@ export const getRealProfile = cache(async (): Promise<ProfileWithPermissions | n
 
   const profile = profileData as Profile;
   const permissions = await getPermissionsForRole(profile.role);
+
+  // A crew who has left stays in the crew directory but is no longer a user:
+  // drop both apps so every layout shows the no-access screen (lib/crew-access).
+  if (!profile.is_owner) {
+    const { data: crew } = await supabase
+      .from("employees")
+      .select("active,inactive_date,termination_date,last_day")
+      .eq("user_id", userId)
+      .is("deleted_at", null)
+      .maybeSingle();
+    if (crew && crewHasLeft(crew as CrewTenure)) {
+      return { ...profile, permissions: [], access_backoffice: false, access_crew: false, crewLeft: true };
+    }
+  }
+
   return { ...profile, permissions };
 });
 

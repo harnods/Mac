@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import {
+  Badge,
   Banner,
   Button,
   ButtonGroup,
@@ -23,7 +24,9 @@ import {
   TableRow,
   Tag,
   Text,
+  TextLink,
   Toggle,
+  badgeColor,
   toast,
 } from "@/pixel";
 import type { RoleWithPermissions, UserWithRole } from "@/app/actions/permissions";
@@ -141,6 +144,7 @@ export function UsersRoleTable({ roles, users: initialUsers, currentUserId }: Pr
           <TableHead>
             <TableRow>
               <TableHeaderCell>Name</TableHeaderCell>
+              <TableHeaderCell>Crew</TableHeaderCell>
               <TableHeaderCell>Last login</TableHeaderCell>
               <TableHeaderCell>App access</TableHeaderCell>
               <TableHeaderCell>Role</TableHeaderCell>
@@ -164,6 +168,19 @@ export function UsersRoleTable({ roles, users: initialUsers, currentUserId }: Pr
                       {user.email}
                     </Text>
                   </TableCell>
+                  <TableCell>
+                    {/* Every crew is a user; a user is crew only when linked to a crew record. */}
+                    {user.crew ? (
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                        <TextLink href={`/hr/crew/${user.crew.id}`}>{user.crew.name}</TextLink>
+                        {user.crew.left && <Badge color={badgeColor("inactive")}>Left</Badge>}
+                      </span>
+                    ) : (
+                      <Text as="span" style={{ color: "var(--mp-colors-text-secondary)" }}>
+                        Not crew
+                      </Text>
+                    )}
+                  </TableCell>
                   <TableCell className="pxl-datatable__td--nowrap">
                     {user.last_sign_in_at ? formatDateTime(user.last_sign_in_at) : "Never"}
                   </TableCell>
@@ -180,7 +197,8 @@ export function UsersRoleTable({ roles, users: initialUsers, currentUserId }: Pr
                       <Checkbox
                         label="Crew app"
                         checked={user.access_crew}
-                        disabled={isPending}
+                        // The crew app is for crew: a user who isn't crew can only lose it.
+                        disabled={isPending || (!user.crew && !user.access_crew)}
                         onChange={(e) =>
                           handleAccessChange(user, { backoffice: user.access_backoffice, crew: e.target.checked })
                         }

@@ -49,6 +49,7 @@ type Props = {
 };
 
 type FieldKey =
+  | "loginEmail"
   | "name"
   | "email"
   | "phone"
@@ -184,6 +185,9 @@ export function EmployeeForm({
     if (!jobPositionId) next.jobPosition = "You must select job position";
     if (!jobLevelId) next.jobLevel = "You must select job level";
     if (!employmentStatusId) next.employmentStatus = "You must select employment status";
+    // Every crew is a user: a new crew needs a login.
+    if (!isEdit && !loginEmail.trim()) next.loginEmail = "You must fill in login email";
+    else if (!isEdit && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(loginEmail.trim())) next.loginEmail = "Enter a valid email";
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
@@ -420,14 +424,21 @@ export function EmployeeForm({
           <FormControl
             label="Login email"
             htmlFor="login-email"
-            helpText="Opsional — email untuk login crew di me.machimoto.cafe. Password awal crew-2026, wajib diganti saat login pertama. Bisa diisi belakangan dari halaman detail crew."
+            isRequired
+            isInvalid={!!errors.loginEmail}
+            errorMessage={errors.loginEmail}
+            helpText="Every crew is a user: they sign in to me.machimoto.cafe with this email. First password crew-2026, changed on first login."
           >
             <Input
               id="login-email"
               type="email"
               value={loginEmail}
               isFullWidth
-              onChange={(e) => setLoginEmail(e.target.value)}
+              isInvalid={!!errors.loginEmail}
+              onChange={(e) => {
+                setLoginEmail(e.target.value);
+                clearError("loginEmail");
+              }}
             />
           </FormControl>
         </FormSection>

@@ -72,6 +72,7 @@ export default async function CandidateDetailPage({ params }: { params: Promise<
             candidateId={c.id}
             openingId={id}
             name={c.name}
+            email={c.email}
             currentPositionId={id}
             positions={positions.map((p) => ({ id: p.id, name: p.name }))}
             stage={c.stage}

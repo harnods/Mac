@@ -175,7 +175,9 @@ export async function createEmployee(input: unknown): Promise<ActionResult> {
   const loginEmail = d.login_email ? d.login_email.trim().toLowerCase() : "";
   const supabase = await createClient();
 
-  if (loginEmail) {
+  // Every crew is a user (lib/crew-access): a new crew comes with a login.
+  if (!loginEmail) return { ok: false, error: "You must fill in login email" };
+  {
     const { data: existing } = await serviceClient().from("profiles").select("id").eq("email", loginEmail).maybeSingle();
     if (existing) return { ok: false, error: "That login email is already in use." };
   }
@@ -332,20 +334,11 @@ export async function deleteEmployee(id: string): Promise<ActionResult> {
 
   const supabase = await createClient();
 
-  // Block deletion of account owners
   const { data: emp } = await supabase
     .from("employees")
     .select("user_id")
     .eq("id", id)
     .maybeSingle();
-  if (emp?.user_id) {
-    const { data: linkedProfile } = await supabase
-      .from("profiles")
-      .select("is_owner")
-      .eq("id", emp.user_id)
-      .maybeSingle();
-    if (linkedProfile?.is_owner) return { ok: false, error: "Cannot delete the account owner." };
-  }
 
   const { error } = await supabase
     .from("employees")
@@ -353,7 +346,16 @@ export async function deleteEmployee(id: string): Promise<ActionResult> {
     .eq("id", id);
 
   if (error) return { ok: false, error: error.message };
+
+  // Removing someone from crew keeps their user (lib/crew-access): e.g. an
+  // "Admin bar" account that was set up as crew. They lose the crew app, which
+  // is only for crew; back-office access, if any, stays.
+  if (emp?.user_id) {
+    await serviceClient().from("profiles").update({ access_crew: false }).eq("id", emp.user_id);
+  }
+
   revalidatePath("/hr", "layout");
+  revalidatePath("/hr/settings", "layout");
   return { ok: true };
 }
 
