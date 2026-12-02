@@ -123,7 +123,7 @@ export default async function EmployeeDetailPage({
       title={emp.name}
       breadcrumb={[{ label: "Crew", href: "/hr/crew" }]}
       leading={<Avatar src={emp.photo_url ?? undefined} alt={emp.name} fallback={emp.name} size="lg" />}
-      titleAdornment={<Badge color={badgeColor(status.key)}>{status.label}</Badge>}
+      titleAdornment={<Badge variant="additionalInformation" color={badgeColor(status.key)}>{status.label}</Badge>}
       actions={
         <>
           <CrewSwitcher currentId={id} name={emp.name} crew={crewOptions} />

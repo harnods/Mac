@@ -66,7 +66,7 @@ export default async function PrepOrderDetailPage({
     <Page
       title={`Prep order ${formatId(id)}`}
       breadcrumb={[{ label: "Prep orders", href: "/prep-orders" }]}
-      titleAdornment={<PrepStatusBadge status={order.status} />}
+      titleAdornment={<PrepStatusBadge variant="additionalInformation" status={order.status} />}
     >
       <DetailBody>
         <SummaryGrid>

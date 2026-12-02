@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { Badge, ContentList, Text, badgeColor } from "@/pixel";
+import { Badge, ContentList, Text, badgeColor, type BadgeVariant } from "@/pixel";
 
 /*
  * Small Pixel building blocks shared by the stock and prep-order pages: the
@@ -16,8 +16,9 @@ const COUNT_STATUS_LABEL: Record<CountStatus, string> = {
 };
 
 /** A stock count's status (stock counts and daily counts share the set). */
-export function CountStatusBadge({ status }: { status: CountStatus }) {
-  return <Badge color={badgeColor(status)}>{COUNT_STATUS_LABEL[status] ?? status}</Badge>;
+/** `variant="additionalInformation"` beside a page title; the table look otherwise. */
+export function CountStatusBadge({ status, variant }: { status: CountStatus; variant?: BadgeVariant }) {
+  return <Badge variant={variant} color={badgeColor(status)}>{COUNT_STATUS_LABEL[status] ?? status}</Badge>;
 }
 
 const PREP_STATUS_LABEL: Record<string, string> = {
@@ -27,9 +28,9 @@ const PREP_STATUS_LABEL: Record<string, string> = {
 };
 
 /** A prep order's status. */
-export function PrepStatusBadge({ status }: { status: string }) {
+export function PrepStatusBadge({ status, variant }: { status: string; variant?: BadgeVariant }) {
   const known = status in PREP_STATUS_LABEL ? status : "pending";
-  return <Badge color={badgeColor(known)}>{PREP_STATUS_LABEL[known]}</Badge>;
+  return <Badge variant={variant} color={badgeColor(known)}>{PREP_STATUS_LABEL[known]}</Badge>;
 }
 
 /** Item type labels used across the count pages. */

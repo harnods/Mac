@@ -176,7 +176,7 @@ export default async function ItemDetailPage({
           <Avatar src={item.image_url ?? undefined} alt={item.name} fallback={item.name} size="lg" />
         ) : undefined
       }
-      titleAdornment={item.status === "draft" ? <Badge color={badgeColor("draft")}>Draft</Badge> : undefined}
+      titleAdornment={item.status === "draft" ? <Badge variant="additionalInformation" color={badgeColor("draft")}>Draft</Badge> : undefined}
       actions={
         isAdmin ? (
           <ItemDetailActions

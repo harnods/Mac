@@ -137,9 +137,9 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
       title="Payroll"
       titleAdornment={
         run?.status === "draft" ? (
-          <Badge color={badgeColor("preview")}>Preview</Badge>
+          <Badge variant="additionalInformation" color={badgeColor("preview")}>Preview</Badge>
         ) : run?.status === "finalized" ? (
-          <Badge color={badgeColor("finalized")}>Confirmed</Badge>
+          <Badge variant="additionalInformation" color={badgeColor("finalized")}>Confirmed</Badge>
         ) : undefined
       }
       actions={

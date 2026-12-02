@@ -81,7 +81,7 @@ with `pxl-datatable__sub`. Empty: `EmptyState` — first run "No {entities}" /
 "No results found" + secondary "Clear all filters" (`href` = the bare list path).
 
 **Detail** (`details-page-format.md`): breadcrumb = the list; title = the record;
-`titleAdornment` = status `Badge`; `actions` = `ActionsMenu` (Edit, status
+`titleAdornment` = status `Badge variant="additionalInformation"` (solid; tables keep the default `tableStatus` look); `actions` = `ActionsMenu` (Edit, status
 changes, Delete last → `DeleteConfirmModal`). Body: `DetailBody` →
 `DetailSection` (h2) → `InfoList` rows; related records in `Tabs` with Pixel
 tables. Transaction records follow the transaction layout (summary grid, line

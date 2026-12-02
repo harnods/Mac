@@ -86,7 +86,7 @@ export default async function DailyStockCountDetailPage({
     <Page
       title={`Daily stock count ${formatDate(count.count_date)}`}
       breadcrumb={[{ label: "Daily stock count", href: "/stock/daily-counts" }]}
-      titleAdornment={<CountStatusBadge status={count.status} />}
+      titleAdornment={<CountStatusBadge variant="additionalInformation" status={count.status} />}
     >
       <DetailBody>
         {items.length === 0 ? (

@@ -65,7 +65,7 @@ export default async function CandidateDetailPage({ params }: { params: Promise<
         { label: data.positionName, href: `/hr/recruitment/${id}` },
       ]}
       leading={<Avatar src={c.photo_url ?? undefined} alt={c.name} fallback={c.name} size="lg" />}
-      titleAdornment={<Badge color={badgeColor(c.stage)}>{HIRING_STAGE_LABEL[c.stage]}</Badge>}
+      titleAdornment={<Badge variant="additionalInformation" color={badgeColor(c.stage)}>{HIRING_STAGE_LABEL[c.stage]}</Badge>}
       actions={
         canWrite ? (
           <CandidateActions

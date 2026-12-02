@@ -104,7 +104,7 @@ export default async function StockCountDetailPage({
     <Page
       title={`Stock count ${formatId(count.id)}`}
       breadcrumb={[{ label: "Stock counts", href: "/stock/counts" }]}
-      titleAdornment={<CountStatusBadge status={count.status} />}
+      titleAdornment={<CountStatusBadge variant="additionalInformation" status={count.status} />}
     >
       <DetailBody>
         {items.length === 0 ? (

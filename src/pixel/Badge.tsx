@@ -1,6 +1,20 @@
 import { type ReactNode } from 'react';
 
-export type BadgeVariant = 'solid' | 'subtle' | 'indicator';
+/**
+ * `additionalInformation` — the status beside a page title (details-page-format.md:
+ * `for="additionalInformation"`): Pixel's solid colours. `tableStatus` — a status
+ * in a table cell or list: the subtle colours (the default).
+ */
+export type BadgeVariant = 'solid' | 'subtle' | 'indicator' | 'additionalInformation' | 'tableStatus';
+
+/** What each Pixel `for` resolves to in the recipe's compoundVariants. */
+const LOOK: Record<BadgeVariant, 'solid' | 'subtle' | 'indicator'> = {
+  solid: 'solid',
+  subtle: 'subtle',
+  indicator: 'indicator',
+  additionalInformation: 'solid',
+  tableStatus: 'subtle',
+};
 export type BadgeColor = 'information' | 'completed' | 'warning' | 'critical' | 'announcement';
 
 export interface BadgeProps {
@@ -26,10 +40,11 @@ export function Badge({
   className,
   children,
 }: BadgeProps) {
-  const classes = ['pxl-badge', `pxl-badge--${variant}`, `pxl-badge--${color}`, className]
+  const look = LOOK[variant];
+  const classes = ['pxl-badge', `pxl-badge--${look}`, `pxl-badge--${color}`, className]
     .filter(Boolean)
     .join(' ');
-  if (variant === 'indicator') {
+  if (look === 'indicator') {
     return <span className={classes} aria-hidden="true" />;
   }
   return <span className={classes}>{children}</span>;

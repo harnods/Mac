@@ -28,7 +28,7 @@ export default async function PayrollComponentDetailPage({
     <Page
       title={component.name}
       breadcrumb={[{ label: "Payroll components", href: "/hr/allowances" }]}
-      titleAdornment={component.is_default ? <Badge color={badgeColor("default")}>Default</Badge> : undefined}
+      titleAdornment={component.is_default ? <Badge variant="additionalInformation" color={badgeColor("default")}>Default</Badge> : undefined}
       actions={
         isAdmin ? (
           <EditPayrollComponentButton
