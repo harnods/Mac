@@ -2690,8 +2690,9 @@ html[data-color-mode='dark'] {
   font-size: var(--mp-font-sizes-md);
   line-height: 20px;
   color: var(--mp-colors-text-secondary);
-  /* No bottom padding: the tabs, and their underline, end on the line. */
-  padding: 2px 2px 0;
+  /* No bottom padding: the tabs, and their underline, end on the line. No
+     side padding: the first tab starts at the left edge (owner, 2026-12-03). */
+  padding: 2px 0 0;
   align-items: center;
   max-width: 100%;
 }
@@ -2734,6 +2735,12 @@ html[data-color-mode='dark'] {
 .pxl-tab:focus-visible {
   box-shadow: 0 0 0 2px var(--pxl-focus-ring-color);
   border-radius: var(--pxl-radius-sm);
+}
+
+/* The first tab's label starts right at the left edge: pull it back over its
+   own 4px side padding (its underline stays under the label). */
+.pxl-tab:first-child {
+  margin-left: calc(var(--mp-spacing-1) * -1);
 }
 
 .pxl-tab__border {
