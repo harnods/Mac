@@ -87,7 +87,8 @@ export const HR_MENU: MenuNode[] = [
     label: "Settings",
     icon: "settings",
     children: [
-      { label: "Roles & permissions", href: "/hr/settings/roles", also: ["/hr/settings/users"] },
+      { label: "Users", href: "/hr/settings/users" },
+      { label: "Roles & permissions", href: "/hr/settings/roles" },
       "divider",
       { label: "Job positions", href: "/hr/job-positions" },
       { label: "Job levels", href: "/hr/job-levels" },

@@ -3,7 +3,6 @@ import { can, P, PERMISSION_MODULES, PERMISSION_LABELS } from "@/lib/permissions
 import { getRolesWithPermissions, getUsersWithRoles } from "@/app/actions/permissions";
 import { EmptyState, Page } from "@/pixel";
 import { NewRoleButton, RolePermissionsEditor } from "@/components/settings/role-permissions-editor";
-import { SettingsRolesTabs } from "@/components/settings/settings-roles-tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -25,15 +24,12 @@ export default async function RolesPage() {
 
   return (
     <Page title="Roles & permissions" actions={<NewRoleButton />}>
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-6)" }}>
-        <SettingsRolesTabs />
-        <RolePermissionsEditor
-          roles={roles}
-          users={users}
-          permissionModules={PERMISSION_MODULES}
-          permissionLabels={PERMISSION_LABELS}
-        />
-      </div>
+      <RolePermissionsEditor
+        roles={roles}
+        users={users}
+        permissionModules={PERMISSION_MODULES}
+        permissionLabels={PERMISSION_LABELS}
+      />
     </Page>
   );
 }

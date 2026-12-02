@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   Badge,
   Banner,
@@ -8,6 +9,7 @@ import {
   ButtonGroup,
   Checkbox,
   EmptyState,
+  FilterBar,
   Modal,
   ModalBody,
   ModalCloseButton,
@@ -25,6 +27,10 @@ import {
   Tag,
   Text,
   TextLink,
+  UrlFilterSelect,
+  UrlPagination,
+  UrlSearchInput,
+  parsePageSize,
   Toggle,
   badgeColor,
   toast,
@@ -129,6 +135,23 @@ export function UsersRoleTable({ roles, users: initialUsers, currentUserId }: Pr
 
   const roleOptions = roles.map((r) => ({ value: r.name, label: roleLabel(r.name) }));
 
+  // Filter bar + pager (index-page-format.md), kept in the URL like every list.
+  const params = useSearchParams();
+  const q = (params.get("q") ?? "").trim().toLowerCase();
+  const roleFilter = params.get("role");
+  const crewFilter = params.get("crew");
+  const perPage = parsePageSize(params.get("size") ?? undefined);
+  const filtered = users.filter(
+    (u) =>
+      (!q || (u.full_name ?? "").toLowerCase().includes(q) || u.email.toLowerCase().includes(q)) &&
+      (!roleFilter || u.role === roleFilter) &&
+      (!crewFilter || (crewFilter === "crew" ? !!u.crew : !u.crew)),
+  );
+  const pageCount = Math.max(1, Math.ceil(filtered.length / perPage));
+  const page = Math.min(Math.max(1, Number(params.get("page")) || 1), pageCount);
+  const shown = filtered.slice((page - 1) * perPage, page * perPage);
+  const isFiltered = !!(q || roleFilter || crewFilter);
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
       {error && (
@@ -137,8 +160,39 @@ export function UsersRoleTable({ roles, users: initialUsers, currentUserId }: Pr
         </Banner>
       )}
 
+      {users.length > 0 && (
+        <FilterBar
+          left={
+            <>
+              <UrlFilterSelect param="role" placeholder="Role" options={roleOptions} />
+              <UrlFilterSelect
+                param="crew"
+                placeholder="Crew"
+                isSearchable={false}
+                options={[
+                  { value: "crew", label: "Crew" },
+                  { value: "not-crew", label: "Not crew" },
+                ]}
+              />
+            </>
+          }
+          right={<UrlSearchInput label="Search users" />}
+        />
+      )}
+
       {users.length === 0 ? (
         <EmptyState title="No users" description="Users will appear here." />
+      ) : filtered.length === 0 && isFiltered ? (
+        <EmptyState
+          inline
+          title="No results found"
+          description="Try another search or filter."
+          action={
+            <Button variant="secondary" href="/hr/settings/users">
+              Clear all filters
+            </Button>
+          }
+        />
       ) : (
         <Table>
           <TableHead>
@@ -152,7 +206,7 @@ export function UsersRoleTable({ roles, users: initialUsers, currentUserId }: Pr
             </TableRow>
           </TableHead>
           <TableBody>
-            {users.map((user) => {
+            {shown.map((user) => {
               const lockBackoffice = user.is_owner || user.id === currentUserId;
               const canRevoke = !user.is_owner && user.id !== currentUserId;
               return (
@@ -235,6 +289,8 @@ export function UsersRoleTable({ roles, users: initialUsers, currentUserId }: Pr
           </TableBody>
         </Table>
       )}
+
+      {filtered.length > 0 && <UrlPagination page={page} total={filtered.length} perPage={perPage} />}
 
       {/* Reset password: confirm, then show the temporary password. */}
       <Modal isOpen={resetTarget !== null} onClose={() => setResetTarget(null)} size="md">
