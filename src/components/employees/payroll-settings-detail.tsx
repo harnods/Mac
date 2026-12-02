@@ -70,10 +70,10 @@ export function PayrollSettingsDetail({
         <InfoList
           rows={[
             {
-              label: "Payroll cutoff",
+              label: "Cutoff start day",
               value: current ? (
                 <WithHint
-                  value={`${ordinal(current.cutoff_start_day)} – ${ordinal(current.cutoff_end_day)}`}
+                  value={ordinal(current.cutoff_start_day)}
                   hint={`Each period runs from the ${ordinal(current.cutoff_start_day)} to the ${ordinal(current.cutoff_end_day)} of the next month.`}
                 />
               ) : null,
@@ -115,7 +115,7 @@ export function PayrollSettingsDetail({
           <TableHead>
             <TableRow>
               <TableHeaderCell>Effective date</TableHeaderCell>
-              <TableHeaderCell>Cutoff</TableHeaderCell>
+              <TableHeaderCell>Cutoff start day</TableHeaderCell>
               <TableHeaderCell>Payday</TableHeaderCell>
               <TableHeaderCell>Absence deduction</TableHeaderCell>
               <TableHeaderCell>Status</TableHeaderCell>
@@ -133,7 +133,7 @@ export function PayrollSettingsDetail({
                   {row.end ? `${formatDate(row.start)} – ${formatDate(row.end)}` : formatDate(row.start)}
                 </TableCell>
                 <TableCell>
-                  {ordinal(row.version.cutoff_start_day)}–{ordinal(row.version.cutoff_end_day)}
+                  {ordinal(row.version.cutoff_start_day)}
                 </TableCell>
                 <TableCell>{ordinal(row.version.payday)}</TableCell>
                 <TableCell>{row.version.deduct_absence_from_salary ? "On" : "Off"}</TableCell>
