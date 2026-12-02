@@ -10,7 +10,6 @@ export type PayslipPdfData = {
   crew: { name: string; position: string | null; department: string | null; bank: string | null };
   presentDays: number;
   workingDays: number;
-  dayOffDays: number;
   overtimeHours: number;
   earnings: { label: string; detail: string | null; amount: number }[];
   deductions: { label: string; detail: string | null; amount: number }[];
@@ -93,7 +92,7 @@ export async function buildPayslipPdf(d: PayslipPdfData): Promise<Uint8Array> {
   y -= 36;
   fact("Bank account", d.crew.bank ?? "-", M, y);
   fact("Present", `${d.presentDays}/${d.workingDays} days`, M + 190, y);
-  fact("Day off", `${d.dayOffDays}`, M + 300, y);
+  // Day off is left out until the Time off module is reliable.
   fact("Overtime", `${d.overtimeHours} h`, M + 360, y);
   y -= 40;
 

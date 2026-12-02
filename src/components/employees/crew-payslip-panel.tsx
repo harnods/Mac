@@ -148,7 +148,8 @@ export function CrewPayslipPanel({ employeeId, payslips }: { employeeId: string;
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(6, minmax(0, 1fr))",
+            // Day off is left out until the Time off module is reliable.
+            gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
             gap: "var(--mp-spacing-5)",
           }}
         >
@@ -164,7 +165,6 @@ export function CrewPayslipPanel({ employeeId, payslips }: { employeeId: string;
             value={`${slip.present_days}/${slip.working_days}`}
             caption={`${longDate(slip.run.period_start)} – ${longDate(slip.run.period_end)}`}
           />
-          <Stat label="Day off" value={slip.day_off_days} />
           <Stat label="Overtime" value={`${slip.overtime_hours}h`} />
         </div>
       </div>

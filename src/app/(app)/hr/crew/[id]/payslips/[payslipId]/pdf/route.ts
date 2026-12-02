@@ -62,7 +62,6 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
     },
     presentDays: slip.present_days,
     workingDays: slip.working_days,
-    dayOffDays: slip.day_off_days,
     overtimeHours: Number(slip.overtime_hours),
     earnings: pick("earning"),
     deductions: pick("deduction"),
