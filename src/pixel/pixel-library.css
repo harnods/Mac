@@ -1769,6 +1769,8 @@ html[data-color-mode='dark'] {
   line-height: 0;
   font-size: var(--mp-font-sizes-md);
   font-weight: var(--mp-font-weights-regular);
+  /* A badge's label never wraps: with line-height 0 its lines would overlap. */
+  white-space: nowrap;
 }
 
 /* One badge size only. `solid` shares `subtle`'s horizontal padding

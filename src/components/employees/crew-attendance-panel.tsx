@@ -324,7 +324,7 @@ export function CrewAttendancePanel({
                     {statuses.length === 0 ? (
                       "—"
                     ) : (
-                      <span style={{ display: "inline-flex", flexWrap: "wrap", gap: "var(--mp-spacing-1)" }}>
+                      <span style={{ display: "inline-flex", gap: "var(--mp-spacing-1)", whiteSpace: "nowrap" }}>
                         {statuses.map((s) => (
                           <Badge key={s} color={badgeColor(s)}>
                             {STATUS_LABEL[s] ?? s}
