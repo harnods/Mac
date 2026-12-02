@@ -40,7 +40,7 @@ import { Plus } from "@/pixel/icons";
 import type { RoleWithPermissions } from "@/app/actions/permissions";
 import type { PERMISSION_MODULES, PERMISSION_LABELS, PermissionKey } from "@/lib/permissions";
 import { ALL_PERMISSION_KEYS, isSuperRole, roleLabel } from "@/lib/permissions";
-import { setRolePermissions, setRoleBackofficeAccess, createRole, deleteRole } from "@/app/actions/permissions";
+import { setRolePermissions, setRoleBackofficeAccess, createRole, deleteRole, renameRole } from "@/app/actions/permissions";
 
 const ROLE_NAME_MAX = 40;
 const LIST = "/hr/settings/roles";
@@ -264,14 +264,110 @@ export function RolesTable({ roles }: { roles: RoleListRow[] }) {
   );
 }
 
-/** The role page's title-bar "Actions": Delete, for a custom role nobody holds. */
+/** Rename a custom role: a one-field modal (Form.md), inline errors. */
+function RenameRoleModal({ role, open, onClose }: { role: RoleWithPermissions; open: boolean; onClose: () => void }) {
+  const router = useRouter();
+  const [name, setName] = useState(role.name);
+  const [error, setError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  function close() {
+    setName(role.name);
+    setError(null);
+    setServerError(null);
+    onClose();
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) {
+      setError("You must fill in role name");
+      return;
+    }
+    start(async () => {
+      const res = await renameRole(role.id, name);
+      if (!res.ok) {
+        if (res.field === "name") setError(res.error);
+        else setServerError(res.error);
+        return;
+      }
+      toast.success("Changes saved");
+      onClose();
+      router.refresh();
+    });
+  }
+
+  return (
+    <Modal isOpen={open} onClose={close} size="md">
+      <ModalContent>
+        <ModalHeader>
+          Edit role
+          <ModalCloseButton />
+        </ModalHeader>
+        <form onSubmit={submit} noValidate>
+          <ModalBody>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+              {serverError && <Banner variant="danger">{serverError}</Banner>}
+              <FormControl
+                label="Role name"
+                htmlFor="edit-role-name"
+                isRequired
+                maxLength={ROLE_NAME_MAX}
+                valueLength={name.length}
+                isInvalid={!!error}
+                errorMessage={error}
+              >
+                <Input
+                  id="edit-role-name"
+                  value={name}
+                  maxLength={ROLE_NAME_MAX}
+                  isInvalid={!!error}
+                  isFullWidth
+                  autoFocus
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setError(null);
+                  }}
+                />
+              </FormControl>
+            </div>
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button type="button" variant="ghost" onClick={close}>
+                Cancel
+              </Button>
+              <Button type="submit" isLoading={pending}>
+                Save changes
+              </Button>
+            </ButtonGroup>
+          </ModalFooter>
+        </form>
+      </ModalContent>
+    </Modal>
+  );
+}
+
+/**
+ * The role page's title-bar "Actions" (custom roles only): Edit (rename), then
+ * Delete — offered once nobody holds the role.
+ */
 export function RoleDetailActions({ role, userCount }: { role: RoleWithPermissions; userCount: number }) {
   const router = useRouter();
+  const [editOpen, setEditOpen] = useState(false);
   const del = useDeleteRole(() => router.push(LIST));
-  if (role.is_system || userCount > 0) return null;
+  if (role.is_system) return null;
   return (
     <>
-      <ActionsMenu variant="secondary" groups={[[{ label: "Delete", onClick: () => del.ask(role) }]]} />
+      <ActionsMenu
+        variant="secondary"
+        groups={[
+          [{ label: "Edit", onClick: () => setEditOpen(true) }],
+          [{ label: "Delete", onClick: () => del.ask(role), hidden: userCount > 0 }],
+        ]}
+      />
+      <RenameRoleModal key={role.name} role={role} open={editOpen} onClose={() => setEditOpen(false)} />
       {del.modal}
     </>
   );

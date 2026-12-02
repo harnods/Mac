@@ -128,6 +128,46 @@ export async function createRole(input: unknown): Promise<ActionResult & { id?: 
   return { ok: true, id: data.id };
 }
 
+/**
+ * Rename a custom role. Users hold a role by NAME (profiles.role), so their
+ * rows move with it. Default roles keep their names: the code relies on them.
+ */
+export async function renameRole(
+  id: string,
+  rawName: unknown,
+): Promise<{ ok: true } | { ok: false; error: string; field?: "name" }> {
+  const profile = await getCurrentProfile();
+  if (!profile) return { ok: false, error: "Not authenticated" };
+  if (!can(profile, P.SETTINGS_ROLES)) return { ok: false, error: "No permission" };
+
+  const parsed = z.string().trim().min(1, "You must fill in role name").max(40).safeParse(rawName);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message, field: "name" };
+  const name = parsed.data;
+
+  const supabase = await createClient();
+  const { data: role } = await supabase.from("roles").select("name,is_system").eq("id", id).maybeSingle();
+  if (!role) return { ok: false, error: "Role not found" };
+  if (role.is_system) return { ok: false, error: "Default roles can't be renamed." };
+  if (name === role.name) return { ok: true };
+
+  const { data: taken } = await supabase.from("roles").select("id").ilike("name", name).neq("id", id).maybeSingle();
+  if (taken) return { ok: false, error: "Another role already has this name", field: "name" };
+
+  const { error } = await supabase.from("roles").update({ name }).eq("id", id);
+  if (error) return { ok: false, error: error.message };
+
+  // Move the users holding it; put the old name back if that fails.
+  const { error: usersError } = await serviceClient().from("profiles").update({ role: name }).eq("role", role.name);
+  if (usersError) {
+    await supabase.from("roles").update({ name: role.name }).eq("id", id);
+    return { ok: false, error: usersError.message };
+  }
+
+  updateTag("role-permissions"); // the per-role permission cache is keyed by name
+  revalidatePath("/hr/settings", "layout");
+  return { ok: true };
+}
+
 export async function deleteRole(id: string): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
