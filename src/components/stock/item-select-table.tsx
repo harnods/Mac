@@ -13,6 +13,7 @@ import {
   TableHeaderCell,
   TableRow,
   Text,
+  TableSelectLead,
 } from "@/pixel";
 import { Qty } from "@/components/shared/qty";
 import { formatDateTime } from "@/lib/format";
@@ -135,15 +136,20 @@ export function ItemSelectTable({
       <Table>
         <TableHead>
           <TableRow>
-            <TableHeaderCell className="pxl-datatable__select">
-              <Checkbox
-                aria-label="Select visible items"
-                checked={allFilteredSelected}
-                isIndeterminate={!allFilteredSelected && someFilteredSelected}
-                onChange={toggleFiltered}
-              />
+            <TableHeaderCell>
+              <TableSelectLead
+                control={
+                  <Checkbox
+                    aria-label="Select visible items"
+                    checked={allFilteredSelected}
+                    isIndeterminate={!allFilteredSelected && someFilteredSelected}
+                    onChange={toggleFiltered}
+                  />
+                }
+              >
+                Item
+              </TableSelectLead>
             </TableHeaderCell>
-            <TableHeaderCell>Item</TableHeaderCell>
             <TableHeaderCell>Type</TableHeaderCell>
             <TableHeaderCell>Category</TableHeaderCell>
             <TableHeaderCell>Unit</TableHeaderCell>
@@ -154,16 +160,20 @@ export function ItemSelectTable({
         <TableBody>
           {filteredItems.map((item) => (
             <TableRow key={item.id} selected={selected.has(item.id)}>
-              <TableCell className="pxl-datatable__select">
-                <Checkbox
-                  aria-label={`Select ${item.name}`}
-                  checked={selected.has(item.id)}
-                  onChange={() => toggleItem(item.id)}
-                />
-              </TableCell>
               <TableCell>
-                <span style={{ display: "block" }}>{item.name}</span>
-                {item.brand && <SubLine>{item.brand}</SubLine>}
+                <TableSelectLead
+                  align="top"
+                  control={
+                    <Checkbox
+                      aria-label={`Select ${item.name}`}
+                      checked={selected.has(item.id)}
+                      onChange={() => toggleItem(item.id)}
+                    />
+                  }
+                >
+                  <span style={{ display: "block" }}>{item.name}</span>
+                  {item.brand && <SubLine>{item.brand}</SubLine>}
+                </TableSelectLead>
               </TableCell>
               <TableCell>{ITEM_TYPE_LABEL[item.type] ?? item.type}</TableCell>
               <TableCell>{item.categories?.name ?? <Muted>Uncategorized</Muted>}</TableCell>

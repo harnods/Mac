@@ -150,6 +150,32 @@ export function TableCell({ children, className, align = 'left', ...rest }: Tabl
   );
 }
 
+/**
+ * A row-select checkbox (or the header's select-all) as part of the first
+ * cell, before its content: tables have no column of their own for the
+ * checkbox. Clicks on the checkbox don't reach a clickable row.
+ */
+export function TableSelectLead({
+  control,
+  align = 'center',
+  children,
+}: {
+  control?: ReactNode;
+  /** `top`: on the first line, for content of two lines (a name over a caption). */
+  align?: 'center' | 'top';
+  children: ReactNode;
+}) {
+  if (!control) return <>{children}</>;
+  return (
+    <span className="pxl-datatable__lead" data-align={align}>
+      <span className="pxl-datatable__lead-control" onClick={(e) => e.stopPropagation()}>
+        {control}
+      </span>
+      <span className="pxl-datatable__lead-body">{children}</span>
+    </span>
+  );
+}
+
 const SORT_LABELS: Record<TableSortType, { asc: string; desc: string }> = {
   text: { asc: 'A – Z', desc: 'Z – A' },
   number: { asc: 'Low to high', desc: 'High to low' },

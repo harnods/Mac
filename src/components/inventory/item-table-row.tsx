@@ -3,7 +3,7 @@
 import { useState, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Avatar,
+  TableSelectLead,
   Badge,
   Button,
   Icon,
@@ -29,6 +29,7 @@ import { ItemDeleteDialog } from "@/components/inventory/item-delete-dialog";
 import { QuickAdjustDialog } from "@/components/inventory/quick-adjust-dialog";
 import { QtyText } from "@/components/shared/qty-text";
 import type { ItemWithCategory, UnitCode } from "@/lib/supabase/types";
+import { ItemThumb } from "@/components/inventory/item-thumb";
 
 const stop = (e: MouseEvent) => e.stopPropagation();
 
@@ -56,7 +57,7 @@ export function ItemTableRow({
   onToggleSelect,
   hasRecipe,
   onAddSupplier,
-  selectCell,
+  select,
 }: {
   /** When set, the actions menu shows "Add supplier" (ingredients only). */
   onAddSupplier?: () => void;
@@ -85,7 +86,8 @@ export function ItemTableRow({
   onToggleSelect?: () => void;
   hasRecipe?: boolean;
   /** The leading checkbox cell, drawn by the table (bulk select). */
-  selectCell?: React.ReactNode;
+  /** The row's select checkbox (bulk select), drawn inside the first cell. */
+  select?: React.ReactNode;
 }) {
   const router = useRouter();
   // Auto-show large stock in the bigger unit (1000+ g → kg, 1000+ ml → l).
@@ -131,27 +133,25 @@ export function ItemTableRow({
           `interactive` when the row is the target). Cells with their own
           controls stop the click. */}
       <TableRow interactive selected={isSelected} onClick={() => router.push(href)}>
-        {onToggleSelect && selectCell}
-        {showPhoto && (
-          <TableCell>
-            <Avatar src={item.image_url ?? undefined} alt={item.name} fallback={item.name} size="md" />
-          </TableCell>
-        )}
         <TableCell>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
-            <TextLink
-              href={href}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                e.preventDefault();
-                router.push(href);
-              }}
-            >
-              {item.name}
-            </TextLink>
-            {isDraft && <Badge color={badgeColor("draft")}>Draft</Badge>}
-          </span>
+          {/* First cell: the select checkbox, the photo, then the name. */}
+          <TableSelectLead control={onToggleSelect ? select : undefined}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-3)" }}>
+              {showPhoto && <ItemThumb src={item.image_url} name={item.name} />}
+              <TextLink
+                href={href}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                  e.preventDefault();
+                  router.push(href);
+                }}
+              >
+                {item.name}
+              </TextLink>
+              {isDraft && <Badge color={badgeColor("draft")}>Draft</Badge>}
+            </span>
+          </TableSelectLead>
         </TableCell>
         {showBrand && <TableCell>{item.brand ?? "—"}</TableCell>}
         {showCategory && <TableCell>{item.categories?.name ?? "—"}</TableCell>}

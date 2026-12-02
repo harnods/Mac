@@ -211,6 +211,7 @@ export {
   TableSortHeader,
   TableBulkBar,
   TableSkeleton,
+  TableSelectLead,
 } from './Table';
 export type {
   TableProps,

@@ -6219,6 +6219,28 @@ button.pxl-upload-list__name:hover {
 }
 
 /* Leading checkbox cell: hugs its control, top-aligned to the first text line. */
+/* TableSelectLead: the select checkbox inside the first cell, 12px before
+   the content and centred on it (a one-line name, or a photo and name). */
+.pxl-datatable__lead {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mp-spacing-3);
+}
+.pxl-datatable__lead[data-align='top'] {
+  align-items: flex-start;
+}
+.pxl-datatable__lead-control {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+}
+.pxl-datatable__th .pxl-datatable__lead-control {
+  height: 16px;
+}
+.pxl-datatable__lead-body {
+  min-width: 0;
+}
+
 .pxl-datatable__select {
   width: 1%;
   white-space: nowrap;

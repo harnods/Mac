@@ -71,8 +71,10 @@ has optional columns, then `UrlSearchInput`), then the Pixel `Table`
 (`TableHead/TableBody/TableRow/TableHeaderCell/TableCell`), then `UrlPagination`
 for server-paginated lists (`parsePageSize` from `@/pixel`). Numeric columns
 `align="right"` on header and cell. `TableRow interactive` only when the whole
-row navigates (cells with controls stop propagation). Bulk select: leading
-`Checkbox` column (`className="pxl-datatable__select"`) and the header row
+row navigates (cells with controls stop propagation). Bulk select: the
+`Checkbox` is part of the first cell, never a column of its own
+(`TableSelectLead control={<Checkbox …/>}` in the first header cell and each
+row's first cell; `align="top"` for two-line content), and the header row
 swapped for `TableBulkBar` with a `size="sm"` secondary "Bulk actions" Popover.
 Row menu: `RowActions` with "View details" first, destructive last. Dates
 `className="pxl-datatable__td--nowrap"`; two-line cells mark the second line

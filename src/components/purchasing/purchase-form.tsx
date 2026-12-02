@@ -37,6 +37,7 @@ import {
   Tooltip,
   badgeColor,
   toast,
+  TableSelectLead,
 } from "@/pixel";
 import { ChevronDown, Trash2 } from "@/pixel/icons";
 import { cleanDecimal } from "@/components/shared/decimal";
@@ -385,8 +386,10 @@ export function PurchaseForm({
               <Table>
                 <TableHead>
                   <TableRow>
-                    <TableHeaderCell className="pxl-datatable__select" aria-label="Select" />
-                    <TableHeaderCell>Number</TableHeaderCell>
+                    <TableHeaderCell>
+                      {/* Padded like the rows' checkbox, so Number lines up with the numbers. */}
+                      <span style={{ paddingLeft: "calc(var(--mp-sizes-4) + var(--mp-spacing-3))" }}>Number</span>
+                    </TableHeaderCell>
                     <TableHeaderCell>Request date</TableHeaderCell>
                     <TableHeaderCell>Approved date</TableHeaderCell>
                     <TableHeaderCell>Item</TableHeaderCell>
@@ -403,16 +406,20 @@ export function PurchaseForm({
                     const line = { display: "block", whiteSpace: "nowrap" } as const;
                     return (
                       <TableRow key={pr.id} interactive selected={selected} onClick={() => handlePrToggle(pr.id)}>
-                        <TableCell className="pxl-datatable__select" onClick={stop}>
-                          <Checkbox
-                            aria-label={`Select ${formatId(pr.id)}`}
-                            checked={selected}
-                            onChange={() => handlePrToggle(pr.id)}
-                          />
-                        </TableCell>
                         <TableCell className="pxl-datatable__td--nowrap">
-                          <Text as="span" style={{ display: "block" }}>{formatId(pr.id)}</Text>
-                          {pr.purchaseCount > 0 && <Badge color={badgeColor("partial")}>Partial</Badge>}
+                          <TableSelectLead
+                            align="top"
+                            control={
+                              <Checkbox
+                                aria-label={`Select ${formatId(pr.id)}`}
+                                checked={selected}
+                                onChange={() => handlePrToggle(pr.id)}
+                              />
+                            }
+                          >
+                            <Text as="span" style={{ display: "block" }}>{formatId(pr.id)}</Text>
+                            {pr.purchaseCount > 0 && <Badge color={badgeColor("partial")}>Partial</Badge>}
+                          </TableSelectLead>
                         </TableCell>
                         <TableCell className="pxl-datatable__td--nowrap">{formatDate(pr.created_at)}</TableCell>
                         <TableCell className="pxl-datatable__td--nowrap">

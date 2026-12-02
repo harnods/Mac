@@ -20,11 +20,11 @@ import {
   Table,
   TableBody,
   TableBulkBar,
-  TableCell,
   TableHead,
   TableHeaderCell,
   TableRow,
   Text,
+  TableSelectLead,
 } from "@/pixel";
 import { ChevronDown } from "@/pixel/icons";
 import { toast } from "@/pixel";
@@ -186,9 +186,7 @@ export function ItemBulkTable({
 
   // Column count, for the bulk bar's full-width header cell.
   const visibleCount = [
-    selectable,
-    showPhoto,
-    true, // name
+    true, // name (with the select checkbox and photo)
     showBrand && isVisible("brand"),
     showCategory && isVisible("category"),
     showLocation && isVisible("location"),
@@ -260,18 +258,22 @@ export function ItemBulkTable({
               </TableHeaderCell>
             ) : (
               <>
-                {selectable && (
-                  <TableHeaderCell className="pxl-datatable__select">
-                    <Checkbox
-                      aria-label="Select all rows"
-                      checked={allSelected}
-                      isIndeterminate={someSelected && !allSelected}
-                      onChange={toggleAll}
-                    />
-                  </TableHeaderCell>
-                )}
-                {showPhoto && <TableHeaderCell>Photo</TableHeaderCell>}
-                <TableHeaderCell>Name</TableHeaderCell>
+                <TableHeaderCell>
+                  <TableSelectLead
+                    control={
+                      selectable ? (
+                        <Checkbox
+                          aria-label="Select all rows"
+                          checked={allSelected}
+                          isIndeterminate={someSelected && !allSelected}
+                          onChange={toggleAll}
+                        />
+                      ) : undefined
+                    }
+                  >
+                    Name
+                  </TableSelectLead>
+                </TableHeaderCell>
                 {showBrand && isVisible("brand") && <TableHeaderCell>Brand</TableHeaderCell>}
                 {showCategory && isVisible("category") && <TableHeaderCell>Category</TableHeaderCell>}
                 {showLocation && isVisible("location") && <TableHeaderCell>Location</TableHeaderCell>}
@@ -316,14 +318,12 @@ export function ItemBulkTable({
               showLastUpdated={isVisible("lastUpdated")}
               isSelected={selected.has(item.id)}
               onToggleSelect={selectable ? () => toggleOne(item.id) : undefined}
-              selectCell={
-                <TableCell className="pxl-datatable__select" onClick={(e) => e.stopPropagation()}>
-                  <Checkbox
-                    aria-label={`Select ${item.name}`}
-                    checked={selected.has(item.id)}
-                    onChange={() => toggleOne(item.id)}
-                  />
-                </TableCell>
+              select={
+                <Checkbox
+                  aria-label={`Select ${item.name}`}
+                  checked={selected.has(item.id)}
+                  onChange={() => toggleOne(item.id)}
+                />
               }
               hasRecipe={linkedRecipeProductIds ? linkedRecipeProductIds.has(item.id) : undefined}
               onAddSupplier={suppliers && canEdit ? () => setSupplierTarget({ ids: [item.id], bulk: false }) : undefined}

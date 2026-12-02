@@ -19,12 +19,12 @@ import {
   Table,
   TableBody,
   TableBulkBar,
-  TableCell,
   TableHead,
   TableHeaderCell,
   TableRow,
   Text,
   toast,
+  TableSelectLead,
 } from "@/pixel";
 import { ChevronDown } from "@/pixel/icons";
 import { RecipeTableRowClient } from "./recipe-table-row";
@@ -131,8 +131,7 @@ export function RecipeBulkTable({ recipes, canEdit, canDelete }: Props) {
   }
 
   const visibleCount = [
-    selectable,
-    true, // name
+    true, // name (with the select checkbox)
     isVisible("type"),
     isVisible("category"),
     isVisible("ingredients"),
@@ -207,8 +206,9 @@ export function RecipeBulkTable({ recipes, canEdit, canDelete }: Props) {
               </TableHeaderCell>
             ) : (
               <>
-                {selectable && <TableHeaderCell className="pxl-datatable__select">{selectAll}</TableHeaderCell>}
-                <TableHeaderCell>Name</TableHeaderCell>
+                <TableHeaderCell>
+                  <TableSelectLead control={selectable ? selectAll : undefined}>Name</TableSelectLead>
+                </TableHeaderCell>
                 {isVisible("type") && <TableHeaderCell>Type</TableHeaderCell>}
                 {isVisible("category") && <TableHeaderCell>Category</TableHeaderCell>}
                 {isVisible("ingredients") && <TableHeaderCell align="right">Ingredients</TableHeaderCell>}
@@ -232,15 +232,13 @@ export function RecipeBulkTable({ recipes, canEdit, canDelete }: Props) {
               canEdit={canEdit}
               canDelete={canDelete}
               isSelected={selected.has(r.id)}
-              selectCell={
+              select={
                 selectable ? (
-                  <TableCell className="pxl-datatable__select" onClick={(e) => e.stopPropagation()}>
-                    <Checkbox
-                      aria-label={`Select ${r.name}`}
-                      checked={selected.has(r.id)}
-                      onChange={() => toggleOne(r.id)}
-                    />
-                  </TableCell>
+                  <Checkbox
+                    aria-label={`Select ${r.name}`}
+                    checked={selected.has(r.id)}
+                    onChange={() => toggleOne(r.id)}
+                  />
                 ) : undefined
               }
               showType={isVisible("type")}

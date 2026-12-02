@@ -1,0 +1,18 @@
+import { Avatar } from "@/pixel";
+import { Image } from "@/pixel/icons";
+
+/**
+ * An item's photo (products, prep items for sale). Without one: a gray
+ * placeholder with an image icon, never initials.
+ */
+export function ItemThumb({ src, name, size = "lg" }: { src: string | null | undefined; name: string; size?: "md" | "lg" | "xl" }) {
+  return (
+    <Avatar
+      src={src ?? undefined}
+      alt={name}
+      icon={<Image size={size === "xl" ? 24 : 16} aria-hidden="true" />}
+      color="gray"
+      size={size}
+    />
+  );
+}

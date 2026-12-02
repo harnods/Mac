@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { RowActions, TableCell, TableRow, Text, TextLink } from "@/pixel";
+import { TableSelectLead, RowActions, TableCell, TableRow, Text, TextLink } from "@/pixel";
 import { formatDate, updaterName } from "@/lib/format";
 import { RecipeDeleteDialog } from "./recipe-delete-dialog";
 import type { Updater } from "@/lib/supabase/types";
@@ -20,8 +20,8 @@ type Props = {
   /** Delete in the row menu. */
   canDelete: boolean;
   isSelected?: boolean;
-  /** The leading checkbox cell, drawn by the table (bulk select). */
-  selectCell?: ReactNode;
+  /** The row's select checkbox (bulk select), drawn inside the first cell. */
+  select?: ReactNode;
   showType?: boolean;
   showCategory?: boolean;
   showIngredients?: boolean;
@@ -29,7 +29,7 @@ type Props = {
 };
 
 export function RecipeTableRowClient({
-  id, name, productType, station, ingredientCount, updatedAt, updater, canEdit, canDelete, isSelected = false, selectCell,
+  id, name, productType, station, ingredientCount, updatedAt, updater, canEdit, canDelete, isSelected = false, select,
   showType = true, showCategory = true, showIngredients = true, showLastUpdated = true,
 }: Props) {
   const router = useRouter();
@@ -46,19 +46,20 @@ export function RecipeTableRowClient({
     <>
       {/* The whole row opens the recipe; cells with their own controls stop the click. */}
       <TableRow interactive selected={isSelected} onClick={() => router.push(href)}>
-        {selectCell}
         <TableCell>
-          <TextLink
-            href={href}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-              e.preventDefault();
-              router.push(href);
-            }}
-          >
-            {name}
-          </TextLink>
+          <TableSelectLead control={select}>
+            <TextLink
+              href={href}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                e.preventDefault();
+                router.push(href);
+              }}
+            >
+              {name}
+            </TextLink>
+          </TableSelectLead>
         </TableCell>
         {showType && <TableCell>{typeLabel ?? "—"}</TableCell>}
         {showCategory && <TableCell>{station ? (station === "bar" ? "Bar" : "Kitchen") : "—"}</TableCell>}
