@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useState, useTransition, type FormEvent, Fragment } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Divider,
   Banner,
   Button,
   Checkbox,
@@ -516,18 +517,20 @@ export function EmployeeForm({
               const unit = row.rate_unit ?? "month";
               const componentName = addableAllowances.find((a) => a.id === row.allowance_id)?.name ?? "component";
               return (
-                <div key={i} style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
-                  {/* The select takes half the form (3 of 6 columns), like Amount
-                      below; the remove button sits right after it. */}
+                <Fragment key={i}>
+                  {i > 0 && <Divider />}
+                  {/* One component, all within half the form (3 of 6 columns): the
+                      select, then Amount and Rate side by side. The remove button
+                      sits just outside, to the right of the select. */}
                   <div
                     style={{
-                      display: "grid",
-                      gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                      gap: "var(--mp-spacing-2) var(--mp-spacing-6)",
-                      alignItems: "end",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "var(--mp-spacing-3)",
+                      width: "calc((100% - var(--mp-spacing-6)) / 2)",
                     }}
                   >
-                    <div style={{ minWidth: 0 }}>
+                    <div style={{ position: "relative" }}>
                       <FormControl label={`Component ${i + 1}`} htmlFor={`component-${i}`}>
                         <Select
                           id={`component-${i}`}
@@ -541,67 +544,66 @@ export function EmployeeForm({
                           }))}
                         />
                       </FormControl>
+                      <div style={{ position: "absolute", bottom: 0, left: "calc(100% + var(--mp-spacing-2))" }}>
+                        <Tooltip content="Remove component">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            iconOnly
+                            aria-label={`Remove ${componentName}`}
+                            onClick={() => setAllowanceRows((rows) => rows.filter((_, j) => j !== i))}
+                          >
+                            <Icon size="sm">
+                              <Trash2 />
+                            </Icon>
+                          </Button>
+                        </Tooltip>
+                      </div>
                     </div>
-                    {/* 8px after the select (the grid gap is 24px). */}
-                    <div style={{ marginLeft: "calc(var(--mp-spacing-4) * -1)" }}>
-                      <Tooltip content="Remove component">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          iconOnly
-                          aria-label={`Remove ${componentName}`}
-                          onClick={() => setAllowanceRows((rows) => rows.filter((_, j) => j !== i))}
-                        >
-                          <Icon size="sm">
-                            <Trash2 />
-                          </Icon>
-                        </Button>
-                      </Tooltip>
-                    </div>
-                  </div>
 
-                  {isFormula ? (
-                    <Text size="body-small" style={secondary}>
-                      Auto calculated. This component has a formula, so its amount is worked out when payroll runs.
-                    </Text>
-                  ) : (
-                    <>
-                      <FormRow>
-                        <FormControl label="Amount" htmlFor={`component-${i}-amount`}>
-                          <Input
-                            id={`component-${i}-amount`}
-                            inputMode="numeric"
-                            prefix="Rp"
-                            value={String(row.amount ?? "")}
-                            isFullWidth
-                            onChange={(e) => updateRow(i, { amount: Number(cleanDecimal(e.target.value, true)) || 0 })}
+                    {isFormula ? (
+                      <Text size="body-small" style={secondary}>
+                        Auto calculated. This component has a formula, so its amount is worked out when payroll runs.
+                      </Text>
+                    ) : (
+                      <>
+                        <FormRow>
+                          <FormControl label="Amount" htmlFor={`component-${i}-amount`}>
+                            <Input
+                              id={`component-${i}-amount`}
+                              inputMode="numeric"
+                              prefix="Rp"
+                              value={String(row.amount ?? "")}
+                              isFullWidth
+                              onChange={(e) => updateRow(i, { amount: Number(cleanDecimal(e.target.value, true)) || 0 })}
+                            />
+                          </FormControl>
+                          <FormControl label="Rate" htmlFor={`component-${i}-rate`}>
+                            <Select
+                              id={`component-${i}-rate`}
+                              value={unit}
+                              isFullWidth
+                              onChange={(e) => updateRow(i, { rate_unit: e.target.value as "day" | "week" | "month" })}
+                              options={RATE_UNIT_OPTIONS}
+                            />
+                          </FormControl>
+                        </FormRow>
+                        {unit === "day" && (
+                          <Checkbox
+                            label="Per attendance"
+                            description={
+                              row.per_attendance
+                                ? "Paid only for days the crew clocked in. Absent days and day off earn nothing."
+                                : "Paid for every working day in the period, regardless of attendance."
+                            }
+                            checked={!!row.per_attendance}
+                            onChange={(e) => updateRow(i, { per_attendance: e.target.checked })}
                           />
-                        </FormControl>
-                        <FormControl label="Rate" htmlFor={`component-${i}-rate`}>
-                          <Select
-                            id={`component-${i}-rate`}
-                            value={unit}
-                            isFullWidth
-                            onChange={(e) => updateRow(i, { rate_unit: e.target.value as "day" | "week" | "month" })}
-                            options={RATE_UNIT_OPTIONS}
-                          />
-                        </FormControl>
-                      </FormRow>
-                      {unit === "day" && (
-                        <Checkbox
-                          label="Per attendance"
-                          description={
-                            row.per_attendance
-                              ? "Paid only for days the crew clocked in. Absent days and day off earn nothing."
-                              : "Paid for every working day in the period, regardless of attendance."
-                          }
-                          checked={!!row.per_attendance}
-                          onChange={(e) => updateRow(i, { per_attendance: e.target.checked })}
-                        />
-                      )}
-                    </>
-                  )}
-                </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </Fragment>
               );
             })}
             {availableToAdd.length > 0 && (
