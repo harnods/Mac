@@ -18,6 +18,7 @@ export function ItemPhotoField({
   accept = "image/png,image/jpeg,image/webp",
   helpText = "PNG, JPEG, or WebP, up to 5MB.",
   onUploadingChange,
+  compact = false,
 }: {
   imageUrl: string | null;
   onChange: (url: string | null) => void;
@@ -26,6 +27,8 @@ export function ItemPhotoField({
   accept?: string;
   helpText?: string;
   onUploadingChange?: (uploading: boolean) => void;
+  /** A fixed 120×120 photo box beside the form (like the crew photo), not a full-width dropzone. */
+  compact?: boolean;
 }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,7 +79,8 @@ export function ItemPhotoField({
         onFilesSelected={upload}
         preview={imageUrl ? { url: imageUrl, name: "Photo" } : null}
         onClearPreview={() => onChange(null)}
-        placeholder="Drag & drop a photo, or click to browse"
+        shape={compact ? "avatar" : undefined}
+        placeholder={compact ? (uploading ? "Uploading…" : "Upload photo") : "Drag & drop a photo, or click to browse"}
       />
     </FormControl>
   );

@@ -39,6 +39,9 @@ import type { SetProductEntry, ProductFormData } from "@/app/actions/inventory";
 
 const NAME_MAX = 120;
 const DESCRIPTION_MAX = 2000;
+/** Down to the first field: the section title (h2, 28px line) + its 12px gap. */
+const PHOTO_OFFSET = "calc(28px + var(--mp-spacing-3))";
+
 const STATION_OPTIONS = [
   { value: "bar", label: "Bar" },
   { value: "kitchen", label: "Kitchen" },
@@ -173,7 +176,11 @@ export function ProductForm({
     p.itemType === "prep_item" ? `${p.name} (prep)` : p.name;
 
   return (
+    // Like the crew form: the form keeps its 6 columns, the photo sits to its
+    // right, level with the first field.
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "var(--mp-spacing-8)" }}>
     <FormLayout
+      style={{ flex: "1 1 var(--form-max-width)" }}
       onSubmit={(e: FormEvent) => {
         e.preventDefault();
         handleSubmit("active");
@@ -274,16 +281,19 @@ export function ProductForm({
           )}
         </FormControl>
 
-        <ItemPhotoField
-          imageUrl={imageUrl}
-          onChange={setImageUrl}
-          folder={newItemFolder}
-          helpText="Shown on the customer order menu. PNG, JPEG, or WebP, up to 5MB."
-          onUploadingChange={setUploadingImage}
-        />
       </FormSection>
 
       <FormSection title="Sales">
+        {/* Every product has a station (add and edit alike), on the menu or not. */}
+        <FormControl label="Station" htmlFor="station" helpText="The order docket prints at this station's printer.">
+          <Select
+            id="station"
+            isFullWidth
+            value={station}
+            onChange={(e) => setStation(e.target.value as "bar" | "kitchen")}
+            options={STATION_OPTIONS}
+          />
+        </FormControl>
         <Toggle
           id="sellable"
           label="Show on the order menu"
@@ -302,18 +312,6 @@ export function ProductForm({
                 isFullWidth
                 value={sellPrice}
                 onChange={(e) => setSellPrice(cleanDecimal(e.target.value))}
-              />
-            </FormControl>
-            <FormControl
-              label="Station"
-              htmlFor="station"
-              helpText="The order docket prints at this station's printer."
-            >
-              <Select
-                id="station"
-                value={station}
-                onChange={(e) => setStation(e.target.value as "bar" | "kitchen")}
-                options={STATION_OPTIONS}
               />
             </FormControl>
           </>
@@ -420,5 +418,16 @@ export function ProductForm({
         </Button>
       </FormActions>
     </FormLayout>
+    <div style={{ paddingTop: PHOTO_OFFSET }}>
+      <ItemPhotoField
+        compact
+        imageUrl={imageUrl}
+        onChange={setImageUrl}
+        folder={newItemFolder}
+        helpText="Shown on the order menu."
+        onUploadingChange={setUploadingImage}
+      />
+    </div>
+    </div>
   );
 }
