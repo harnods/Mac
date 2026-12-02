@@ -18,7 +18,9 @@ import {
   toast,
 } from "@/pixel";
 import { updatePayrollSettings } from "@/app/actions/payroll";
+import { cutoffEndDay } from "@/lib/payroll";
 import { ordinal } from "@/lib/payroll-settings";
+import { AbsenceFormula } from "@/components/employees/absence-formula";
 
 export type SettingsPrefill = {
   effective_date: string;
@@ -30,6 +32,8 @@ export type SettingsPrefill = {
 };
 
 const DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: ordinal(i + 1) }));
+// A cutoff can start on the 1st–28th, so every month has that day.
+const START_DAY_OPTIONS = DAY_OPTIONS.slice(0, 28);
 
 export function PayrollSettingsDrawer({
   open,
@@ -47,7 +51,6 @@ export function PayrollSettingsDrawer({
 
   const [effectiveDate, setEffectiveDate] = useState(today);
   const [cutoffStart, setCutoffStart] = useState("21");
-  const [cutoffEnd, setCutoffEnd] = useState("20");
   const [payday, setPayday] = useState("27");
   const [deductAbsence, setDeductAbsence] = useState(false);
   const [dateError, setDateError] = useState<string | null>(null);
@@ -59,7 +62,6 @@ export function PayrollSettingsDrawer({
     /* eslint-disable react-hooks/set-state-in-effect -- re-seed the form on open */
     setEffectiveDate(prefill.effective_date.slice(0, 10));
     setCutoffStart(String(prefill.cutoff_start_day));
-    setCutoffEnd(String(prefill.cutoff_end_day));
     setPayday(String(prefill.payday));
     setDeductAbsence(prefill.deduct_absence_from_salary);
     setDateError(null);
@@ -81,7 +83,6 @@ export function PayrollSettingsDrawer({
       const res = await updatePayrollSettings({
         effective_date: effectiveDate,
         cutoff_start_day: Number(cutoffStart),
-        cutoff_end_day: Number(cutoffEnd),
         payday: Number(payday),
         deduct_absence_from_salary: deductAbsence,
       });
@@ -122,25 +123,21 @@ export function PayrollSettingsDrawer({
                 isFullWidth
               />
             </FormControl>
-            <FormControl label="Cutoff start day" htmlFor="ps-cutoff-start">
+            {/* The end day is always the day before the start (cutoffEndDay). */}
+            <FormControl
+              label="Cutoff start day"
+              htmlFor="ps-cutoff-start"
+              helpText={
+                cutoffStart === "1"
+                  ? "Each period runs from the 1st to the last day of the month."
+                  : `Each period runs from the ${ordinal(Number(cutoffStart))} to the ${ordinal(cutoffEndDay(Number(cutoffStart)))} of the next month.`
+              }
+            >
               <Select
                 id="ps-cutoff-start"
                 value={cutoffStart}
                 onChange={(e) => setCutoffStart(e.target.value)}
-                options={DAY_OPTIONS}
-                isFullWidth
-              />
-            </FormControl>
-            <FormControl
-              label="Cutoff end day"
-              htmlFor="ps-cutoff-end"
-              helpText={`Each period runs from the ${ordinal(Number(cutoffStart))} to the ${ordinal(Number(cutoffEnd))} of the next month.`}
-            >
-              <Select
-                id="ps-cutoff-end"
-                value={cutoffEnd}
-                onChange={(e) => setCutoffEnd(e.target.value)}
-                options={DAY_OPTIONS}
+                options={START_DAY_OPTIONS}
                 isFullWidth
               />
             </FormControl>
@@ -157,17 +154,25 @@ export function PayrollSettingsDrawer({
                 isFullWidth
               />
             </FormControl>
-            <Toggle
-              id="ps-deduct"
-              checked={deductAbsence}
-              onChange={(e) => setDeductAbsence(e.target.checked)}
-              label="Deduct absence from basic salary"
-              description={
-                deductAbsence
-                  ? "Each absent working day (permit, sick, or no show) is deducted from basic salary. Day offs don't count. Deduction: basic salary ÷ working days in the period × absent days."
-                  : "Absent days are not deducted from basic salary."
-              }
-            />
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+              <Toggle
+                id="ps-deduct"
+                checked={deductAbsence}
+                onChange={(e) => setDeductAbsence(e.target.checked)}
+                label="Deduct absence from basic salary"
+                description={
+                  deductAbsence
+                    ? "Each absent working day (permit, sick, or no show) is deducted from basic salary. Day offs don't count."
+                    : "Absent days are not deducted from basic salary."
+                }
+              />
+              {deductAbsence && (
+                // Lined up with the toggle label (30px switch + its gap).
+                <div style={{ paddingLeft: "calc(30px + var(--mp-spacing-3))" }}>
+                  <AbsenceFormula />
+                </div>
+              )}
+            </div>
           </div>
         </DrawerBody>
         <DrawerFooter>

@@ -23,6 +23,14 @@ function clampDay(year: number, month: number, day: number) {
   return new Date(year, month, Math.min(day, lastDay));
 }
 
+/**
+ * The cutoff end day for a start day: the day before it, so periods follow on
+ * with no gap (start 1 → 31, i.e. the last day of the same month).
+ */
+export function cutoffEndDay(startDay: number): number {
+  return startDay === 1 ? 31 : startDay - 1;
+}
+
 export function payrollPeriod(endYear: number, endMonth: number, startDay: number, endDay: number): Period {
   const end = clampDay(endYear, endMonth, endDay);
   const startMonthOffset = startDay > endDay ? -1 : 0;

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { cutoffEndDay } from "@/lib/payroll";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
@@ -15,7 +16,8 @@ const day = z.coerce.number().int().min(1, "Day must be 1–31").max(31, "Day mu
 const versionSchema = z.object({
   effective_date: z.string().trim().min(1, "Effective date is required"),
   cutoff_start_day: day,
-  cutoff_end_day: day,
+  // Derived from the start day (the day before it), whatever is sent.
+  cutoff_end_day: day.optional(),
   payday: day,
   // Legacy column, kept for the versions table's NOT NULL; per-attendance is now
   // set per payroll component on each crew, not globally.
@@ -76,7 +78,10 @@ export async function updatePayrollSettings(input: unknown): Promise<ActionResul
   const supabase = await createClient();
   const { error } = await supabase
     .from("payroll_settings_versions")
-    .upsert({ ...parsed.data, created_by: profile.id }, { onConflict: "effective_date" });
+    .upsert(
+      { ...parsed.data, cutoff_end_day: cutoffEndDay(parsed.data.cutoff_start_day), created_by: profile.id },
+      { onConflict: "effective_date" },
+    );
 
   if (error) return { ok: false, error: error.message };
   revalidatePath("/hr", "layout");

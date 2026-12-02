@@ -17,6 +17,7 @@ import {
 } from "@/pixel";
 import { settingsHistory, activeSettingsVersion, ordinal } from "@/lib/payroll-settings";
 import { formatDate } from "@/lib/format";
+import { AbsenceFormula } from "@/components/employees/absence-formula";
 import type { PayrollSettingsVersion } from "@/lib/supabase/types";
 
 type Tab = "details" | "history";
@@ -89,14 +90,21 @@ export function PayrollSettingsDetail({
             {
               label: "Absence deduction",
               value: current ? (
-                <WithHint
-                  value={current.deduct_absence_from_salary ? "On" : "Off"}
-                  hint={
-                    current.deduct_absence_from_salary
-                      ? "Each absent working day (permit, sick, or no show) is deducted from basic salary. Day offs don't count. Deduction: basic salary ÷ working days in the period × absent days."
-                      : "Absent days are not deducted from basic salary."
-                  }
-                />
+                <>
+                  <WithHint
+                    value={current.deduct_absence_from_salary ? "On" : "Off"}
+                    hint={
+                      current.deduct_absence_from_salary
+                        ? "Each absent working day (permit, sick, or no show) is deducted from basic salary. Day offs don't count."
+                        : "Absent days are not deducted from basic salary."
+                    }
+                  />
+                  {current.deduct_absence_from_salary && (
+                    <div style={{ marginTop: "var(--mp-spacing-2)", maxWidth: "480px" }}>
+                      <AbsenceFormula />
+                    </div>
+                  )}
+                </>
               ) : null,
             },
             { label: "Effective date", value: current ? formatDate(current.effective_date) : null },
