@@ -5693,6 +5693,11 @@ button.pxl-upload-list__name:hover {
   display: none;
 }
 
+/* No space under the row: the tabs sit right on the stage. */
+.pxl-pagetitle__tabs .pxl-tabs {
+  margin-bottom: 0;
+}
+
 .pxl-pagetitle__tabs .pxl-tabs__list {
   margin-bottom: 0;
   padding: 2px 0 0;
@@ -5712,19 +5717,6 @@ button.pxl-upload-list__name:hover {
   /* No background: the page-title bar sits transparently on the layout
      container's `background.surface` (#FAF7F4), matching nav level-1/level-2
      which also carry no ground of their own. */
-}
-
-/* A page's tabs row, under the title and outside the stage (PageTitleTabs): 24px in from
-   the sides like the title, sitting right on the stage with no gap, and no rule under it;
-   only the active tab is underlined (owner, 2026-11-09). */
-.pxl-pagetitle__tabs {
-  flex-shrink: 0;
-  padding: 0 var(--mp-spacing-6);
-}
-
-.pxl-pagetitle__tabs .pxl-tabs__list {
-  margin-bottom: 0;
-  padding-inline: 0;
 }
 
 .pxl-pagetitle__main {
