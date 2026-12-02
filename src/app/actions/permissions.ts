@@ -168,7 +168,11 @@ export async function getUsersWithRoles(): Promise<UserWithRole[]> {
     // If the service role is unavailable, fall back to no last-login data.
   }
 
-  return profiles.map((p) => ({ ...p, last_sign_in_at: lastLogin[p.id] ?? null, crew: crewByUser[p.id] ?? null }));
+  return profiles.map((p) => {
+    const crew = crewByUser[p.id] ?? null;
+    // Crew app access only counts for crew (lib/auth applies the same rule).
+    return { ...p, access_crew: p.access_crew && !!crew, last_sign_in_at: lastLogin[p.id] ?? null, crew };
+  });
 }
 
 const newUserSchema = z.object({
@@ -240,6 +244,16 @@ export async function setUserAppAccess(
 
   let backoffice = access.backoffice;
   const crew = access.crew;
+  // The crew app is for crew only: a user who isn't crew can't be given it.
+  if (crew) {
+    const { data: crewRow } = await supabase
+      .from("employees")
+      .select("id")
+      .eq("user_id", userId)
+      .is("deleted_at", null)
+      .maybeSingle();
+    if (!crewRow) return { ok: false, error: "Only crew can use the crew app. Add them as crew first." };
+  }
   // The account owner and the current user must keep back-office access so they
   // can never lock themselves (or the owner) out of these settings.
   if (target.is_owner || userId === profile.id) backoffice = true;

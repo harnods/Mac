@@ -251,8 +251,8 @@ export function UsersRoleTable({ roles, users: initialUsers, currentUserId }: Pr
                       <Checkbox
                         label="Crew app"
                         checked={user.access_crew}
-                        // The crew app is for crew: a user who isn't crew can only lose it.
-                        disabled={isPending || (!user.crew && !user.access_crew)}
+                        // The crew app is for crew only.
+                        disabled={isPending || !user.crew}
                         onChange={(e) =>
                           handleAccessChange(user, { backoffice: user.access_backoffice, crew: e.target.checked })
                         }
