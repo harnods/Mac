@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { modulePerms } from "@/lib/permissions";
+import { NoViewState } from "@/components/shared/no-view-state";
 import { Button, EmptyState, FilterBar, Page, UrlSearchInput } from "@/pixel";
 import { getOvertimeCompensations } from "@/app/actions/overtime";
 import { OvertimeCompManager, type OvertimeRow } from "@/components/employees/overtime-comp-manager";
@@ -16,13 +17,28 @@ export default async function OvertimeSettingsPage({
 }) {
   const { q = "" } = await searchParams;
   const profile = await getCurrentProfile();
-  const isAdmin = can(profile, P.EMPLOYEES_WRITE);
+  const perms = modulePerms(profile, "employees");
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
   const supabase = await createClient();
+  const jobLevelsQuery = supabase.from("job_levels").select("id,name").order("name");
+
+  // Add without View: no list, just the way to add.
+  if (!perms.view) {
+    const { data: levelData } = perms.create ? await jobLevelsQuery : { data: [] };
+    const jobLevels = (levelData ?? []) as { id: string; name: string }[];
+    return (
+      <Page
+        title="Overtime settings"
+        actions={perms.create ? <AddOvertimeCompButton jobLevels={jobLevels} today={today} /> : undefined}
+      >
+        <NoViewState />
+      </Page>
+    );
+  }
 
   const [{ compensations, versions }, { data: levelData }] = await Promise.all([
     getOvertimeCompensations(),
-    supabase.from("job_levels").select("id,name").order("name"),
+    jobLevelsQuery,
   ]);
   const jobLevels = (levelData ?? []) as { id: string; name: string }[];
   const levelName = (id: string | null) => (id ? jobLevels.find((l) => l.id === id)?.name ?? null : null);
@@ -38,7 +54,7 @@ export default async function OvertimeSettingsPage({
   return (
     <Page
       title="Overtime settings"
-      actions={isAdmin ? <AddOvertimeCompButton jobLevels={jobLevels} today={today} /> : undefined}
+      actions={perms.create ? <AddOvertimeCompButton jobLevels={jobLevels} today={today} /> : undefined}
     >
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
         {all.length === 0 ? (
@@ -46,7 +62,7 @@ export default async function OvertimeSettingsPage({
             title="No overtime compensation"
             description="Overtime compensation will appear here."
             action={
-              isAdmin ? <AddOvertimeCompButton jobLevels={jobLevels} today={today} variant="secondary" /> : undefined
+              perms.create ? <AddOvertimeCompButton jobLevels={jobLevels} today={today} variant="secondary" /> : undefined
             }
           />
         ) : (
@@ -66,7 +82,13 @@ export default async function OvertimeSettingsPage({
                 }
               />
             ) : (
-              <OvertimeCompManager items={items} jobLevels={jobLevels} isAdmin={isAdmin} today={today} />
+              <OvertimeCompManager
+                items={items}
+                jobLevels={jobLevels}
+                canEdit={perms.edit}
+                canDelete={perms.delete}
+                today={today}
+              />
             )}
           </>
         )}

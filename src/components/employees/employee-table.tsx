@@ -18,11 +18,13 @@ export const EMPLOYEE_COLUMNS: ColumnDef[] = [
 /** The crew list as a Pixel Table; the whole row opens the crew. */
 export function EmployeeTable({
   list,
-  canWrite,
+  canEdit,
+  canDelete,
   showLastDay = false,
 }: {
   list: EmployeeWithRelations[];
-  canWrite: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
   showLastDay?: boolean;
 }) {
   const { isVisible } = useColumnVisibility("employees", EMPLOYEE_COLUMNS);
@@ -48,7 +50,8 @@ export function EmployeeTable({
           <EmployeeTableRow
             key={emp.id}
             employee={emp}
-            canWrite={canWrite}
+            canEdit={canEdit}
+            canDelete={canDelete}
             showActiveStatus={isVisible("activeStatus")}
             showDepartment={isVisible("department")}
             showJobPosition={isVisible("jobPosition")}

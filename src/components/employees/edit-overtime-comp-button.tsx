@@ -15,10 +15,14 @@ export function EditOvertimeCompButton({
   prefill,
   jobLevels,
   today,
+  canEdit,
+  canDelete,
 }: {
   prefill: OvertimePrefill;
   jobLevels: { id: string; name: string }[];
   today: string;
+  canEdit: boolean;
+  canDelete: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -43,10 +47,11 @@ export function EditOvertimeCompButton({
     <>
       <ActionsMenu
         groups={[
-          [{ label: "Edit", onClick: () => setOpen(true) }],
+          [{ label: "Edit", hidden: !canEdit, onClick: () => setOpen(true) }],
           [
             {
               label: "Delete",
+              hidden: !canDelete,
               onClick: () => {
                 setDeleteError(null);
                 setDeleteOpen(true);

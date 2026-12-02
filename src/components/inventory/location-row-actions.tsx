@@ -5,8 +5,18 @@ import { Banner, DeleteConfirmModal, RowActions, Text, toast } from "@/pixel";
 import { NameModal } from "./name-modal";
 import { updateLocation, deleteLocation } from "@/app/actions/locations";
 
-/** A location's ⋯ menu: Edit (rename), then Delete (confirm first). */
-export function LocationRowActions({ id, name }: { id: string; name: string }) {
+/** A location's ⋯ menu: Edit (rename; needs `canEdit`), then Delete (needs `canDelete`; confirm first). */
+export function LocationRowActions({
+  id,
+  name,
+  canEdit = true,
+  canDelete = true,
+}: {
+  id: string;
+  name: string;
+  canEdit?: boolean;
+  canDelete?: boolean;
+}) {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -34,8 +44,8 @@ export function LocationRowActions({ id, name }: { id: string; name: string }) {
       <RowActions
         label={`Actions for ${name}`}
         groups={[
-          [{ label: "Edit", onClick: () => setEditOpen(true) }],
-          [{ label: "Delete", onClick: () => setDeleteOpen(true) }],
+          [{ label: "Edit", onClick: () => setEditOpen(true), hidden: !canEdit }],
+          [{ label: "Delete", onClick: () => setDeleteOpen(true), hidden: !canDelete }],
         ]}
       />
       <NameModal

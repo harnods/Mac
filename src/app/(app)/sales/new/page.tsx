@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function NewSalesEntryPage() {
   const profile = await getCurrentProfile();
   if (!profile) redirect("/login");
-  if (!can(profile, P.SALES_WRITE)) redirect("/sales");
+  if (!can(profile, P.SALES_CREATE)) redirect("/sales");
 
   const supabase = await createClient();
 

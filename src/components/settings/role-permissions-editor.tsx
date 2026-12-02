@@ -38,7 +38,7 @@ import {
 import { Plus } from "@/pixel/icons";
 import type { RoleWithPermissions } from "@/app/actions/permissions";
 import type { PERMISSION_MODULES, PERMISSION_LABELS, PermissionKey } from "@/lib/permissions";
-import { ALL_PERMISSION_KEYS, PERMISSION_PRODUCTS, isSuperRole, roleLabel } from "@/lib/permissions";
+import { ALL_PERMISSION_KEYS, PERMISSION_PRODUCTS, hasViewKey, impliesView, isSuperRole, roleLabel, withImpliedView } from "@/lib/permissions";
 import { setRolePermissions, setRoleBackofficeAccess, createRole, deleteRole, renameRole } from "@/app/actions/permissions";
 
 const ROLE_NAME_MAX = 40;
@@ -264,6 +264,14 @@ export function RolesTable({ roles }: { roles: RoleListRow[] }) {
 }
 
 type PermissionModules = typeof PERMISSION_MODULES;
+
+/** The aligned columns of every permission table; "—" where a module lacks one. */
+const CRUD_COLUMNS = [
+  { action: "read", label: "View" },
+  { action: "create", label: "Add" },
+  { action: "edit", label: "Edit" },
+  { action: "delete", label: "Delete" },
+] as const;
 type PermissionLabelsType = typeof PERMISSION_LABELS;
 
 /**
@@ -314,7 +322,11 @@ export function RoleAccessEditor({
   function togglePermission(key: PermissionKey) {
     if (locked) return;
     const current = role.permission_keys;
-    const next = current.includes(key) ? current.filter((k) => k !== key) : [...current, key];
+    // Edit / Delete / … can't be used without seeing the data: ticking one
+    // ticks View too (and View stays on while they are).
+    const next = withImpliedView(
+      current.includes(key) ? current.filter((k) => k !== key) : [...current, key],
+    ) as PermissionKey[];
     setRole((r) => ({ ...r, permission_keys: next }));
     startTransition(async () => {
       const result = await setRolePermissions(role.id, next);
@@ -394,8 +406,8 @@ export function RoleAccessEditor({
 
       {/* Permissions per product (Orders / Store / HR), as Atlassian lays out a
           permission scheme: one table per group, one row per module, and the
-          same columns all the way down — View, the module's main "manage"
-          right, then anything extra — so ticks line up and scan at a glance. */}
+          same columns all the way down — View, Add, Edit, Delete, then anything
+          extra — so ticks line up and scan at a glance. */}
       <DetailSection title="Permissions">
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-8)" }}>
           {PERMISSION_PRODUCTS.map((product) => (
@@ -406,9 +418,12 @@ export function RoleAccessEditor({
               <Table>
                 <TableHead>
                   <TableRow>
-                    <TableHeaderCell style={{ width: "22%" }}>Module</TableHeaderCell>
-                    <TableHeaderCell style={{ width: "12%" }}>View</TableHeaderCell>
-                    <TableHeaderCell style={{ width: "30%" }}>Manage</TableHeaderCell>
+                    <TableHeaderCell style={{ width: "24%" }}>Module</TableHeaderCell>
+                    {CRUD_COLUMNS.map((c) => (
+                      <TableHeaderCell key={c.action} style={{ width: "10%" }}>
+                        {c.label}
+                      </TableHeaderCell>
+                    ))}
                     <TableHeaderCell>Other</TableHeaderCell>
                   </TableRow>
                 </TableHead>
@@ -416,39 +431,42 @@ export function RoleAccessEditor({
                   {product.modules.map((moduleKey) => {
                     const mod = permissionModules.find((m) => m.module === moduleKey);
                     if (!mod) return null;
-                    const keys = mod.keys as readonly PermissionKey[];
-                    const view = keys.find((k) => k.endsWith(":read"));
-                    const [manage, ...other] = keys.filter((k) => k !== view);
-                    const box = (key: PermissionKey, withLabel: boolean) => (
+                    const granted = locked ? null : role.permission_keys;
+                    const has = (key: string) => (granted ? granted.includes(key as PermissionKey) : true);
+                    // View is held on while an Edit / Delete / … key needs it.
+                    const viewNeeded = !!granted && granted.some((k) => k.startsWith(`${mod.module}:`) && impliesView(k));
+                    const box = (key: PermissionKey, label: string, showLabel: boolean, disabled = false) => (
                       <Checkbox
                         key={key}
-                        label={withLabel ? permissionLabels[key] : undefined}
-                        aria-label={`${mod.label}: ${permissionLabels[key]}`}
-                        checked={locked ? true : role.permission_keys.includes(key)}
+                        label={showLabel ? label : undefined}
+                        aria-label={`${mod.label}: ${label}`}
+                        checked={has(key)}
                         onChange={() => togglePermission(key)}
-                        disabled={isPending || locked}
+                        disabled={isPending || locked || disabled}
                       />
+                    );
+                    // A label-less box: hold it to the label line height so it lines up with Other.
+                    const bare = (node: React.ReactNode) => (
+                      <span style={{ display: "inline-flex", alignItems: "center", height: "var(--mp-sizes-5)" }}>{node}</span>
                     );
                     return (
                       <TableRow key={mod.module}>
                         <TableCell>{mod.label}</TableCell>
+                        {CRUD_COLUMNS.map((c) => {
+                          const key = `${mod.module}:${c.action}` as PermissionKey;
+                          const exists = c.action === "read" ? hasViewKey(mod.module) : mod.crud.includes(c.action);
+                          return (
+                            <TableCell key={c.action}>
+                              {exists ? bare(box(key, c.label, false, c.action === "read" && viewNeeded)) : "—"}
+                            </TableCell>
+                          );
+                        })}
                         <TableCell>
-                          {view ? (
-                            // A label-less box: hold it to the label line height so it lines up with Manage.
-                            <span style={{ display: "inline-flex", alignItems: "center", height: "var(--mp-sizes-5)" }}>
-                              {box(view, false)}
-                            </span>
-                          ) : (
-                            "—"
-                          )}
-                        </TableCell>
-                        <TableCell>{manage ? box(manage, true) : "—"}</TableCell>
-                        <TableCell>
-                          {other.length === 0 ? (
+                          {mod.other.length === 0 ? (
                             "—"
                           ) : (
                             <span style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-2)" }}>
-                              {other.map((k) => box(k, true))}
+                              {mod.other.map((k) => box(k, permissionLabels[k] ?? k, true))}
                             </span>
                           )}
                         </TableCell>

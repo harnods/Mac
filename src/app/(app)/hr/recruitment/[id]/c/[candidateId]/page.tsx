@@ -1,6 +1,6 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { modulePerms } from "@/lib/permissions";
 import {
   Avatar,
   Badge,
@@ -41,9 +41,11 @@ function birthRow(place: string | null | undefined, date: string | null | undefi
 export default async function CandidateDetailPage({ params }: { params: Promise<{ id: string; candidateId: string }> }) {
   const { id, candidateId } = await params;
   const profile = await getCurrentProfile();
-  if (!can(profile, P.EMPLOYEES_READ)) notFound();
-
-  const canWrite = can(profile, P.EMPLOYEES_WRITE);
+  const perms = modulePerms(profile, "employees");
+  if (!perms.view) {
+    if (perms.create) redirect("/hr/recruitment");
+    notFound();
+  }
   const data = await getCandidate(candidateId);
   if (!data || data.positionId !== id) notFound();
   const c = data.candidate;
@@ -53,7 +55,7 @@ export default async function CandidateDetailPage({ params }: { params: Promise<
     getCandidateComments(candidateId),
     getCandidateEvents(candidateId),
     getPositions(),
-    canWrite ? getHireComponents() : Promise.resolve([]),
+    perms.create && perms.edit ? getHireComponents() : Promise.resolve([]),
   ]);
   const resumeUrl = resume && resume.ok ? resume.data!.url : null;
 
@@ -67,7 +69,7 @@ export default async function CandidateDetailPage({ params }: { params: Promise<
       leading={<Avatar src={c.photo_url ?? undefined} alt={c.name} fallback={c.name} size="lg" />}
       titleAdornment={<Badge variant="additionalInformation" color={badgeColor(c.stage)}>{HIRING_STAGE_LABEL[c.stage]}</Badge>}
       actions={
-        canWrite ? (
+        perms.edit || perms.delete ? (
           <CandidateActions
             candidateId={c.id}
             openingId={id}
@@ -77,6 +79,9 @@ export default async function CandidateDetailPage({ params }: { params: Promise<
             positions={positions.map((p) => ({ id: p.id, name: p.name }))}
             stage={c.stage}
             hireComponents={hireComponents}
+            canCreate={perms.create}
+            canEdit={perms.edit}
+            canDelete={perms.delete}
           />
         ) : undefined
       }
@@ -190,7 +195,7 @@ export default async function CandidateDetailPage({ params }: { params: Promise<
 
           <ActivityLog events={events} />
 
-          <CandidateComments candidateId={c.id} comments={comments} />
+          <CandidateComments candidateId={c.id} comments={comments} canEdit={perms.edit} />
         </DetailBody>
 
         {/* Right: résumé preview — fills to the bottom */}

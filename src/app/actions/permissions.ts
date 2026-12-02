@@ -5,7 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P, ALL_PERMISSION_KEYS, isSuperRole, DEFAULT_CREW_PASSWORD } from "@/lib/permissions";
+import { can, P, ALL_PERMISSION_KEYS, isSuperRole, DEFAULT_CREW_PASSWORD, withImpliedView } from "@/lib/permissions";
 import { crewHasLeft, type CrewTenure } from "@/lib/crew-access";
 
 type ActionResult = { ok: true } | { ok: false; error: string };
@@ -67,7 +67,9 @@ export async function setRoleBackofficeAccess(roleId: string, allowed: boolean):
   return { ok: true };
 }
 
-export async function setRolePermissions(roleId: string, permissionKeys: string[]): Promise<ActionResult> {
+export async function setRolePermissions(roleId: string, requestedKeys: string[]): Promise<ActionResult> {
+  // Edit / Delete / … imply View, whatever the client sent.
+  const permissionKeys = withImpliedView(requestedKeys);
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
   if (!can(profile, P.SETTINGS_ROLES)) return { ok: false, error: "No permission" };

@@ -16,7 +16,7 @@ export default async function NewRecipePage({
   const { productId: initialProductId, type: initialType } = await searchParams;
   const profile = await getCurrentProfile();
   if (!profile) redirect("/login");
-  if (!can(profile, P.RECIPES_WRITE)) redirect("/recipes");
+  if (!can(profile, P.RECIPES_CREATE)) redirect("/recipes");
 
   const supabase = await createClient();
   const [{ data: items }, { data: products }, { data: unitsData }, { data: takenProductIds }] = await Promise.all([

@@ -16,7 +16,7 @@ export default async function EditRecipePage({
   const { id } = await params;
   const profile = await getCurrentProfile();
   if (!profile) redirect("/login");
-  if (!can(profile, P.RECIPES_WRITE)) redirect(`/recipes/${id}`);
+  if (!can(profile, P.RECIPES_EDIT)) redirect(`/recipes/${id}`);
 
   const supabase = await createClient();
 

@@ -31,7 +31,7 @@ export async function getDailyCountOptions(): Promise<
 > {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.DAILY_STOCK_COUNTS_WRITE)) return { ok: false, error: "No permission" };
+  if (!(can(profile, P.DAILY_STOCK_COUNTS_CREATE) || can(profile, P.DAILY_STOCK_COUNTS_EDIT))) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
   const [{ data: items }, { data: categories }] = await Promise.all([
@@ -150,7 +150,7 @@ async function buildCountItemRows(
 export async function createDailyStockCount(raw: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.DAILY_STOCK_COUNTS_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.DAILY_STOCK_COUNTS_CREATE)) return { ok: false, error: "No permission" };
 
   const parsed = createDailyCountSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -224,7 +224,8 @@ export async function addDailyStockCountItems(
 ): Promise<{ ok: true; items: AddedDailyCountItem[] } | { ok: false; error: string }> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.DAILY_STOCK_COUNTS_WRITE)) return { ok: false, error: "No permission" };
+  // Filling in a count in progress is part of adding it.
+  if (!(can(profile, P.DAILY_STOCK_COUNTS_CREATE) || can(profile, P.DAILY_STOCK_COUNTS_EDIT))) return { ok: false, error: "No permission" };
 
   const parsed = addDailyItemsSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -268,7 +269,8 @@ export async function addDailyStockCountItems(
 export async function startDailyStockCount(id: string): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.DAILY_STOCK_COUNTS_WRITE)) return { ok: false, error: "No permission" };
+  // Filling in a count in progress is part of adding it.
+  if (!(can(profile, P.DAILY_STOCK_COUNTS_CREATE) || can(profile, P.DAILY_STOCK_COUNTS_EDIT))) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
   const { data: count } = await supabase
@@ -312,7 +314,8 @@ const updateDailyCountSchema = z.object({
 export async function saveDailyStockCountDraft(raw: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.DAILY_STOCK_COUNTS_WRITE)) return { ok: false, error: "No permission" };
+  // Filling in a count in progress is part of adding it.
+  if (!(can(profile, P.DAILY_STOCK_COUNTS_CREATE) || can(profile, P.DAILY_STOCK_COUNTS_EDIT))) return { ok: false, error: "No permission" };
 
   const parsed = updateDailyCountSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -365,7 +368,8 @@ export async function refreshDailySoldQty(
 > {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.DAILY_STOCK_COUNTS_WRITE)) return { ok: false, error: "No permission" };
+  // Filling in a count in progress is part of adding it.
+  if (!(can(profile, P.DAILY_STOCK_COUNTS_CREATE) || can(profile, P.DAILY_STOCK_COUNTS_EDIT))) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
   const { data: count } = await supabase
@@ -414,7 +418,8 @@ export async function refreshDailySoldQty(
 export async function finishDailyStockCount(raw: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.DAILY_STOCK_COUNTS_WRITE)) return { ok: false, error: "No permission" };
+  // Filling in a count in progress is part of adding it.
+  if (!(can(profile, P.DAILY_STOCK_COUNTS_CREATE) || can(profile, P.DAILY_STOCK_COUNTS_EDIT))) return { ok: false, error: "No permission" };
 
   const parsed = updateDailyCountSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -500,7 +505,7 @@ export async function finishDailyStockCount(raw: unknown): Promise<ActionResult>
 export async function deleteDailyStockCount(id: string): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.DAILY_STOCK_COUNTS_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.DAILY_STOCK_COUNTS_DELETE)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
   const { data: count } = await supabase
@@ -563,7 +568,7 @@ export async function saveDailyCountTemplate(
 ): Promise<{ ok: true; template: DailyCountTemplate } | { ok: false; error: string }> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.DAILY_STOCK_COUNTS_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.DAILY_STOCK_COUNTS_EDIT)) return { ok: false, error: "No permission" };
 
   const parsed = saveTemplateSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -611,7 +616,7 @@ export async function saveDailyCountTemplate(
 export async function deleteDailyCountTemplate(id: string): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.DAILY_STOCK_COUNTS_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.DAILY_STOCK_COUNTS_EDIT)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
   const { error } = await supabase.from("daily_count_templates").delete().eq("id", id);

@@ -10,14 +10,19 @@ export const dynamic = "force-dynamic";
 export default async function NewDailyStockCountPage() {
   const profile = await getCurrentProfile();
   if (!profile) redirect("/login");
-  if (!can(profile, P.DAILY_STOCK_COUNTS_WRITE)) redirect("/stock/daily-counts");
+  if (!can(profile, P.DAILY_STOCK_COUNTS_CREATE)) redirect("/stock/daily-counts");
 
   const [options, templates] = await Promise.all([getDailyCountOptions(), getDailyCountTemplates()]);
   if (!options.ok) redirect("/stock/daily-counts");
 
   return (
     <Page title="New daily stock count" breadcrumb={[{ label: "Daily stock count", href: "/stock/daily-counts" }]}>
-      <DailyCountForm items={options.items} categories={options.categories} templates={templates} />
+      <DailyCountForm
+        items={options.items}
+        categories={options.categories}
+        templates={templates}
+        canManageTemplates={can(profile, P.DAILY_STOCK_COUNTS_EDIT)}
+      />
     </Page>
   );
 }

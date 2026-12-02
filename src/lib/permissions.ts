@@ -1,44 +1,72 @@
 // Permission key constants — use these everywhere instead of bare strings
+// Permission key constants — use these everywhere instead of bare strings.
+// Most modules have View plus separate Add (create) / Edit / Delete keys.
+// Edit and Delete imply View (see IMPLIES_VIEW); Add alone does not, so a role
+// can record entries it can't browse.
 export const P = {
-  // Inventory is split per sub-module — each has its own View/Manage pair.
-  INGREDIENTS_READ:     'ingredients:read',
-  INGREDIENTS_WRITE:    'ingredients:write',
-  ASSETS_READ:          'assets:read',
-  ASSETS_WRITE:         'assets:write',
-  PREP_ITEMS_READ:      'prep_items:read',
-  PREP_ITEMS_WRITE:     'prep_items:write',
-  PRODUCTS_READ:        'products:read',
-  PRODUCTS_WRITE:       'products:write',
-  CATEGORIES_READ:      'categories:read',
-  CATEGORIES_WRITE:     'categories:write',
-  UNITS_READ:           'units:read',
-  UNITS_WRITE:          'units:write',
-  LOCATIONS_READ:       'locations:read',
-  LOCATIONS_WRITE:      'locations:write',
-  STOCK_ADJUSTMENTS_READ:  'stock_adjustments:read',
-  STOCK_ADJUSTMENTS_WRITE: 'stock_adjustments:write',
-  STOCK_COUNTS_READ:    'stock_counts:read',
-  STOCK_COUNTS_WRITE:   'stock_counts:write',
-  DAILY_STOCK_COUNTS_READ:  'daily_stock_counts:read',
-  DAILY_STOCK_COUNTS_WRITE: 'daily_stock_counts:write',
-  RECIPES_READ:         'recipes:read',
-  RECIPES_WRITE:        'recipes:write',
-  RECIPES_BAR:          'recipes:bar',
-  RECIPES_KITCHEN:      'recipes:kitchen',
-  PREP_ORDERS_READ:     'prep_orders:read',
-  PREP_ORDERS_WRITE:    'prep_orders:write',
+  INGREDIENTS_READ: 'ingredients:read',
+  INGREDIENTS_CREATE: 'ingredients:create',
+  INGREDIENTS_EDIT: 'ingredients:edit',
+  INGREDIENTS_DELETE: 'ingredients:delete',
+  ASSETS_READ: 'assets:read',
+  ASSETS_CREATE: 'assets:create',
+  ASSETS_EDIT: 'assets:edit',
+  ASSETS_DELETE: 'assets:delete',
+  PREP_ITEMS_READ: 'prep_items:read',
+  PREP_ITEMS_CREATE: 'prep_items:create',
+  PREP_ITEMS_EDIT: 'prep_items:edit',
+  PREP_ITEMS_DELETE: 'prep_items:delete',
+  PRODUCTS_READ: 'products:read',
+  PRODUCTS_CREATE: 'products:create',
+  PRODUCTS_EDIT: 'products:edit',
+  PRODUCTS_DELETE: 'products:delete',
+  CATEGORIES_READ: 'categories:read',
+  CATEGORIES_CREATE: 'categories:create',
+  CATEGORIES_EDIT: 'categories:edit',
+  CATEGORIES_DELETE: 'categories:delete',
+  UNITS_READ: 'units:read',
+  UNITS_CREATE: 'units:create',
+  UNITS_EDIT: 'units:edit',
+  UNITS_DELETE: 'units:delete',
+  LOCATIONS_READ: 'locations:read',
+  LOCATIONS_CREATE: 'locations:create',
+  LOCATIONS_EDIT: 'locations:edit',
+  LOCATIONS_DELETE: 'locations:delete',
+  STOCK_ADJUSTMENTS_READ: 'stock_adjustments:read',
+  STOCK_ADJUSTMENTS_CREATE: 'stock_adjustments:create',
+  STOCK_COUNTS_READ: 'stock_counts:read',
+  STOCK_COUNTS_CREATE: 'stock_counts:create',
+  STOCK_COUNTS_EDIT: 'stock_counts:edit',
+  STOCK_COUNTS_DELETE: 'stock_counts:delete',
+  DAILY_STOCK_COUNTS_READ: 'daily_stock_counts:read',
+  DAILY_STOCK_COUNTS_CREATE: 'daily_stock_counts:create',
+  DAILY_STOCK_COUNTS_EDIT: 'daily_stock_counts:edit',
+  DAILY_STOCK_COUNTS_DELETE: 'daily_stock_counts:delete',
+  RECIPES_READ: 'recipes:read',
+  RECIPES_CREATE: 'recipes:create',
+  RECIPES_EDIT: 'recipes:edit',
+  RECIPES_DELETE: 'recipes:delete',
+  RECIPES_BAR: 'recipes:bar',
+  RECIPES_KITCHEN: 'recipes:kitchen',
+  PREP_ORDERS_READ: 'prep_orders:read',
+  PREP_ORDERS_CREATE: 'prep_orders:create',
+  PREP_ORDERS_CANCEL: 'prep_orders:cancel',
   PREP_ORDERS_COMPLETE: 'prep_orders:complete',
-  SALES_READ:           'sales:read',
-  SALES_WRITE:          'sales:write',
-  PURCHASING_READ:      'purchasing:read',
-  PURCHASING_REQUEST:   'purchasing:request',
-  PURCHASING_PURCHASE:  'purchasing:purchase',
-  PURCHASING_APPROVE:   'purchasing:approve',
-  EMPLOYEES_READ:       'employees:read',
-  EMPLOYEES_WRITE:      'employees:write',
-  EMPLOYEES_ACCESS:     'employees:access',
+  SALES_READ: 'sales:read',
+  SALES_CREATE: 'sales:create',
+  SALES_EDIT: 'sales:edit',
+  SALES_DELETE: 'sales:delete',
+  PURCHASING_READ: 'purchasing:read',
+  PURCHASING_REQUEST: 'purchasing:request',
+  PURCHASING_PURCHASE: 'purchasing:purchase',
+  PURCHASING_APPROVE: 'purchasing:approve',
+  EMPLOYEES_READ: 'employees:read',
+  EMPLOYEES_CREATE: 'employees:create',
+  EMPLOYEES_EDIT: 'employees:edit',
+  EMPLOYEES_DELETE: 'employees:delete',
+  EMPLOYEES_ACCESS: 'employees:access',
   EMPLOYEES_COMPENSATION: 'employees:compensation',
-  SETTINGS_ROLES:       'settings:roles',
+  SETTINGS_ROLES: 'settings:roles',
 } as const;
 
 export type PermissionKey = typeof P[keyof typeof P];
@@ -68,25 +96,61 @@ export function roleLabel(roleName: string | null | undefined): string {
   return roleName;
 }
 
-// Groups for the settings UI
-export const PERMISSION_MODULES = [
-  { module: 'ingredients',       label: 'Ingredients',       keys: [P.INGREDIENTS_READ, P.INGREDIENTS_WRITE] },
-  { module: 'assets',            label: 'Assets',            keys: [P.ASSETS_READ, P.ASSETS_WRITE] },
-  { module: 'prep_items',        label: 'Prep items',        keys: [P.PREP_ITEMS_READ, P.PREP_ITEMS_WRITE] },
-  { module: 'products',          label: 'Products',          keys: [P.PRODUCTS_READ, P.PRODUCTS_WRITE] },
-  { module: 'categories',        label: 'Categories',        keys: [P.CATEGORIES_READ, P.CATEGORIES_WRITE] },
-  { module: 'units',             label: 'Units',             keys: [P.UNITS_READ, P.UNITS_WRITE] },
-  { module: 'locations',         label: 'Locations',         keys: [P.LOCATIONS_READ, P.LOCATIONS_WRITE] },
-  { module: 'stock_adjustments', label: 'Stock adjustments', keys: [P.STOCK_ADJUSTMENTS_READ, P.STOCK_ADJUSTMENTS_WRITE] },
-  { module: 'stock_counts',      label: 'Stock counts',      keys: [P.STOCK_COUNTS_READ, P.STOCK_COUNTS_WRITE] },
-  { module: 'daily_stock_counts', label: 'Daily stock count', keys: [P.DAILY_STOCK_COUNTS_READ, P.DAILY_STOCK_COUNTS_WRITE] },
-  { module: 'recipes',     label: 'Recipes',     keys: [P.RECIPES_READ, P.RECIPES_WRITE, P.RECIPES_BAR, P.RECIPES_KITCHEN] },
-  { module: 'prep_orders', label: 'Prep Orders', keys: [P.PREP_ORDERS_READ, P.PREP_ORDERS_WRITE, P.PREP_ORDERS_COMPLETE] },
-  { module: 'sales',       label: 'Sales',       keys: [P.SALES_READ, P.SALES_WRITE] },
-  { module: 'purchasing',  label: 'Purchasing',  keys: [P.PURCHASING_READ, P.PURCHASING_REQUEST, P.PURCHASING_PURCHASE, P.PURCHASING_APPROVE] },
-  { module: 'employees',   label: 'Employees',   keys: [P.EMPLOYEES_READ, P.EMPLOYEES_WRITE, P.EMPLOYEES_ACCESS, P.EMPLOYEES_COMPENSATION] },
-  { module: 'settings',    label: 'Settings',    keys: [P.SETTINGS_ROLES] },
-] as const;
+/** The Add / Edit / Delete actions a module has (columns on the role page). */
+export type CrudAction = 'create' | 'edit' | 'delete';
+
+// Groups for the settings UI. `crud`: which of Add / Edit / Delete the module
+// has; `other`: its extra keys (shown in the Other column).
+export const PERMISSION_MODULES: readonly {
+  module: string;
+  label: string;
+  crud: readonly CrudAction[];
+  other: readonly PermissionKey[];
+}[] = [
+  { module: 'ingredients',        label: 'Ingredients',       crud: ['create', 'edit', 'delete'], other: [] },
+  { module: 'assets',             label: 'Assets',            crud: ['create', 'edit', 'delete'], other: [] },
+  { module: 'prep_items',         label: 'Prep items',        crud: ['create', 'edit', 'delete'], other: [] },
+  { module: 'products',           label: 'Products',          crud: ['create', 'edit', 'delete'], other: [] },
+  { module: 'categories',         label: 'Categories',        crud: ['create', 'edit', 'delete'], other: [] },
+  { module: 'units',              label: 'Units',             crud: ['create', 'edit', 'delete'], other: [] },
+  { module: 'locations',          label: 'Locations',         crud: ['create', 'edit', 'delete'], other: [] },
+  { module: 'stock_adjustments',  label: 'Stock adjustments', crud: ['create'], other: [] },
+  { module: 'stock_counts',       label: 'Stock counts',      crud: ['create', 'edit', 'delete'], other: [] },
+  { module: 'daily_stock_counts', label: 'Daily stock count', crud: ['create', 'edit', 'delete'], other: [] },
+  { module: 'recipes',     label: 'Recipes',     crud: ['create', 'edit', 'delete'], other: [P.RECIPES_BAR, P.RECIPES_KITCHEN] },
+  { module: 'prep_orders', label: 'Prep orders', crud: ['create'], other: [P.PREP_ORDERS_CANCEL, P.PREP_ORDERS_COMPLETE] },
+  { module: 'sales',       label: 'Sales',       crud: ['create', 'edit', 'delete'], other: [] },
+  { module: 'purchasing',  label: 'Purchasing',  crud: [], other: [P.PURCHASING_REQUEST, P.PURCHASING_PURCHASE, P.PURCHASING_APPROVE] },
+  { module: 'employees',   label: 'Employees',   crud: ['create', 'edit', 'delete'], other: [P.EMPLOYEES_ACCESS, P.EMPLOYEES_COMPENSATION] },
+  { module: 'settings',    label: 'Settings',    crud: [], other: [P.SETTINGS_ROLES] },
+];
+
+/** Modules with a View key (all but Settings). */
+const NO_VIEW_MODULES = new Set(['settings']);
+export function hasViewKey(module: string): boolean {
+  return !NO_VIEW_MODULES.has(module);
+}
+
+/**
+ * Keys that can't be used without seeing the data, so they imply the module's
+ * View: editing, deleting and acting on existing records. Add (create) and
+ * purchasing's request/purchase don't — a role can record entries it can't
+ * browse. The station limits are filters, not actions.
+ */
+const IMPLIES_VIEW_ACTIONS = new Set(['edit', 'delete', 'cancel', 'complete', 'approve', 'access', 'compensation']);
+export function impliesView(key: string): boolean {
+  return IMPLIES_VIEW_ACTIONS.has(key.split(':')[1] ?? '');
+}
+
+/** The keys plus the View key each Edit / Delete / … key implies. */
+export function withImpliedView(keys: string[]): string[] {
+  const out = new Set(keys);
+  for (const k of keys) {
+    const mod = k.split(':')[0];
+    if (impliesView(k) && hasViewKey(mod)) out.add(`${mod}:read`);
+  }
+  return [...out];
+}
 
 /**
  * The permission modules grouped by product (the app switcher's Orders / Store
@@ -106,45 +170,18 @@ export const PERMISSION_PRODUCTS = [
   { product: 'hr', label: 'HR', modules: ['employees', 'settings'] },
 ] as const;
 
-export const PERMISSION_LABELS: Record<PermissionKey, string> = {
-  'ingredients:read':     'View',
-  'ingredients:write':    'Add / edit / delete',
-  'assets:read':          'View',
-  'assets:write':         'Add / edit / delete',
-  'prep_items:read':      'View',
-  'prep_items:write':     'Add / edit / delete',
-  'products:read':        'View',
-  'products:write':       'Add / edit / delete',
-  'categories:read':      'View',
-  'categories:write':     'Add / edit / delete',
-  'units:read':           'View',
-  'units:write':          'Add / edit / delete',
-  'locations:read':       'View',
-  'locations:write':      'Add / edit / delete',
-  'stock_adjustments:read':  'View',
-  'stock_adjustments:write': 'Create adjustments',
-  'stock_counts:read':    'View',
-  'stock_counts:write':   'Create & edit counts',
-  'daily_stock_counts:read':  'View',
-  'daily_stock_counts:write': 'Create & edit daily counts',
-  'recipes:read':         'View',
-  'recipes:write':        'Add / edit / delete',
-  'recipes:bar':          'Limit to Bar recipes',
-  'recipes:kitchen':      'Limit to Kitchen recipes',
-  'prep_orders:read':     'View',
-  'prep_orders:write':    'Create & cancel',
-  'prep_orders:complete': 'Complete (triggers stock)',
-  'sales:read':           'View',
-  'sales:write':          'Create & edit',
-  'purchasing:read':      'View',
-  'purchasing:request':   'Create requests',
-  'purchasing:purchase':  'Record purchases',
-  'purchasing:approve':   'Approve / reject',
-  'employees:read':       'View',
-  'employees:write':      'Add / edit / delete',
-  'employees:access':     'Grant / revoke login',
+/** Labels for the keys shown in the Other column. */
+export const PERMISSION_LABELS: Partial<Record<PermissionKey, string>> = {
+  'recipes:bar':            'Limit to Bar recipes',
+  'recipes:kitchen':        'Limit to Kitchen recipes',
+  'prep_orders:cancel':     'Cancel',
+  'prep_orders:complete':   'Complete (triggers stock)',
+  'purchasing:request':     'Create requests',
+  'purchasing:purchase':    'Record purchases',
+  'purchasing:approve':     'Approve / reject',
+  'employees:access':       'Grant / revoke login',
   'employees:compensation': 'View compensation (salary)',
-  'settings:roles':       'Manage roles',
+  'settings:roles':         'Manage roles',
 };
 
 /** True if the profile has the given permission. Safe with null profile. */
@@ -153,6 +190,20 @@ export function can(
   key: PermissionKey,
 ): boolean {
   return !!profile && profile.permissions.includes(key);
+}
+
+type PermProfile = { permissions: string[] } | null | undefined;
+
+/**
+ * What a profile may do in a module: View, Add, Edit, Delete. `open` = the
+ * module's pages can be opened (View or Add); without View the list shows a
+ * "no permission to view" empty state but keeps its Add button.
+ */
+export function modulePerms(profile: PermProfile, module: string) {
+  const has = (a: string) => !!profile && profile.permissions.includes(`${module}:${a}`);
+  const view = has('read');
+  const create = has('create');
+  return { view, create, edit: has('edit'), delete: has('delete'), open: view || create };
 }
 
 /**
@@ -166,17 +217,23 @@ export function can(
  * Mirrors the RLS policy on public.item_suppliers.
  */
 export function canManageItemSuppliers(profile: { permissions: string[] } | null | undefined): boolean {
-  return can(profile, P.INGREDIENTS_WRITE) || can(profile, P.PURCHASING_PURCHASE) || can(profile, P.PURCHASING_REQUEST);
+  return can(profile, P.INGREDIENTS_EDIT) || can(profile, P.PURCHASING_PURCHASE) || can(profile, P.PURCHASING_REQUEST);
 }
 
-export function itemWritePermission(dbType?: string | null): PermissionKey {
+/** The permission module of an inventory item `type` ('supply' → assets). */
+export function itemModule(dbType?: string | null): 'assets' | 'prep_items' | 'products' | 'ingredients' {
   switch (dbType) {
-    case 'supply':    return P.ASSETS_WRITE;
-    case 'prep_item': return P.PREP_ITEMS_WRITE;
-    case 'product':   return P.PRODUCTS_WRITE;
-    default:          return P.INGREDIENTS_WRITE;
+    case 'supply':    return 'assets';
+    case 'prep_item': return 'prep_items';
+    case 'product':   return 'products';
+    default:          return 'ingredients';
   }
 }
+/** View / Add / Edit / Delete for an inventory item type. */
+export function itemPerms(profile: PermProfile, dbType?: string | null) {
+  return modulePerms(profile, itemModule(dbType));
+}
+
 export function itemReadPermission(dbType?: string | null): PermissionKey {
   switch (dbType) {
     case 'supply':    return P.ASSETS_READ;
@@ -191,12 +248,6 @@ export function canReadItemType(
 ): boolean {
   return can(profile, itemReadPermission(dbType));
 }
-export function canWriteItemType(
-  profile: { permissions: string[] } | null | undefined,
-  dbType: string | null | undefined,
-): boolean {
-  return can(profile, itemWritePermission(dbType));
-}
 
 // Accounts temporarily denied access to the HR module (regardless of role).
 export const HR_BLOCKED_EMAILS = ["ian@machimoto.local"];
@@ -207,7 +258,7 @@ export function canAccessHr(
 ): boolean {
   if (!profile) return false;
   if (HR_BLOCKED_EMAILS.includes(profile.email)) return false;
-  return !!profile.is_owner || can(profile, P.EMPLOYEES_READ);
+  return !!profile.is_owner || can(profile, P.EMPLOYEES_READ) || can(profile, P.EMPLOYEES_CREATE);
 }
 
 /**

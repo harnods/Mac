@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { modulePerms } from "@/lib/permissions";
+import { NoViewState } from "@/components/shared/no-view-state";
 import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import { AdjustmentsFilter } from "@/components/stock/adjustments-filter";
@@ -23,14 +24,28 @@ export default async function StockAdjustmentsPage({
   const page = Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1;
   const PAGE_SIZE = parsePageSize(rawSizeStr);
   const profile = await getCurrentProfile();
-  if (!can(profile, P.STOCK_ADJUSTMENTS_READ)) {
+  const perms = modulePerms(profile, "stock_adjustments");
+  if (!perms.open) {
     return (
       <Page title="Stock adjustments">
         <EmptyState title="No access" description="Your role can't view this page. Ask an admin for access." />
       </Page>
     );
   }
-  const isAdmin = can(profile, P.STOCK_ADJUSTMENTS_WRITE);
+  const isAdmin = perms.create;
+  const newButton = isAdmin ? (
+    <Button href={NEW_PATH} leftIcon={<Plus size={20} aria-hidden="true" />}>
+      New stock adjustment
+    </Button>
+  ) : undefined;
+  // Add without View: no list, just the way to add.
+  if (!perms.view) {
+    return (
+      <Page title="Stock adjustments" actions={newButton}>
+        <NoViewState />
+      </Page>
+    );
+  }
   const supabase = await createClient();
 
   let query = supabase
@@ -60,13 +75,7 @@ export default async function StockAdjustmentsPage({
   return (
     <Page
       title="Stock adjustments"
-      actions={
-        isAdmin ? (
-          <Button href={NEW_PATH} leftIcon={<Plus size={20} aria-hidden="true" />}>
-            New stock adjustment
-          </Button>
-        ) : undefined
-      }
+      actions={newButton}
     >
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
         {list.length === 0 && !isFiltered ? (

@@ -57,10 +57,13 @@ export function DailyCountForm({
   items,
   categories,
   templates: initialTemplates,
+  canManageTemplates,
 }: {
   items: DailyCountItemOption[];
   categories: DailyCountCategoryOption[];
   templates: DailyCountTemplate[];
+  /** Save / delete item templates (Edit). */
+  canManageTemplates: boolean;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -158,19 +161,25 @@ export function DailyCountForm({
             errorMessage={templateError}
           >
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
-              <TemplatePicker templates={templates} onPick={applyTemplate} onDelete={removeTemplate} />
-              <SaveTemplateButton
-                selectedIds={selectedItems.map((item) => item.id)}
+              <TemplatePicker
                 templates={templates}
-                onNothingSelected={() => setTemplateError("You must select the items to save first")}
-                onSaved={(template) => {
-                  setTemplateError(null);
-                  setTemplates((prev) => {
-                    const rest = prev.filter((t) => t.id !== template.id);
-                    return [...rest, template].sort((a, b) => a.name.localeCompare(b.name));
-                  });
-                }}
+                onPick={applyTemplate}
+                onDelete={canManageTemplates ? removeTemplate : undefined}
               />
+              {canManageTemplates && (
+                <SaveTemplateButton
+                  selectedIds={selectedItems.map((item) => item.id)}
+                  templates={templates}
+                  onNothingSelected={() => setTemplateError("You must select the items to save first")}
+                  onSaved={(template) => {
+                    setTemplateError(null);
+                    setTemplates((prev) => {
+                      const rest = prev.filter((t) => t.id !== template.id);
+                      return [...rest, template].sort((a, b) => a.name.localeCompare(b.name));
+                    });
+                  }}
+                />
+              )}
             </div>
           </FormControl>
         </FormSection>
@@ -222,7 +231,8 @@ function TemplatePicker({
 }: {
   templates: DailyCountTemplate[];
   onPick: (template: DailyCountTemplate) => void;
-  onDelete: (template: DailyCountTemplate) => Promise<boolean>;
+  /** Omitted when the role can't delete templates. */
+  onDelete?: (template: DailyCountTemplate) => Promise<boolean>;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -293,22 +303,24 @@ function TemplatePicker({
                     </Text>
                   </PopoverListItem>
                 </div>
-                <Tooltip content="Delete template">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    iconOnly
-                    aria-label={`Delete ${template.name}`}
-                    onClick={() => {
-                      setOpen(false);
-                      setToDelete(template);
-                    }}
-                  >
-                    <Icon size="sm">
-                      <Trash2 />
-                    </Icon>
-                  </Button>
-                </Tooltip>
+                {onDelete && (
+                  <Tooltip content="Delete template">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      iconOnly
+                      aria-label={`Delete ${template.name}`}
+                      onClick={() => {
+                        setOpen(false);
+                        setToDelete(template);
+                      }}
+                    >
+                      <Icon size="sm">
+                        <Trash2 />
+                      </Icon>
+                    </Button>
+                  </Tooltip>
+                )}
               </div>
             ))
           )}
@@ -321,7 +333,7 @@ function TemplatePicker({
         description={toDelete ? `Deleted template "${toDelete.name}" cannot be restored.` : undefined}
         isLoading={deleting}
         onConfirm={() => {
-          if (!toDelete) return;
+          if (!toDelete || !onDelete) return;
           startDelete(async () => {
             await onDelete(toDelete);
             setToDelete(null);

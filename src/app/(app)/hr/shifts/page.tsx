@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { modulePerms } from "@/lib/permissions";
+import { NoViewState } from "@/components/shared/no-view-state";
 import { Page } from "@/pixel";
 import { NewShiftButton, ShiftsManager } from "@/components/employees/shifts-manager";
 import type { Shift } from "@/lib/supabase/types";
@@ -9,7 +10,16 @@ export const dynamic = "force-dynamic";
 
 export default async function ShiftsPage() {
   const profile = await getCurrentProfile();
-  const isAdmin = can(profile, P.EMPLOYEES_WRITE);
+  const perms = modulePerms(profile, "employees");
+  const newButton = perms.create ? <NewShiftButton /> : undefined;
+  // Add without View: no list, just the way to add.
+  if (!perms.view) {
+    return (
+      <Page title="Shifts" actions={newButton}>
+        <NoViewState />
+      </Page>
+    );
+  }
   const supabase = await createClient();
 
   const { data } = await supabase
@@ -19,8 +29,8 @@ export default async function ShiftsPage() {
   const shifts = (data ?? []) as Shift[];
 
   return (
-    <Page title="Shifts" actions={isAdmin ? <NewShiftButton /> : undefined}>
-      <ShiftsManager shifts={shifts} isAdmin={isAdmin} />
+    <Page title="Shifts" actions={newButton}>
+      <ShiftsManager shifts={shifts} canCreate={perms.create} canEdit={perms.edit} canDelete={perms.delete} />
     </Page>
   );
 }

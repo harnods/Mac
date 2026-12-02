@@ -151,7 +151,16 @@ export function NewPaymentMethodButton({ variant = "primary" }: { variant?: "pri
   );
 }
 
-export function PaymentMethodsTable({ methods, canEdit }: { methods: Method[]; canEdit: boolean }) {
+export function PaymentMethodsTable({
+  methods,
+  canEdit,
+  canDelete,
+}: {
+  methods: Method[];
+  canEdit: boolean;
+  canDelete: boolean;
+}) {
+  const hasActions = canEdit || canDelete;
   const q = (useSearchParams().get("q") ?? "").trim().toLowerCase();
   const filtered = methods.filter((m) => m.name.toLowerCase().includes(q));
   const { pageRows, pagination } = usePagedRows(filtered);
@@ -195,18 +204,21 @@ export function PaymentMethodsTable({ methods, canEdit }: { methods: Method[]; c
           <TableHead>
             <TableRow>
               <TableHeaderCell>Name</TableHeaderCell>
-              {canEdit && <TableHeaderCell aria-label="Actions" />}
+              {hasActions && <TableHeaderCell aria-label="Actions" />}
             </TableRow>
           </TableHead>
           <TableBody>
             {pageRows.map((m) => (
               <TableRow key={m.id}>
                 <TableCell>{m.name}</TableCell>
-                {canEdit && (
+                {hasActions && (
                   <TableCell align="right">
                     <RowActions
                       label={`Actions for ${m.name}`}
-                      groups={[[{ label: "Edit", onClick: () => setEdit(m) }], [{ label: "Delete", onClick: () => setDel(m) }]]}
+                      groups={[
+                        [{ label: "Edit", onClick: () => setEdit(m), hidden: !canEdit }],
+                        [{ label: "Delete", onClick: () => setDel(m), hidden: !canDelete }],
+                      ]}
                     />
                   </TableCell>
                 )}

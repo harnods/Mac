@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { modulePerms } from "@/lib/permissions";
+import { NoViewState } from "@/components/shared/no-view-state";
 import { Banner, Button, EmptyState, Page } from "@/pixel";
 import { AttendanceDateBar } from "@/components/employees/attendance-date-bar";
 import { AttendanceFilter } from "@/components/employees/attendance-filter";
@@ -28,8 +29,21 @@ export default async function AttendancePage({
   const date = rawDate && DATE_RE.test(rawDate) ? rawDate : today;
 
   const profile = await getCurrentProfile();
+  const perms = modulePerms(profile, "employees");
+
+  // Add without View: no list, just the way to add.
+  if (!perms.view) {
+    const addFormData = perms.create ? await getAttendanceFormData() : null;
+    return (
+      <Page
+        title="Attendance"
+        actions={addFormData ? <AttendanceFormDialog formData={addFormData} triggerLabel="New attendance" /> : undefined}
+      >
+        <NoViewState />
+      </Page>
+    );
+  }
   const supabase = await createClient();
-  const canWrite = can(profile, P.EMPLOYEES_WRITE);
 
   const [{ data: items }, { data: otItems }, formData, settings] = await Promise.all([
     (() => {
@@ -82,15 +96,14 @@ export default async function AttendancePage({
     <Page
       title="Attendance"
       actions={
-        canWrite && formData ? <AttendanceFormDialog formData={formData} triggerLabel="New attendance" /> : undefined
+        perms.create && formData ? <AttendanceFormDialog formData={formData} triggerLabel="New attendance" /> : undefined
       }
     >
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
         {debug === "1" && (
           <Banner variant="warning">
-            role={String(profile?.role)} · viewAs={String(profile?.viewingAsRole)} · canWrite={String(canWrite)} · formData=
-            {String(!!formData)} · perms={profile?.permissions?.length ?? "null"} · empWrite=
-            {String(profile?.permissions?.includes("employees:write"))}
+            role={String(profile?.role)} · viewAs={String(profile?.viewingAsRole)} · canCreate={String(perms.create)} · canEdit={String(perms.edit)} · formData=
+            {String(!!formData)} · perms={profile?.permissions?.length ?? "null"}
           </Banner>
         )}
 
@@ -121,7 +134,8 @@ export default async function AttendancePage({
           <AttendanceTable
             list={list}
             overtimeByEmp={overtimeByEmp}
-            canWrite={canWrite}
+            canEdit={perms.edit}
+            canDelete={perms.delete}
             formData={formData ?? emptyFormData}
             grace={grace}
           />

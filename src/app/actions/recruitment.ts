@@ -108,7 +108,7 @@ export async function getPositions(): Promise<PositionRow[]> {
 export async function setPositionAcceptingApplications(positionId: string, accepting: boolean): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
   const { error } = await supabase
@@ -346,7 +346,7 @@ export async function getCandidateComments(candidateId: string): Promise<Candida
 export async function addCandidateComment(candidateId: string, body: string): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
   const text = body.trim();
   if (!text) return { ok: false, error: "Comment is empty" };
   const supabase = await createClient();
@@ -359,7 +359,7 @@ export async function addCandidateComment(candidateId: string, body: string): Pr
 export async function moveCandidatePosition(candidateId: string, positionId: string): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
   const { data: pos } = await supabase.from("job_positions").select("id").eq("id", positionId).maybeSingle();
@@ -384,7 +384,7 @@ export async function moveCandidatePosition(candidateId: string, positionId: str
 export async function deleteCandidate(candidateId: string): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_DELETE)) return { ok: false, error: "No permission" };
   const db = service();
   const { data: c } = await db.from("candidates").select("resume_path,photo_url").eq("id", candidateId).maybeSingle();
   if (c?.resume_path) await db.storage.from("resumes").remove([c.resume_path as string]);
@@ -423,7 +423,7 @@ export type HireInput = {
 export async function setCandidateStage(candidateId: string, stage: HiringStage, reason?: string): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
   if (stage === "hired") return hireCandidate(candidateId);
 
   const supabase = await createClient();
@@ -453,7 +453,7 @@ export async function setCandidateStage(candidateId: string, stage: HiringStage,
 export async function hireCandidate(candidateId: string, hire?: HireInput): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_CREATE)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
   const { data: cand } = await supabase

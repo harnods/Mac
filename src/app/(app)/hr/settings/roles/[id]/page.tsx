@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P, PERMISSION_LABELS, PERMISSION_MODULES, roleLabel } from "@/lib/permissions";
 import { getRolesWithPermissions } from "@/app/actions/permissions";
-import { Badge, EmptyState, Page } from "@/pixel";
+import { EmptyState, Page } from "@/pixel";
 import { RoleAccessEditor } from "@/components/settings/role-permissions-editor";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +28,6 @@ export default async function RoleDetailPage({ params }: { params: Promise<{ id:
     <Page
       title={roleLabel(role.name)}
       breadcrumb={[{ label: "Roles & permissions", href: "/hr/settings/roles" }]}
-      titleAdornment={role.is_system ? <Badge variant="additionalInformation" color="announcement">Default</Badge> : undefined}
     >
       <RoleAccessEditor role={role} permissionModules={PERMISSION_MODULES} permissionLabels={PERMISSION_LABELS} />
     </Page>

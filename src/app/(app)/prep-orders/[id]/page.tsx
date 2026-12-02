@@ -1,7 +1,7 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { can, modulePerms, P } from "@/lib/permissions";
 import { ButtonGroup, DetailBody, Page } from "@/pixel";
 import { formatId, formatDate, updaterName } from "@/lib/format";
 import { Qty } from "@/components/shared/qty";
@@ -42,7 +42,11 @@ export default async function PrepOrderDetailPage({
 }) {
   const { id } = await params;
   const profile = await getCurrentProfile();
-  const isAdmin = can(profile, P.PREP_ORDERS_WRITE);
+  const perms = modulePerms(profile, "prep_orders");
+  // Add without View: back to the list (its Add button), not the order.
+  if (!perms.view && perms.create) redirect("/prep-orders");
+  const canCancel = can(profile, P.PREP_ORDERS_CANCEL);
+  const canComplete = can(profile, P.PREP_ORDERS_COMPLETE);
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -105,11 +109,11 @@ export default async function PrepOrderDetailPage({
           columnLabel={order.status === "completed" ? "Used" : "Planned"}
         />
 
-        {isAdmin && order.status === "pending" && (
+        {(canCancel || canComplete) && order.status === "pending" && (
           <div style={{ display: "flex", justifyContent: "flex-end" }}>
             <ButtonGroup>
-              <CancelPrepButton id={id} />
-              <CompletePrepButton id={id} targetQty={order.target_qty} unit={yieldUnit} />
+              {canCancel && <CancelPrepButton id={id} />}
+              {canComplete && <CompletePrepButton id={id} targetQty={order.target_qty} unit={yieldUnit} />}
             </ButtonGroup>
           </div>
         )}

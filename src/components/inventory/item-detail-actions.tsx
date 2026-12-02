@@ -23,6 +23,7 @@ import type { ItemTypeSlug } from "@/lib/item-types";
  * The master-data detail page's one title-bar control (erp-app
  * details-page-format.md § C): a primary "Actions" menu — Edit, the product's
  * Publish / Set as draft when it has a status, then Delete (confirm first).
+ * Edit and Publish / Set as draft need `canEdit`; Delete needs `canDelete`.
  */
 export function ItemDetailActions({
   itemTypeSlug,
@@ -31,6 +32,8 @@ export function ItemDetailActions({
   backUrl,
   productStatus,
   photoUrl,
+  canEdit = true,
+  canDelete = true,
 }: {
   itemTypeSlug: ItemTypeSlug | "prep-items";
   itemId: string;
@@ -40,6 +43,10 @@ export function ItemDetailActions({
   productStatus?: "active" | "draft";
   /** Adds View photo when the item has one. */
   photoUrl?: string | null;
+  /** Shows Edit (and Publish / Set as draft). */
+  canEdit?: boolean;
+  /** Shows Delete. */
+  canDelete?: boolean;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -79,15 +86,17 @@ export function ItemDetailActions({
           </Button>
         }
       >
-        <PopoverListItem
-          onClick={() => {
-            setOpen(false);
-            router.push(`/inventory/${itemTypeSlug}/${itemId}/edit`);
-          }}
-        >
-          Edit
-        </PopoverListItem>
-        {productStatus && (
+        {canEdit && (
+          <PopoverListItem
+            onClick={() => {
+              setOpen(false);
+              router.push(`/inventory/${itemTypeSlug}/${itemId}/edit`);
+            }}
+          >
+            Edit
+          </PopoverListItem>
+        )}
+        {canEdit && productStatus && (
           <PopoverListItem onClick={toggleStatus}>
             {productStatus === "draft" ? "Publish" : "Set as draft"}
           </PopoverListItem>
@@ -102,15 +111,19 @@ export function ItemDetailActions({
             View photo
           </PopoverListItem>
         )}
-        <PopoverDivider />
-        <PopoverListItem
-          onClick={() => {
-            setOpen(false);
-            setDeleteOpen(true);
-          }}
-        >
-          Delete
-        </PopoverListItem>
+        {canDelete && (
+          <>
+            {(canEdit || photoUrl) && <PopoverDivider />}
+            <PopoverListItem
+              onClick={() => {
+                setOpen(false);
+                setDeleteOpen(true);
+              }}
+            >
+              Delete
+            </PopoverListItem>
+          </>
+        )}
       </Popover>
 
       {photoUrl && (
@@ -127,7 +140,9 @@ export function ItemDetailActions({
           </ModalContent>
         </Modal>
       )}
-      <ItemDeleteDialog id={itemId} name={name} open={deleteOpen} onOpenChange={setDeleteOpen} redirectAfter={backUrl} />
+      {canDelete && (
+        <ItemDeleteDialog id={itemId} name={name} open={deleteOpen} onOpenChange={setDeleteOpen} redirectAfter={backUrl} />
+      )}
     </>
   );
 }

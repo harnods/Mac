@@ -26,7 +26,15 @@ export type DailyCountRecord = {
   daily_stock_count_items: { id: string }[];
 };
 
-export function DailyCountsTable({ list, canDelete }: { list: DailyCountRecord[]; canDelete: boolean }) {
+export function DailyCountsTable({
+  list,
+  canContinue,
+  canDelete,
+}: {
+  list: DailyCountRecord[];
+  canContinue: boolean;
+  canDelete: boolean;
+}) {
   return (
     <CountListTable
       config={{
@@ -37,6 +45,7 @@ export function DailyCountsTable({ list, canDelete }: { list: DailyCountRecord[]
         noun: "daily stock count",
         remove: deleteDailyStockCount,
       }}
+      canContinue={canContinue}
       canDelete={canDelete}
       rows={list.map(({ daily_stock_count_items, ...c }) => ({ ...c, itemCount: daily_stock_count_items.length }))}
     />

@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function EditSchedulePatternPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const profile = await getCurrentProfile();
-  if (!can(profile, P.EMPLOYEES_WRITE)) redirect("/hr/schedule-patterns");
+  if (!can(profile, P.EMPLOYEES_EDIT)) redirect("/hr/schedule-patterns");
 
   const detail = await getRosterPattern(id);
   if (!detail) notFound();

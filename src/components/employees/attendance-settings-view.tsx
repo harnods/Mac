@@ -49,7 +49,7 @@ function WithHint({ value, hint }: { value: ReactNode; hint: string }) {
 }
 
 /** The attendance rules: tolerances, network, geofence, clock-in window. */
-export function AttendanceSettingsView({ settings }: { settings: AttendanceSettings | null; isAdmin?: boolean }) {
+export function AttendanceSettingsView({ settings }: { settings: AttendanceSettings | null }) {
   if (!settings) {
     return <EmptyState title="No attendance settings" description="Attendance settings are not available." />;
   }

@@ -237,12 +237,17 @@ export function NewOvertimeButton({ crew, variant = "primary" }: { crew: Crew; v
 export function OvertimeRequestManager({
   requests,
   crew,
-  isAdmin,
+  canCreate,
+  canEdit,
+  canDelete,
 }: {
   requests: OvertimeRequestWithCrew[];
   crew: Crew;
-  isAdmin: boolean;
+  canCreate: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
 }) {
+  const hasActions = canEdit || canDelete;
   const params = useSearchParams();
   const q = (params.get("q") ?? "").trim().toLowerCase();
   const statusFilter = params.get("status");
@@ -296,7 +301,7 @@ export function OvertimeRequestManager({
       <EmptyState
         title="No overtime"
         description="Overtime will appear here."
-        action={isAdmin ? <NewOvertimeButton crew={crew} variant="secondary" /> : undefined}
+        action={canCreate ? <NewOvertimeButton crew={crew} variant="secondary" /> : undefined}
       />
     );
   }
@@ -345,7 +350,7 @@ export function OvertimeRequestManager({
               <TableHeaderCell align="right">Duration</TableHeaderCell>
               <TableHeaderCell>Reason</TableHeaderCell>
               <TableHeaderCell>Status</TableHeaderCell>
-              {isAdmin && <TableHeaderCell aria-label="Actions" />}
+              {hasActions && <TableHeaderCell aria-label="Actions" />}
             </TableRow>
           </TableHead>
           <TableBody>
@@ -365,7 +370,7 @@ export function OvertimeRequestManager({
                     <OvertimeReasons reasonIn={r.reason_in ?? r.reason} reasonOut={r.reason_out} />
                   </TableCell>
                   <TableCell className="pxl-datatable__td--nowrap">
-                    {r.status === "pending" && isAdmin ? (
+                    {r.status === "pending" && canEdit ? (
                       <ButtonGroup>
                         <Button
                           variant="secondary"
@@ -388,18 +393,18 @@ export function OvertimeRequestManager({
                       <Badge color={badgeColor(r.status)}>{OVERTIME_STATUS_LABEL[r.status]}</Badge>
                     )}
                   </TableCell>
-                  {isAdmin && (
+                  {hasActions && (
                     <TableCell align="right" onClick={stop}>
                       <RowActions
                         label={`Actions for ${name}'s overtime`}
                         groups={[
                           [
-                            { label: "Approve", onClick: () => review(r.id, "approved"), hidden: r.status === "approved" },
-                            { label: "Reject", onClick: () => review(r.id, "rejected"), hidden: r.status === "rejected" },
-                            { label: "Reset to pending", onClick: () => review(r.id, "pending"), hidden: r.status === "pending" },
+                            { label: "Approve", onClick: () => review(r.id, "approved"), hidden: !canEdit || r.status === "approved" },
+                            { label: "Reject", onClick: () => review(r.id, "rejected"), hidden: !canEdit || r.status === "rejected" },
+                            { label: "Reset to pending", onClick: () => review(r.id, "pending"), hidden: !canEdit || r.status === "pending" },
                           ],
-                          [{ label: "Edit", onClick: () => setEditReq(r) }],
-                          [{ label: "Delete", onClick: () => setDeleteId(r.id) }],
+                          [{ label: "Edit", hidden: !canEdit, onClick: () => setEditReq(r) }],
+                          [{ label: "Delete", hidden: !canDelete, onClick: () => setDeleteId(r.id) }],
                         ]}
                       />
                     </TableCell>

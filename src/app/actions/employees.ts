@@ -166,7 +166,7 @@ export async function setCrewLogin(employeeId: string, emailRaw: unknown): Promi
 export async function createEmployee(input: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_CREATE)) return { ok: false, error: "No permission" };
 
   const parsed = employeeSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -225,7 +225,7 @@ export async function createEmployee(input: unknown): Promise<ActionResult> {
 export async function updateEmployee(id: string, input: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
 
   const parsed = employeeSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -282,7 +282,7 @@ export async function setEmployeeActive(
 ): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
 
   if (!active && !effectiveDate) return { ok: false, error: "Pick the effective date" };
 
@@ -305,7 +305,7 @@ export async function setEmployeeActive(
 export async function resignEmployee(id: string, input: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
 
   const parsed = resignSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -330,7 +330,7 @@ export async function resignEmployee(id: string, input: unknown): Promise<Action
 export async function deleteEmployee(id: string): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_DELETE)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
 
@@ -365,7 +365,7 @@ export type EmployeeFormData = {
 
 export async function getEmployeeFormData(employeeId?: string): Promise<EmployeeFormData | null> {
   const profile = await getCurrentProfile();
-  if (!can(profile, P.EMPLOYEES_WRITE)) return null;
+  if (!(can(profile, P.EMPLOYEES_CREATE) || can(profile, P.EMPLOYEES_EDIT))) return null;
 
   const supabase = await createClient();
 
@@ -429,7 +429,7 @@ const payrollComponentSchema = z.object({
 export async function createAllowance(input: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_CREATE)) return { ok: false, error: "No permission" };
 
   const parsed = payrollComponentSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -459,7 +459,7 @@ export async function createAllowance(input: unknown): Promise<ActionResult> {
 export async function updateAllowance(id: string, input: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
 
   const parsed = payrollComponentSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -503,7 +503,7 @@ export async function getPayrollComponent(id: string) {
 export async function deleteAllowance(id: string): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_DELETE)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
   const { data: target } = await supabase.from("allowances").select("is_default").eq("id", id).maybeSingle();
@@ -520,7 +520,7 @@ export async function deleteAllowance(id: string): Promise<ActionResult> {
 export async function createDepartment(input: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_CREATE)) return { ok: false, error: "No permission" };
 
   const parsed = masterNameSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -541,7 +541,7 @@ export async function createDepartment(input: unknown): Promise<ActionResult> {
 export async function updateDepartment(id: string, input: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
 
   const parsed = masterNameSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -561,7 +561,7 @@ export async function updateDepartment(id: string, input: unknown): Promise<Acti
 export async function deleteDepartment(id: string): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_DELETE)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
 
@@ -591,7 +591,7 @@ export async function deleteDepartment(id: string): Promise<ActionResult> {
 export async function createJobPosition(input: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_CREATE)) return { ok: false, error: "No permission" };
 
   const parsed = jobPositionSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -613,7 +613,7 @@ export async function createJobPosition(input: unknown): Promise<ActionResult> {
 export async function updateJobPosition(id: string, input: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
 
   const parsed = jobPositionSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -634,7 +634,7 @@ export async function updateJobPosition(id: string, input: unknown): Promise<Act
 export async function deleteJobPosition(id: string): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_DELETE)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
 
@@ -660,7 +660,7 @@ export async function deleteJobPosition(id: string): Promise<ActionResult> {
 export async function createEmploymentStatus(input: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_CREATE)) return { ok: false, error: "No permission" };
 
   const parsed = masterNameSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -681,7 +681,7 @@ export async function createEmploymentStatus(input: unknown): Promise<ActionResu
 export async function updateEmploymentStatus(id: string, input: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
 
   const parsed = masterNameSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -707,7 +707,7 @@ export async function updateEmploymentStatus(id: string, input: unknown): Promis
 export async function deleteEmploymentStatus(id: string): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_DELETE)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
 
@@ -735,7 +735,7 @@ export async function deleteEmploymentStatus(id: string): Promise<ActionResult> 
 export async function createJobLevel(input: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_CREATE)) return { ok: false, error: "No permission" };
 
   const parsed = jobLevelSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -756,7 +756,7 @@ export async function createJobLevel(input: unknown): Promise<ActionResult> {
 export async function updateJobLevel(id: string, input: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
 
   const parsed = jobLevelSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -776,7 +776,7 @@ export async function updateJobLevel(id: string, input: unknown): Promise<Action
 export async function deleteJobLevel(id: string): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_DELETE)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
 

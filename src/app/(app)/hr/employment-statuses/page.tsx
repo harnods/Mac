@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { modulePerms } from "@/lib/permissions";
+import { NoViewState } from "@/components/shared/no-view-state";
 import { Button, EmptyState, Page } from "@/pixel";
 import { MasterDataManager } from "@/components/employees/master-data-manager";
 import { AddMasterDataButton } from "@/components/employees/add-master-data-button";
@@ -17,7 +18,15 @@ export default async function EmploymentStatusesPage({
 }) {
   const { q = "" } = await searchParams;
   const profile = await getCurrentProfile();
-  const isAdmin = can(profile, P.EMPLOYEES_WRITE);
+  const perms = modulePerms(profile, "employees");
+  // Add without View: no list, just the way to add.
+  if (!perms.view) {
+    return (
+      <Page title="Employment type" actions={perms.create ? <AddMasterDataButton title="Employment type" onCreate={createEmploymentStatus} /> : undefined}>
+        <NoViewState />
+      </Page>
+    );
+  }
   const supabase = await createClient();
 
   let query = supabase.from("employment_statuses").select("id,name,updated_at,updater:profiles!updated_by(full_name,email)").order("name");
@@ -38,7 +47,7 @@ export default async function EmploymentStatusesPage({
     <Page
       title="Employment type"
       actions={
-        isAdmin ? <AddMasterDataButton title="Employment type" onCreate={createEmploymentStatus} /> : undefined
+        perms.create ? <AddMasterDataButton title="Employment type" onCreate={createEmploymentStatus} /> : undefined
       }
     >
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
@@ -47,7 +56,7 @@ export default async function EmploymentStatusesPage({
             title="No employment types"
             description="Employment types will appear here."
             action={
-              isAdmin ? (
+              perms.create ? (
                 <AddMasterDataButton variant="secondary" title="Employment type" onCreate={createEmploymentStatus} />
               ) : undefined
             }
@@ -72,7 +81,9 @@ export default async function EmploymentStatusesPage({
               <MasterDataManager
                 title="Employment type"
                 items={items}
-                isAdmin={isAdmin}
+                canCreate={perms.create}
+                canEdit={perms.edit}
+                canDelete={perms.delete}
                 defaultNames={["Permanent", "Contract", "Part-time"]}
                 onUpdate={updateEmploymentStatus}
                 onDelete={deleteEmploymentStatus}

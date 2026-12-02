@@ -15,7 +15,8 @@ const stop = (e: MouseEvent) => e.stopPropagation();
 
 export function EmployeeTableRow({
   employee,
-  canWrite,
+  canEdit,
+  canDelete,
   showActiveStatus = true,
   showDepartment = true,
   showJobPosition = true,
@@ -26,7 +27,8 @@ export function EmployeeTableRow({
   showLastUpdated = true,
 }: {
   employee: EmployeeWithRelations;
-  canWrite: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
   showActiveStatus?: boolean;
   showDepartment?: boolean;
   showJobPosition?: boolean;
@@ -114,20 +116,20 @@ export function EmployeeTableRow({
             groups={[
               [
                 { label: "View details", href },
-                { label: "Edit", href: `${href}/edit`, hidden: !canWrite },
+                { label: "Edit", href: `${href}/edit`, hidden: !canEdit },
                 {
                   label: employee.active === false ? "Mark as active" : "Mark as inactive",
                   onClick: handleActiveToggle,
-                  hidden: !canWrite || isResigned,
+                  hidden: !canEdit || isResigned,
                 },
               ],
-              [{ label: "Delete", onClick: () => setDeleteOpen(true), hidden: !canWrite }],
+              [{ label: "Delete", onClick: () => setDeleteOpen(true), hidden: !canDelete }],
             ]}
           />
         </TableCell>
       </TableRow>
 
-      {canWrite && (
+      {canEdit && (
         <EmployeeInactivateDialog
           id={employee.id}
           name={employee.name}
@@ -135,7 +137,7 @@ export function EmployeeTableRow({
           onOpenChange={setInactivateOpen}
         />
       )}
-      {canWrite && (
+      {canDelete && (
         <EmployeeDeleteDialog id={employee.id} name={employee.name} open={deleteOpen} onOpenChange={setDeleteOpen} />
       )}
     </>

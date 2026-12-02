@@ -81,13 +81,17 @@ function Line({ children }: { children: ReactNode }) {
  */
 export function HiringPipeline({
   candidates,
-  isAdmin,
+  canCreate,
+  canEdit,
   openingId,
   hireComponents,
   summary,
 }: {
   candidates: Candidate[];
-  isAdmin: boolean;
+  /** Moving a candidate to Hired creates the crew. */
+  canCreate: boolean;
+  /** Moving a candidate between stages. */
+  canEdit: boolean;
   openingId: string;
   hireComponents: HireComponent[];
   /** Shown left of the scroll buttons, e.g. "Kitchen · 4 candidates". */
@@ -151,7 +155,7 @@ export function HiringPipeline({
               key={stage}
               aria-label={STAGE_LABEL[stage]}
               onDragOver={(e) => {
-                if (dragId) {
+                if (dragId && (stage !== "hired" || canCreate)) {
                   e.preventDefault();
                   setOverStage(stage);
                 }
@@ -188,7 +192,7 @@ export function HiringPipeline({
                   role="link"
                   tabIndex={0}
                   aria-label={`Open ${c.name}`}
-                  draggable={isAdmin}
+                  draggable={canEdit}
                   onDragStart={() => {
                     setDragId(c.id);
                     setDragging(true);

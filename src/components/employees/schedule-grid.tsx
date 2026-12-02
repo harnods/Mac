@@ -57,7 +57,7 @@ export function ScheduleGrid({
   cutoffStartDay,
   cutoffEndDay,
   today,
-  canWrite = false,
+  canEdit = false,
 }: {
   crew: {
     id: string; name: string; join_date?: string | null; inactive_date?: string | null;
@@ -67,7 +67,7 @@ export function ScheduleGrid({
   cutoffStartDay: number;
   cutoffEndDay: number;
   today: string;
-  canWrite?: boolean;
+  canEdit?: boolean;
 }) {
   const current = useMemo(() => {
     const t = parseISO(today);
@@ -191,7 +191,7 @@ export function ScheduleGrid({
                   const text = shiftShort(s);
                   return (
                     <TableCell key={day} align="center" className="pxl-datatable__td--nowrap">
-                      {canWrite ? (
+                      {canEdit ? (
                         <Button
                           variant="textLink"
                           aria-label={`${c.name}, ${day}: ${s?.name ?? "No shift"}. Change shift`}
@@ -220,7 +220,7 @@ export function ScheduleGrid({
         </Table>
       </div>
 
-      {canWrite && (
+      {canEdit && (
         <ShiftEditDialog
           shifts={pickable}
           currentShiftId={edit?.shiftId ?? null}

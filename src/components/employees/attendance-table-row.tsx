@@ -37,7 +37,8 @@ const stop = (e: MouseEvent) => e.stopPropagation();
 export function AttendanceTableRow({
   record,
   overtime = null,
-  canWrite,
+  canEdit,
+  canDelete,
   formData,
   grace,
   showDate = true,
@@ -58,7 +59,8 @@ export function AttendanceTableRow({
 }: {
   record: AttendanceWithRelations;
   overtime?: OvertimeSummary | null;
-  canWrite: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
   formData: AttendanceFormData;
   grace?: AttendanceGrace;
   showDate?: boolean;
@@ -128,7 +130,7 @@ export function AttendanceTableRow({
                   "—"
                 )}
               </div>
-              {canWrite && (
+              {canEdit && (
                 <Tooltip content="Change shift">
                   <Button
                     variant="ghost"
@@ -214,24 +216,24 @@ export function AttendanceTableRow({
             <span style={secondary}>{formatDateTime(record.updated_at)}</span>
           </TableCell>
         )}
-        {canWrite && (
+        {(canEdit || canDelete) && (
           <TableCell align="right" onClick={stop}>
             <RowActions
               label={`Actions for ${crewName}`}
               groups={[
-                [{ label: "Edit", onClick: () => setEditOpen(true) }],
-                [{ label: "Delete", onClick: () => setDeleteOpen(true) }],
+                [{ label: "Edit", hidden: !canEdit, onClick: () => setEditOpen(true) }],
+                [{ label: "Delete", hidden: !canDelete, onClick: () => setDeleteOpen(true) }],
               ]}
             />
           </TableCell>
         )}
       </TableRow>
 
-      {canWrite && editOpen && (
+      {canEdit && editOpen && (
         <AttendanceFormDialog formData={formData} record={record} open={editOpen} onOpenChange={setEditOpen} />
       )}
 
-      {canWrite && (
+      {canEdit && (
         <ShiftEditDialog
           shifts={formData.shifts}
           currentShiftId={record.shifts?.id ?? null}
@@ -243,7 +245,7 @@ export function AttendanceTableRow({
         />
       )}
 
-      {canWrite && (
+      {canDelete && (
         <DeleteConfirmModal
           isOpen={deleteOpen}
           onClose={() => setDeleteOpen(false)}

@@ -1,5 +1,6 @@
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { modulePerms } from "@/lib/permissions";
+import { NoViewState } from "@/components/shared/no-view-state";
 import { Page } from "@/pixel";
 import { getPayrollSettingsVersions } from "@/app/actions/payroll";
 import { activeSettingsVersion } from "@/lib/payroll-settings";
@@ -10,7 +11,15 @@ export const dynamic = "force-dynamic";
 
 export default async function PayrollSettingsPage() {
   const profile = await getCurrentProfile();
-  const isAdmin = can(profile, P.EMPLOYEES_WRITE);
+  const perms = modulePerms(profile, "employees");
+  // Add without View: there is nothing to add here, and the settings stay hidden.
+  if (!perms.view) {
+    return (
+      <Page title="Payroll settings">
+        <NoViewState />
+      </Page>
+    );
+  }
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
   const versions = await getPayrollSettingsVersions();
   const current = activeSettingsVersion(versions, today);
@@ -19,7 +28,7 @@ export default async function PayrollSettingsPage() {
     <Page
       title="Payroll settings"
       actions={
-        isAdmin ? (
+        perms.edit ? (
           <EditPayrollSettingsButton
             today={today}
             prefill={{

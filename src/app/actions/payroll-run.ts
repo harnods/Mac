@@ -49,7 +49,7 @@ type CrewRow = {
 export async function runPayroll(anchorYear: number, anchorMonth: number): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_CREATE)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
 
@@ -252,7 +252,7 @@ const RUN_COLUMNS = "id,anchor_year,anchor_month,period_start,period_end,payday,
 export async function confirmPayrollRun(runId: string): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
   const { error } = await supabase
@@ -268,7 +268,7 @@ export async function confirmPayrollRun(runId: string): Promise<ActionResult> {
 export async function sendPayslips(runId: string): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
   const { data: run } = await supabase.from("payroll_runs").select("status").eq("id", runId).maybeSingle();
@@ -356,7 +356,7 @@ export async function addPayrollAdjustment(input: {
 }): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
   if (!input.label.trim()) return { ok: false, error: "Select a component" };
   // Free items and non-formula components need an amount; formula components
   // (which carry a component id but compute at run) are allowed a zero amount.
@@ -383,7 +383,7 @@ export async function addPayrollAdjustment(input: {
 export async function deletePayrollAdjustment(id: string): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
   const supabase = await createClient();
   const { error } = await supabase.from("payroll_adjustments").delete().eq("id", id);
   if (error) return { ok: false, error: error.message };

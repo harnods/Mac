@@ -36,7 +36,7 @@ export type RecipeForPrep = {
 export default async function NewPrepOrderPage() {
   const profile = await getCurrentProfile();
   if (!profile) redirect("/login");
-  if (!can(profile, P.PREP_ORDERS_WRITE)) redirect("/prep-orders");
+  if (!can(profile, P.PREP_ORDERS_CREATE)) redirect("/prep-orders");
 
   const supabase = await createClient();
 

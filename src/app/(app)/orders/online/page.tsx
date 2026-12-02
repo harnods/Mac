@@ -1,5 +1,5 @@
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { modulePerms } from "@/lib/permissions";
 import { getOnlineOrders } from "@/app/actions/online-order";
 import { OnlineOrdersBoard } from "@/components/orders/online-orders-board";
 import { EmptyState, Page } from "@/pixel";
@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 
 export default async function OnlineOrdersPage() {
   const profile = await getCurrentProfile();
-  if (!can(profile, P.SALES_READ) && !can(profile, P.SALES_WRITE)) {
+  const perms = modulePerms(profile, "sales");
+  if (!perms.view && !perms.create && !perms.edit) {
     return (
       <Page title="Online orders">
         <EmptyState title="No access" description="Your role can't view online orders. Ask an admin for access." />
@@ -20,7 +21,7 @@ export default async function OnlineOrdersPage() {
 
   return (
     <Page title="Online orders" actions={<RefreshButton />}>
-      <OnlineOrdersBoard orders={orders} />
+      <OnlineOrdersBoard orders={orders} canEdit={perms.edit} />
     </Page>
   );
 }

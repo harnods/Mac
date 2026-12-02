@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P, allowedRecipeStations } from "@/lib/permissions";
+import { modulePerms, allowedRecipeStations } from "@/lib/permissions";
+import { NoViewState } from "@/components/shared/no-view-state";
 import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import { RecipeBulkTable } from "@/components/recipes/recipe-bulk-table";
@@ -33,8 +34,29 @@ export default async function RecipesPage({
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
   const profile = await getCurrentProfile();
+  const perms = modulePerms(profile, "recipes");
+  if (!perms.open) {
+    return (
+      <Page title="Recipes">
+        <EmptyState title="No access" description="Your role can't view this page. Ask an admin for access." />
+      </Page>
+    );
+  }
+  const isAdmin = perms.create;
+  const newButton = isAdmin ? (
+    <Button href="/recipes/new" leftIcon={<Plus size={20} aria-hidden="true" />}>
+      New recipe
+    </Button>
+  ) : undefined;
+  // Add without View: no list, just the way to add.
+  if (!perms.view) {
+    return (
+      <Page title="Recipes" actions={newButton}>
+        <NoViewState />
+      </Page>
+    );
+  }
   const supabase = await createClient();
-  const isAdmin = can(profile, P.RECIPES_WRITE);
 
   const filterByType = type === "wip" || type === "product";
   const itemType = type === "wip" ? "prep_item" : "product";
@@ -66,13 +88,7 @@ export default async function RecipesPage({
   return (
     <Page
       title="Recipes"
-      actions={
-        isAdmin ? (
-          <Button href="/recipes/new" leftIcon={<Plus size={20} aria-hidden="true" />}>
-            New recipe
-          </Button>
-        ) : undefined
-      }
+      actions={newButton}
     >
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
         {list.length === 0 && !isFiltered ? (
@@ -108,7 +124,7 @@ export default async function RecipesPage({
               />
             ) : (
               <div>
-                <RecipeBulkTable recipes={list} isAdmin={isAdmin} />
+                <RecipeBulkTable recipes={list} canEdit={perms.edit} canDelete={perms.delete} />
                 <Suspense fallback={null}>
                   <UrlPagination page={page} total={count ?? 0} perPage={PAGE_SIZE} />
                 </Suspense>

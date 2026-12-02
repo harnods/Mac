@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { Badge, Banner, EmptyState, FilterBar, Page, Text, badgeColor } from "@/pixel";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { modulePerms } from "@/lib/permissions";
+import { NoViewState } from "@/components/shared/no-view-state";
 import { getPayrollSettingsVersions } from "@/app/actions/payroll";
 import { activeSettingsVersion } from "@/lib/payroll-settings";
 import { getRunByAnchor } from "@/app/actions/payroll-run";
@@ -19,7 +20,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 export default async function PayrollPage({ searchParams }: { searchParams: Promise<{ ym?: string }> }) {
   const { ym: ymParam } = await searchParams;
   const profile = await getCurrentProfile();
-  const isAdmin = can(profile, P.EMPLOYEES_WRITE);
+  const perms = modulePerms(profile, "employees");
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
 
   const settings = activeSettingsVersion(await getPayrollSettingsVersions(), today);
@@ -47,6 +48,28 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
   }).reverse();
 
   const run = await getRunByAnchor(anchorYear, anchorMonth);
+
+  const runActions =
+    perms.create || perms.edit ? (
+      <PayrollRunActions
+        anchorYear={anchorYear}
+        anchorMonth={anchorMonth}
+        runId={run?.id ?? null}
+        status={run?.status ?? null}
+        sentAt={run?.sent_at ?? null}
+        canCreate={perms.create}
+        canEdit={perms.edit}
+      />
+    ) : undefined;
+
+  // Add without View: no payroll figures, just the way to run payroll.
+  if (!perms.view) {
+    return (
+      <Page title="Payroll" actions={runActions}>
+        <NoViewState />
+      </Page>
+    );
+  }
 
   const supabase = await createClient();
 
@@ -140,17 +163,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
           <Badge variant="additionalInformation" color={badgeColor("finalized")}>Confirmed</Badge>
         ) : undefined
       }
-      actions={
-        isAdmin ? (
-          <PayrollRunActions
-            anchorYear={anchorYear}
-            anchorMonth={anchorMonth}
-            runId={run?.id ?? null}
-            status={run?.status ?? null}
-            sentAt={run?.sent_at ?? null}
-          />
-        ) : undefined
-      }
+      actions={runActions}
     >
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
         <FilterBar
@@ -200,7 +213,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
             components={componentOptions}
             anchorYear={anchorYear}
             anchorMonth={anchorMonth}
-            isAdmin={isAdmin}
+            canEdit={perms.edit}
           />
         )}
 

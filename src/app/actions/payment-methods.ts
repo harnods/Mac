@@ -13,7 +13,7 @@ const schema = z.object({ name: z.string().trim().min(1).max(60) });
 export async function createPaymentMethod(raw: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.SALES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.SALES_CREATE)) return { ok: false, error: "No permission" };
 
   const parsed = schema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -34,7 +34,7 @@ export async function createPaymentMethod(raw: unknown): Promise<ActionResult> {
 export async function updatePaymentMethod(id: string, raw: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.SALES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.SALES_EDIT)) return { ok: false, error: "No permission" };
 
   const parsed = schema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -54,7 +54,7 @@ export async function updatePaymentMethod(id: string, raw: unknown): Promise<Act
 export async function deletePaymentMethod(id: string): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.SALES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.SALES_DELETE)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
   const { error } = await supabase.from("payment_methods").delete().eq("id", id);

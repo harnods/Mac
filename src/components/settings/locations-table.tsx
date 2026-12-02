@@ -5,14 +5,24 @@ import { LocationRowActions } from "@/components/inventory/location-row-actions"
 
 export type LocationRow = { id: string; name: string; itemCount: number };
 
-export function LocationsTable({ locations, isAdmin }: { locations: LocationRow[]; isAdmin: boolean }) {
+/** Each row's ⋯ menu shows Edit with `canEdit` and Delete with `canDelete`. */
+export function LocationsTable({
+  locations,
+  canEdit,
+  canDelete,
+}: {
+  locations: LocationRow[];
+  canEdit: boolean;
+  canDelete: boolean;
+}) {
+  const hasActions = canEdit || canDelete;
   return (
     <Table>
       <TableHead>
         <TableRow>
           <TableHeaderCell>Name</TableHeaderCell>
           <TableHeaderCell align="right">Items</TableHeaderCell>
-          {isAdmin && <TableHeaderCell aria-label="Actions" />}
+          {hasActions && <TableHeaderCell aria-label="Actions" />}
         </TableRow>
       </TableHead>
       <TableBody>
@@ -20,9 +30,9 @@ export function LocationsTable({ locations, isAdmin }: { locations: LocationRow[
           <TableRow key={l.id}>
             <TableCell>{l.name}</TableCell>
             <TableCell align="right">{l.itemCount}</TableCell>
-            {isAdmin && (
+            {hasActions && (
               <TableCell align="right">
-                <LocationRowActions id={l.id} name={l.name} />
+                <LocationRowActions id={l.id} name={l.name} canEdit={canEdit} canDelete={canDelete} />
               </TableCell>
             )}
           </TableRow>

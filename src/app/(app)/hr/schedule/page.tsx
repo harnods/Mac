@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { modulePerms } from "@/lib/permissions";
+import { NoViewState } from "@/components/shared/no-view-state";
 import { Button, Page } from "@/pixel";
 import { getPayrollSettings } from "@/app/actions/payroll";
 import { getScheduleLogs } from "@/app/actions/schedule";
@@ -11,8 +12,23 @@ export const dynamic = "force-dynamic";
 
 export default async function SchedulePage() {
   const profile = await getCurrentProfile();
+  const perms = modulePerms(profile, "employees");
+  // Schedule patterns are where shift schedules are added, edited and deleted.
+  const manageButton =
+    perms.create || perms.edit || perms.delete ? (
+      <Button variant="secondary" href="/hr/schedule-patterns">
+        Manage schedules
+      </Button>
+    ) : undefined;
+  // Add without View: no grid, just the way to add.
+  if (!perms.view) {
+    return (
+      <Page title="Schedule" actions={manageButton}>
+        <NoViewState />
+      </Page>
+    );
+  }
   const supabase = await createClient();
-  const canWrite = can(profile, P.EMPLOYEES_WRITE);
 
   const payroll = await getPayrollSettings();
   const cutoffStartDay = payroll?.cutoff_start_day ?? 21;
@@ -41,16 +57,7 @@ export default async function SchedulePage() {
   const shifts = (shiftRows ?? []) as { id: string; name: string; start_time: string | null; end_time: string | null; active: boolean }[];
 
   return (
-    <Page
-      title="Schedule"
-      actions={
-        canWrite ? (
-          <Button variant="secondary" href="/hr/schedule-patterns">
-            Manage schedules
-          </Button>
-        ) : undefined
-      }
-    >
+    <Page title="Schedule" actions={manageButton}>
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-8)" }}>
         <ScheduleGrid
           crew={crew}
@@ -58,7 +65,7 @@ export default async function SchedulePage() {
           cutoffStartDay={cutoffStartDay}
           cutoffEndDay={cutoffEndDay}
           today={today}
-          canWrite={canWrite}
+          canEdit={perms.edit}
         />
         <ScheduleChangelog logs={scheduleLogs} />
       </div>

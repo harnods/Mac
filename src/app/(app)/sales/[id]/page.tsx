@@ -1,7 +1,7 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { modulePerms } from "@/lib/permissions";
 import { DetailBody, DetailSection, InfoList, Page, Text } from "@/pixel";
 import { formatId, formatDate, formatDateTime, updaterName, formatRp } from "@/lib/format";
 import { SalesEntryActions } from "@/components/sales/sales-entry-actions";
@@ -39,6 +39,9 @@ export default async function SalesEntryDetailPage({
 }) {
   const { id } = await params;
   const profile = await getCurrentProfile();
+  const perms = modulePerms(profile, "sales");
+  // Add without View: back to the list (its Add button), not the entry.
+  if (!perms.view && perms.create) redirect("/sales");
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -59,7 +62,11 @@ export default async function SalesEntryDetailPage({
     <Page
       title={`Sales entry ${formatId(id)}`}
       breadcrumb={[{ label: "Sales", href: "/sales" }]}
-      actions={can(profile, P.SALES_WRITE) ? <SalesEntryActions id={id} /> : undefined}
+      actions={
+        perms.edit || perms.delete ? (
+          <SalesEntryActions id={id} canEdit={perms.edit} canDelete={perms.delete} />
+        ) : undefined
+      }
     >
       <DetailBody>
         <TransactionSummary

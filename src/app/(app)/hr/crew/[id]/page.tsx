@@ -1,7 +1,7 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { can, modulePerms, P } from "@/lib/permissions";
 import { Avatar, Badge, DetailBody, DetailSection, InfoList, Page, Tag, Text, TextLink, badgeColor } from "@/pixel";
 import { formatDate, formatDateTime, formatRp, updaterName, yearsSince, durationSince } from "@/lib/format";
 import { EmployeeDetailActions } from "@/components/employees/employee-detail-actions";
@@ -48,8 +48,10 @@ export default async function EmployeeDetailPage({
   const { id } = await params;
 
   const profile = await getCurrentProfile();
+  const perms = modulePerms(profile, "employees");
+  // Add without View: no crew details, back to the list (and its Add button).
+  if (!perms.view && perms.create) redirect("/hr/crew");
   const supabase = await createClient();
-  const isAdmin = can(profile, P.EMPLOYEES_WRITE);
   // Compensation is sensitive: only the account owner (super admin), or a role
   // explicitly granted the permission, may see the real figures. Others get dots.
   const canViewCompensation = !!profile?.is_owner || can(profile, P.EMPLOYEES_COMPENSATION);
@@ -133,11 +135,12 @@ export default async function EmployeeDetailPage({
         </>
       }
       actions={
-        isAdmin ? (
+        perms.edit || perms.delete ? (
           <EmployeeDetailActions
             id={id}
             name={emp.name}
-            canDelete
+            canEdit={perms.edit}
+            canDelete={perms.delete}
             active={emp.active}
             terminationDate={emp.termination_date}
             lastDay={emp.last_day}
@@ -157,7 +160,7 @@ export default async function EmployeeDetailPage({
         earlyLeaveGraceMinutes={earlyLeaveGraceMinutes}
         today={today}
         shifts={shifts}
-        canWrite={isAdmin}
+        canEdit={perms.edit}
         payslips={payslips}
         overtime={overtime}
       >
@@ -228,7 +231,7 @@ export default async function EmployeeDetailPage({
                   {
                     label: "Login email",
                     value:
-                      isAdmin && !emp.mac_user?.is_owner ? (
+                      perms.edit && !emp.mac_user?.is_owner ? (
                         // The email, then the link to change it right under it.
                         <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--mp-spacing-1)" }}>
                           <span>{emp.mac_user?.email ?? "—"}</span>

@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { modulePerms } from "@/lib/permissions";
+import { NoViewState } from "@/components/shared/no-view-state";
 import { Button, EmptyState, Page } from "@/pixel";
 import { CategoryManager } from "@/components/inventory/category-manager";
 import { AddCategoryButton } from "@/components/inventory/add-category-button";
@@ -26,10 +27,20 @@ export default async function SettingsCategoryTypePage({
   if (!config) notFound();
 
   const profile = await getCurrentProfile();
-  if (!can(profile, P.CATEGORIES_READ)) {
+  const perms = modulePerms(profile, "categories");
+  if (!perms.open) {
     return (
       <Page title={config.label}>
         <EmptyState title="No access" description="Your role can't view this page. Ask an admin for access." />
+      </Page>
+    );
+  }
+  const isAdmin = perms.create;
+  // Add without View: no list, just the way to add.
+  if (!perms.view) {
+    return (
+      <Page title={config.label} actions={isAdmin ? <AddCategoryButton catType={config.dbType} /> : undefined}>
+        <NoViewState />
       </Page>
     );
   }
@@ -51,7 +62,6 @@ export default async function SettingsCategoryTypePage({
       .eq("type", config.dbType)
       .is("deleted_at", null),
   ]);
-  const isAdmin = can(profile, P.CATEGORIES_WRITE);
 
   const itemCounts: Record<string, number> = {};
   for (const row of itemCategoryRows ?? []) {
@@ -87,7 +97,7 @@ export default async function SettingsCategoryTypePage({
                 }
               />
             ) : (
-              <CategoryManager categories={categories} isAdmin={isAdmin} itemCounts={itemCounts} />
+              <CategoryManager categories={categories} canEdit={perms.edit} canDelete={perms.delete} itemCounts={itemCounts} />
             )}
           </>
         )}

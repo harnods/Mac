@@ -16,7 +16,7 @@ export default async function EditSalesEntryPage({
   const { id } = await params;
   const profile = await getCurrentProfile();
   if (!profile) redirect("/login");
-  if (!can(profile, P.SALES_WRITE)) redirect(`/sales/${id}`);
+  if (!can(profile, P.SALES_EDIT)) redirect(`/sales/${id}`);
 
   const supabase = await createClient();
   const { data, error } = await supabase

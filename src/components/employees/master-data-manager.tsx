@@ -49,7 +49,9 @@ type Item = {
 type Props = {
   title: string;
   items: Item[];
-  isAdmin: boolean;
+  canCreate: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
   showSortOrder?: boolean;
   defaultNames?: string[];
   departmentOptions?: { id: string; name: string }[];
@@ -67,7 +69,9 @@ type Props = {
 export function MasterDataManager({
   title,
   items,
-  isAdmin,
+  canCreate,
+  canEdit,
+  canDelete,
   showSortOrder = false,
   defaultNames = [],
   departmentOptions,
@@ -87,6 +91,7 @@ export function MasterDataManager({
   const columns = getMasterDataColumns(showSortOrder);
   const { isVisible } = useColumnVisibility(masterDataTableId(title), columns);
   const noun = title.toLowerCase();
+  const hasActions = canEdit || canDelete;
 
   function handleDelete() {
     if (!deleting) return;
@@ -114,7 +119,7 @@ export function MasterDataManager({
               <TableHeaderCell align="right">Crew</TableHeaderCell>
               {showSortOrder && isVisible("sortOrder") && <TableHeaderCell align="right">Sort order</TableHeaderCell>}
               {isVisible("lastUpdated") && <TableHeaderCell>Last updated</TableHeaderCell>}
-              {isAdmin && <TableHeaderCell aria-label="Actions" />}
+              {hasActions && <TableHeaderCell aria-label="Actions" />}
             </TableRow>
           </TableHead>
           <TableBody>
@@ -143,23 +148,25 @@ export function MasterDataManager({
                     )}
                   </TableCell>
                 )}
-                {isAdmin && (
+                {hasActions && (
                   <TableCell align="right">
                     {!isLocked(item.name) && (
                       <RowActions
                         label={`Actions for ${item.name}`}
                         groups={[
-                          [{ label: "Edit", onClick: () => setEditing(item) }],
-                          [
-                            {
-                              label: "Delete",
-                              onClick: () => {
-                                setDeleteError(null);
-                                setDeleting(item);
-                              },
-                            },
-                          ],
-                        ]}
+                          canEdit ? [{ label: "Edit", onClick: () => setEditing(item) }] : [],
+                          canDelete
+                            ? [
+                                {
+                                  label: "Delete",
+                                  onClick: () => {
+                                    setDeleteError(null);
+                                    setDeleting(item);
+                                  },
+                                },
+                              ]
+                            : [],
+                        ].filter((g) => g.length > 0)}
                       />
                     )}
                   </TableCell>
@@ -185,7 +192,7 @@ export function MasterDataManager({
           title={title}
           showSortOrder={showSortOrder}
           departmentOptions={departmentOptions}
-          onCreateDepartment={onCreateDepartment}
+          onCreateDepartment={canCreate ? onCreateDepartment : undefined}
           onSubmit={(input) => onUpdate(editing.id, input)}
         />
       )}

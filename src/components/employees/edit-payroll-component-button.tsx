@@ -14,10 +14,12 @@ import { deleteAllowance } from "@/app/actions/employees";
 export function EditPayrollComponentButton({
   prefill,
   today,
+  canEdit = true,
   canDelete = false,
 }: {
   prefill: ComponentPrefill;
   today: string;
+  canEdit?: boolean;
   /** Default components can't be deleted. */
   canDelete?: boolean;
 }) {
@@ -44,7 +46,7 @@ export function EditPayrollComponentButton({
     <>
       <ActionsMenu
         groups={[
-          [{ label: "Edit", onClick: () => setOpen(true) }],
+          [{ label: "Edit", hidden: !canEdit, onClick: () => setOpen(true) }],
           [
             {
               label: "Delete",

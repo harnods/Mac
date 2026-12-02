@@ -45,12 +45,18 @@ export function PayrollRunActions({
   runId,
   status,
   sentAt,
+  canCreate,
+  canEdit,
 }: {
   anchorYear: number;
   anchorMonth: number;
   runId: string | null;
   status: "draft" | "finalized" | null;
   sentAt: string | null;
+  /** Run / re-run payroll. */
+  canCreate: boolean;
+  /** Confirm payroll and send payslips. */
+  canEdit: boolean;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -75,7 +81,7 @@ export function PayrollRunActions({
 
   return (
     <>
-      {status !== "finalized" && (
+      {canCreate && status !== "finalized" && (
         <Button
           variant={status === "draft" ? "secondary" : "primary"}
           isLoading={loading("run")}
@@ -85,7 +91,7 @@ export function PayrollRunActions({
         </Button>
       )}
 
-      {status === "draft" && runId && (
+      {canEdit && status === "draft" && runId && (
         <Button
           isLoading={loading("confirm")}
           onClick={() => run("confirm", () => confirmPayrollRun(runId), "Payroll confirmed")}
@@ -94,7 +100,7 @@ export function PayrollRunActions({
         </Button>
       )}
 
-      {status === "finalized" && runId && !sentAt && (
+      {canEdit && status === "finalized" && runId && !sentAt && (
         <Button
           isLoading={loading("send")}
           onClick={() => run("send", () => sendPayslips(runId), "Payslips sent to crew")}

@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, canViewCost, itemWritePermission } from "@/lib/permissions";
+import { canViewCost, itemPerms } from "@/lib/permissions";
 import { Page, type PageCrumb } from "@/pixel";
 import { ItemForm } from "@/components/inventory/item-form";
 import { ProductForm } from "@/components/inventory/product-form";
@@ -22,7 +22,7 @@ export default async function EditItemPage({
 
   const profile = await getCurrentProfile();
   if (!profile) redirect("/login");
-  if (!can(profile, itemWritePermission(config.dbType))) redirect(`/inventory/${itemType}/${id}`);
+  if (!itemPerms(profile, config.dbType).edit) redirect(`/inventory/${itemType}/${id}`);
 
   const isProduct = config.dbType === "product";
   const editTitle = `Edit ${config.singular.toLowerCase()}`;

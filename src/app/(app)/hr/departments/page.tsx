@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { modulePerms } from "@/lib/permissions";
+import { NoViewState } from "@/components/shared/no-view-state";
 import { Button, EmptyState, Page } from "@/pixel";
 import { MasterDataManager } from "@/components/employees/master-data-manager";
 import { AddMasterDataButton } from "@/components/employees/add-master-data-button";
@@ -17,7 +18,15 @@ export default async function DepartmentsPage({
 }) {
   const { q = "" } = await searchParams;
   const profile = await getCurrentProfile();
-  const isAdmin = can(profile, P.EMPLOYEES_WRITE);
+  const perms = modulePerms(profile, "employees");
+  // Add without View: no list, just the way to add.
+  if (!perms.view) {
+    return (
+      <Page title="Departments" actions={perms.create ? <AddMasterDataButton title="Department" onCreate={createDepartment} /> : undefined}>
+        <NoViewState />
+      </Page>
+    );
+  }
   const supabase = await createClient();
 
   let query = supabase.from("departments").select("id,name,updated_at,updater:profiles!updated_by(full_name,email)").order("name");
@@ -37,7 +46,7 @@ export default async function DepartmentsPage({
   return (
     <Page
       title="Departments"
-      actions={isAdmin ? <AddMasterDataButton title="Department" onCreate={createDepartment} /> : undefined}
+      actions={perms.create ? <AddMasterDataButton title="Department" onCreate={createDepartment} /> : undefined}
     >
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
         {items.length === 0 && !isFiltered ? (
@@ -45,7 +54,7 @@ export default async function DepartmentsPage({
             title="No departments"
             description="Departments will appear here."
             action={
-              isAdmin ? (
+              perms.create ? (
                 <AddMasterDataButton variant="secondary" title="Department" onCreate={createDepartment} />
               ) : undefined
             }
@@ -70,7 +79,9 @@ export default async function DepartmentsPage({
               <MasterDataManager
                 title="Department"
                 items={items}
-                isAdmin={isAdmin}
+                canCreate={perms.create}
+                canEdit={perms.edit}
+                canDelete={perms.delete}
                 onUpdate={updateDepartment}
                 onDelete={deleteDepartment}
               />

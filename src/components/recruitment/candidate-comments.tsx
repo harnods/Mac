@@ -9,7 +9,16 @@ import { addCandidateComment, type CandidateComment } from "@/app/actions/recrui
 const muted = { color: "var(--mp-colors-text-secondary)" } as const;
 
 /** Notes about a candidate: add one, then the list (newest as the server orders them). */
-export function CandidateComments({ candidateId, comments }: { candidateId: string; comments: CandidateComment[] }) {
+export function CandidateComments({
+  candidateId,
+  comments,
+  canEdit,
+}: {
+  candidateId: string;
+  comments: CandidateComment[];
+  /** Adding a comment needs the Edit permission. */
+  canEdit: boolean;
+}) {
   const router = useRouter();
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -38,28 +47,30 @@ export function CandidateComments({ candidateId, comments }: { candidateId: stri
 
   return (
     <DetailSection title="Comments">
-      <form
-        onSubmit={add}
-        noValidate
-        style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}
-      >
-        {serverError && <Banner variant="danger">{serverError}</Banner>}
-        <FormControl label="New comment" htmlFor="candidate-comment" isInvalid={!!error} errorMessage={error}>
-          <Textarea
-            id="candidate-comment"
-            rows={3}
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            isInvalid={!!error}
-            isFullWidth
-          />
-        </FormControl>
-        <ButtonGroup footer>
-          <Button type="submit" variant="secondary" isLoading={pending}>
-            Add comment
-          </Button>
-        </ButtonGroup>
-      </form>
+      {canEdit && (
+        <form
+          onSubmit={add}
+          noValidate
+          style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}
+        >
+          {serverError && <Banner variant="danger">{serverError}</Banner>}
+          <FormControl label="New comment" htmlFor="candidate-comment" isInvalid={!!error} errorMessage={error}>
+            <Textarea
+              id="candidate-comment"
+              rows={3}
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              isInvalid={!!error}
+              isFullWidth
+            />
+          </FormControl>
+          <ButtonGroup footer>
+            <Button type="submit" variant="secondary" isLoading={pending}>
+              Add comment
+            </Button>
+          </ButtonGroup>
+        </form>
+      )}
 
       {comments.length === 0 ? (
         <Text as="span" style={muted}>

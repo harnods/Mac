@@ -38,7 +38,7 @@ const COLUMN_FLAGS = {
 };
 
 /** The prep item list: the whole row opens the item; ⋯ menu per row. */
-export function PrepItemsTable({ list, isAdmin = false }: { list: PrepItemRow[]; isAdmin?: boolean }) {
+export function PrepItemsTable({ list, canEdit = false }: { list: PrepItemRow[]; canEdit?: boolean }) {
   const router = useRouter();
   const columns = getItemColumns(COLUMN_FLAGS);
   const { isVisible } = useColumnVisibility("items-prep-items", columns);
@@ -91,7 +91,7 @@ export function PrepItemsTable({ list, isAdmin = false }: { list: PrepItemRow[];
                   groups={[
                     [
                       { label: "View details", href },
-                      { label: "Edit", href: `${href}/edit`, hidden: !isAdmin },
+                      { label: "Edit", href: `${href}/edit`, hidden: !canEdit },
                     ],
                   ]}
                 />

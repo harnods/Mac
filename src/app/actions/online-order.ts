@@ -200,7 +200,7 @@ export async function getOnlineOrders(): Promise<AdminOnlineOrder[]> {
 export async function setOnlineOrderStatus(id: string, status: OnlineOrder["status"]): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.SALES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.SALES_EDIT)) return { ok: false, error: "No permission" };
   const supabase = await createClient();
   const { error } = await supabase.from("online_orders").update({ status, updated_at: new Date().toISOString() }).eq("id", id);
   if (error) return { ok: false, error: error.message };

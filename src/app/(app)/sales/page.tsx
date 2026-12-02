@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { modulePerms } from "@/lib/permissions";
+import { NoViewState } from "@/components/shared/no-view-state";
 import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import { SalesFilter } from "@/components/sales/sales-filter";
@@ -34,7 +35,28 @@ export default async function SalesPage({
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
   const profile = await getCurrentProfile();
-  const isAdmin = can(profile, P.SALES_WRITE);
+  const perms = modulePerms(profile, "sales");
+  if (!perms.open) {
+    return (
+      <Page title="Sales">
+        <EmptyState title="No access" description="Your role can't view this page. Ask an admin for access." />
+      </Page>
+    );
+  }
+  const isAdmin = perms.create;
+  const newButton = isAdmin ? (
+    <Button href={NEW_PATH} leftIcon={<Plus size={20} aria-hidden="true" />}>
+      New sales entry
+    </Button>
+  ) : undefined;
+  // Add without View: no list, just the way to add.
+  if (!perms.view) {
+    return (
+      <Page title="Sales" actions={newButton}>
+        <NoViewState />
+      </Page>
+    );
+  }
   const supabase = await createClient();
   const isFiltered = !!q.trim();
 
@@ -54,13 +76,7 @@ export default async function SalesPage({
   return (
     <Page
       title="Sales"
-      actions={
-        isAdmin ? (
-          <Button href={NEW_PATH} leftIcon={<Plus size={20} aria-hidden="true" />}>
-            New sales entry
-          </Button>
-        ) : undefined
-      }
+      actions={newButton}
     >
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
         {list.length === 0 && !isFiltered ? (
@@ -94,7 +110,7 @@ export default async function SalesPage({
               />
             ) : (
               <div>
-                <SalesTable list={list} canDelete={isAdmin} />
+                <SalesTable list={list} canDelete={perms.delete} />
                 <Suspense fallback={null}>
                   <UrlPagination page={page} total={count ?? 0} perPage={PAGE_SIZE} />
                 </Suspense>

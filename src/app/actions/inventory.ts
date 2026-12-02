@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P, canViewCost, canWriteItemType, itemWritePermission } from "@/lib/permissions";
+import { can, P, canViewCost, itemPerms } from "@/lib/permissions";
 import { ITEM_TYPE_CONFIG, type ItemTypeSlug } from "@/lib/item-types";
 import { convert, compatibleUnits } from "@/lib/units";
 import { resolveComputedRecipeCost, type ComputedRecipeCost } from "@/lib/cogs-server";
@@ -51,7 +51,7 @@ const unitConversionSchema = z.object({
 export async function createItemUnitConversion(input: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.INGREDIENTS_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.INGREDIENTS_EDIT)) return { ok: false, error: "No permission" };
 
   const parsed = unitConversionSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -131,7 +131,7 @@ export async function createItemUnitConversion(input: unknown): Promise<ActionRe
 export async function deleteItemUnitConversion(id: string, itemId: string): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.INGREDIENTS_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.INGREDIENTS_EDIT)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
   const { error } = await supabase
@@ -184,7 +184,7 @@ export async function createItem(input: unknown): Promise<ActionResult> {
 
   const parsed = itemSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
-  if (!can(profile, itemWritePermission(parsed.data.type))) return { ok: false, error: "No permission" };
+  if (!itemPerms(profile, parsed.data.type).create) return { ok: false, error: "No permission" };
 
   // Only Super admins may set cost — ignore any cost the client submits otherwise.
   const mayWriteCost = canViewCost(profile);
@@ -219,7 +219,7 @@ export async function updateItem(id: string, input: unknown): Promise<ActionResu
 
   const parsed = itemSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
-  if (!can(profile, itemWritePermission(parsed.data.type))) return { ok: false, error: "No permission" };
+  if (!itemPerms(profile, parsed.data.type).edit) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
 
@@ -292,7 +292,7 @@ export async function deleteItem(id: string): Promise<ActionResult> {
   // Products are governed by the Products permission; everything else by Inventory.
   const { data: existing } = await supabase.from("items").select("type").eq("id", id).maybeSingle();
   if (!existing) return { ok: false, error: "Item not found" };
-  if (!canWriteItemType(profile, existing.type)) return { ok: false, error: "No permission" };
+  if (!itemPerms(profile, existing.type).delete) return { ok: false, error: "No permission" };
 
   // Soft-delete: preserve references in purchases, recipes, purchase requests
   const { error } = await supabase
@@ -316,7 +316,7 @@ export async function getItemFormData(itemTypeSlug: string, itemId?: string): Pr
 
   const config = ITEM_TYPE_CONFIG[itemTypeSlug as ItemTypeSlug];
   if (!config) return null;
-  if (!can(profile, itemWritePermission(config.dbType))) return null;
+  if (!(itemPerms(profile, config.dbType).create || itemPerms(profile, config.dbType).edit)) return null;
 
   const supabase = await createClient();
 
@@ -356,7 +356,7 @@ export async function createCategory(input: unknown): Promise<ActionResult> {
 
   const parsed = categorySchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
-  if (!can(profile, P.CATEGORIES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.CATEGORIES_CREATE)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -379,7 +379,7 @@ export async function updateCategory(id: string, input: unknown): Promise<Action
   const supabase = await createClient();
   const { data: existing } = await supabase.from("categories").select("type").eq("id", id).maybeSingle();
   if (!existing) return { ok: false, error: "Category not found" };
-  if (!can(profile, P.CATEGORIES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.CATEGORIES_EDIT)) return { ok: false, error: "No permission" };
 
   const { error } = await supabase
     .from("categories")
@@ -403,7 +403,7 @@ export async function deleteCategory(id: string): Promise<ActionResult> {
     .maybeSingle();
 
   if (!cat) return { ok: false, error: "Category not found" };
-  if (!can(profile, P.CATEGORIES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.CATEGORIES_DELETE)) return { ok: false, error: "No permission" };
   if (cat.is_default) return { ok: false, error: "Cannot delete the default category." };
 
   const { error } = await supabase.from("categories").delete().eq("id", id);
@@ -445,7 +445,7 @@ export type ProductFormData = {
 
 export async function getProductFormData(itemId?: string): Promise<ProductFormData | null> {
   const profile = await getCurrentProfile();
-  if (!can(profile, P.PRODUCTS_WRITE)) return null;
+  if (!(can(profile, P.PRODUCTS_CREATE) || can(profile, P.PRODUCTS_EDIT))) return null;
 
   const supabase = await createClient();
 
@@ -486,7 +486,7 @@ export async function getProductFormData(itemId?: string): Promise<ProductFormDa
 export async function createProductItem(input: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.PRODUCTS_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.PRODUCTS_CREATE)) return { ok: false, error: "No permission" };
 
   const parsed = productSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -516,7 +516,7 @@ export async function createProductItem(input: unknown): Promise<ActionResult> {
 export async function updateProductItem(id: string, input: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.PRODUCTS_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.PRODUCTS_EDIT)) return { ok: false, error: "No permission" };
 
   const parsed = productSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -547,7 +547,7 @@ export async function updateProductItem(id: string, input: unknown): Promise<Act
 export async function setProductStatus(id: string, status: "active" | "draft"): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.PRODUCTS_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.PRODUCTS_EDIT)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
   const { error } = await supabase
@@ -564,7 +564,7 @@ export async function setProductStatus(id: string, status: "active" | "draft"): 
 export async function setItemSellable(id: string, is_sellable: boolean): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.PRODUCTS_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.PRODUCTS_EDIT)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
   const { error } = await supabase
@@ -589,7 +589,7 @@ const prepSaleSchema = z.object({
 export async function setPrepItemSale(id: string, input: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.PREP_ITEMS_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.PREP_ITEMS_EDIT)) return { ok: false, error: "No permission" };
   const parsed = prepSaleSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
 
@@ -618,7 +618,7 @@ const prepMenuSchema = z.object({
 export async function updatePrepItemMenu(id: string, input: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.PREP_ITEMS_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.PREP_ITEMS_EDIT)) return { ok: false, error: "No permission" };
   const parsed = prepMenuSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const { description, category_id, image_url, unit, sell_price, station } = parsed.data;
@@ -773,7 +773,7 @@ export async function getIngredientDrawerData(itemId: string): Promise<Ingredien
   // cost only for permitted viewers so values never reach the client otherwise.
   const profile = await getCurrentProfile();
   const viewCost = canViewCost(profile);
-  const canEdit = can(profile, itemWritePermission(item.type));
+  const canEdit = itemPerms(profile, item.type).edit;
 
   const hasDirectCost = item.avg_purchase_cost != null || item.last_purchase_cost != null || item.default_purchase_cost != null;
   const computedCost = viewCost && item.type === "prep_item" && !hasDirectCost
@@ -826,16 +826,17 @@ export async function getIngredientDrawerData(itemId: string): Promise<Ingredien
 
 // ─── Bulk select actions ──────────────────────────────────────────────────────
 
-/** Require the caller to hold the write permission for every item type in `ids`
- * (Products vs Inventory). Used by the bulk actions which span a type's list. */
-async function canWriteAllItemTypes(
+/** Require the caller to hold `action` (edit / delete) for every item type in
+ * `ids` (Products vs Inventory). Used by the bulk actions which span a type's list. */
+async function canOnAllItemTypes(
   profile: Awaited<ReturnType<typeof getCurrentProfile>>,
   supabase: Awaited<ReturnType<typeof createClient>>,
   ids: string[],
+  action: "edit" | "delete",
 ): Promise<boolean> {
   const { data } = await supabase.from("items").select("type").in("id", ids);
   const types = new Set((data ?? []).map((r: { type: string }) => r.type));
-  return [...types].every((t) => canWriteItemType(profile, t));
+  return [...types].every((t) => itemPerms(profile, t)[action]);
 }
 
 export async function bulkDeleteItems(ids: string[]): Promise<ActionResult> {
@@ -844,7 +845,7 @@ export async function bulkDeleteItems(ids: string[]): Promise<ActionResult> {
   if (!profile) return { ok: false, error: "Not authenticated" };
 
   const supabase = await createClient();
-  if (!(await canWriteAllItemTypes(profile, supabase, ids))) return { ok: false, error: "No permission" };
+  if (!(await canOnAllItemTypes(profile, supabase, ids, "delete"))) return { ok: false, error: "No permission" };
   const { error } = await supabase
     .from("items")
     .update({ deleted_at: new Date().toISOString(), updated_by: profile.id })
@@ -868,7 +869,7 @@ export async function bulkUpdateItems(ids: string[], patch: BulkItemPatch): Prom
   if (!profile) return { ok: false, error: "Not authenticated" };
 
   const supabase = await createClient();
-  if (!(await canWriteAllItemTypes(profile, supabase, ids))) return { ok: false, error: "No permission" };
+  if (!(await canOnAllItemTypes(profile, supabase, ids, "edit"))) return { ok: false, error: "No permission" };
   const { error } = await supabase
     .from("items")
     .update({ ...patch, updated_by: profile.id })
@@ -898,7 +899,7 @@ export async function getExistingItemNames(itemTypeSlug: string): Promise<string
   const profile = await getCurrentProfile();
   const config = ITEM_TYPE_CONFIG[itemTypeSlug as ItemTypeSlug];
   if (!config) return [];
-  if (!can(profile, itemWritePermission(config.dbType))) return [];
+  if (!itemPerms(profile, config.dbType).create) return [];
 
   const supabase = await createClient();
   const { data } = await supabase
@@ -919,7 +920,7 @@ export async function importItems(
 
   const config = ITEM_TYPE_CONFIG[itemTypeSlug as ItemTypeSlug];
   if (!config) return { ok: false, error: "Invalid item type" };
-  if (!can(profile, itemWritePermission(config.dbType))) return { ok: false, error: "No permission" };
+  if (!itemPerms(profile, config.dbType).create) return { ok: false, error: "No permission" };
 
   if (rows.length === 0) return { ok: false, error: "No rows to import" };
   if (rows.length > 500) return { ok: false, error: "Maximum 500 rows per import" };

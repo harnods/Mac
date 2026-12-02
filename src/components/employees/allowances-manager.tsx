@@ -33,7 +33,17 @@ export type ComponentRow = { component: Allowance; versions: PayrollComponentVer
  * the row menu has View details, Edit (drawer) and Delete (confirm first,
  * not for default components).
  */
-export function AllowancesManager({ items, isAdmin, today }: { items: ComponentRow[]; isAdmin: boolean; today: string }) {
+export function AllowancesManager({
+  items,
+  canEdit,
+  canDelete,
+  today,
+}: {
+  items: ComponentRow[];
+  canEdit: boolean;
+  canDelete: boolean;
+  today: string;
+}) {
   const { pageRows, pagination } = usePagedRows(items);
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -124,12 +134,12 @@ export function AllowancesManager({ items, isAdmin, today }: { items: ComponentR
                       groups={[
                         [
                           { label: "View details", href },
-                          { label: "Edit", hidden: !isAdmin, onClick: () => openEdit(row) },
+                          { label: "Edit", hidden: !canEdit, onClick: () => openEdit(row) },
                         ],
                         [
                           {
                             label: "Delete",
-                            hidden: !isAdmin || row.component.is_default,
+                            hidden: !canDelete || row.component.is_default,
                             onClick: () => {
                               setDeleteError(null);
                               setDeleteTarget(row.component);

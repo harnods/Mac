@@ -1,7 +1,7 @@
 import { redirect, notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, canViewCost, itemWritePermission } from "@/lib/permissions";
+import { canViewCost, itemPerms } from "@/lib/permissions";
 import { Page } from "@/pixel";
 import { ItemForm } from "@/components/inventory/item-form";
 import { ProductForm } from "@/components/inventory/product-form";
@@ -22,7 +22,7 @@ export default async function NewItemPage({
 
   const profile = await getCurrentProfile();
   if (!profile) redirect("/login");
-  if (!can(profile, itemWritePermission(config.dbType))) redirect(`/inventory/${itemType}`);
+  if (!itemPerms(profile, config.dbType).create) redirect(`/inventory/${itemType}`);
 
   const isProduct = config.dbType === "product";
   const productFormData = isProduct ? await getProductFormData() : null;

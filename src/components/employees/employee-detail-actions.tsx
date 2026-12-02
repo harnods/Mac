@@ -15,6 +15,7 @@ import { setEmployeeActive } from "@/app/actions/employees";
 export function EmployeeDetailActions({
   id,
   name,
+  canEdit,
   canDelete,
   active = true,
   terminationDate,
@@ -22,6 +23,7 @@ export function EmployeeDetailActions({
 }: {
   id: string;
   name: string;
+  canEdit: boolean;
   canDelete: boolean;
   active?: boolean;
   terminationDate?: string | null;
@@ -57,23 +59,27 @@ export function EmployeeDetailActions({
       <ActionsMenu
         groups={[
           [
-            { label: "Edit", href: `/hr/crew/${id}/edit` },
-            { label: active ? "Mark as inactive" : "Mark as active", onClick: handleActiveToggle },
-            { label: "Resign", onClick: () => setResignOpen(true) },
+            { label: "Edit", href: `/hr/crew/${id}/edit`, hidden: !canEdit },
+            { label: active ? "Mark as inactive" : "Mark as active", onClick: handleActiveToggle, hidden: !canEdit },
+            { label: "Resign", onClick: () => setResignOpen(true), hidden: !canEdit },
           ],
           [{ label: "Delete", onClick: () => setDeleteOpen(true), hidden: !canDelete }],
         ]}
       />
 
-      <EmployeeResignDialog
-        id={id}
-        name={name}
-        terminationDate={terminationDate}
-        lastDay={lastDay}
-        open={resignOpen}
-        onOpenChange={setResignOpen}
-      />
-      <EmployeeInactivateDialog id={id} name={name} open={inactivateOpen} onOpenChange={setInactivateOpen} />
+      {canEdit && (
+        <>
+          <EmployeeResignDialog
+            id={id}
+            name={name}
+            terminationDate={terminationDate}
+            lastDay={lastDay}
+            open={resignOpen}
+            onOpenChange={setResignOpen}
+          />
+          <EmployeeInactivateDialog id={id} name={name} open={inactivateOpen} onOpenChange={setInactivateOpen} />
+        </>
+      )}
       {canDelete && (
         <EmployeeDeleteDialog id={id} name={name} open={deleteOpen} onOpenChange={setDeleteOpen} redirectAfter="/hr/crew" />
       )}

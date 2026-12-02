@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { modulePerms } from "@/lib/permissions";
+import { NoViewState } from "@/components/shared/no-view-state";
 import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import { EmployeesFilter } from "@/components/employees/employees-filter";
@@ -23,10 +24,22 @@ export default async function EmployeesPage({
   const to = from + PAGE_SIZE - 1;
 
   const profile = await getCurrentProfile();
+  const perms = modulePerms(profile, "employees");
+  const newButton = (variant: "primary" | "secondary") => (
+    <Button variant={variant} href="/hr/crew/new" leftIcon={<Plus size={20} aria-hidden="true" />}>
+      New crew
+    </Button>
+  );
+  // Add without View: no list, just the way to add.
+  if (!perms.view) {
+    return (
+      <Page title="Crew" actions={perms.create ? newButton("primary") : undefined}>
+        <NoViewState />
+      </Page>
+    );
+  }
   const supabase = await createClient();
-  const canWrite = can(profile, P.EMPLOYEES_WRITE);
   const isFiltered = !!q.trim() || !!dept || status !== "active";
-
 
   const [{ data: items, count }, { data: departmentsData }] = await Promise.all([
     (() => {
@@ -51,21 +64,16 @@ export default async function EmployeesPage({
 
   const list = (items ?? []) as EmployeeWithRelations[];
   const departments = (departmentsData ?? []) as { id: string; name: string }[];
-  const newButton = (variant: "primary" | "secondary") => (
-    <Button variant={variant} href="/hr/crew/new" leftIcon={<Plus size={20} aria-hidden="true" />}>
-      New crew
-    </Button>
-  );
 
   return (
-    <Page title="Crew" actions={canWrite ? newButton("primary") : undefined}>
+    <Page title="Crew" actions={perms.create ? newButton("primary") : undefined}>
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
         {list.length === 0 && !isFiltered ? (
           // First run: no crew at all (rule/empty-state-structure).
           <EmptyState
             title="No crew"
             description="Crew will appear here."
-            action={canWrite ? newButton("secondary") : undefined}
+            action={perms.create ? newButton("secondary") : undefined}
           />
         ) : (
           <>
@@ -86,7 +94,7 @@ export default async function EmployeesPage({
               />
             ) : (
               <div>
-                <EmployeeTable list={list} canWrite={canWrite} showLastDay={status === "resigned"} />
+                <EmployeeTable list={list} canEdit={perms.edit} canDelete={perms.delete} showLastDay={status === "resigned"} />
                 <Suspense fallback={null}>
                   <UrlPagination page={page} total={count ?? 0} perPage={PAGE_SIZE} />
                 </Suspense>

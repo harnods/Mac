@@ -35,7 +35,15 @@ const muted = { color: "var(--mp-colors-text-secondary)" } as const;
  * (server search from two characters) and, when not searching, the job
  * positions with their pipeline counts.
  */
-export function RecruitmentBrowser({ positions, hireBase }: { positions: PositionRow[]; hireBase: string }) {
+export function RecruitmentBrowser({
+  positions,
+  hireBase,
+  canEdit,
+}: {
+  positions: PositionRow[];
+  hireBase: string;
+  canEdit: boolean;
+}) {
   const [copied, setCopied] = useState(false);
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<CandidateHit[] | null>(null);
@@ -113,7 +121,7 @@ export function RecruitmentBrowser({ positions, hireBase }: { positions: Positio
           }
         />
       ) : (
-        <PositionsList positions={positions} />
+        <PositionsList positions={positions} canEdit={canEdit} />
       )}
     </div>
   );

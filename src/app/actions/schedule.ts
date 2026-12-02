@@ -28,7 +28,7 @@ export async function setSchedule(
 ): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
 
@@ -128,7 +128,7 @@ export async function createRosterPattern(
 ): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_CREATE)) return { ok: false, error: "No permission" };
   if (!input.effectiveDate) return { ok: false, error: "Pick an effective date" };
 
   const supabase = await createClient();
@@ -190,7 +190,7 @@ export async function updateRosterPattern(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
   if (!input.effectiveDate) return { ok: false, error: "Pick an effective date" };
 
   const supabase = await createClient();
@@ -261,7 +261,7 @@ export async function updateRosterPattern(
 export async function deleteRosterPattern(id: string): Promise<{ ok: true } | { ok: false; error: string }> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_DELETE)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
   const { error } = await supabase.from("roster_patterns").delete().eq("id", id);

@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { modulePerms } from "@/lib/permissions";
+import { NoViewState } from "@/components/shared/no-view-state";
 import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import { DailyCountsFilter } from "@/components/stock/daily-counts-filter";
@@ -25,14 +26,28 @@ export default async function DailyStockCountsPage({
   const to = from + PAGE_SIZE - 1;
 
   const profile = await getCurrentProfile();
-  if (!can(profile, P.DAILY_STOCK_COUNTS_READ)) {
+  const perms = modulePerms(profile, "daily_stock_counts");
+  if (!perms.open) {
     return (
       <Page title="Daily stock count">
         <EmptyState title="No access" description="Your role can't view this page. Ask an admin for access." />
       </Page>
     );
   }
-  const canWrite = can(profile, P.DAILY_STOCK_COUNTS_WRITE);
+  const canWrite = perms.create;
+  const newButton = canWrite ? (
+    <Button href={NEW_PATH} leftIcon={<Plus size={20} aria-hidden="true" />}>
+      New daily count
+    </Button>
+  ) : undefined;
+  // Add without View: no list, just the way to add.
+  if (!perms.view) {
+    return (
+      <Page title="Daily stock count" actions={newButton}>
+        <NoViewState />
+      </Page>
+    );
+  }
   const supabase = await createClient();
 
   let query = supabase
@@ -59,13 +74,7 @@ export default async function DailyStockCountsPage({
   return (
     <Page
       title="Daily stock count"
-      actions={
-        canWrite ? (
-          <Button href={NEW_PATH} leftIcon={<Plus size={20} aria-hidden="true" />}>
-            New daily count
-          </Button>
-        ) : undefined
-      }
+      actions={newButton}
     >
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
         {list.length === 0 && !isFiltered && page === 1 ? (
@@ -98,7 +107,7 @@ export default async function DailyStockCountsPage({
               />
             ) : (
               <div>
-                <DailyCountsTable list={list} canDelete={canWrite} />
+                <DailyCountsTable list={list} canContinue={perms.create || perms.edit} canDelete={perms.delete} />
                 <Suspense fallback={null}>
                   <UrlPagination page={page} total={count ?? 0} perPage={PAGE_SIZE} />
                 </Suspense>

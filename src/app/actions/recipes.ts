@@ -72,7 +72,7 @@ async function insertSubstitutes(
 export async function createRecipe(raw: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.RECIPES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.RECIPES_CREATE)) return { ok: false, error: "No permission" };
 
   const parsed = recipeSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -128,7 +128,7 @@ export async function createRecipe(raw: unknown): Promise<ActionResult> {
 export async function updateRecipe(id: string, raw: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.RECIPES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.RECIPES_EDIT)) return { ok: false, error: "No permission" };
 
   const parsed = recipeSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -179,7 +179,7 @@ export async function updateRecipe(id: string, raw: unknown): Promise<ActionResu
 export async function deleteRecipe(id: string): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.RECIPES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.RECIPES_DELETE)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
   const { data: target } = await supabase.from("recipes").select("station").eq("id", id).maybeSingle();
@@ -196,7 +196,7 @@ export async function bulkDeleteRecipes(ids: string[]): Promise<ActionResult> {
   if (!ids.length) return { ok: false, error: "No recipes selected" };
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.RECIPES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.RECIPES_DELETE)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
   // Only allow deleting recipes whose station this role may access.
@@ -216,7 +216,7 @@ export async function bulkUpdateRecipeStation(ids: string[], station: "bar" | "k
   if (!ids.length) return { ok: false, error: "No recipes selected" };
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.RECIPES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.RECIPES_EDIT)) return { ok: false, error: "No permission" };
   if (!canAccessRecipeStation(profile, station))
     return { ok: false, error: "You don't have access to this recipe category" };
 

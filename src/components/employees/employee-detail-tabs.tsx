@@ -32,7 +32,7 @@ export function EmployeeDetailTabs({
   earlyLeaveGraceMinutes,
   today,
   shifts = [],
-  canWrite = false,
+  canEdit = false,
   payslips = [],
   overtime = [],
 }: {
@@ -47,7 +47,7 @@ export function EmployeeDetailTabs({
   earlyLeaveGraceMinutes: number;
   today: string;
   shifts?: { id: string; name: string; start_time: string | null; end_time: string | null }[];
-  canWrite?: boolean;
+  canEdit?: boolean;
   payslips?: PayslipWithDetail[];
   overtime?: CrewOvertimeRow[];
 }) {
@@ -73,7 +73,7 @@ export function EmployeeDetailTabs({
           earlyLeaveGraceMinutes={earlyLeaveGraceMinutes}
           today={today}
           shifts={shifts}
-          canWrite={canWrite}
+          canEdit={canEdit}
         />
       ) : tab === "overtime" ? (
         <CrewOvertimePanel overtime={overtime} />

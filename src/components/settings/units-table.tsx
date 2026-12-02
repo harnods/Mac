@@ -12,7 +12,8 @@ const CONVERSION_LABEL: Record<string, string> = {
 
 export type UnitRow = { code: string; is_system: boolean };
 
-export function UnitsTable({ units, isAdmin }: { units: UnitRow[]; isAdmin: boolean }) {
+/** `canEdit` shows the custom units' ⋯ menu (Edit = rename; units have no Delete). */
+export function UnitsTable({ units, canEdit }: { units: UnitRow[]; canEdit: boolean }) {
   return (
     <Table>
       <TableHead>
@@ -20,7 +21,7 @@ export function UnitsTable({ units, isAdmin }: { units: UnitRow[]; isAdmin: bool
           <TableHeaderCell>Code</TableHeaderCell>
           <TableHeaderCell>Type</TableHeaderCell>
           <TableHeaderCell>Conversion</TableHeaderCell>
-          {isAdmin && <TableHeaderCell aria-label="Actions" />}
+          {canEdit && <TableHeaderCell aria-label="Actions" />}
         </TableRow>
       </TableHead>
       <TableBody>
@@ -29,7 +30,7 @@ export function UnitsTable({ units, isAdmin }: { units: UnitRow[]; isAdmin: bool
             <TableCell>{u.code}</TableCell>
             <TableCell>{u.is_system ? "System" : "Custom"}</TableCell>
             <TableCell>{CONVERSION_LABEL[u.code] ?? "—"}</TableCell>
-            {isAdmin && (
+            {canEdit && (
               <TableCell align="right">{!u.is_system && <UnitRowActions code={u.code} />}</TableCell>
             )}
           </TableRow>

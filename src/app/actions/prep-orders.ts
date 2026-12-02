@@ -11,7 +11,7 @@ type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
 export async function createPrepOrder(raw: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.PREP_ORDERS_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.PREP_ORDERS_CREATE)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
   const res = await createPrepOrderCore(supabase, profile, raw);
@@ -39,7 +39,7 @@ export async function completePrepOrder(id: string, actualQty: number, varianceR
 export async function cancelPrepOrder(id: string): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.PREP_ORDERS_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.PREP_ORDERS_CANCEL)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
 

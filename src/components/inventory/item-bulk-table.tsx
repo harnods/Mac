@@ -42,7 +42,10 @@ type Props = {
   items: ItemWithCategory[];
   categories: Category[];
   locations?: { id: string; name: string }[];
-  isAdmin: boolean;
+  /** Row Edit + quick adjust, bulk Edit, Add supplier. */
+  canEdit: boolean;
+  /** Row Delete and bulk Delete. */
+  canDelete: boolean;
   itemTypeSlug: ItemTypeSlug;
   showPhoto?: boolean;
   showBrand?: boolean;
@@ -60,14 +63,15 @@ type Props = {
 const NONE = "__none__";
 
 /**
- * The item list as a Pixel Table: a leading checkbox column for admins, and
+ * The item list as a Pixel Table: a leading checkbox column when the role has
+ * a bulk action (Edit / Add supplier need edit, Delete needs delete), and
  * while rows are selected the header row turns into the TableBulkBar (count +
  * a size="sm" Bulk actions menu + Esc hint), as the reference table does
  * (rule/table-select). Bulk Edit / Add supplier / Delete keep their old
  * behaviour; each opens a Pixel Modal.
  */
 export function ItemBulkTable({
-  items, categories, locations = [], isAdmin, itemTypeSlug, showPhoto = false, showBrand = false, showCategory, showLocation = false, stockMode, showCost, showSellable, showDefaultCost, linkedRecipeProductIds, suppliers,
+  items, categories, locations = [], canEdit, canDelete, itemTypeSlug, showPhoto = false, showBrand = false, showCategory, showLocation = false, stockMode, showCost, showSellable, showDefaultCost, linkedRecipeProductIds, suppliers,
 }: Props) {
   const router = useRouter();
   const config = ITEM_TYPE_CONFIG[itemTypeSlug];
@@ -93,7 +97,11 @@ export function ItemBulkTable({
   const someSelected = selected.size > 0;
   const n = selected.size;
   const noun = (count: number) => (count === 1 ? config.singular.toLowerCase() : config.label.toLowerCase());
-  const canEdit = (showCategory && categories.length > 0) || showLocation;
+  const hasBulkEditFields = (showCategory && categories.length > 0) || showLocation;
+  const bulkEdit = canEdit && hasBulkEditFields;
+  const bulkSupplier = canEdit && !!suppliers;
+  // Row checkboxes only when at least one bulk action is permitted.
+  const selectable = bulkEdit || bulkSupplier || canDelete;
 
   // Esc clears the selection (the bulk bar's hint), unless a modal is open.
   useEffect(() => {
@@ -178,7 +186,7 @@ export function ItemBulkTable({
 
   // Column count, for the bulk bar's full-width header cell.
   const visibleCount = [
-    isAdmin,
+    selectable,
     showPhoto,
     true, // name
     showBrand && isVisible("brand"),
@@ -203,7 +211,7 @@ export function ItemBulkTable({
       <Table>
         <TableHead>
           <TableRow>
-            {someSelected && isAdmin ? (
+            {someSelected && selectable ? (
               <TableHeaderCell colSpan={visibleCount}>
                 <TableBulkBar
                   hint={
@@ -230,27 +238,29 @@ export function ItemBulkTable({
                       </Button>
                     }
                   >
-                    {canEdit && (
+                    {bulkEdit && (
                       <PopoverListItem onClick={() => { setBulkMenuOpen(false); openEdit(); }}>
                         Edit
                       </PopoverListItem>
                     )}
-                    {suppliers && (
+                    {bulkSupplier && (
                       <PopoverListItem
                         onClick={() => { setBulkMenuOpen(false); setSupplierTarget({ ids: [...selected], bulk: true }); }}
                       >
                         Add supplier
                       </PopoverListItem>
                     )}
-                    <PopoverListItem onClick={() => { setBulkMenuOpen(false); setServerError(null); setDeleteOpen(true); }}>
-                      Delete
-                    </PopoverListItem>
+                    {canDelete && (
+                      <PopoverListItem onClick={() => { setBulkMenuOpen(false); setServerError(null); setDeleteOpen(true); }}>
+                        Delete
+                      </PopoverListItem>
+                    )}
                   </Popover>
                 </TableBulkBar>
               </TableHeaderCell>
             ) : (
               <>
-                {isAdmin && (
+                {selectable && (
                   <TableHeaderCell className="pxl-datatable__select">
                     <Checkbox
                       aria-label="Select all rows"
@@ -286,7 +296,8 @@ export function ItemBulkTable({
             <ItemTableRow
               key={item.id}
               item={item}
-              isAdmin={isAdmin}
+              canEdit={canEdit}
+              canDelete={canDelete}
               itemTypeSlug={itemTypeSlug}
               showPhoto={showPhoto}
               showBrand={showBrand && isVisible("brand")}
@@ -304,7 +315,7 @@ export function ItemBulkTable({
               showRecipe={isVisible("recipe")}
               showLastUpdated={isVisible("lastUpdated")}
               isSelected={selected.has(item.id)}
-              onToggleSelect={isAdmin ? () => toggleOne(item.id) : undefined}
+              onToggleSelect={selectable ? () => toggleOne(item.id) : undefined}
               selectCell={
                 <TableCell className="pxl-datatable__select" onClick={(e) => e.stopPropagation()}>
                   <Checkbox
@@ -315,7 +326,7 @@ export function ItemBulkTable({
                 </TableCell>
               }
               hasRecipe={linkedRecipeProductIds ? linkedRecipeProductIds.has(item.id) : undefined}
-              onAddSupplier={suppliers && isAdmin ? () => setSupplierTarget({ ids: [item.id], bulk: false }) : undefined}
+              onAddSupplier={suppliers && canEdit ? () => setSupplierTarget({ ids: [item.id], bulk: false }) : undefined}
             />
           ))}
         </TableBody>

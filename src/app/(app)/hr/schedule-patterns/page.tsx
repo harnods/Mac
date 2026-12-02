@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { modulePerms } from "@/lib/permissions";
+import { NoViewState } from "@/components/shared/no-view-state";
 import { updaterName } from "@/lib/format";
 import { Button, Page } from "@/pixel";
 import { Plus } from "@/pixel/icons";
@@ -11,7 +12,20 @@ export const dynamic = "force-dynamic";
 
 export default async function SchedulePatternsPage() {
   const profile = await getCurrentProfile();
-  const isAdmin = can(profile, P.EMPLOYEES_WRITE);
+  const perms = modulePerms(profile, "employees");
+  const newButton = perms.create ? (
+    <Button href="/hr/schedule/new" leftIcon={<Plus size={20} aria-hidden="true" />}>
+      New shift schedule
+    </Button>
+  ) : undefined;
+  // Add without View: no list, just the way to add.
+  if (!perms.view) {
+    return (
+      <Page title="Schedule patterns" actions={newButton}>
+        <NoViewState />
+      </Page>
+    );
+  }
   const supabase = await createClient();
 
   const [{ data: patternData }, { data: logData }] = await Promise.all([
@@ -56,17 +70,14 @@ export default async function SchedulePatternsPage() {
   }
 
   return (
-    <Page
-      title="Schedule patterns"
-      actions={
-        isAdmin ? (
-          <Button href="/hr/schedule/new" leftIcon={<Plus size={20} aria-hidden="true" />}>
-            New shift schedule
-          </Button>
-        ) : undefined
-      }
-    >
-      <SchedulePatternsManager patterns={patterns} logsByPattern={logsByPattern} isAdmin={isAdmin} />
+    <Page title="Schedule patterns" actions={newButton}>
+      <SchedulePatternsManager
+        patterns={patterns}
+        logsByPattern={logsByPattern}
+        canCreate={perms.create}
+        canEdit={perms.edit}
+        canDelete={perms.delete}
+      />
     </Page>
   );
 }

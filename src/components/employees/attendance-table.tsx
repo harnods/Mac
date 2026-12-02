@@ -31,13 +31,15 @@ export const ATTENDANCE_COLUMNS: ColumnDef[] = [
 export function AttendanceTable({
   list,
   overtimeByEmp = {},
-  canWrite,
+  canEdit,
+  canDelete,
   formData,
   grace,
 }: {
   list: AttendanceWithRelations[];
   overtimeByEmp?: Record<string, OvertimeSummary>;
-  canWrite: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
   formData: AttendanceFormData;
   grace?: AttendanceGrace;
 }) {
@@ -63,7 +65,7 @@ export function AttendanceTable({
           {isVisible("location") && <TableHeaderCell>Location (IP / GPS)</TableHeaderCell>}
           {isVisible("recordedBy") && <TableHeaderCell>Recorded by</TableHeaderCell>}
           {isVisible("lastUpdated") && <TableHeaderCell>Last updated</TableHeaderCell>}
-          {canWrite && <TableHeaderCell aria-label="Actions" />}
+          {(canEdit || canDelete) && <TableHeaderCell aria-label="Actions" />}
         </TableRow>
       </TableHead>
       <TableBody>
@@ -72,7 +74,8 @@ export function AttendanceTable({
             key={record.id}
             record={record}
             overtime={overtimeByEmp[record.employee_id] ?? null}
-            canWrite={canWrite}
+            canEdit={canEdit}
+            canDelete={canDelete}
             formData={formData}
             grace={grace}
             showDate={isVisible("date")}

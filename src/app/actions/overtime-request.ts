@@ -47,7 +47,7 @@ export async function getOvertimeRequests(): Promise<OvertimeRequestWithCrew[]> 
 export async function createOvertimeRequest(input: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_CREATE)) return { ok: false, error: "No permission" };
 
   const parsed = requestSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -82,7 +82,7 @@ export async function createOvertimeRequest(input: unknown): Promise<ActionResul
 export async function updateOvertimeRequest(id: string, input: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
 
   const parsed = requestSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -115,7 +115,7 @@ export async function updateOvertimeRequest(id: string, input: unknown): Promise
 export async function setOvertimeRequestStatus(id: string, status: "approved" | "rejected" | "pending"): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
   const { error } = await supabase
@@ -135,7 +135,7 @@ export async function setOvertimeRequestStatus(id: string, status: "approved" | 
 export async function deleteOvertimeRequest(id: string): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_DELETE)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
   const { error } = await supabase.from("overtime_requests").delete().eq("id", id);

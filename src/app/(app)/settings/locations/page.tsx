@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { modulePerms } from "@/lib/permissions";
+import { NoViewState } from "@/components/shared/no-view-state";
 import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
 import { AddLocationForm } from "@/components/inventory/add-location-form";
 import { LocationsFilter } from "@/components/inventory/locations-filter";
@@ -20,14 +21,23 @@ export default async function SettingsLocationsPage({
   const page = Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1;
   const PAGE_SIZE = parsePageSize(rawSizeStr);
   const profile = await getCurrentProfile();
-  if (!can(profile, P.LOCATIONS_READ)) {
+  const perms = modulePerms(profile, "locations");
+  if (!perms.open) {
     return (
       <Page title="Locations">
         <EmptyState title="No access" description="Your role can't view this page. Ask an admin for access." />
       </Page>
     );
   }
-  const isAdmin = can(profile, P.LOCATIONS_WRITE);
+  const isAdmin = perms.create;
+  // Add without View: no list, just the way to add.
+  if (!perms.view) {
+    return (
+      <Page title="Locations" actions={isAdmin ? <AddLocationForm /> : undefined}>
+        <NoViewState />
+      </Page>
+    );
+  }
   const supabase = await createClient();
 
   let query = supabase.from("locations").select("id, name").order("name");
@@ -79,7 +89,7 @@ export default async function SettingsLocationsPage({
               />
             ) : (
               <div>
-                <LocationsTable locations={paged} isAdmin={isAdmin} />
+                <LocationsTable locations={paged} canEdit={perms.edit} canDelete={perms.delete} />
                 <Suspense fallback={null}>
                   <UrlPagination page={page} total={locations.length} perPage={PAGE_SIZE} />
                 </Suspense>

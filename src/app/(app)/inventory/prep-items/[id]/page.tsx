@@ -1,7 +1,7 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P, canAccessRecipeStation } from "@/lib/permissions";
+import { modulePerms, canAccessRecipeStation } from "@/lib/permissions";
 import { ItemDetailActions } from "@/components/inventory/item-detail-actions";
 import { PrepItemSaleSection } from "@/components/inventory/prep-item-sale-section";
 import { RecipeDrawerTrigger } from "@/components/recipes/recipe-drawer";
@@ -30,8 +30,10 @@ export default async function PrepItemDetailPage({
 }) {
   const { id } = await params;
   const profile = await getCurrentProfile();
-  if (!can(profile, P.PREP_ITEMS_READ)) notFound();
-  const isAdmin = can(profile, P.PREP_ITEMS_WRITE);
+  const perms = modulePerms(profile, "prep_items");
+  // Add without View (e.g. just saved a new prep item): back to the list.
+  if (!perms.view && perms.create) redirect("/inventory/prep-items");
+  if (!perms.view) notFound();
   const supabase = await createClient();
 
   const [{ data: itemData, error }, { data: ordersData }, { data: recipeData }, { data: catData }, { data: unitData }, { data: ledgerData }, { data: usageData }] =
@@ -103,12 +105,14 @@ export default async function PrepItemDetailPage({
       title={item.name}
       breadcrumb={[{ label: "Prep items", href: "/inventory/prep-items" }]}
       actions={
-        isAdmin ? (
+        perms.edit || perms.delete ? (
           <ItemDetailActions
             itemTypeSlug="prep-items"
             itemId={item.id}
             name={item.name}
             backUrl="/inventory/prep-items"
+            canEdit={perms.edit}
+            canDelete={perms.delete}
           />
         ) : undefined
       }
@@ -141,7 +145,7 @@ export default async function PrepItemDetailPage({
         </DetailSection>
 
         {/* Available for sale — sits under the info, before the tabs. */}
-        {isAdmin && (
+        {perms.edit && (
           <PrepItemSaleSection
             item={{
               id: item.id,

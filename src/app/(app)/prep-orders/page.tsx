@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P, allowedRecipeStations, canAccessRecipeStation } from "@/lib/permissions";
+import { modulePerms, allowedRecipeStations, canAccessRecipeStation } from "@/lib/permissions";
+import { NoViewState } from "@/components/shared/no-view-state";
 import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import { PrepOrdersFilter } from "@/components/prep-orders/prep-orders-filter";
@@ -24,7 +25,28 @@ export default async function PrepOrdersPage({
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
   const profile = await getCurrentProfile();
-  const isAdmin = can(profile, P.PREP_ORDERS_WRITE);
+  const perms = modulePerms(profile, "prep_orders");
+  if (!perms.open) {
+    return (
+      <Page title="Prep orders">
+        <EmptyState title="No access" description="Your role can't view this page. Ask an admin for access." />
+      </Page>
+    );
+  }
+  const isAdmin = perms.create;
+  const newButton = isAdmin ? (
+    <Button href={NEW_PATH} leftIcon={<Plus size={20} aria-hidden="true" />}>
+      New prep order
+    </Button>
+  ) : undefined;
+  // Add without View: no list, just the way to add.
+  if (!perms.view) {
+    return (
+      <Page title="Prep orders" actions={newButton}>
+        <NoViewState />
+      </Page>
+    );
+  }
   const supabase = await createClient();
 
   // Use !inner join when searching by product name so PostgREST can push the filter to the join
@@ -57,13 +79,7 @@ export default async function PrepOrdersPage({
   return (
     <Page
       title="Prep orders"
-      actions={
-        isAdmin ? (
-          <Button href={NEW_PATH} leftIcon={<Plus size={20} aria-hidden="true" />}>
-            New prep order
-          </Button>
-        ) : undefined
-      }
+      actions={newButton}
     >
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
         {list.length === 0 && !isFiltered && page === 1 ? (

@@ -34,7 +34,8 @@ const stop = (e: MouseEvent) => e.stopPropagation();
 
 export function ItemTableRow({
   item,
-  isAdmin,
+  canEdit,
+  canDelete,
   itemTypeSlug,
   showPhoto = false,
   showBrand = false,
@@ -60,7 +61,10 @@ export function ItemTableRow({
   /** When set, the actions menu shows "Add supplier" (ingredients only). */
   onAddSupplier?: () => void;
   item: ItemWithCategory;
-  isAdmin: boolean;
+  /** Edit in the menu, and the on-hand quick adjust. */
+  canEdit: boolean;
+  /** Delete in the menu. */
+  canDelete: boolean;
   itemTypeSlug: string;
   showPhoto?: boolean;
   showBrand?: boolean;
@@ -157,7 +161,7 @@ export function ItemTableRow({
             <QtyText
               value={onHand}
               unit={viewUnit}
-              onClick={isAdmin ? () => setAdjustOpen(true) : undefined}
+              onClick={canEdit ? () => setAdjustOpen(true) : undefined}
               label={`Adjust stock for ${item.name}`}
             />
           </TableCell>
@@ -231,7 +235,7 @@ export function ItemTableRow({
             }
           >
             <PopoverListItem onClick={() => go(href)}>View details</PopoverListItem>
-            {isAdmin && <PopoverListItem onClick={() => go(`${href}/edit`)}>Edit</PopoverListItem>}
+            {canEdit && <PopoverListItem onClick={() => go(`${href}/edit`)}>Edit</PopoverListItem>}
             {onAddSupplier && <PopoverListItem onClick={() => run(onAddSupplier)}>Add supplier</PopoverListItem>}
             {(otherUnits.length > 0 || viewUnit !== item.unit) && (
               <>
@@ -254,7 +258,7 @@ export function ItemTableRow({
                 <PopoverListItem onClick={() => run(() => setPhotoOpen(true))}>View photo</PopoverListItem>
               </>
             )}
-            {isAdmin && (
+            {canDelete && (
               <>
                 <PopoverDivider />
                 <PopoverListItem onClick={() => run(() => setDeleteOpen(true))}>Delete</PopoverListItem>
@@ -264,9 +268,11 @@ export function ItemTableRow({
         </TableCell>
       </TableRow>
 
-      {isAdmin && (
+      {canDelete && (
+        <ItemDeleteDialog id={item.id} name={item.name} open={deleteOpen} onOpenChange={setDeleteOpen} />
+      )}
+      {canEdit && (
         <>
-          <ItemDeleteDialog id={item.id} name={item.name} open={deleteOpen} onOpenChange={setDeleteOpen} />
           <QuickAdjustDialog
             open={adjustOpen}
             onOpenChange={setAdjustOpen}

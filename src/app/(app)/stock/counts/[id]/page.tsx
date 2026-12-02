@@ -1,7 +1,7 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { modulePerms } from "@/lib/permissions";
 import { DetailBody, EmptyState, Page } from "@/pixel";
 import { formatId, formatDateTime, updaterName } from "@/lib/format";
 import type { Updater } from "@/lib/supabase/types";
@@ -57,8 +57,10 @@ export default async function StockCountDetailPage({
   const { view } = await searchParams;
   const viewOnly = view === "1";
   const profile = await getCurrentProfile();
-  if (!can(profile, P.STOCK_COUNTS_READ)) notFound();
-  const isAdmin = can(profile, P.STOCK_COUNTS_WRITE);
+  const perms = modulePerms(profile, "stock_counts");
+  if (!perms.open) notFound();
+  // Filling in a count (add items, start, save, finish) takes Add or Edit.
+  const canFill = perms.create || perms.edit;
   const supabase = await createClient();
 
   const { data } = await supabase
@@ -77,6 +79,9 @@ export default async function StockCountDetailPage({
     .maybeSingle();
 
   if (!data) notFound();
+  // Add without View: a count can be filled in until it's finished, but not
+  // looked at afterwards.
+  if (!perms.view && data.status === "completed") redirect("/stock/counts");
 
   const count = data as unknown as CountRecord;
   const items = count.stock_count_items ?? [];
@@ -113,7 +118,7 @@ export default async function StockCountDetailPage({
             <EmptyState inline title="No items in this count" />
           </>
         ) : (
-          <CountWorkspace count={count} items={items} canEdit={isAdmin} viewOnly={viewOnly} summary={summary} />
+          <CountWorkspace count={count} items={items} canEdit={canFill} viewOnly={viewOnly} summary={summary} />
         )}
       </DetailBody>
     </Page>

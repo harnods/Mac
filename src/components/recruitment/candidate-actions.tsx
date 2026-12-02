@@ -31,6 +31,9 @@ export function CandidateActions({
   positions,
   stage,
   hireComponents,
+  canCreate,
+  canEdit,
+  canDelete,
 }: {
   candidateId: string;
   openingId: string;
@@ -41,6 +44,11 @@ export function CandidateActions({
   positions: { id: string; name: string }[];
   stage: HiringStage;
   hireComponents: HireComponent[];
+  /** Hire (move to Hired) creates the crew. */
+  canCreate: boolean;
+  /** Move to another stage or position. */
+  canEdit: boolean;
+  canDelete: boolean;
 }) {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -96,40 +104,46 @@ export function CandidateActions({
           </Button>
         }
       >
-        <PopoverSubmenu label="Move to stage">
-          {HIRING_STAGES.filter((s) => s !== stage).map((s) => (
-            <PopoverListItem
-              key={s}
-              onClick={() => {
-                setMenuOpen(false);
-                stageMove.requestMove({ id: candidateId, name, stage, email }, s);
-              }}
-            >
-              {HIRING_STAGE_LABEL[s]}
-            </PopoverListItem>
-          ))}
-        </PopoverSubmenu>
-        <PopoverSubmenu label="Move to position">
-          {others.length === 0 ? (
-            <PopoverListItem disabled>No other positions</PopoverListItem>
-          ) : (
-            others.map((p) => (
-              <PopoverListItem key={p.id} onClick={() => moveTo(p.id, p.name)}>
-                {p.name}
-              </PopoverListItem>
-            ))
-          )}
-        </PopoverSubmenu>
-        <PopoverDivider />
-        <PopoverListItem
-          onClick={() => {
-            setMenuOpen(false);
-            setDeleteError(null);
-            setConfirmOpen(true);
-          }}
-        >
-          Delete candidate
-        </PopoverListItem>
+        {canEdit && (
+          <>
+            <PopoverSubmenu label="Move to stage">
+              {HIRING_STAGES.filter((s) => s !== stage && (s !== "hired" || canCreate)).map((s) => (
+                <PopoverListItem
+                  key={s}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    stageMove.requestMove({ id: candidateId, name, stage, email }, s);
+                  }}
+                >
+                  {HIRING_STAGE_LABEL[s]}
+                </PopoverListItem>
+              ))}
+            </PopoverSubmenu>
+            <PopoverSubmenu label="Move to position">
+              {others.length === 0 ? (
+                <PopoverListItem disabled>No other positions</PopoverListItem>
+              ) : (
+                others.map((p) => (
+                  <PopoverListItem key={p.id} onClick={() => moveTo(p.id, p.name)}>
+                    {p.name}
+                  </PopoverListItem>
+                ))
+              )}
+            </PopoverSubmenu>
+          </>
+        )}
+        {canEdit && canDelete && <PopoverDivider />}
+        {canDelete && (
+          <PopoverListItem
+            onClick={() => {
+              setMenuOpen(false);
+              setDeleteError(null);
+              setConfirmOpen(true);
+            }}
+          >
+            Delete candidate
+          </PopoverListItem>
+        )}
       </Popover>
 
       {stageMove.dialogs}

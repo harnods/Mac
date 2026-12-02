@@ -62,7 +62,14 @@ const spread: CSSProperties = {
  * (pickup code, status, items, note) with the next-step action. Refreshes every
  * 12 s so newly paid orders show up for the kitchen.
  */
-export function OnlineOrdersBoard({ orders }: { orders: AdminOnlineOrder[] }) {
+export function OnlineOrdersBoard({
+  orders,
+  canEdit,
+}: {
+  orders: AdminOnlineOrder[];
+  /** Move orders along / cancel them (sales:edit). */
+  canEdit: boolean;
+}) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [tab, setTab] = useState<TabKey>("active");
@@ -137,8 +144,8 @@ export function OnlineOrdersBoard({ orders }: { orders: AdminOnlineOrder[] }) {
           }}
         >
           {shown.map((o) => {
-            const next = NEXT[o.status];
-            const canCancel = o.status === "paid" || o.status === "preparing";
+            const next = canEdit ? NEXT[o.status] : undefined;
+            const canCancel = canEdit && (o.status === "paid" || o.status === "preparing");
             return (
               <div
                 key={o.id}

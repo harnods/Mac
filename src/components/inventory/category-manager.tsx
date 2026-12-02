@@ -24,17 +24,23 @@ import type { CategoryWithUpdater } from "@/lib/supabase/types";
 
 export const CATEGORY_COLUMNS: ColumnDef[] = [{ key: "lastUpdated", label: "Last updated", defaultHidden: true }];
 
-/** The category list (Pixel Table): Edit / Delete per non-default row. */
+/**
+ * The category list (Pixel Table): Edit (needs `canEdit`) / Delete (needs
+ * `canDelete`) per non-default row.
+ */
 export function CategoryManager({
   categories,
-  isAdmin,
+  canEdit,
+  canDelete,
   itemCounts = {},
 }: {
   categories: CategoryWithUpdater[];
-  isAdmin: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
   itemCounts?: Record<string, number>;
 }) {
   const { pageRows, pagination } = usePagedRows(categories);
+  const hasActions = canEdit || canDelete;
   const router = useRouter();
   const [pending, start] = useTransition();
   const { isVisible } = useColumnVisibility("categories", CATEGORY_COLUMNS);
@@ -70,7 +76,7 @@ export function CategoryManager({
               <TableHeaderCell>Name</TableHeaderCell>
               <TableHeaderCell align="right">Items</TableHeaderCell>
               {isVisible("lastUpdated") && <TableHeaderCell>Last updated</TableHeaderCell>}
-              {isAdmin && <TableHeaderCell aria-label="Actions" />}
+              {hasActions && <TableHeaderCell aria-label="Actions" />}
             </TableRow>
           </TableHead>
           <TableBody>
@@ -92,14 +98,14 @@ export function CategoryManager({
                     )}
                   </TableCell>
                 )}
-                {isAdmin && (
+                {hasActions && (
                   <TableCell align="right">
                     {!c.is_default && (
                       <RowActions
                         label={`Actions for ${c.name}`}
                         groups={[
-                          [{ label: "Edit", onClick: () => setEditing(c) }],
-                          [{ label: "Delete", onClick: () => setDeleting(c) }],
+                          [{ label: "Edit", onClick: () => setEditing(c), hidden: !canEdit }],
+                          [{ label: "Delete", onClick: () => setDeleting(c), hidden: !canDelete }],
                         ]}
                       />
                     )}

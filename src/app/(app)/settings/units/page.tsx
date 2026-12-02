@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { modulePerms } from "@/lib/permissions";
+import { NoViewState } from "@/components/shared/no-view-state";
 import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
 import { AddUnitForm } from "@/components/inventory/add-unit-form";
 import { UnitsFilter } from "@/components/inventory/units-filter";
@@ -19,14 +20,23 @@ export default async function SettingsUnitsPage({
   const page = Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1;
   const PAGE_SIZE = parsePageSize(rawSizeStr);
   const profile = await getCurrentProfile();
-  if (!can(profile, P.UNITS_READ)) {
+  const perms = modulePerms(profile, "units");
+  if (!perms.open) {
     return (
       <Page title="Units">
         <EmptyState title="No access" description="Your role can't view this page. Ask an admin for access." />
       </Page>
     );
   }
-  const isAdmin = can(profile, P.UNITS_WRITE);
+  const isAdmin = perms.create;
+  // Add without View: no list, just the way to add.
+  if (!perms.view) {
+    return (
+      <Page title="Units" actions={isAdmin ? <AddUnitForm /> : undefined}>
+        <NoViewState />
+      </Page>
+    );
+  }
   const supabase = await createClient();
 
   let unitsQuery = supabase
@@ -69,7 +79,7 @@ export default async function SettingsUnitsPage({
               />
             ) : (
               <div>
-                <UnitsTable units={paged} isAdmin={isAdmin} />
+                <UnitsTable units={paged} canEdit={perms.edit} />
                 <Suspense fallback={null}>
                   <UrlPagination page={page} total={units.length} perPage={PAGE_SIZE} />
                 </Suspense>

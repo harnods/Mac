@@ -36,12 +36,14 @@ export type OvertimeRow = {
 export function OvertimeCompManager({
   items,
   jobLevels,
-  isAdmin,
+  canEdit,
+  canDelete,
   today,
 }: {
   items: OvertimeRow[];
   jobLevels: { id: string; name: string }[];
-  isAdmin: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
   today: string;
 }) {
   const { pageRows, pagination } = usePagedRows(items);
@@ -133,12 +135,12 @@ export function OvertimeCompManager({
                       groups={[
                         [
                           { label: "View details", href },
-                          { label: "Edit", hidden: !isAdmin, onClick: () => openEdit(row) },
+                          { label: "Edit", hidden: !canEdit, onClick: () => openEdit(row) },
                         ],
                         [
                           {
                             label: "Delete",
-                            hidden: !isAdmin,
+                            hidden: !canDelete,
                             onClick: () => {
                               setDeleteError(null);
                               setDeleteTarget(row.compensation);

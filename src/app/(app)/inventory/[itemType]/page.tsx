@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, canViewCost, itemWritePermission, itemReadPermission, allowedRecipeStations, type RecipeStationKey } from "@/lib/permissions";
+import { canViewCost, itemPerms, allowedRecipeStations, type RecipeStationKey } from "@/lib/permissions";
+import { NoViewState } from "@/components/shared/no-view-state";
 import { Button, Page } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import { UrlPagination } from "@/pixel";
@@ -36,15 +37,38 @@ export default async function ItemTypePage({
   if (!config) notFound();
 
   const profile = await getCurrentProfile();
-  if (!can(profile, itemReadPermission(config.dbType))) {
+  const perms = itemPerms(profile, config.dbType);
+  if (!perms.open) {
     return (
       <Page title={config.label}>
         <EmptyState title="No access" description="Your role can't view this page. Ask an admin for access." />
       </Page>
     );
   }
+  const isAdmin = perms.create;
+  const entity = config.singular.toLowerCase();
+  const entities = config.label.toLowerCase();
+  const newHref = `/inventory/${itemType}/new`;
+  const pageActions = isAdmin ? (
+    <>
+      <ImportItemsButton itemTypeSlug={itemType as ItemTypeSlug} />
+      <Button
+        href={newHref}
+        leftIcon={<Plus size={20} aria-hidden="true" />}
+      >
+        New {entity}
+      </Button>
+    </>
+  ) : undefined;
+  // Add without View: no list, just the way to add.
+  if (!perms.view) {
+    return (
+      <Page title={config.label} actions={pageActions}>
+        <NoViewState />
+      </Page>
+    );
+  }
   const supabase = await createClient();
-  const isAdmin = can(profile, itemWritePermission(config.dbType));
   // Cost is confidential — only the Super admin role may see it. Non-super-admins
   // get the cost columns hidden AND the values stripped from the payload below.
   const viewCost = canViewCost(profile);
@@ -100,7 +124,7 @@ export default async function ItemTypePage({
       ? supabase.from("locations").select("id,name").order("name")
       : Promise.resolve({ data: [] }),
     // Supplier picker for "Add supplier" (row + bulk) — ingredients only.
-    config.dbType === "ingredient" && isAdmin
+    config.dbType === "ingredient" && perms.edit
       ? supabase.from("suppliers").select("id,name").order("name")
       : Promise.resolve({ data: null }),
   ]);
@@ -119,26 +143,11 @@ export default async function ItemTypePage({
   const cats = (categories ?? []) as Category[];
   const locs = (locationsData ?? []) as { id: string; name: string }[];
   const linkedRecipeProductIds = new Set(productRecipes.map((r) => r.product_id));
-  const entity = config.singular.toLowerCase();
-  const entities = config.label.toLowerCase();
-  const newHref = `/inventory/${itemType}/new`;
 
   return (
     <Page
       title={config.label}
-      actions={
-        isAdmin ? (
-          <>
-            <ImportItemsButton itemTypeSlug={itemType as ItemTypeSlug} />
-            <Button
-              href={newHref}
-              leftIcon={<Plus size={20} aria-hidden="true" />}
-            >
-              New {entity}
-            </Button>
-          </>
-        ) : undefined
-      }
+      actions={pageActions}
     >
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
 
@@ -197,7 +206,8 @@ export default async function ItemTypePage({
                 items={list}
                 categories={cats}
                 locations={locs}
-                isAdmin={isAdmin}
+                canEdit={perms.edit}
+                canDelete={perms.delete}
                 itemTypeSlug={itemType as ItemTypeSlug}
                 showPhoto={config.showPhoto}
                 showBrand={config.dbType === "supply"}

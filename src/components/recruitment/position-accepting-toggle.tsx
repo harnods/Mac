@@ -7,7 +7,17 @@ import { setPositionAcceptingApplications } from "@/app/actions/recruitment";
 
 /** In-table on/off toggle: when off, candidates can't pick this position on the
  *  public apply form. Persists immediately and refreshes the row. */
-export function PositionAcceptingToggle({ id, name, accepting }: { id: string; name: string; accepting: boolean }) {
+export function PositionAcceptingToggle({
+  id,
+  name,
+  accepting,
+  canEdit,
+}: {
+  id: string;
+  name: string;
+  accepting: boolean;
+  canEdit: boolean;
+}) {
   const [pending, start] = useTransition();
   const router = useRouter();
 
@@ -28,7 +38,7 @@ export function PositionAcceptingToggle({ id, name, accepting }: { id: string; n
     <Toggle
       checked={accepting}
       onChange={(e) => handleToggle(e.target.checked)}
-      disabled={pending}
+      disabled={pending || !canEdit}
       aria-label={accepting ? `${name} is open for applications` : `${name} is closed for applications`}
       onClick={(e) => e.stopPropagation()}
     />

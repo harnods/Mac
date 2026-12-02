@@ -1,7 +1,7 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P, canAccessRecipeStation, canViewCost } from "@/lib/permissions";
+import { modulePerms, canAccessRecipeStation, canViewCost } from "@/lib/permissions";
 import { convertToPieces, formatNum } from "@/lib/units";
 import { formatRp, formatDate, updaterName } from "@/lib/format";
 import { Qty } from "@/components/shared/qty";
@@ -23,6 +23,9 @@ export default async function RecipeDetailPage({
 }) {
   const { id } = await params;
   const profile = await getCurrentProfile();
+  const perms = modulePerms(profile, "recipes");
+  // Add without View (e.g. just saved a new recipe): back to the list.
+  if (!perms.view && perms.create) redirect("/recipes");
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -55,7 +58,6 @@ export default async function RecipeDetailPage({
     : recipe.product?.type === "prep_item" ? "wip" : "product";
   const isWip = recipeType === "wip";
   if (!canAccessRecipeStation(profile, recipe.station)) notFound();
-  const isAdmin = can(profile, P.RECIPES_WRITE);
   // COGS / margin is confidential — Super admin only.
   const viewCost = canViewCost(profile);
 
@@ -72,7 +74,11 @@ export default async function RecipeDetailPage({
     <Page
       title={recipe.name}
       breadcrumb={[{ label: "Recipes", href: "/recipes" }]}
-      actions={isAdmin ? <RecipeDetailActions id={id} name={recipe.name} /> : undefined}
+      actions={
+        perms.edit || perms.delete ? (
+          <RecipeDetailActions id={id} name={recipe.name} canEdit={perms.edit} canDelete={perms.delete} />
+        ) : undefined
+      }
     >
       <DetailBody>
         {recipe.product && (

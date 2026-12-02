@@ -15,7 +15,10 @@ type Props = {
   ingredientCount: number;
   updatedAt: string;
   updater: Updater | null;
-  isAdmin: boolean;
+  /** Edit in the row menu. */
+  canEdit: boolean;
+  /** Delete in the row menu. */
+  canDelete: boolean;
   isSelected?: boolean;
   /** The leading checkbox cell, drawn by the table (bulk select). */
   selectCell?: ReactNode;
@@ -26,7 +29,7 @@ type Props = {
 };
 
 export function RecipeTableRowClient({
-  id, name, productType, station, ingredientCount, updatedAt, updater, isAdmin, isSelected = false, selectCell,
+  id, name, productType, station, ingredientCount, updatedAt, updater, canEdit, canDelete, isSelected = false, selectCell,
   showType = true, showCategory = true, showIngredients = true, showLastUpdated = true,
 }: Props) {
   const router = useRouter();
@@ -74,15 +77,15 @@ export function RecipeTableRowClient({
             groups={[
               [
                 { label: "View details", href },
-                { label: "Edit", href: `${href}/edit`, hidden: !isAdmin },
+                { label: "Edit", href: `${href}/edit`, hidden: !canEdit },
               ],
-              [{ label: "Delete", onClick: () => setDeleteOpen(true), hidden: !isAdmin }],
+              [{ label: "Delete", onClick: () => setDeleteOpen(true), hidden: !canDelete }],
             ]}
           />
         </TableCell>
       </TableRow>
 
-      {isAdmin && (
+      {canDelete && (
         <RecipeDeleteDialog id={id} name={name} open={deleteOpen} onOpenChange={setDeleteOpen} />
       )}
     </>

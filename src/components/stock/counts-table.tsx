@@ -64,7 +64,17 @@ type CountListConfig = {
   remove: (id: string) => Promise<{ ok: true } | { ok: false; error: string }>;
 };
 
-function CountRowActions({ row, config, canDelete }: { row: CountListRow; config: CountListConfig; canDelete: boolean }) {
+function CountRowActions({
+  row,
+  config,
+  canContinue,
+  canDelete,
+}: {
+  row: CountListRow;
+  config: CountListConfig;
+  canContinue: boolean;
+  canDelete: boolean;
+}) {
   const router = useRouter();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -92,7 +102,7 @@ function CountRowActions({ row, config, canDelete }: { row: CountListRow; config
         groups={[
           [
             { label: "View details", href: `${config.basePath}/${row.id}?view=1` },
-            { label: "Continue", href: `${config.basePath}/${row.id}`, hidden: row.status === "completed" },
+            { label: "Continue", href: `${config.basePath}/${row.id}`, hidden: !canContinue || row.status === "completed" },
           ],
           [{ label: "Delete", onClick: () => setConfirmOpen(true), hidden: !deletable }],
         ]}
@@ -113,10 +123,13 @@ function CountRowActions({ row, config, canDelete }: { row: CountListRow; config
 export function CountListTable({
   rows,
   config,
+  canContinue,
   canDelete,
 }: {
   rows: CountListRow[];
   config: CountListConfig;
+  /** Continue filling in an unfinished count (Add or Edit). */
+  canContinue: boolean;
   canDelete: boolean;
 }) {
   const { isVisible } = useColumnVisibility(config.tableId, config.columns);
@@ -163,7 +176,7 @@ export function CountListTable({
               </TableCell>
             )}
             <TableCell align="right">
-              <CountRowActions row={row} config={config} canDelete={canDelete} />
+              <CountRowActions row={row} config={config} canContinue={canContinue} canDelete={canDelete} />
             </TableCell>
           </TableRow>
         ))}
@@ -181,10 +194,19 @@ const STOCK_COUNT_CONFIG: CountListConfig = {
   remove: deleteStockCount,
 };
 
-export function CountsTable({ list, canDelete }: { list: CountRecord[]; canDelete: boolean }) {
+export function CountsTable({
+  list,
+  canContinue,
+  canDelete,
+}: {
+  list: CountRecord[];
+  canContinue: boolean;
+  canDelete: boolean;
+}) {
   return (
     <CountListTable
       config={STOCK_COUNT_CONFIG}
+      canContinue={canContinue}
       canDelete={canDelete}
       rows={list.map(({ stock_count_items, ...c }) => ({ ...c, itemCount: stock_count_items.length }))}
     />

@@ -1,7 +1,7 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { modulePerms } from "@/lib/permissions";
 import { Page } from "@/pixel";
 import { getOvertimeCompensation } from "@/app/actions/overtime";
 import { activeOvertimeVersion } from "@/lib/overtime";
@@ -17,7 +17,8 @@ export default async function OvertimeCompDetailPage({
 }) {
   const { id } = await params;
   const profile = await getCurrentProfile();
-  const isAdmin = can(profile, P.EMPLOYEES_WRITE);
+  const perms = modulePerms(profile, "employees");
+  if (!perms.view && perms.create) redirect("/hr/overtime-settings");
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
   const supabase = await createClient();
 
@@ -38,10 +39,12 @@ export default async function OvertimeCompDetailPage({
       title={compensation.name}
       breadcrumb={[{ label: "Overtime settings", href: "/hr/overtime-settings" }]}
       actions={
-        isAdmin ? (
+        perms.edit || perms.delete ? (
           <EditOvertimeCompButton
             jobLevels={jobLevels}
             today={today}
+            canEdit={perms.edit}
+            canDelete={perms.delete}
             prefill={{
               id: compensation.id,
               name: compensation.name,

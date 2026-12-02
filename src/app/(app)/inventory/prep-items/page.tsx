@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P, allowedRecipeStations, canAccessRecipeStation } from "@/lib/permissions";
+import { modulePerms, allowedRecipeStations, canAccessRecipeStation } from "@/lib/permissions";
+import { NoViewState } from "@/components/shared/no-view-state";
 import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import { ImportItemsButton } from "@/components/inventory/import-items-button";
@@ -37,14 +38,31 @@ export default async function PrepItemsPage({
   const to = from + PAGE_SIZE - 1;
 
   const profile = await getCurrentProfile();
-  if (!can(profile, P.PREP_ITEMS_READ)) {
+  const perms = modulePerms(profile, "prep_items");
+  if (!perms.open) {
     return (
       <Page title="Prep items">
         <EmptyState title="No access" description="Your role can't view this page. Ask an admin for access." />
       </Page>
     );
   }
-  const isAdmin = can(profile, P.PREP_ITEMS_WRITE);
+  const isAdmin = perms.create;
+  const pageActions = isAdmin ? (
+    <>
+      <ImportItemsButton itemTypeSlug="prep-items" />
+      <Button href={NEW_HREF} leftIcon={<Plus size={20} aria-hidden="true" />}>
+        New prep item
+      </Button>
+    </>
+  ) : undefined;
+  // Add without View: no list, just the way to add.
+  if (!perms.view) {
+    return (
+      <Page title="Prep items" actions={pageActions}>
+        <NoViewState />
+      </Page>
+    );
+  }
   const supabase = await createClient();
 
   let itemsQuery = supabase
@@ -82,16 +100,7 @@ export default async function PrepItemsPage({
   return (
     <Page
       title="Prep items"
-      actions={
-        isAdmin ? (
-          <>
-            <ImportItemsButton itemTypeSlug="prep-items" />
-            <Button href={NEW_HREF} leftIcon={<Plus size={20} aria-hidden="true" />}>
-              New prep item
-            </Button>
-          </>
-        ) : undefined
-      }
+      actions={pageActions}
     >
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
         {list.length === 0 && !isFiltered ? (
@@ -136,7 +145,7 @@ export default async function PrepItemsPage({
               />
             ) : (
               <div>
-                <PrepItemsTable list={list} isAdmin={isAdmin} />
+                <PrepItemsTable list={list} canEdit={perms.edit} />
                 <Suspense fallback={null}>
                   <UrlPagination page={page} total={count ?? 0} perPage={PAGE_SIZE} />
                 </Suspense>

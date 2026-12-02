@@ -1,7 +1,9 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Page } from "@/pixel";
 import { EmployeeForm } from "@/components/employees/employee-form";
 import { getEmployeeFormData } from "@/app/actions/employees";
+import { getCurrentProfile } from "@/lib/auth";
+import { can, P } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +13,8 @@ export default async function EditEmployeePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const profile = await getCurrentProfile();
+  if (!can(profile, P.EMPLOYEES_EDIT)) redirect(`/hr/crew/${id}`);
   const formData = await getEmployeeFormData(id);
 
   if (!formData || !formData.employee) notFound();

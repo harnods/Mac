@@ -38,7 +38,7 @@ const createSalesEntrySchema = z.object({
 export async function createSalesEntry(raw: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.SALES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.SALES_CREATE)) return { ok: false, error: "No permission" };
 
   const parsed = createSalesEntrySchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -137,7 +137,7 @@ const updateSalesEntrySchema = z.object({
 export async function updateSalesEntry(id: string, raw: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.SALES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.SALES_EDIT)) return { ok: false, error: "No permission" };
 
   const parsed = updateSalesEntrySchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -194,7 +194,7 @@ export async function updateSalesEntry(id: string, raw: unknown): Promise<Action
 export async function deleteSalesEntry(id: string): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.SALES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.SALES_DELETE)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
 

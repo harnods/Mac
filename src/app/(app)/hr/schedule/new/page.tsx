@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export default async function NewSchedulePage() {
   const profile = await getCurrentProfile();
-  if (!can(profile, P.EMPLOYEES_WRITE)) redirect("/hr/schedule");
+  if (!can(profile, P.EMPLOYEES_CREATE)) redirect("/hr/schedule");
 
   const supabase = await createClient();
 

@@ -23,7 +23,7 @@ type CrewRow = { id: string; name: string; join_date: string | null; termination
 export default async function AttendanceReportPage({ searchParams }: { searchParams: Promise<{ ym?: string }> }) {
   const { ym: ymParam } = await searchParams;
   const profile = await getCurrentProfile();
-  if (!can(profile, P.EMPLOYEES_READ) && !can(profile, P.EMPLOYEES_WRITE)) {
+  if (!can(profile, P.EMPLOYEES_READ)) {
     return (
       <Page title="Attendance report">
         <EmptyState title="No access" description="Your role can't view attendance reports. Ask an admin for access." />

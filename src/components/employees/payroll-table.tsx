@@ -68,13 +68,13 @@ const rateCaption = (amount: number, unit: RateUnit, perAttendance: boolean) =>
  * components to add or remove before the run is confirmed).
  */
 export function PayrollTable({
-  rows, components, anchorYear, anchorMonth, isAdmin,
+  rows, components, anchorYear, anchorMonth, canEdit,
 }: {
   rows: PayrollRow[];
   components: ComponentOption[];
   anchorYear: number;
   anchorMonth: number;
-  isAdmin: boolean;
+  canEdit: boolean;
 }) {
   const { pageRows, pagination } = usePagedRows(rows);
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -154,7 +154,7 @@ export function PayrollTable({
                         components={components}
                         anchorYear={anchorYear}
                         anchorMonth={anchorMonth}
-                        isAdmin={isAdmin}
+                        canEdit={canEdit}
                       />
                     </TableCell>
                   </TableRow>
@@ -172,8 +172,8 @@ export function PayrollTable({
 
 type Item = { label: string; caption: string | null; amount: number | null };
 
-function PayrollDetail({ row, components, anchorYear, anchorMonth, isAdmin }: {
-  row: PayrollRow; components: ComponentOption[]; anchorYear: number; anchorMonth: number; isAdmin: boolean;
+function PayrollDetail({ row, components, anchorYear, anchorMonth, canEdit }: {
+  row: PayrollRow; components: ComponentOption[]; anchorYear: number; anchorMonth: number; canEdit: boolean;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -311,7 +311,7 @@ function PayrollDetail({ row, components, anchorYear, anchorMonth, isAdmin }: {
             const label = (
               <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-1)" }}>
                 {a.label}
-                {isAdmin && (
+                {canEdit && (
                   <Tooltip content="Remove" placement="top">
                     <Button
                       variant="ghost"
@@ -336,7 +336,7 @@ function PayrollDetail({ row, components, anchorYear, anchorMonth, isAdmin }: {
             </Text>
           )}
         </div>
-        {isAdmin &&
+        {canEdit &&
           (adding === kind ? (
             <div style={stack("var(--mp-spacing-5)")}>
               <FormControl

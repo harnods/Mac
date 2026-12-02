@@ -52,15 +52,20 @@ type RecipeRow = {
 
 type Props = {
   recipes: RecipeRow[];
-  isAdmin: boolean;
+  /** Row Edit and bulk Move to Bar / Kitchen. */
+  canEdit: boolean;
+  /** Row Delete and bulk Delete. */
+  canDelete: boolean;
 };
 
 /**
- * The recipe list as a Pixel Table: a leading checkbox column for admins; while
+ * The recipe list as a Pixel Table: a leading checkbox column when the role
+ * can edit or delete (bulk Move needs edit, bulk Delete needs delete); while
  * rows are selected the header row turns into the TableBulkBar with a
  * size="sm" Bulk actions menu (Move to Bar / Kitchen, Delete).
  */
-export function RecipeBulkTable({ recipes, isAdmin }: Props) {
+export function RecipeBulkTable({ recipes, canEdit, canDelete }: Props) {
+  const selectable = canEdit || canDelete;
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkMenuOpen, setBulkMenuOpen] = useState(false);
@@ -126,7 +131,7 @@ export function RecipeBulkTable({ recipes, isAdmin }: Props) {
   }
 
   const visibleCount = [
-    isAdmin,
+    selectable,
     true, // name
     isVisible("type"),
     isVisible("category"),
@@ -149,7 +154,7 @@ export function RecipeBulkTable({ recipes, isAdmin }: Props) {
       <Table>
         <TableHead>
           <TableRow>
-            {someSelected && isAdmin ? (
+            {someSelected && selectable ? (
               <TableHeaderCell colSpan={visibleCount}>
                 <TableBulkBar
                   hint={
@@ -179,24 +184,30 @@ export function RecipeBulkTable({ recipes, isAdmin }: Props) {
                       </Button>
                     }
                   >
-                    <PopoverListItem onClick={() => handleBulkSetCategory("bar")}>Move to Bar</PopoverListItem>
-                    <PopoverListItem onClick={() => handleBulkSetCategory("kitchen")}>Move to Kitchen</PopoverListItem>
-                    <PopoverDivider />
-                    <PopoverListItem
-                      onClick={() => {
-                        setBulkMenuOpen(false);
-                        setServerError(null);
-                        setDeleteOpen(true);
-                      }}
-                    >
-                      Delete
-                    </PopoverListItem>
+                    {canEdit && (
+                      <>
+                        <PopoverListItem onClick={() => handleBulkSetCategory("bar")}>Move to Bar</PopoverListItem>
+                        <PopoverListItem onClick={() => handleBulkSetCategory("kitchen")}>Move to Kitchen</PopoverListItem>
+                      </>
+                    )}
+                    {canEdit && canDelete && <PopoverDivider />}
+                    {canDelete && (
+                      <PopoverListItem
+                        onClick={() => {
+                          setBulkMenuOpen(false);
+                          setServerError(null);
+                          setDeleteOpen(true);
+                        }}
+                      >
+                        Delete
+                      </PopoverListItem>
+                    )}
                   </Popover>
                 </TableBulkBar>
               </TableHeaderCell>
             ) : (
               <>
-                {isAdmin && <TableHeaderCell className="pxl-datatable__select">{selectAll}</TableHeaderCell>}
+                {selectable && <TableHeaderCell className="pxl-datatable__select">{selectAll}</TableHeaderCell>}
                 <TableHeaderCell>Name</TableHeaderCell>
                 {isVisible("type") && <TableHeaderCell>Type</TableHeaderCell>}
                 {isVisible("category") && <TableHeaderCell>Category</TableHeaderCell>}
@@ -218,10 +229,11 @@ export function RecipeBulkTable({ recipes, isAdmin }: Props) {
               ingredientCount={r.recipe_items.length}
               updatedAt={r.updated_at}
               updater={r.updater}
-              isAdmin={isAdmin}
+              canEdit={canEdit}
+              canDelete={canDelete}
               isSelected={selected.has(r.id)}
               selectCell={
-                isAdmin ? (
+                selectable ? (
                   <TableCell className="pxl-datatable__select" onClick={(e) => e.stopPropagation()}>
                     <Checkbox
                       aria-label={`Select ${r.name}`}

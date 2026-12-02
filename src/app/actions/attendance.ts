@@ -64,7 +64,7 @@ async function duplicateError(
 export async function createAttendance(input: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_CREATE)) return { ok: false, error: "No permission" };
 
   const parsed = attendanceSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -100,7 +100,7 @@ export async function createAttendance(input: unknown): Promise<ActionResult> {
 export async function updateAttendance(id: string, input: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
 
   const parsed = attendanceSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
@@ -134,7 +134,7 @@ export async function updateAttendance(id: string, input: unknown): Promise<Acti
 export async function deleteAttendance(id: string): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_DELETE)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
   const { error } = await supabase.from("attendance").delete().eq("id", id);
@@ -148,7 +148,7 @@ export async function deleteAttendance(id: string): Promise<ActionResult> {
 export async function updateAttendanceShift(id: string, shiftId: string | null): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
   const { data: rec } = await supabase.from("attendance").select("employee_id, work_date").eq("id", id).maybeSingle();
@@ -172,7 +172,7 @@ export async function updateAttendanceShift(id: string, shiftId: string | null):
 export async function assignAttendanceShift(employeeId: string, workDate: string, shiftId: string | null): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
   const { data: existing } = await supabase
@@ -236,7 +236,7 @@ export type AttendanceFormData = {
 
 export async function getAttendanceFormData(): Promise<AttendanceFormData | null> {
   const profile = await getCurrentProfile();
-  if (!can(profile, P.EMPLOYEES_WRITE)) return null;
+  if (!(can(profile, P.EMPLOYEES_CREATE) || can(profile, P.EMPLOYEES_EDIT))) return null;
 
   const supabase = await createClient();
   const [crewResult, shiftResult] = await Promise.all([
@@ -283,7 +283,7 @@ export async function getAttendanceSettings(): Promise<AttendanceSettings | null
 export async function updateAttendanceSettings(id: string, input: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
-  if (!can(profile, P.EMPLOYEES_WRITE)) return { ok: false, error: "No permission" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
 
   const parsed = attendanceSettingsSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };

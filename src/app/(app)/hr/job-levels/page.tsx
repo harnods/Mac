@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { modulePerms } from "@/lib/permissions";
+import { NoViewState } from "@/components/shared/no-view-state";
 import { Button, EmptyState, Page } from "@/pixel";
 import { MasterDataManager } from "@/components/employees/master-data-manager";
 import { AddMasterDataButton } from "@/components/employees/add-master-data-button";
@@ -17,7 +18,15 @@ export default async function JobLevelsPage({
 }) {
   const { q = "" } = await searchParams;
   const profile = await getCurrentProfile();
-  const isAdmin = can(profile, P.EMPLOYEES_WRITE);
+  const perms = modulePerms(profile, "employees");
+  // Add without View: no list, just the way to add.
+  if (!perms.view) {
+    return (
+      <Page title="Job levels" actions={perms.create ? <AddMasterDataButton title="Job level" onCreate={createJobLevel} /> : undefined}>
+        <NoViewState />
+      </Page>
+    );
+  }
   const supabase = await createClient();
 
   let query = supabase
@@ -40,7 +49,7 @@ export default async function JobLevelsPage({
   return (
     <Page
       title="Job levels"
-      actions={isAdmin ? <AddMasterDataButton title="Job level" onCreate={createJobLevel} /> : undefined}
+      actions={perms.create ? <AddMasterDataButton title="Job level" onCreate={createJobLevel} /> : undefined}
     >
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
         {items.length === 0 && !isFiltered ? (
@@ -48,7 +57,7 @@ export default async function JobLevelsPage({
             title="No job levels"
             description="Job levels will appear here."
             action={
-              isAdmin ? (
+              perms.create ? (
                 <AddMasterDataButton variant="secondary" title="Job level" onCreate={createJobLevel} />
               ) : undefined
             }
@@ -73,7 +82,9 @@ export default async function JobLevelsPage({
               <MasterDataManager
                 title="Job level"
                 items={items}
-                isAdmin={isAdmin}
+                canCreate={perms.create}
+                canEdit={perms.edit}
+                canDelete={perms.delete}
                 onUpdate={updateJobLevel}
                 onDelete={deleteJobLevel}
               />

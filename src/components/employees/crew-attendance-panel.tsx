@@ -71,7 +71,7 @@ export function CrewAttendancePanel({
   earlyLeaveGraceMinutes = 0,
   today,
   shifts = [],
-  canWrite = false,
+  canEdit = false,
 }: {
   employeeId: string;
   joinDate?: string | null;
@@ -83,7 +83,7 @@ export function CrewAttendancePanel({
   earlyLeaveGraceMinutes?: number;
   today: string;
   shifts?: { id: string; name: string; start_time: string | null; end_time: string | null }[];
-  canWrite?: boolean;
+  canEdit?: boolean;
 }) {
   const [reloadKey, setReloadKey] = useState(0);
   const [editState, setEditState] = useState<{ day: string; shiftId: string | null } | null>(null);
@@ -284,7 +284,7 @@ export function CrewAttendancePanel({
                             "—"
                           )}
                         </div>
-                        {canWrite && (
+                        {canEdit && (
                           <Tooltip content="Change shift">
                             <Button
                               variant="ghost"
@@ -328,7 +328,7 @@ export function CrewAttendancePanel({
         </Table>
       </div>
 
-      {canWrite && (
+      {canEdit && (
         <ShiftEditDialog
           shifts={shifts}
           currentShiftId={editState?.shiftId ?? null}

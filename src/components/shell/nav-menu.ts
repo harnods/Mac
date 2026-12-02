@@ -120,8 +120,10 @@ export const ORDERS_MENU: MenuNode[] = [
   { label: "Settings", icon: "settings", href: "/orders/settings" },
 ];
 
+/** A View-gated leaf also shows for Add-only roles (the page lets them add). */
 function allowedLeaf(perm: string | undefined, permissions: string[]) {
-  return !perm || permissions.includes(perm);
+  if (!perm || permissions.includes(perm)) return true;
+  return perm.endsWith(":read") && permissions.includes(perm.replace(/:read$/, ":create"));
 }
 
 /** Drop leading/trailing dividers and collapse consecutive ones. */

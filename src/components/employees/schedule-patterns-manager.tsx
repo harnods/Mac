@@ -40,11 +40,15 @@ const stop = (e: MouseEvent) => e.stopPropagation();
 export function SchedulePatternsManager({
   patterns,
   logsByPattern,
-  isAdmin,
+  canCreate,
+  canEdit,
+  canDelete,
 }: {
   patterns: PatternRow[];
   logsByPattern: Record<string, PatternLog[]>;
-  isAdmin: boolean;
+  canCreate: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
 }) {
   const q = (useSearchParams().get("q") ?? "").trim().toLowerCase();
   const filtered = patterns.filter((p) => (p.name ?? "").toLowerCase().includes(q) || p.effective_date.includes(q));
@@ -75,7 +79,7 @@ export function SchedulePatternsManager({
         title="No schedules"
         description="Schedules will appear here."
         action={
-          isAdmin ? (
+          canCreate ? (
             <Button variant="secondary" href="/hr/schedule/new" leftIcon={<Plus size={20} aria-hidden="true" />}>
               New shift schedule
             </Button>
@@ -119,7 +123,7 @@ export function SchedulePatternsManager({
                 <TableRow key={p.id}>
                   <TableCell className="pxl-datatable__td--nowrap">
                     <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
-                      {isAdmin ? <TextLink href={href}>{formatDate(p.effective_date)}</TextLink> : formatDate(p.effective_date)}
+                      {canEdit ? <TextLink href={href}>{formatDate(p.effective_date)}</TextLink> : formatDate(p.effective_date)}
                       {p.active && <Badge color={badgeColor("active")}>Active</Badge>}
                     </span>
                   </TableCell>
@@ -143,10 +147,10 @@ export function SchedulePatternsManager({
                       label={`Actions for the schedule from ${formatDate(p.effective_date)}`}
                       groups={[
                         [
-                          { label: "Edit", href, hidden: !isAdmin },
+                          { label: "Edit", href, hidden: !canEdit },
                           { label: "View change log", onClick: () => setLogFor(p) },
                         ],
-                        [{ label: "Delete", onClick: () => setDel(p), hidden: !isAdmin }],
+                        [{ label: "Delete", onClick: () => setDel(p), hidden: !canDelete }],
                       ]}
                     />
                   </TableCell>

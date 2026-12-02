@@ -196,7 +196,18 @@ export function NewShiftButton({ variant = "primary" }: { variant?: "primary" | 
 type ModalState = { type: "edit"; shift: Shift } | { type: "delete"; shift: Shift } | { type: "deactivate"; shift: Shift } | null;
 
 /** The shifts list: status + search filters, the table, and its row actions. */
-export function ShiftsManager({ shifts, isAdmin }: { shifts: Shift[]; isAdmin: boolean }) {
+export function ShiftsManager({
+  shifts,
+  canCreate,
+  canEdit,
+  canDelete,
+}: {
+  shifts: Shift[];
+  canCreate: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+}) {
+  const hasActions = canEdit || canDelete;
   const router = useRouter();
   const [pending, start] = useTransition();
   const [modal, setModal] = useState<ModalState>(null);
@@ -254,7 +265,7 @@ export function ShiftsManager({ shifts, isAdmin }: { shifts: Shift[]; isAdmin: b
       <EmptyState
         title="No shifts"
         description="Shifts will appear here."
-        action={isAdmin ? <NewShiftButton variant="secondary" /> : undefined}
+        action={canCreate ? <NewShiftButton variant="secondary" /> : undefined}
       />
     );
   }
@@ -311,7 +322,7 @@ export function ShiftsManager({ shifts, isAdmin }: { shifts: Shift[]; isAdmin: b
                 <TableHeaderCell>End time</TableHeaderCell>
                 <TableHeaderCell>Break</TableHeaderCell>
                 <TableHeaderCell>Status</TableHeaderCell>
-                {isAdmin && <TableHeaderCell aria-label="Actions" />}
+                {hasActions && <TableHeaderCell aria-label="Actions" />}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -338,19 +349,19 @@ export function ShiftsManager({ shifts, isAdmin }: { shifts: Shift[]; isAdmin: b
                         <Badge color={badgeColor("active")}>Active</Badge>
                       )}
                     </TableCell>
-                    {isAdmin && (
+                    {hasActions && (
                       <TableCell align="right" onClick={stop}>
                         {!locked && (
                           <RowActions
                             label={`Actions for ${shift.name}`}
                             groups={[
                               [
-                                { label: "Edit", onClick: () => setModal({ type: "edit", shift }) },
+                                { label: "Edit", hidden: !canEdit, onClick: () => setModal({ type: "edit", shift }) },
                                 shift.active === false
-                                  ? { label: "Mark as active", onClick: () => !pending && setActive(shift, true) }
-                                  : { label: "Mark as inactive", onClick: () => setModal({ type: "deactivate", shift }) },
+                                  ? { label: "Mark as active", hidden: !canEdit, onClick: () => !pending && setActive(shift, true) }
+                                  : { label: "Mark as inactive", hidden: !canEdit, onClick: () => setModal({ type: "deactivate", shift }) },
                               ],
-                              [{ label: "Delete", onClick: () => setModal({ type: "delete", shift }) }],
+                              [{ label: "Delete", hidden: !canDelete, onClick: () => setModal({ type: "delete", shift }) }],
                             ]}
                           />
                         )}

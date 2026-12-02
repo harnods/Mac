@@ -1,6 +1,6 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { modulePerms } from "@/lib/permissions";
 import { Badge, Page, badgeColor } from "@/pixel";
 import { getPayrollComponent } from "@/app/actions/employees";
 import { activeVersion } from "@/lib/payroll-component";
@@ -16,13 +16,15 @@ export default async function PayrollComponentDetailPage({
 }) {
   const { id } = await params;
   const profile = await getCurrentProfile();
-  const isAdmin = can(profile, P.EMPLOYEES_WRITE);
+  const perms = modulePerms(profile, "employees");
+  if (!perms.view && perms.create) redirect("/hr/allowances");
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
 
   const { component, versions } = await getPayrollComponent(id);
   if (!component) notFound();
 
   const current = activeVersion(versions, today);
+  const canDelete = perms.delete && !component.is_default;
 
   return (
     <Page
@@ -30,10 +32,11 @@ export default async function PayrollComponentDetailPage({
       breadcrumb={[{ label: "Payroll components", href: "/hr/allowances" }]}
       titleAdornment={component.is_default ? <Badge variant="additionalInformation" color={badgeColor("default")}>Default</Badge> : undefined}
       actions={
-        isAdmin ? (
+        perms.edit || canDelete ? (
           <EditPayrollComponentButton
             today={today}
-            canDelete={!component.is_default}
+            canEdit={perms.edit}
+            canDelete={canDelete}
             prefill={{
               id: component.id,
               name: component.name,

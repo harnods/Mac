@@ -15,7 +15,7 @@ import { PositionAcceptingToggle } from "@/components/recruitment/position-accep
 import type { PositionRow } from "@/app/actions/recruitment";
 
 /** Job positions with their candidate counts per stage; the whole row opens the pipeline. */
-export function PositionsList({ positions }: { positions: PositionRow[] }) {
+export function PositionsList({ positions, canEdit }: { positions: PositionRow[]; canEdit: boolean }) {
   const router = useRouter();
   const count = (n: number) => n || "—";
   const { pageRows, pagination } = usePagedRows(positions);
@@ -42,7 +42,7 @@ export function PositionsList({ positions }: { positions: PositionRow[] }) {
             return (
               <TableRow key={p.id} interactive onClick={() => router.push(href)}>
                 <TableCell onClick={(e) => e.stopPropagation()}>
-                  <PositionAcceptingToggle id={p.id} name={p.name} accepting={p.accepting_applications} />
+                  <PositionAcceptingToggle id={p.id} name={p.name} accepting={p.accepting_applications} canEdit={canEdit} />
                 </TableCell>
                 <TableCell>
                   <TextLink

@@ -1,7 +1,7 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, canViewCost, itemWritePermission, itemReadPermission, canAccessRecipeStation, canManageItemSuppliers } from "@/lib/permissions";
+import { canViewCost, itemPerms, canAccessRecipeStation, canManageItemSuppliers } from "@/lib/permissions";
 import { ItemStockSection } from "@/components/inventory/item-stock-section";
 import { LinkedRecipeIngredientsTable } from "@/components/inventory/linked-recipe-ingredients-table";
 import { SetIncludedProductsTable } from "@/components/inventory/set-included-products-table";
@@ -94,8 +94,11 @@ export default async function ItemDetailPage({
       : Promise.resolve({ data: [] }),
   ]);
 
+  const perms = itemPerms(profile, config.dbType);
+  // Add without View (e.g. just saved a new item): back to the list.
+  if (!perms.view && perms.create) redirect(`/inventory/${itemType}`);
   if (error || !data) notFound();
-  if (!can(profile, itemReadPermission(config.dbType))) notFound();
+  if (!perms.view) notFound();
   // A product tied to a recipe station this role can't access is hidden entirely.
   if (
     config.dbType === "product" &&
@@ -104,7 +107,6 @@ export default async function ItemDetailPage({
     notFound();
   }
   const item = data as ItemWithCategory & { product_kind?: string; status?: string };
-  const isAdmin = can(profile, itemWritePermission(config.dbType));
   // Cost is restricted to the Super admin role — withhold the values entirely
   // from anyone else so they never reach the client.
   const viewCost = canViewCost(profile);
@@ -178,7 +180,7 @@ export default async function ItemDetailPage({
       }
       titleAdornment={item.status === "draft" ? <Badge variant="additionalInformation" color={badgeColor("draft")}>Draft</Badge> : undefined}
       actions={
-        isAdmin ? (
+        perms.edit || perms.delete ? (
           <ItemDetailActions
             itemTypeSlug={itemType as ItemTypeSlug}
             itemId={item.id}
@@ -190,6 +192,8 @@ export default async function ItemDetailPage({
                 : undefined
             }
             photoUrl={config.showPhoto ? item.image_url : null}
+            canEdit={perms.edit}
+            canDelete={perms.delete}
           />
         ) : undefined
       }
@@ -250,7 +254,7 @@ export default async function ItemDetailPage({
       />
 
       {/* Recipe — product only */}
-      {config.dbType === "product" && !linkedRecipe && isAdmin && (
+      {config.dbType === "product" && !linkedRecipe && perms.edit && (
         <DetailSection title="Recipe">
           <Text size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
             No recipe yet.{" "}
@@ -300,12 +304,12 @@ export default async function ItemDetailPage({
           usedInRecipes={config.dbType === "ingredient" ? usedInRecipes : undefined}
           unitConversions={config.dbType === "ingredient" ? unitConversions : undefined}
           itemId={item.id}
-          canEditConversions={isAdmin}
+          canEditConversions={perms.edit}
           itemName={item.name}
           onHand={onHand}
           purchaseUnit={item.purchase_unit}
           purchaseUnitQty={item.purchase_unit_qty}
-          canManualAdjust={isAdmin && (config.dbType === "ingredient" || config.dbType === "supply")}
+          canManualAdjust={perms.edit && (config.dbType === "ingredient" || config.dbType === "supply")}
           showReserved={config.stockMode === "full"}
           units={unitCodes}
           suppliersSlot={

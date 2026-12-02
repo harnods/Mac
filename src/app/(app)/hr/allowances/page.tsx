@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { modulePerms } from "@/lib/permissions";
+import { NoViewState } from "@/components/shared/no-view-state";
 import { Button, EmptyState, FilterBar, Page, UrlSearchInput } from "@/pixel";
 import { AllowancesManager, type ComponentRow } from "@/components/employees/allowances-manager";
 import { AddPayrollComponentButton } from "@/components/employees/add-payroll-component-button";
@@ -16,9 +17,17 @@ export default async function PayrollComponentsPage({
 }) {
   const { q = "" } = await searchParams;
   const profile = await getCurrentProfile();
-  const isAdmin = can(profile, P.EMPLOYEES_WRITE);
-  const supabase = await createClient();
+  const perms = modulePerms(profile, "employees");
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+  // Add without View: no list, just the way to add.
+  if (!perms.view) {
+    return (
+      <Page title="Payroll components" actions={perms.create ? <AddPayrollComponentButton today={today} /> : undefined}>
+        <NoViewState />
+      </Page>
+    );
+  }
+  const supabase = await createClient();
 
   const [{ data: comps }, { data: vers }] = await Promise.all([
     supabase.from("allowances").select("id,name,type,is_default,updated_by,updated_at").order("is_default", { ascending: false }).order("name"),
@@ -37,14 +46,14 @@ export default async function PayrollComponentsPage({
   return (
     <Page
       title="Payroll components"
-      actions={isAdmin ? <AddPayrollComponentButton today={today} /> : undefined}
+      actions={perms.create ? <AddPayrollComponentButton today={today} /> : undefined}
     >
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
         {all.length === 0 ? (
           <EmptyState
             title="No payroll components"
             description="Payroll components will appear here."
-            action={isAdmin ? <AddPayrollComponentButton today={today} variant="secondary" /> : undefined}
+            action={perms.create ? <AddPayrollComponentButton today={today} variant="secondary" /> : undefined}
           />
         ) : (
           <>
@@ -63,7 +72,7 @@ export default async function PayrollComponentsPage({
                 }
               />
             ) : (
-              <AllowancesManager items={items} isAdmin={isAdmin} today={today} />
+              <AllowancesManager items={items} canEdit={perms.edit} canDelete={perms.delete} today={today} />
             )}
           </>
         )}
