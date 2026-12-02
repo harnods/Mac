@@ -17,17 +17,15 @@ export default async function EditSchedulePatternPage({ params }: { params: Prom
   if (!detail) notFound();
 
   const supabase = await createClient();
-  const { data: owner } = await supabase.from("profiles").select("id").eq("is_owner", true).maybeSingle();
 
-  // Only currently-active crew (not resigned / inactive), minus the owner.
-  let crewQuery = supabase
+  // Only currently-active crew (not resigned / inactive).
+  const crewQuery = supabase
     .from("employees")
     .select("id,name")
     .is("deleted_at", null)
     .is("termination_date", null)
     .eq("active", true)
     .order("name");
-  if (owner?.id) crewQuery = crewQuery.or(`user_id.is.null,user_id.neq.${owner.id}`);
 
   const [{ data: crewData }, { data: shiftRows }] = await Promise.all([
     crewQuery,

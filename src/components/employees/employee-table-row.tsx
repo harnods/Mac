@@ -41,7 +41,6 @@ export function EmployeeTableRow({
   const [inactivateOpen, setInactivateOpen] = useState(false);
   const [, start] = useTransition();
   const isResigned = !!employee.termination_date;
-  const isOwner = !!employee.mac_user?.is_owner;
   const href = `/hr/crew/${employee.id}`;
   const status = crewStatus(employee);
 
@@ -122,7 +121,7 @@ export function EmployeeTableRow({
                   hidden: !canWrite || isResigned,
                 },
               ],
-              [{ label: "Delete", onClick: () => setDeleteOpen(true), hidden: !canWrite || isOwner }],
+              [{ label: "Delete", onClick: () => setDeleteOpen(true), hidden: !canWrite }],
             ]}
           />
         </TableCell>
@@ -136,7 +135,7 @@ export function EmployeeTableRow({
           onOpenChange={setInactivateOpen}
         />
       )}
-      {canWrite && !isOwner && (
+      {canWrite && (
         <EmployeeDeleteDialog id={employee.id} name={employee.name} open={deleteOpen} onOpenChange={setDeleteOpen} />
       )}
     </>

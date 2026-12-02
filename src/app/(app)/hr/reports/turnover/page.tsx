@@ -48,12 +48,10 @@ export default async function TurnoverReportPage({
   const currentYear = Number(today.slice(0, 4));
 
   const supabase = await createClient();
-  const { data: owner } = await supabase.from("profiles").select("id").eq("is_owner", true).maybeSingle();
-  let empQuery = supabase
+  const empQuery = supabase
     .from("employees")
     .select("id,name,join_date,termination_date,last_day,active,departments(name)")
     .is("deleted_at", null);
-  if (owner?.id) empQuery = empQuery.or(`user_id.is.null,user_id.neq.${owner.id}`);
   const { data } = await empQuery;
 
   const emps: TurnoverEmployee[] = (data ?? []).map((e) => {

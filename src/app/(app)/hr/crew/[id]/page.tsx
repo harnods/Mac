@@ -91,15 +91,13 @@ export default async function EmployeeDetailPage({
   const salaryUnit = emp.salary_unit === "day" ? "per day" : "per month";
   const payslips = canViewCompensation ? await getCrewPayslips(id) : [];
 
-  // Crew list for the title switcher (owner excluded). Default view shows active;
+  // Crew list for the title switcher. Default view shows active;
   // searching in the dropdown spans inactive/resigned too.
-  const { data: ownerRow } = await supabase.from("profiles").select("id").eq("is_owner", true).maybeSingle();
-  let switcherQ = supabase
+  const switcherQ = supabase
     .from("employees")
     .select("id,name,active,termination_date,last_day")
     .is("deleted_at", null)
     .order("name");
-  if (ownerRow?.id) switcherQ = switcherQ.or(`user_id.is.null,user_id.neq.${ownerRow.id}`);
   const { data: switcherData } = await switcherQ;
   const crewOptions = ((switcherData ?? []) as { id: string; name: string; active: boolean | null; termination_date: string | null; last_day: string | null }[]).map((c) => ({
     id: c.id,
@@ -139,7 +137,7 @@ export default async function EmployeeDetailPage({
           <EmployeeDetailActions
             id={id}
             name={emp.name}
-            canDelete={!emp.mac_user?.is_owner}
+            canDelete
             active={emp.active}
             terminationDate={emp.termination_date}
             lastDay={emp.last_day}

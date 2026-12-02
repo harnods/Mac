@@ -750,15 +750,12 @@ export async function getAllSchedule(date: string): Promise<CrewDayShift[]> {
   if (!profile) return [];
   const db = serviceClient();
 
-  // Exclude the account owner/CEO from the roster, matching the admin grid.
-  const { data: owner } = await db.from("profiles").select("id").eq("is_owner", true).maybeSingle();
 
-  let crewQuery = db
+  const crewQuery = db
     .from("employees")
     .select("id, name, join_date, termination_date, last_day")
     .is("deleted_at", null)
     .order("name");
-  if (owner?.id) crewQuery = crewQuery.or(`user_id.is.null,user_id.neq.${owner.id}`);
 
   const [{ data: emps }, { data: scheds }] = await Promise.all([
     crewQuery,

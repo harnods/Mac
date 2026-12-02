@@ -49,14 +49,12 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
   const run = await getRunByAnchor(anchorYear, anchorMonth);
 
   const supabase = await createClient();
-  const { data: owner } = await supabase.from("profiles").select("id").eq("is_owner", true).maybeSingle();
 
-  let crewQ = supabase
+  const crewQ = supabase
     .from("employees")
     .select("id,name,basic_salary,salary_unit,daily_allowance,allowances,join_date,termination_date,last_day,employment_statuses(name)")
     .is("deleted_at", null)
     .order("name");
-  if (owner?.id) crewQ = crewQ.or(`user_id.is.null,user_id.neq.${owner.id}`);
 
   const [{ data: crewData }, { data: compData }, { data: fverData }, { data: adjData }, { data: attData }] = await Promise.all([
     crewQ,

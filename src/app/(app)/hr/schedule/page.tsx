@@ -19,16 +19,14 @@ export default async function SchedulePage() {
   const cutoffEndDay = payroll?.cutoff_end_day ?? 20;
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
 
-  // Active roster (exclude resigned and the account owner/CEO).
-  const { data: owner } = await supabase.from("profiles").select("id").eq("is_owner", true).maybeSingle();
+  // Active roster (exclude resigned). Only crew are rostered; users who aren't crew have no row.
   // Load the full roster with the dates that bound each crew's employment; the
   // grid shows only crew whose window overlaps the viewed period.
-  let crewQuery = supabase
+  const crewQuery = supabase
     .from("employees")
     .select("id,name,join_date,inactive_date,termination_date,last_day")
     .is("deleted_at", null)
     .order("name");
-  if (owner?.id) crewQuery = crewQuery.or(`user_id.is.null,user_id.neq.${owner.id}`);
 
   const [{ data: crewData }, { data: shiftRows }, scheduleLogs] = await Promise.all([
     crewQuery,

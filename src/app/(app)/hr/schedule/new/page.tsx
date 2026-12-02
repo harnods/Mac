@@ -12,17 +12,15 @@ export default async function NewSchedulePage() {
   if (!can(profile, P.EMPLOYEES_WRITE)) redirect("/hr/schedule");
 
   const supabase = await createClient();
-  const { data: owner } = await supabase.from("profiles").select("id").eq("is_owner", true).maybeSingle();
 
-  // Currently-employed crew (not resigned, active), excluding the owner.
-  let crewQuery = supabase
+  // Currently-employed crew (not resigned, active).
+  const crewQuery = supabase
     .from("employees")
     .select("id,name")
     .is("deleted_at", null)
     .is("termination_date", null)
     .eq("active", true)
     .order("name");
-  if (owner?.id) crewQuery = crewQuery.or(`user_id.is.null,user_id.neq.${owner.id}`);
 
   const [{ data: crewData }, { data: shiftRows }] = await Promise.all([
     crewQuery,
