@@ -22,7 +22,7 @@ import {
   Tooltip,
   toast,
 } from "@/pixel";
-import { Trash2 } from "@/pixel/icons";
+import { CircleMinus } from "@/pixel/icons";
 import { MasterDataCombobox } from "@/components/employees/master-data-combobox";
 import { cleanDecimal } from "@/components/shared/decimal";
 import {
@@ -488,20 +488,23 @@ export function EmployeeForm({
               </FormControl>
             </FormRow>
           ) : (
-            <FormControl label="Basic salary" htmlFor="basic-salary">
-              <Input
-                id="basic-salary"
-                inputMode="numeric"
-                prefix="Rp"
-                suffix="per month"
-                value={basicSalary}
-                isFullWidth
-                onChange={(e) => setBasicSalary(cleanDecimal(e.target.value, true))}
-              />
-            </FormControl>
+            // Half the form (3 of 6 columns), like the part-time row above.
+            <FormRow>
+              <FormControl label="Basic salary" htmlFor="basic-salary">
+                <Input
+                  id="basic-salary"
+                  inputMode="numeric"
+                  prefix="Rp"
+                  suffix="per month"
+                  value={basicSalary}
+                  isFullWidth
+                  onChange={(e) => setBasicSalary(cleanDecimal(e.target.value, true))}
+                />
+              </FormControl>
+            </FormRow>
           )}
 
-          {/* Payroll components — flat groups separated by spacing (rule/form-repeat-no-box) */}
+          {/* Payroll components: flat groups split by dividers (rule/form-repeat-no-box) */}
           <div style={stack}>
             <Text as="span" size="label" weight="semiBold">
               Payroll components
@@ -554,7 +557,7 @@ export function EmployeeForm({
                             onClick={() => setAllowanceRows((rows) => rows.filter((_, j) => j !== i))}
                           >
                             <Icon size="sm">
-                              <Trash2 />
+                              <CircleMinus />
                             </Icon>
                           </Button>
                         </Tooltip>
