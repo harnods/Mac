@@ -39,9 +39,6 @@ import type { SetProductEntry, ProductFormData } from "@/app/actions/inventory";
 
 const NAME_MAX = 120;
 const DESCRIPTION_MAX = 2000;
-/** Down to the first field: the section title (h2, 28px line) + its 12px gap. */
-const PHOTO_OFFSET = "calc(28px + var(--mp-spacing-3))";
-
 const STATION_OPTIONS = [
   { value: "bar", label: "Bar" },
   { value: "kitchen", label: "Kitchen" },
@@ -188,7 +185,8 @@ export function ProductForm({
     >
       {serverError && <Banner variant="danger">{serverError}</Banner>}
 
-      <FormSection title="Product info">
+      {/* One untitled section: product info and sales together (owner, 2026-12-03). */}
+      <FormSection>
         <FormControl label="Type">
           <div style={{ display: "flex", gap: "var(--mp-spacing-6)" }}>
             {(["ala_carte", "set"] as const).map((k) => (
@@ -281,9 +279,6 @@ export function ProductForm({
           )}
         </FormControl>
 
-      </FormSection>
-
-      <FormSection title="Sales">
         {/* Every product has a station (add and edit alike), on the menu or not. */}
         <FormControl label="Station" htmlFor="station" helpText="The order docket prints at this station's printer.">
           <Select
@@ -418,7 +413,8 @@ export function ProductForm({
         </Button>
       </FormActions>
     </FormLayout>
-    <div style={{ paddingTop: PHOTO_OFFSET }}>
+    {/* No section title, so the photo starts level with the first field. */}
+    <div>
       <ItemPhotoField
         compact
         imageUrl={imageUrl}
