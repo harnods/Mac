@@ -197,11 +197,7 @@ export function ProductForm({
     p.itemType === "prep_item" ? `${p.name} (prep)` : p.name;
 
   return (
-    // Like the crew form: the form keeps its 6 columns, the photo sits to its
-    // right, level with the first field.
-    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "var(--mp-spacing-8)" }}>
     <FormLayout
-      style={{ flex: "1 1 var(--form-max-width)" }}
       onSubmit={(e: FormEvent) => {
         e.preventDefault();
         handleSubmit("active");
@@ -311,6 +307,17 @@ export function ProductForm({
               options={STATION_OPTIONS}
             />
           </FormControl>
+        </FormRow>
+
+        <FormRow>
+          <ItemPhotoField
+            plain
+            imageUrl={imageUrl}
+            onChange={setImageUrl}
+            folder={newItemFolder}
+            helpText="Square image, up to 5MB."
+            onUploadingChange={setUploadingImage}
+          />
         </FormRow>
         <Toggle
           id="sellable"
@@ -511,17 +518,5 @@ export function ProductForm({
         </Button>
       </FormActions>
     </FormLayout>
-    {/* No section title, so the photo starts level with the first field. */}
-    <div>
-      <ItemPhotoField
-        compact
-        imageUrl={imageUrl}
-        onChange={setImageUrl}
-        folder={newItemFolder}
-        helpText="Shown on the order menu."
-        onUploadingChange={setUploadingImage}
-      />
-    </div>
-    </div>
   );
 }

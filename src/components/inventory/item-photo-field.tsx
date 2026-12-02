@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Dropzone, FormControl } from "@/pixel";
+import { Dropzone, FormControl, Text, Upload } from "@/pixel";
 import { createClient } from "@/lib/supabase/client";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -19,6 +19,7 @@ export function ItemPhotoField({
   helpText = "PNG, JPEG, or WebP, up to 5MB.",
   onUploadingChange,
   compact = false,
+  plain = false,
 }: {
   imageUrl: string | null;
   onChange: (url: string | null) => void;
@@ -29,6 +30,8 @@ export function ItemPhotoField({
   onUploadingChange?: (uploading: boolean) => void;
   /** A fixed 120×120 photo box beside the form (like the crew photo), not a full-width dropzone. */
   compact?: boolean;
+  /** A plain file field (Choose file); the photo shows under it once uploaded. */
+  plain?: boolean;
 }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,6 +66,47 @@ export function ItemPhotoField({
       return;
     }
     onChange(supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl);
+  }
+
+  if (plain) {
+    const fileName = imageUrl ? decodeURIComponent(imageUrl.split("/").pop() ?? "photo") : undefined;
+    return (
+      <FormControl label="Photo" isInvalid={!!error} errorMessage={error}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+          {/* The caption sits right under the file field; the preview after it. */}
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-1)" }}>
+            <Upload
+              accept={accept}
+              onFilesSelected={upload}
+              onClear={() => onChange(null)}
+              fileName={fileName}
+              isLoading={uploading}
+              isInvalid={!!error}
+            />
+            {helpText && (
+              <Text size="body-small" style={{ color: "var(--mp-colors-text-secondary)" }}>
+                {helpText}
+              </Text>
+            )}
+          </div>
+          {imageUrl && !uploading && (
+            // The preview appears only once a photo is uploaded.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={imageUrl}
+              alt="Product photo"
+              style={{
+                width: 120,
+                height: 120,
+                objectFit: "cover",
+                borderRadius: "var(--pxl-radius-md)",
+                border: "var(--mp-border-widths-sm) solid var(--mp-colors-border-default)",
+              }}
+            />
+          )}
+        </div>
+      </FormControl>
+    );
   }
 
   return (
