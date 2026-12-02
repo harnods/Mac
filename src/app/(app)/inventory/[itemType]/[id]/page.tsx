@@ -227,6 +227,7 @@ export default async function ItemDetailPage({
       <ItemStockSection
         title={`${config.singular} info`}
         description={item.description}
+        sku={config.dbType === "product" ? ((item as { sku?: string | null }).sku ?? null) : undefined}
         baseUnit={item.unit}
         onHand={onHand}
         reserved={reserved}

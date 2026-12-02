@@ -426,6 +426,7 @@ const productSchema = z.object({
   station: z.enum(["bar", "kitchen"]).nullable().optional(),
   image_url: z.string().url().nullable().optional(),
   description: z.string().trim().max(2000).nullable().optional(),
+  sku: z.string().trim().max(60).nullable().optional(),
   set_products: z.array(z.object({ id: z.string().uuid(), qty: z.coerce.number().positive() })).optional(),
 }).refine(
   (d) => d.status === "draft" || d.name.length > 0,
@@ -490,17 +491,17 @@ export async function createProductItem(input: unknown): Promise<ActionResult> {
 
   const parsed = productSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
-  const { name, category_id, product_kind, unit, status, is_sellable, sell_price, is_addon, station, image_url, description, set_products = [] } = parsed.data;
+  const { name, category_id, product_kind, unit, status, is_sellable, sell_price, is_addon, station, image_url, description, sku, set_products = [] } = parsed.data;
 
   const supabase = await createClient();
 
   const { data, error } = await supabase
     .from("items")
-    .insert({ name, category_id, unit, type: "product", product_kind, status, is_sellable, sell_price: sell_price ?? null, is_addon, station: station ?? null, image_url: image_url ?? null, description: description || null, updated_by: profile.id })
+    .insert({ name, category_id, unit, type: "product", product_kind, status, is_sellable, sell_price: sell_price ?? null, is_addon, station: station ?? null, image_url: image_url ?? null, description: description || null, sku: sku || null, updated_by: profile.id })
     .select("id")
     .single();
 
-  if (error || !data) return { ok: false, error: error?.message ?? "Failed to create product" };
+  if (error || !data) return { ok: false, error: skuError(error) ?? error?.message ?? "Failed to create product" };
 
   if (product_kind === "set" && set_products.length > 0) {
     const { error: setError } = await supabase
@@ -520,16 +521,16 @@ export async function updateProductItem(id: string, input: unknown): Promise<Act
 
   const parsed = productSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
-  const { name, category_id, product_kind, unit, status, is_sellable, sell_price, is_addon, station, image_url, description, set_products = [] } = parsed.data;
+  const { name, category_id, product_kind, unit, status, is_sellable, sell_price, is_addon, station, image_url, description, sku, set_products = [] } = parsed.data;
 
   const supabase = await createClient();
 
   const { error } = await supabase
     .from("items")
-    .update({ name, category_id, unit, product_kind, status, is_sellable, sell_price: sell_price ?? null, is_addon, station: station ?? null, image_url: image_url ?? null, description: description || null, updated_by: profile.id })
+    .update({ name, category_id, unit, product_kind, status, is_sellable, sell_price: sell_price ?? null, is_addon, station: station ?? null, image_url: image_url ?? null, description: description || null, sku: sku || null, updated_by: profile.id })
     .eq("id", id);
 
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: skuError(error) ?? error.message };
 
   // Replace set items
   await supabase.from("product_set_items").delete().eq("set_id", id);
@@ -1071,3 +1072,11 @@ export async function importItems(
   revalidatePath("/inventory", "layout");
   return { ok: true, inserted: insertedCount, updated: updatedCount, skipped, created: { categories: createdCategories, units: createdUnits } };
 }
+
+/** A duplicate SKU, in words. */
+function skuError(error: { code?: string; message: string } | null): string | null {
+  return error?.code === "23505" && error.message.includes("items_sku_unique")
+    ? "Another item already has this SKU."
+    : null;
+}
+

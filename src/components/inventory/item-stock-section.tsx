@@ -13,6 +13,8 @@ type Props = {
   /** The info section's heading, e.g. "Ingredient info". */
   title: string;
   description?: string | null;
+  /** Shown first in the info (products); null shows "—", undefined hides the row. */
+  sku?: string | null;
   baseUnit: UnitCode;
   onHand: number;
   reserved: number;
@@ -46,6 +48,7 @@ type Props = {
 export function ItemStockSection({
   title,
   description = null,
+  sku,
   baseUnit,
   onHand,
   reserved,
@@ -80,6 +83,7 @@ export function ItemStockSection({
   });
 
   const infoRows: InfoRow[] = [
+    { label: "SKU", value: sku || null, hidden: sku === undefined },
     { label: "Description", value: description, hidden: !description },
     { label: "Category", value: categoryName, hidden: !hasCategories },
     { label: "Location", value: locationName, hidden: !locationName },

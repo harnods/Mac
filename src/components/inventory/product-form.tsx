@@ -3,6 +3,7 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
+  FormRow,
   Autocomplete,
   Banner,
   Button,
@@ -76,6 +77,7 @@ export function ProductForm({
 
   const [productKind, setProductKind] = useState<ProductKind>(defaultKind);
   const [name, setName] = useState(item?.name ?? "");
+  const [sku, setSku] = useState((item as (Item & { sku?: string | null }) | undefined)?.sku ?? "");
   const [description, setDescription] = useState(
     (item as (Item & { description?: string | null }) | undefined)?.description ?? "",
   );
@@ -147,6 +149,7 @@ export function ProductForm({
         station,
         image_url: imageUrl,
         description: description.trim() || null,
+        sku: sku.trim() || null,
         set_products: productKind === "set" ? setProducts : [],
       };
 
@@ -216,6 +219,20 @@ export function ProductForm({
             }}
           />
         </FormControl>
+
+        {/* Optional stock-keeping code, unique per item. Half the form, like other short fields. */}
+        <FormRow>
+          <FormControl label="SKU" htmlFor="product-sku" helpText="Optional. Must be unique.">
+            <Input
+              id="product-sku"
+              isFullWidth
+              maxLength={60}
+              value={sku}
+              placeholder="e.g. BEV-AFG-01"
+              onChange={(e) => setSku(e.target.value)}
+            />
+          </FormControl>
+        </FormRow>
 
         <FormControl
           label="Description"
