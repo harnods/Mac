@@ -7,6 +7,7 @@ import { createClient as createServiceClient, type SupabaseClient } from "@supab
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
 import { randomBytes } from "crypto";
+import { findRevokedByEmail, reactivateLogin, revokeLogin } from "@/lib/user-access";
 import type { Department, JobPosition, EmploymentStatus, JobLevel, Employee, Allowance, PayrollComponentVersion } from "@/lib/supabase/types";
 
 export type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
@@ -823,6 +824,21 @@ export async function grantEmployeeAccess(
   if (!emp) return { ok: false, error: "Employee not found" };
   if (emp.user_id) return { ok: false, error: "Employee already has system access" };
 
+  // A revoked user with this email gets their login back (same person, same
+  // history) instead of a second account.
+  const revoked = await findRevokedByEmail(admin, email);
+  if (revoked) {
+    const { error: reErr } = await reactivateLogin(admin, revoked.id, { password, profile: { role } });
+    if (reErr) return { ok: false, error: reErr };
+    const { error: relinkErr } = await supabase
+      .from("employees")
+      .update({ user_id: revoked.id, updated_by: profile.id })
+      .eq("id", employeeId);
+    if (relinkErr) return { ok: false, error: relinkErr.message };
+    revalidatePath("/hr", "layout");
+    return { ok: true, email: email.trim(), password };
+  }
+
   // Create the auth user
   const { data: authUser, error: authErr } = await admin.auth.admin.createUser({
     email: email.trim(),
@@ -876,13 +892,15 @@ export async function revokeEmployeeAccess(employeeId: string): Promise<ActionRe
   if (!emp) return { ok: false, error: "Employee not found" };
   if (!emp.user_id) return { ok: false, error: "Employee has no system access" };
 
-  // Unlink first, then delete auth user
+  // Unlink first, then revoke the login. The user is kept (banned, marked
+  // revoked) so their name stays on everything they recorded (lib/user-access).
   await supabase
     .from("employees")
     .update({ user_id: null, updated_by: profile.id })
     .eq("id", employeeId);
 
-  await admin.auth.admin.deleteUser(emp.user_id);
+  const { error: revokeErr } = await revokeLogin(admin, emp.user_id);
+  if (revokeErr) return { ok: false, error: revokeErr };
 
   revalidatePath("/hr", "layout");
   return { ok: true };

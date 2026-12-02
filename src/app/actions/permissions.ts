@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { getCurrentProfile } from "@/lib/auth";
+import { findRevokedByEmail, reactivateLogin, revokeLogin } from "@/lib/user-access";
 import { can, P, ALL_PERMISSION_KEYS, isSuperRole, DEFAULT_CREW_PASSWORD, withImpliedView } from "@/lib/permissions";
 import { crewHasLeft, type CrewTenure } from "@/lib/crew-access";
 
@@ -212,6 +213,8 @@ export async function getUsersWithRoles(): Promise<UserWithRole[]> {
   const { data } = await supabase
     .from("profiles")
     .select("id,email,full_name,role,is_owner")
+    // Revoked users are kept for history but aren't users any more.
+    .is("revoked_at", null)
     .order("full_name");
   const profiles = (data ?? []) as Omit<UserWithRole, "last_active_at" | "crew">[];
 
@@ -283,6 +286,17 @@ export async function createUser(
   if (!roleRow) return { ok: false, error: "Role not found", field: "role" };
 
   const admin = serviceClient();
+  // A revoked user with this email gets their login back (same person, same history).
+  const revoked = await findRevokedByEmail(admin, email);
+  if (revoked) {
+    const { error: reErr } = await reactivateLogin(admin, revoked.id, {
+      password: DEFAULT_CREW_PASSWORD,
+      profile: { full_name, role, must_change_password: true },
+    });
+    if (reErr) return { ok: false, error: reErr };
+    revalidatePath("/hr/settings", "layout");
+    return { ok: true };
+  }
   const { data: taken } = await admin.from("profiles").select("id").eq("email", email).maybeSingle();
   if (taken) return { ok: false, error: "That email is already in use", field: "email" };
 
@@ -368,9 +382,9 @@ export async function setUserRole(userId: string, role: string): Promise<ActionR
 }
 
 /**
- * Revoke a user's system access: deletes their login (auth user + profile) so
- * they can no longer sign in to either app. The underlying employee record is
- * kept — only the login is removed.
+ * Revoke a user's system access: their login is banned and marked revoked, so
+ * they can no longer sign in to either app. The user, and the employee record,
+ * are kept, so history still names them.
  */
 export async function revokeUserAccess(userId: string): Promise<ActionResult> {
   const profile = await getCurrentProfile();
@@ -384,8 +398,9 @@ export async function revokeUserAccess(userId: string): Promise<ActionResult> {
   if (!target) return { ok: false, error: "User not found" };
   if (target.is_owner) return { ok: false, error: "Cannot revoke the account owner" };
 
-  // Unlink any employee pointing at this login, then delete the auth user
-  // (which cascades to the profile row).
+  // Unlink any employee pointing at this login, then revoke it. The user is
+  // kept (banned, marked revoked) so their name stays on everything they
+  // recorded; deleting them used to clear it everywhere (lib/user-access).
   await supabase.from("employees").update({ user_id: null, updated_by: profile.id }).eq("user_id", userId);
 
   const admin = createServiceClient(
@@ -393,8 +408,8 @@ export async function revokeUserAccess(userId: string): Promise<ActionResult> {
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
     { auth: { autoRefreshToken: false, persistSession: false } },
   );
-  const { error } = await admin.auth.admin.deleteUser(userId);
-  if (error) return { ok: false, error: error.message };
+  const { error } = await revokeLogin(admin, userId);
+  if (error) return { ok: false, error };
 
   revalidatePath("/settings", "layout");
   revalidatePath("/hr", "layout");

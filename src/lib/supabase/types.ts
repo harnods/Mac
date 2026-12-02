@@ -7,6 +7,8 @@ export type Profile = {
   id: string;
   email: string;
   full_name: string | null;
+  /** Set when access was revoked: the user is kept (history names them) but can't sign in. */
+  revoked_at?: string | null;
   role: UserRole;
   is_owner: boolean;
   must_change_password: boolean;

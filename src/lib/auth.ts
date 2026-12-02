@@ -80,6 +80,12 @@ export const getRealProfile = cache(async (): Promise<ProfileWithPermissions | n
     supabase.from("roles").select("access_backoffice").eq("name", profile.role).maybeSingle(),
   ]);
 
+  // A revoked user is kept for history but has no access at all (their login
+  // is banned too; this covers a session that was still open).
+  if (profile.revoked_at) {
+    return { ...profile, permissions: [], access_backoffice: false, access_crew: false };
+  }
+
   // A crew who has left stays in the crew directory but is no longer a user:
   // drop both apps so every layout shows the no-access screen (lib/crew-access).
   if (!profile.is_owner && crew && crewHasLeft(crew as CrewTenure)) {

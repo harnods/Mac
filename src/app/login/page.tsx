@@ -1,6 +1,6 @@
 "use client";
 
-import { signInAccess, signInBlockedReason } from "@/app/actions/session";
+import { signInAccess, signInBlockedReason, signInErrorMessage } from "@/app/actions/session";
 import { useState, Suspense, type CSSProperties, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -45,7 +45,7 @@ function LoginForm() {
     try {
       const { data: signIn, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) {
-        setServerError(error.message);
+        setServerError(await signInErrorMessage(error.message));
         return;
       }
       // A crew who has left is no longer a user: sign straight back out.
