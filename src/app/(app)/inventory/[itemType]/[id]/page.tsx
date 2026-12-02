@@ -220,7 +220,6 @@ export default async function ItemDetailPage({
                 ? ((item.status ?? "active") as "active" | "draft")
                 : undefined
             }
-            photoUrl={config.showPhoto ? item.image_url : null}
             canEdit={perms.edit}
             canDelete={perms.delete}
           />

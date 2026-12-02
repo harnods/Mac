@@ -4,11 +4,6 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Button,
-  Modal,
-  ModalBody,
-  ModalCloseButton,
-  ModalContent,
-  ModalHeader,
   Popover,
   PopoverDivider,
   PopoverListItem,
@@ -31,7 +26,6 @@ export function ItemDetailActions({
   name,
   backUrl,
   productStatus,
-  photoUrl,
   canEdit = true,
   canDelete = true,
 }: {
@@ -41,8 +35,6 @@ export function ItemDetailActions({
   backUrl: string;
   /** Products only: adds Publish / Set as draft. */
   productStatus?: "active" | "draft";
-  /** Adds View photo when the item has one. */
-  photoUrl?: string | null;
   /** Shows Edit (and Publish / Set as draft). */
   canEdit?: boolean;
   /** Shows Delete. */
@@ -51,7 +43,6 @@ export function ItemDetailActions({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [photoOpen, setPhotoOpen] = useState(false);
   const [, start] = useTransition();
 
   function toggleStatus() {
@@ -101,19 +92,9 @@ export function ItemDetailActions({
             {productStatus === "draft" ? "Publish" : "Set as draft"}
           </PopoverListItem>
         )}
-        {photoUrl && (
-          <PopoverListItem
-            onClick={() => {
-              setOpen(false);
-              setPhotoOpen(true);
-            }}
-          >
-            View photo
-          </PopoverListItem>
-        )}
         {canDelete && (
           <>
-            {(canEdit || photoUrl) && <PopoverDivider />}
+            {canEdit && <PopoverDivider />}
             <PopoverListItem
               onClick={() => {
                 setOpen(false);
@@ -126,20 +107,6 @@ export function ItemDetailActions({
         )}
       </Popover>
 
-      {photoUrl && (
-        <Modal isOpen={photoOpen} onClose={() => setPhotoOpen(false)} size="lg">
-          <ModalContent>
-            <ModalHeader>
-              {name}
-              <ModalCloseButton />
-            </ModalHeader>
-            <ModalBody>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photoUrl} alt={name} style={{ display: "block", width: "100%", height: "auto" }} />
-            </ModalBody>
-          </ModalContent>
-        </Modal>
-      )}
       {canDelete && (
         <ItemDeleteDialog id={itemId} name={name} open={deleteOpen} onOpenChange={setDeleteOpen} redirectAfter={backUrl} />
       )}
