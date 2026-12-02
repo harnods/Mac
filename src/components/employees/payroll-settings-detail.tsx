@@ -93,7 +93,7 @@ export function PayrollSettingsDetail({
                   value={current.deduct_absence_from_salary ? "On" : "Off"}
                   hint={
                     current.deduct_absence_from_salary
-                      ? "Days absent (not a Day off) — permit, sick, or no-show — are deducted from basic salary: basic salary ÷ working days in the period × days absent."
+                      ? "Each absent working day (permit, sick, or no show) is deducted from basic salary. Day offs don't count. Deduction: basic salary ÷ working days in the period × absent days."
                       : "Absent days are not deducted from basic salary."
                   }
                 />

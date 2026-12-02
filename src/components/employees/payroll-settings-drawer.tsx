@@ -164,7 +164,7 @@ export function PayrollSettingsDrawer({
               label="Deduct absence from basic salary"
               description={
                 deductAbsence
-                  ? "Days absent (not a Day off) — permit, sick, or no-show — are deducted: basic salary ÷ working days in the period × days absent."
+                  ? "Each absent working day (permit, sick, or no show) is deducted from basic salary. Day offs don't count. Deduction: basic salary ÷ working days in the period × absent days."
                   : "Absent days are not deducted from basic salary."
               }
             />
