@@ -68,7 +68,7 @@ export function EmployeeTableRow({
       <TableRow interactive onClick={() => router.push(href)}>
         <TableCell>
           <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-3)" }}>
-            <Avatar src={employee.photo_url ?? undefined} alt={employee.name} fallback={employee.name} size="md" />
+            <Avatar src={employee.photo_url ?? undefined} alt={employee.name} fallback={employee.name} size="lg" />
             <TextLink
               href={href}
               onClick={(e) => {
