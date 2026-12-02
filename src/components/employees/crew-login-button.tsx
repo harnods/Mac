@@ -49,13 +49,13 @@ export function CrewLoginButton({ employeeId, currentEmail }: { employeeId: stri
 
   return (
     <>
-      <Button variant="secondary" onClick={openModal}>
-        {currentEmail ? "Change login" : "Set login"}
+      <Button variant="textLink" onClick={openModal}>
+        {currentEmail ? "Change login email" : "Set login email"}
       </Button>
       <Modal isOpen={open} onClose={() => setOpen(false)} size="md" isCloseOnEsc={false} isCloseOnOverlayClick={false}>
         <ModalContent>
           <ModalHeader>
-            {currentEmail ? "Change crew login" : "Set crew login"}
+            {currentEmail ? "Change login email" : "Set login email"}
             <ModalCloseButton />
           </ModalHeader>
           <form onSubmit={save} noValidate>

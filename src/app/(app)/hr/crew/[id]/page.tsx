@@ -224,15 +224,24 @@ export default async function EmployeeDetailPage({
               />
             </DetailSection>
 
-            <DetailSection
-              title="Crew login"
-              actions={
-                isAdmin && !emp.mac_user?.is_owner ? (
-                  <CrewLoginButton employeeId={id} currentEmail={emp.mac_user?.email ?? null} />
-                ) : undefined
-              }
-            >
-              <InfoList rows={[{ label: "Login email", value: emp.mac_user?.email ?? null }]} />
+            <DetailSection title="Crew login">
+              <InfoList
+                rows={[
+                  {
+                    label: "Login email",
+                    value:
+                      isAdmin && !emp.mac_user?.is_owner ? (
+                        // The email, then the link to change it right under it.
+                        <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--mp-spacing-1)" }}>
+                          <span>{emp.mac_user?.email ?? "—"}</span>
+                          <CrewLoginButton employeeId={id} currentEmail={emp.mac_user?.email ?? null} />
+                        </span>
+                      ) : (
+                        emp.mac_user?.email ?? null
+                      ),
+                  },
+                ]}
+              />
             </DetailSection>
 
             <DetailSection title="Bank info">
