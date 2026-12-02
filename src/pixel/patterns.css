@@ -251,3 +251,13 @@ tr:hover .pxl-row-hover-reveal,
   font-weight: var(--mp-font-weights-semi-bold);
 }
 
+/* ── Hover card ──
+   HoverCard: a popover-styled card over an inline trigger (e.g. a crew name). */
+.pxl-hovercard-trigger {
+  display: inline;
+}
+.pxl-hovercard {
+  padding: var(--mp-spacing-4);
+  min-width: 0;
+}
+

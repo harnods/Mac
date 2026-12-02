@@ -13,6 +13,7 @@ import { crewStatus } from "@/lib/crew-status";
 import { getPayrollSettings } from "@/app/actions/payroll";
 import { getAttendanceSettings } from "@/app/actions/attendance";
 import { getCrewPayslips } from "@/app/actions/payroll-run";
+import { waLink } from "@/lib/phone";
 import type { EmployeeWithRelations } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
@@ -175,7 +176,7 @@ export default async function EmployeeDetailPage({
                     label: "WhatsApp no",
                     value: emp.phone ? (
                       <TextLink
-                        href={`https://wa.me/${emp.phone.replace(/\D/g, "")}`}
+                        href={waLink(emp.phone)}
                         target="_blank"
                         rel="noopener noreferrer"
                       >

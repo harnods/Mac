@@ -15,6 +15,7 @@ import {
 import { ShiftEditDialog } from "@/components/employees/shift-edit-dialog";
 import { getScheduleRange, setSchedule } from "@/app/actions/schedule";
 import { payrollPeriod, currentPeriodAnchor } from "@/lib/payroll";
+import { CrewName } from "@/components/shared/crew-name";
 
 type ShiftOpt = { id: string; name: string; start_time: string | null; end_time: string | null; active: boolean };
 
@@ -172,7 +173,7 @@ export function ScheduleGrid({
                 <TableCell className="pxl-datatable__td--nowrap" style={stickyCell}>
                   {/* The crew's name with their job position underneath. */}
                   <Text as="span" style={{ display: "block" }}>
-                    {c.name}
+                    <CrewName id={c.id} name={c.name} />
                   </Text>
                   {c.jobPosition && (
                     <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>

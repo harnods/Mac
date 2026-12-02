@@ -1,0 +1,91 @@
+"use client";
+
+import { useState } from "react";
+import { Avatar, Button, HoverCard, Icon, Skeleton, Text, TextLink, Tooltip, toast } from "@/pixel";
+import { Copy } from "@/pixel/icons";
+import { getCrewCard, type CrewCard } from "@/app/actions/employees";
+import { waLink } from "@/lib/phone";
+
+const secondary = { color: "var(--mp-colors-text-secondary)" };
+
+// Loaded once per crew per page visit; every name on the page shares it.
+const cache = new Map<string, Promise<CrewCard | null>>();
+function load(id: string) {
+  if (!cache.has(id)) cache.set(id, getCrewCard(id));
+  return cache.get(id)!;
+}
+
+/**
+ * A crew's name that, after a short hover (or focus), opens a card with their
+ * photo, name, job position, department and phone: the phone opens WhatsApp
+ * (wa.me) and can be copied. Use wherever a crew name is shown.
+ */
+export function CrewName({ id, name }: { id: string; name: string }) {
+  const [card, setCard] = useState<CrewCard | null | undefined>(undefined);
+
+  return (
+    <HoverCard
+      trigger={<span className="pxl-crewname">{name}</span>}
+      onOpen={() => {
+        if (card === undefined) load(id).then(setCard);
+      }}
+    >
+      {card === undefined ? (
+        <div style={{ display: "flex", gap: "var(--mp-spacing-3)", alignItems: "center" }}>
+          <Skeleton width={48} height={48} />
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "var(--mp-spacing-2)" }}>
+            <Skeleton height={16} />
+            <Skeleton height={12} width="60%" />
+          </div>
+        </div>
+      ) : card === null ? (
+        <Text style={secondary}>Crew details aren&apos;t available.</Text>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+          <div style={{ display: "flex", gap: "var(--mp-spacing-3)", alignItems: "center" }}>
+            <Avatar src={card.photo_url ?? undefined} alt={card.name} fallback={card.name} size="xl" />
+            <div style={{ minWidth: 0 }}>
+              <Text as="span" weight="semiBold" style={{ display: "block" }}>
+                {card.name}
+              </Text>
+              <Text as="span" size="body-small" style={{ display: "block", ...secondary }}>
+                {card.jobPosition ?? "No job position"}
+              </Text>
+              <Text as="span" size="body-small" style={{ display: "block", ...secondary }}>
+                {card.department ?? "No department"}
+              </Text>
+            </div>
+          </div>
+          {card.phone ? (
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--mp-spacing-2)" }}>
+              <TextLink href={waLink(card.phone)} target="_blank" rel="noreferrer">
+                {card.phone}
+              </TextLink>
+              <Tooltip content="Copy phone number">
+                <Button
+                  variant="ghost"
+                  iconOnly
+                  aria-label="Copy phone number"
+                  onClick={() => {
+                    navigator.clipboard
+                      .writeText(card.phone!)
+                      .then(() => toast.success("Phone number copied"))
+                      .catch(() => toast.error("Couldn't copy the phone number"));
+                  }}
+                >
+                  <Icon size="sm">
+                    <Copy />
+                  </Icon>
+                </Button>
+              </Tooltip>
+            </div>
+          ) : (
+            <Text size="body-small" style={secondary}>
+              No phone number
+            </Text>
+          )}
+        </div>
+      )}
+    </HoverCard>
+  );
+}

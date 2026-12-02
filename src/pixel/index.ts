@@ -169,6 +169,7 @@ export type { DatePickerProps } from './DatePicker';
 export type { AutocompleteProps, AutocompleteOption } from './Autocomplete';
 
 // ── Patterns & Layout (composed, product-level) ──
+export { HoverCard } from './patterns/HoverCard';
 export { HeaderBar } from './patterns/HeaderBar';
 export type { HeaderBarProps, HeaderBarAction, HeaderBarUser } from './patterns/HeaderBar';
 export { HeaderUserMenu } from './patterns/HeaderUserMenu';

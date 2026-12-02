@@ -9,6 +9,7 @@ import { EmployeeDeleteDialog } from "@/components/employees/employee-delete-dia
 import { formatDate, updaterName } from "@/lib/format";
 import type { EmployeeWithRelations } from "@/lib/supabase/types";
 import { crewStatus } from "@/lib/crew-status";
+import { CrewName } from "@/components/shared/crew-name";
 
 const stop = (e: MouseEvent) => e.stopPropagation();
 
@@ -79,7 +80,7 @@ export function EmployeeTableRow({
                 router.push(href);
               }}
             >
-              {employee.name}
+              <CrewName id={employee.id} name={employee.name} />
             </TextLink>
           </span>
         </TableCell>

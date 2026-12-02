@@ -887,3 +887,42 @@ export async function revokeEmployeeAccess(employeeId: string): Promise<ActionRe
   revalidatePath("/hr", "layout");
   return { ok: true };
 }
+
+export type CrewCard = {
+  id: string;
+  name: string;
+  photo_url: string | null;
+  phone: string | null;
+  jobPosition: string | null;
+  department: string | null;
+};
+
+/** A crew's hover card: photo, name, job position, department, phone. */
+export async function getCrewCard(id: string): Promise<CrewCard | null> {
+  const profile = await getCurrentProfile();
+  if (!profile || !(profile.is_owner || can(profile, P.EMPLOYEES_READ))) return null;
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("employees")
+    .select("id,name,photo_url,phone,job_positions(name),departments(name)")
+    .eq("id", id)
+    .maybeSingle();
+  if (!data) return null;
+  const row = data as unknown as {
+    id: string;
+    name: string;
+    photo_url: string | null;
+    phone: string | null;
+    job_positions: { name: string } | null;
+    departments: { name: string } | null;
+  };
+  return {
+    id: row.id,
+    name: row.name,
+    photo_url: row.photo_url,
+    phone: row.phone,
+    jobPosition: row.job_positions?.name ?? null,
+    department: row.departments?.name ?? null,
+  };
+}
+

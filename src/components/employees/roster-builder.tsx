@@ -32,6 +32,7 @@ import { Plus } from "@/pixel/icons";
 import { cleanDecimal } from "@/components/shared/decimal";
 import { createRosterPattern, updateRosterPattern } from "@/app/actions/schedule";
 import { createShift } from "@/app/actions/shifts";
+import { CrewName } from "@/components/shared/crew-name";
 
 type ShiftOpt = { id: string; name: string; start_time: string | null; end_time: string | null; active: boolean };
 
@@ -255,7 +256,7 @@ export function RosterBuilder({
             {crew.map((c) => (
               <TableRow key={c.id}>
                 <TableCell className="pxl-datatable__td--nowrap" style={stickyCell}>
-                  {c.name}
+                  <CrewName id={c.id} name={c.name} />
                 </TableCell>
                 {WD.map((d, w) => (
                   <TableCell key={d} style={{ minWidth: "var(--mp-spacing-40)" }}>
