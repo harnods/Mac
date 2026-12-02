@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Avatar, Button, HoverCard, Icon, Skeleton, Text, TextLink, Tooltip, toast } from "@/pixel";
-import { Copy, Phone } from "@/pixel/icons";
+import { Copy, Smartphone } from "@/pixel/icons";
 import { getCrewCard, type CrewCard } from "@/app/actions/employees";
 import { waLink } from "@/lib/phone";
 
@@ -59,7 +59,7 @@ export function CrewName({ id, name }: { id: string; name: string }) {
           {card.phone ? (
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--mp-spacing-2)" }}>
               <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)", minWidth: 0 }}>
-                <Phone size={16} aria-hidden="true" style={{ color: "var(--mp-colors-icon-default)", flexShrink: 0 }} />
+                <Smartphone size={16} aria-hidden="true" style={{ color: "var(--mp-colors-icon-default)", flexShrink: 0 }} />
                 <TextLink href={waLink(card.phone)} target="_blank" rel="noreferrer">
                   {card.phone}
                 </TextLink>
