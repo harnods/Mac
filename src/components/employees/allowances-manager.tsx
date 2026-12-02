@@ -18,6 +18,7 @@ import {
   TextLink,
   badgeColor,
   toast,
+  usePagedRows,
 } from "@/pixel";
 import { PayrollComponentDrawer, type ComponentPrefill } from "@/components/employees/payroll-component-drawer";
 import { deleteAllowance } from "@/app/actions/employees";
@@ -33,6 +34,7 @@ export type ComponentRow = { component: Allowance; versions: PayrollComponentVer
  * not for default components).
  */
 export function AllowancesManager({ items, isAdmin, today }: { items: ComponentRow[]; isAdmin: boolean; today: string }) {
+  const { pageRows, pagination } = usePagedRows(items);
   const router = useRouter();
   const [pending, start] = useTransition();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -81,7 +83,7 @@ export function AllowancesManager({ items, isAdmin, today }: { items: ComponentR
           </TableRow>
         </TableHead>
         <TableBody>
-          {items.map((row) => {
+          {pageRows.map((row) => {
             const v = activeVersion(row.versions, today);
             const href = `/hr/allowances/${row.component.id}`;
             return (
@@ -141,6 +143,7 @@ export function AllowancesManager({ items, isAdmin, today }: { items: ComponentR
           })}
         </TableBody>
       </Table>
+      {pagination}
 
       <PayrollComponentDrawer open={drawerOpen} onOpenChange={setDrawerOpen} prefill={editing} today={today} />
 

@@ -236,7 +236,7 @@ export { toast } from './toast-store';
 export { badgeColor } from './status';
 export { ComboboxTrigger } from './ComboboxTrigger';
 export type { ComboboxTriggerProps } from './ComboboxTrigger';
-export { UrlPagination } from './patterns/UrlPagination';
+export { UrlPagination, usePagedRows } from './patterns/UrlPagination';
 export { PAGE_SIZE_OPTIONS, DEFAULT_PAGE_SIZE, parsePageSize } from './pagination';
 export { FormLayout, FormSection, FormRow, FormActions } from './patterns/FormLayout';
 export type { FormLayoutProps } from './patterns/FormLayout';

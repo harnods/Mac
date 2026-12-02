@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, type FormEvent, type MouseEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Autocomplete,
   Badge,
@@ -30,6 +30,10 @@ import {
   Textarea,
   badgeColor,
   toast,
+  usePagedRows,
+  FilterBar,
+  UrlSearchInput,
+  UrlFilterSelect,
 } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import { cleanDecimal } from "@/components/shared/decimal";
@@ -239,6 +243,17 @@ export function OvertimeRequestManager({
   crew: Crew;
   isAdmin: boolean;
 }) {
+  const params = useSearchParams();
+  const q = (params.get("q") ?? "").trim().toLowerCase();
+  const statusFilter = params.get("status");
+  const crewFilter = params.get("crew");
+  const filtered = requests.filter(
+    (r) =>
+      (!q || (r.employees?.name ?? "").toLowerCase().includes(q)) &&
+      (!statusFilter || r.status === statusFilter) &&
+      (!crewFilter || r.employee_id === crewFilter),
+  );
+  const { pageRows, pagination } = usePagedRows(filtered);
   const router = useRouter();
   const [pending, start] = useTransition();
   const [reviewing, setReviewing] = useState<string | null>(null);
@@ -287,7 +302,37 @@ export function OvertimeRequestManager({
   }
 
   return (
-    <>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+      <FilterBar
+        left={
+          <>
+            <UrlFilterSelect
+              param="status"
+              placeholder="Status"
+              isSearchable={false}
+              options={[
+                { value: "pending", label: "Pending" },
+                { value: "approved", label: "Approved" },
+                { value: "rejected", label: "Rejected" },
+              ]}
+            />
+            <UrlFilterSelect param="crew" placeholder="Crew" options={crew.map((c) => ({ value: c.id, label: c.name }))} />
+          </>
+        }
+        right={<UrlSearchInput label="Search overtime" />}
+      />
+      {filtered.length === 0 ? (
+        <EmptyState
+          inline
+          title="No results found"
+          description="Try another search or filter."
+          action={
+            <Button variant="secondary" href="/hr/overtime">
+              Clear all filters
+            </Button>
+          }
+        />
+      ) : (
       <Table>
         <TableHead>
           <TableRow>
@@ -303,7 +348,7 @@ export function OvertimeRequestManager({
           </TableRow>
         </TableHead>
         <TableBody>
-          {requests.map((r) => {
+          {pageRows.map((r) => {
             const name = r.employees?.name ?? "crew";
             return (
               <TableRow key={r.id}>
@@ -363,6 +408,8 @@ export function OvertimeRequestManager({
           })}
         </TableBody>
       </Table>
+      )}
+      {pagination}
 
       <OvertimeFormModal req={editReq ?? undefined} crew={crew} open={!!editReq} onClose={() => setEditReq(null)} />
 
@@ -374,6 +421,6 @@ export function OvertimeRequestManager({
         object="overtime request"
         confirmLabel="Delete overtime request"
       />
-    </>
+    </div>
   );
 }

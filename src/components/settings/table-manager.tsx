@@ -29,6 +29,7 @@ import {
   TableRow as PixelTableRow,
   Text,
   toast,
+  usePagedRows,
 } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import { createTable, deleteTable } from "@/app/actions/tables";
@@ -248,6 +249,7 @@ export function TableManager({ initialTables }: { initialTables: TableRow[] }) {
   const filteredTables = tables.filter(
     (t) => t.name.toLowerCase().includes(needle) || t.code.toLowerCase().includes(needle),
   );
+  const { pageRows, pagination } = usePagedRows(filteredTables);
 
   function remove() {
     if (!del) return;
@@ -294,7 +296,7 @@ export function TableManager({ initialTables }: { initialTables: TableRow[] }) {
             </PixelTableRow>
           </TableHead>
           <TableBody>
-            {filteredTables.map((t) => (
+            {pageRows.map((t) => (
               <PixelTableRow key={t.id}>
                 <TableCell>{t.name}</TableCell>
                 <TableCell>/order/t/{t.code}</TableCell>
@@ -312,6 +314,7 @@ export function TableManager({ initialTables }: { initialTables: TableRow[] }) {
           </TableBody>
         </Table>
       )}
+      {pagination}
 
       <QrModal table={qrTable} origin={origin} onClose={() => setQrTable(null)} />
 

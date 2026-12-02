@@ -30,6 +30,7 @@ import {
   Text,
   badgeColor,
   toast,
+  usePagedRows,
 } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import { cleanDecimal } from "@/components/shared/decimal";
@@ -216,6 +217,7 @@ export function ShiftsManager({ shifts, isAdmin }: { shifts: Shift[]; isAdmin: b
         a.name.localeCompare(b.name) ||
         (a.start_time ?? "").localeCompare(b.start_time ?? ""),
     );
+  const { pageRows, pagination } = usePagedRows(visibleShifts);
 
   function handleDelete() {
     if (modal?.type !== "delete") return;
@@ -312,7 +314,7 @@ export function ShiftsManager({ shifts, isAdmin }: { shifts: Shift[]; isAdmin: b
             </TableRow>
           </TableHead>
           <TableBody>
-            {visibleShifts.map((shift) => {
+            {pageRows.map((shift) => {
               const dayOff = !shift.start_time && !shift.end_time;
               const locked = LOCKED_SHIFTS.includes(shift.name);
               return (
@@ -359,6 +361,7 @@ export function ShiftsManager({ shifts, isAdmin }: { shifts: Shift[]; isAdmin: b
           </TableBody>
         </Table>
       )}
+      {pagination}
 
       <ShiftFormModal
         shift={modal?.type === "edit" ? modal.shift : undefined}

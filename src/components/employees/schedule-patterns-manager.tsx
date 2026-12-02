@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, type MouseEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Badge,
   Button,
@@ -22,6 +22,9 @@ import {
   TextLink,
   badgeColor,
   toast,
+  usePagedRows,
+  FilterBar,
+  UrlSearchInput,
 } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -43,6 +46,9 @@ export function SchedulePatternsManager({
   logsByPattern: Record<string, PatternLog[]>;
   isAdmin: boolean;
 }) {
+  const q = (useSearchParams().get("q") ?? "").trim().toLowerCase();
+  const filtered = patterns.filter((p) => (p.name ?? "").toLowerCase().includes(q) || p.effective_date.includes(q));
+  const { pageRows, pagination } = usePagedRows(filtered);
   const router = useRouter();
   const [pending, start] = useTransition();
   const [del, setDel] = useState<PatternRow | null>(null);
@@ -82,7 +88,20 @@ export function SchedulePatternsManager({
   const logs = logFor ? logsByPattern[logFor.id] ?? [] : [];
 
   return (
-    <>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+      <FilterBar right={<UrlSearchInput label="Search schedules" />} />
+      {filtered.length === 0 ? (
+        <EmptyState
+          inline
+          title="No results found"
+          description="Try another search or filter."
+          action={
+            <Button variant="secondary" href="/hr/schedule-patterns">
+              Clear all filters
+            </Button>
+          }
+        />
+      ) : (
       <Table>
         <TableHead>
           <TableRow>
@@ -93,7 +112,7 @@ export function SchedulePatternsManager({
           </TableRow>
         </TableHead>
         <TableBody>
-          {patterns.map((p) => {
+          {pageRows.map((p) => {
             const href = `/hr/schedule-patterns/${p.id}`;
             return (
               <TableRow key={p.id}>
@@ -135,6 +154,8 @@ export function SchedulePatternsManager({
           })}
         </TableBody>
       </Table>
+      )}
+      {pagination}
 
       <Drawer isOpen={!!logFor} onClose={() => setLogFor(null)} size="md" isCloseOnEsc={false} isCloseOnOverlayClick={false}>
         <DrawerHeader>
@@ -175,6 +196,6 @@ export function SchedulePatternsManager({
         description="The shifts generated from this schedule will be removed (manual per-day edits are kept). Deleted schedules cannot be restored."
         confirmLabel="Delete schedule"
       />
-    </>
+    </div>
   );
 }

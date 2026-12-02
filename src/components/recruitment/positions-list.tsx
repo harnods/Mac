@@ -9,6 +9,7 @@ import {
   TableHeaderCell,
   TableRow,
   TextLink,
+  usePagedRows,
 } from "@/pixel";
 import { PositionAcceptingToggle } from "@/components/recruitment/position-accepting-toggle";
 import type { PositionRow } from "@/app/actions/recruitment";
@@ -17,8 +18,10 @@ import type { PositionRow } from "@/app/actions/recruitment";
 export function PositionsList({ positions }: { positions: PositionRow[] }) {
   const router = useRouter();
   const count = (n: number) => n || "—";
+  const { pageRows, pagination } = usePagedRows(positions);
 
   return (
+    <>
     <Table>
       <TableHead>
         <TableRow>
@@ -33,7 +36,7 @@ export function PositionsList({ positions }: { positions: PositionRow[] }) {
         </TableRow>
       </TableHead>
       <TableBody>
-        {positions.map((p) => {
+        {pageRows.map((p) => {
           const href = `/hr/recruitment/${p.id}`;
           return (
             <TableRow key={p.id} interactive onClick={() => router.push(href)}>
@@ -64,5 +67,7 @@ export function PositionsList({ positions }: { positions: PositionRow[] }) {
         })}
       </TableBody>
     </Table>
+    {pagination}
+    </>
   );
 }

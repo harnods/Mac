@@ -16,6 +16,7 @@ import {
   Text,
   badgeColor,
   toast,
+  usePagedRows,
 } from "@/pixel";
 import { useColumnVisibility, type ColumnDef } from "@/hooks/use-column-visibility";
 import { MasterDataFormModal } from "@/components/employees/add-master-data-button";
@@ -74,6 +75,7 @@ export function MasterDataManager({
   onUpdate,
   onDelete,
 }: Props) {
+  const { pageRows, pagination } = usePagedRows(items);
   const defaultSet = new Set(defaultNames);
   const isLocked = (name: string) => name === "Uncategorized" || defaultSet.has(name);
   const showDepartment = !!departmentOptions;
@@ -115,7 +117,7 @@ export function MasterDataManager({
           </TableRow>
         </TableHead>
         <TableBody>
-          {items.map((item) => (
+          {pageRows.map((item) => (
             <TableRow key={item.id}>
               <TableCell>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
@@ -165,6 +167,7 @@ export function MasterDataManager({
           ))}
         </TableBody>
       </Table>
+      {pagination}
 
       {editing && (
         <MasterDataFormModal

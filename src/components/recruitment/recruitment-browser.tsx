@@ -21,6 +21,7 @@ import {
   Tooltip,
   badgeColor,
   toast,
+  usePagedRows,
 } from "@/pixel";
 import { Check, Copy } from "@/pixel/icons";
 import { PositionsList } from "@/components/recruitment/positions-list";
@@ -120,6 +121,7 @@ export function RecruitmentBrowser({ positions, hireBase }: { positions: Positio
 
 function Results({ hits, query, onClear }: { hits: CandidateHit[] | null; query: string; onClear: () => void }) {
   const router = useRouter();
+  const { pageRows, pagination } = usePagedRows(hits ?? []);
 
   const head = (
     <TableHead>
@@ -163,7 +165,7 @@ function Results({ hits, query, onClear }: { hits: CandidateHit[] | null; query:
       <Table>
         {head}
         <TableBody>
-          {hits.map((h) => {
+          {pageRows.map((h) => {
             const href = `/hr/recruitment/${h.job_position_id}/c/${h.id}`;
             return (
               <TableRow key={h.id} interactive onClick={() => router.push(href)}>
@@ -206,6 +208,7 @@ function Results({ hits, query, onClear }: { hits: CandidateHit[] | null; query:
           })}
         </TableBody>
       </Table>
+      {pagination}
     </div>
   );
 }

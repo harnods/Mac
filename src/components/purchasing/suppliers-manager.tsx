@@ -15,6 +15,7 @@ import {
   TableHeaderCell,
   TableRow,
   TextLink,
+  usePagedRows,
 } from "@/pixel";
 import { NewSupplierButton, SupplierFormDialog, SupplierDeleteDialog } from "@/components/purchasing/supplier-dialogs";
 import { waLink } from "@/lib/whatsapp";
@@ -35,6 +36,7 @@ export function SuppliersManager({ suppliers, canEdit }: { suppliers: SupplierLi
   const [del, setDel] = useState<SupplierWithPics | null>(null);
 
   const filtered = suppliers.filter((s) => s.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const { pageRows, pagination } = usePagedRows(filtered);
 
   if (suppliers.length === 0) {
     return (
@@ -83,7 +85,7 @@ export function SuppliersManager({ suppliers, canEdit }: { suppliers: SupplierLi
             </TableRow>
           </TableHead>
           <TableBody>
-            {filtered.map((s) => {
+            {pageRows.map((s) => {
               const href = `/purchasing/suppliers/${s.id}`;
               return (
                 <TableRow key={s.id} interactive onClick={() => router.push(href)}>
@@ -133,6 +135,7 @@ export function SuppliersManager({ suppliers, canEdit }: { suppliers: SupplierLi
           </TableBody>
         </Table>
       )}
+      {pagination}
 
       <SupplierFormDialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)} supplier={editing} />
       <SupplierDeleteDialog supplier={del} open={!!del} onOpenChange={(o) => !o && setDel(null)} />

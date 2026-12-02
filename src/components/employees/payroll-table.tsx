@@ -18,6 +18,7 @@ import {
   TableRow,
   Text,
   Tooltip,
+  usePagedRows,
 } from "@/pixel";
 import { ChevronDown, ChevronRight, Trash2 } from "@/pixel/icons";
 import { cleanDecimal } from "@/components/shared/decimal";
@@ -75,6 +76,7 @@ export function PayrollTable({
   anchorMonth: number;
   isAdmin: boolean;
 }) {
+  const { pageRows, pagination } = usePagedRows(rows);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const toggle = (id: string) =>
     setOpen((p) => {
@@ -85,6 +87,7 @@ export function PayrollTable({
     });
 
   return (
+    <>
     <Table>
       <TableHead>
         <TableRow>
@@ -98,7 +101,7 @@ export function PayrollTable({
         </TableRow>
       </TableHead>
       <TableBody>
-        {rows.map((r) => {
+        {pageRows.map((r) => {
           const isOpen = open.has(r.id);
           const ps = r.payslip;
           return (
@@ -160,6 +163,8 @@ export function PayrollTable({
         })}
       </TableBody>
     </Table>
+    {pagination}
+    </>
   );
 }
 

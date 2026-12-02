@@ -15,6 +15,7 @@ import {
   Text,
   TextLink,
   toast,
+  usePagedRows,
 } from "@/pixel";
 import { OvertimeCompDrawer, type OvertimePrefill } from "@/components/employees/overtime-comp-drawer";
 import { deleteOvertimeCompensation } from "@/app/actions/overtime";
@@ -43,6 +44,7 @@ export function OvertimeCompManager({
   isAdmin: boolean;
   today: string;
 }) {
+  const { pageRows, pagination } = usePagedRows(items);
   const router = useRouter();
   const [pending, start] = useTransition();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -92,7 +94,7 @@ export function OvertimeCompManager({
           </TableRow>
         </TableHead>
         <TableBody>
-          {items.map((row) => {
+          {pageRows.map((row) => {
             const v = activeOvertimeVersion(row.versions, today);
             const href = `/hr/overtime-settings/${row.compensation.id}`;
             return (
@@ -150,6 +152,7 @@ export function OvertimeCompManager({
           })}
         </TableBody>
       </Table>
+      {pagination}
 
       <OvertimeCompDrawer
         open={drawerOpen}

@@ -19,6 +19,7 @@ import {
   TableRow,
   Text,
   Tooltip,
+  usePagedRows,
 } from "@/pixel";
 import { Download, Info } from "@/pixel/icons";
 import { formatDate } from "@/lib/format";
@@ -124,6 +125,7 @@ export function AttendanceReportView({
       ),
     [rows, dept, search, departments],
   );
+  const { pageRows, pagination } = usePagedRows(shown);
 
   const totals = useMemo(() => {
     const present = shown.reduce((s, r) => s + r.present, 0);
@@ -279,7 +281,7 @@ export function AttendanceReportView({
             </TableRow>
           </TableHead>
           <TableBody>
-            {shown.map((r) => (
+            {pageRows.map((r) => (
               <TableRow key={r.employeeId}>
                 <TableCell>{r.name}</TableCell>
                 <TableCell>{r.department ?? "—"}</TableCell>
@@ -308,6 +310,7 @@ export function AttendanceReportView({
           </TableBody>
         </Table>
       )}
+      {pagination}
     </div>
   );
 }

@@ -1,8 +1,9 @@
 "use client";
 
+import { type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Pagination } from "./Pagination";
-import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "../pagination";
+import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, parsePageSize } from "../pagination";
 
 /**
  * The Pixel index-table pager for server-paginated lists: page and rows per
@@ -36,4 +37,24 @@ export function UrlPagination({ page, total, perPage }: { page: number; total: n
       onPerPageChange={(s) => go({ page: 1, size: s })}
     />
   );
+}
+
+/**
+ * Client-side paging for a list that is already loaded (filtered in the
+ * browser): returns the rows for the current page and the pager to render
+ * under the table. Page and rows per page live in the URL like UrlPagination.
+ *
+ *   const { pageRows, pagination } = usePagedRows(filtered);
+ *   …{pageRows.map(…)}…
+ *   {pagination}
+ */
+export function usePagedRows<T>(rows: T[]): { pageRows: T[]; pagination: ReactNode } {
+  const params = useSearchParams();
+  const perPage = parsePageSize(params.get("size") ?? undefined);
+  const pageCount = Math.max(1, Math.ceil(rows.length / perPage));
+  const page = Math.min(Math.max(1, Number(params.get("page")) || 1), pageCount);
+  return {
+    pageRows: rows.slice((page - 1) * perPage, page * perPage),
+    pagination: rows.length > 0 ? <UrlPagination page={page} total={rows.length} perPage={perPage} /> : null,
+  };
 }

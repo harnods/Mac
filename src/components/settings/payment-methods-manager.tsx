@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Banner,
   Button,
@@ -23,6 +23,10 @@ import {
   TableHeaderCell,
   TableRow,
   toast,
+  usePagedRows,
+  FilterBar,
+  UrlSearchInput,
+  EmptyState,
 } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import { createPaymentMethod, updatePaymentMethod, deletePaymentMethod } from "@/app/actions/payment-methods";
@@ -148,6 +152,9 @@ export function NewPaymentMethodButton({ variant = "primary" }: { variant?: "pri
 }
 
 export function PaymentMethodsTable({ methods, canEdit }: { methods: Method[]; canEdit: boolean }) {
+  const q = (useSearchParams().get("q") ?? "").trim().toLowerCase();
+  const filtered = methods.filter((m) => m.name.toLowerCase().includes(q));
+  const { pageRows, pagination } = usePagedRows(filtered);
   const router = useRouter();
   const [pending, start] = useTransition();
   const [edit, setEdit] = useState<Method | null>(null);
@@ -169,7 +176,20 @@ export function PaymentMethodsTable({ methods, canEdit }: { methods: Method[]; c
   }
 
   return (
-    <>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
+      <FilterBar right={<UrlSearchInput label="Search payment methods" />} />
+      {filtered.length === 0 ? (
+        <EmptyState
+          inline
+          title="No results found"
+          description="Try another search or filter."
+          action={
+            <Button variant="secondary" href="/settings/payment-methods">
+              Clear all filters
+            </Button>
+          }
+        />
+      ) : (
       <Table>
         <TableHead>
           <TableRow>
@@ -178,7 +198,7 @@ export function PaymentMethodsTable({ methods, canEdit }: { methods: Method[]; c
           </TableRow>
         </TableHead>
         <TableBody>
-          {methods.map((m) => (
+          {pageRows.map((m) => (
             <TableRow key={m.id}>
               <TableCell>{m.name}</TableCell>
               {canEdit && (
@@ -193,6 +213,8 @@ export function PaymentMethodsTable({ methods, canEdit }: { methods: Method[]; c
           ))}
         </TableBody>
       </Table>
+      )}
+      {pagination}
 
       {edit && <PaymentMethodModal key={edit.id} isOpen method={edit} onClose={() => setEdit(null)} />}
 
@@ -204,6 +226,6 @@ export function PaymentMethodsTable({ methods, canEdit }: { methods: Method[]; c
         object="payment method"
         description={`Deleted payment method cannot be restored. Existing sales entries keep "${del?.name ?? ""}" as their recorded payment name.`}
       />
-    </>
+    </div>
   );
 }

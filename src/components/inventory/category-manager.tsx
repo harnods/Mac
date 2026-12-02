@@ -14,6 +14,7 @@ import {
   TableRow,
   Text,
   toast,
+  usePagedRows,
 } from "@/pixel";
 import { useColumnVisibility, type ColumnDef } from "@/hooks/use-column-visibility";
 import { NameModal } from "./name-modal";
@@ -33,6 +34,7 @@ export function CategoryManager({
   isAdmin: boolean;
   itemCounts?: Record<string, number>;
 }) {
+  const { pageRows, pagination } = usePagedRows(categories);
   const router = useRouter();
   const [pending, start] = useTransition();
   const { isVisible } = useColumnVisibility("categories", CATEGORY_COLUMNS);
@@ -71,7 +73,7 @@ export function CategoryManager({
           </TableRow>
         </TableHead>
         <TableBody>
-          {categories.map((c) => (
+          {pageRows.map((c) => (
             <TableRow key={c.id}>
               <TableCell>{c.name}</TableCell>
               <TableCell align="right">{itemCounts[c.id] ?? 0}</TableCell>
@@ -106,6 +108,7 @@ export function CategoryManager({
           ))}
         </TableBody>
       </Table>
+      {pagination}
 
       <NameModal
         isOpen={!!editing}
