@@ -7,7 +7,7 @@ import { formatDate, formatRp } from "@/lib/format";
 import { defaultCostBreakdown } from "@/lib/cogs";
 import type { StockMode } from "@/lib/item-types";
 import type { UnitCode } from "@/lib/supabase/types";
-import { ItemPhoto } from "@/components/inventory/item-thumb";
+import { ItemPhoto } from "@/components/inventory/item-photo";
 
 type Props = {
   /** The info section's heading, e.g. "Ingredient info". */
