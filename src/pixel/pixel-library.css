@@ -6092,7 +6092,14 @@ button.pxl-upload-list__name:hover {
 .pxl-datatable__row:has(.pxl-datatable__sub) > .pxl-datatable__td {
   padding-top: 10px;
   padding-bottom: 10px;
-  vertical-align: middle;
+  /* Top-aligned (owner, 2026-12-02): every cell starts on the first line. */
+  vertical-align: top;
+}
+
+/* In those rows a 36px icon button sits on the first text line: pulled up
+   8px so its centre matches the 20px line, without making the row taller. */
+.pxl-datatable__row:has(.pxl-datatable__sub) > .pxl-datatable__td .pxl-btn--icon {
+  margin-block: -8px;
 }
 
 /* A date or timestamp never breaks over two lines (owner, 2026-11-10;

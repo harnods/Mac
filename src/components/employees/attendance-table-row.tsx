@@ -109,11 +109,13 @@ export function AttendanceTableRow({
   return (
     <>
       <TableRow>
-        <TableCell>{record.employees?.name ?? "—"}</TableCell>
+        <TableCell className="pxl-datatable__td--nowrap">{record.employees?.name ?? "—"}</TableCell>
         {showDate && <TableCell className="pxl-datatable__td--nowrap">{formatDate(record.work_date)}</TableCell>}
         {showShift && (
-          <TableCell>
-            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "var(--mp-spacing-2)" }}>
+          <TableCell className="pxl-datatable__td--nowrap">
+            {/* The change-shift button sits right after the shift name and
+                shows on row hover (or keyboard focus), as on the crew detail. */}
+            <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--mp-spacing-2)" }}>
               <div>
                 {record.shifts ? (
                   <>
@@ -135,6 +137,7 @@ export function AttendanceTableRow({
                   <Button
                     variant="ghost"
                     iconOnly
+                    className="pxl-row-hover-reveal"
                     aria-label={`Change shift for ${crewName}`}
                     onClick={() => setShiftEditOpen(true)}
                   >
@@ -210,7 +213,7 @@ export function AttendanceTableRow({
             )}
           </TableCell>
         )}
-        {showRecordedBy && <TableCell>{updaterName(record.creator)}</TableCell>}
+        {showRecordedBy && <TableCell className="pxl-datatable__td--nowrap">{updaterName(record.creator)}</TableCell>}
         {showLastUpdated && (
           <TableCell className="pxl-datatable__td--nowrap">
             <span style={secondary}>{formatDateTime(record.updated_at)}</span>
