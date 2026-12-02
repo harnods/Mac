@@ -11,7 +11,8 @@ import { ItemPhoto } from "@/components/inventory/item-photo";
 
 type Props = {
   /** The info section's heading, e.g. "Ingredient info". */
-  title: string;
+  /** Section title; none for products (they open on their photo and info). */
+  title?: string;
   description?: string | null;
   /** Shown first in the info (products); null shows "—", undefined hides the row. */
   sku?: string | null;

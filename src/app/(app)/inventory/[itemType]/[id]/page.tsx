@@ -259,7 +259,8 @@ export default async function ItemDetailPage({
       </Text>
 
       <ItemStockSection
-        title={`${config.singular} info`}
+        // Products open straight on their photo and info, no section title.
+        title={config.dbType === "product" ? undefined : `${config.singular} info`}
         description={item.description}
         sku={config.dbType === "product" ? ((item as { sku?: string | null }).sku ?? null) : undefined}
         recipe={isProduct ? (linkedRecipe ? { id: linkedRecipe.id, name: linkedRecipe.name } : null) : undefined}
