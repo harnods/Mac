@@ -29,6 +29,8 @@ type Props = {
   conversions?: { from_unit: string; factor: number; to_unit: string }[];
   showSellPrice?: boolean;
   sellPrice?: number | null;
+  /** Shown on the order menu (products); "On menu" row when given. */
+  onMenu?: boolean | null;
   station?: string | null;
   updatedAt: string;
   updaterLabel: string | null;
@@ -60,6 +62,7 @@ export function ItemStockSection({
   conversions = [],
   showSellPrice = false,
   sellPrice = null,
+  onMenu = null,
   station = null,
   updatedAt,
   updaterLabel,
@@ -81,6 +84,7 @@ export function ItemStockSection({
     { label: "Category", value: categoryName, hidden: !hasCategories },
     { label: "Location", value: locationName, hidden: !locationName },
     { label: "Default base unit", value: baseUnit },
+    { label: "On menu", value: onMenu ? "Yes" : "No", hidden: onMenu == null },
     { label: "Selling price", value: sellPrice != null ? formatRp(sellPrice) : null, hidden: !showSellPrice },
     { label: "Station", value: station === "kitchen" ? "Kitchen" : "Bar", hidden: !station },
     {
