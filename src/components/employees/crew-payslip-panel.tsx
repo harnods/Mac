@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  Button,
   EmptyState,
   Select,
   Table,
@@ -12,6 +13,7 @@ import {
   TableRow,
   Text,
 } from "@/pixel";
+import { Download } from "@/pixel/icons";
 import { Stat } from "@/components/shared/stat";
 import { formatRp } from "@/lib/format";
 import type { Payslip, PayslipLine, PayrollRun } from "@/lib/supabase/types";
@@ -108,7 +110,7 @@ function LinesTable({
  * The headline figures sit in one row (like the Attendance tab), then the
  * earnings and deductions as tables.
  */
-export function CrewPayslipPanel({ payslips }: { payslips: PayslipWithDetail[] }) {
+export function CrewPayslipPanel({ employeeId, payslips }: { employeeId: string; payslips: PayslipWithDetail[] }) {
   const [selectedId, setSelectedId] = useState(payslips[0]?.id ?? "");
   const slip = payslips.find((p) => p.id === selectedId) ?? payslips[0];
 
@@ -122,14 +124,27 @@ export function CrewPayslipPanel({ payslips }: { payslips: PayslipWithDetail[] }
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-8)" }}>
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
-        <div style={{ width: "var(--mp-sizes-56)" }}>
-          <Select
-            aria-label="Payroll period"
-            value={slip.id}
-            onChange={(e) => setSelectedId(e.target.value)}
-            options={payslips.map((p) => ({ value: p.id, label: periodLabel(p.run) }))}
-            isFullWidth
-          />
+        {/* The period, and this period's payslip as a PDF. */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--mp-spacing-3)" }}>
+          <div style={{ width: "var(--mp-sizes-56)" }}>
+            <Select
+              aria-label="Payroll period"
+              value={slip.id}
+              onChange={(e) => setSelectedId(e.target.value)}
+              options={payslips.map((p) => ({ value: p.id, label: periodLabel(p.run) }))}
+              isFullWidth
+            />
+          </div>
+          {/* A plain download link (not client-side navigation). */}
+          <Button
+            as="a"
+            variant="secondary"
+            href={`/hr/crew/${employeeId}/payslips/${slip.id}/pdf`}
+            download
+            leftIcon={<Download size={20} aria-hidden="true" />}
+          >
+            Download PDF
+          </Button>
         </div>
 
         <div

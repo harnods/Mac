@@ -78,7 +78,7 @@ export function EmployeeDetailTabs({
       ) : tab === "overtime" ? (
         <CrewOvertimePanel overtime={overtime} />
       ) : tab === "payroll" ? (
-        <CrewPayslipPanel payslips={payslips} />
+        <CrewPayslipPanel employeeId={employeeId} payslips={payslips} />
       ) : (
         <EmptyState title="No time off" description="Time off will appear here." />
       )}
