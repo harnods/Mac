@@ -228,6 +228,8 @@ export type {
 export { buttonClassName } from './Button';
 export { Page, PageSkeleton, PageTabs } from './patterns/Page';
 export { DetailJumpTo } from './patterns/DetailJumpTo';
+export { ProductRail } from './patterns/ProductRail';
+export type { ProductRailItem } from './patterns/ProductRail';
 export type { JumpItem } from './patterns/DetailJumpTo';
 export type { PageProps, PageCrumb } from './patterns/Page';
 export { EmptyState } from './patterns/EmptyState';
