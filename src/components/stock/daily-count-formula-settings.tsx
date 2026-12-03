@@ -49,9 +49,10 @@ import { deleteDailyCountFormula, saveDailyCountFormula } from "@/app/actions/da
 type FormulaWithUse = DailyCountFormula & { usedBy: number };
 
 const SIGN_OPTIONS = [
-  { value: "add", label: "Add (+)" },
-  { value: "subtract", label: "Subtract (−)" },
+  { value: "add", label: "Add" },
+  { value: "subtract", label: "Subtract" },
 ];
+const signLabel = (sign: FormulaSign) => (sign === "add" ? "Add" : "Subtract");
 
 /** The formula, set apart in a quiet box. */
 export function FormulaBox({ attributes }: { attributes: FormulaAttribute[] }) {
@@ -127,9 +128,26 @@ export function DailyCountFormulaSettings({
               },
               {
                 label: "Attributes",
-                value: current.attributes.length
-                  ? current.attributes.map((a) => `${a.label} (${a.sign === "add" ? "+" : "−"})`).join(", ")
-                  : "None",
+                value: current.attributes.length ? (
+                  <Table packed>
+                    <TableHead>
+                      <TableRow>
+                        <TableHeaderCell>Attribute</TableHeaderCell>
+                        <TableHeaderCell>Effect</TableHeaderCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {current.attributes.map((a) => (
+                        <TableRow key={a.key}>
+                          <TableCell>{a.label}</TableCell>
+                          <TableCell>{signLabel(a.sign)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                ) : (
+                  "None"
+                ),
               },
               { label: "Effective date", value: formatDate(current.effective_date) },
             ]}
@@ -217,6 +235,14 @@ export function DailyCountFormulaSettings({
 }
 
 type AttributeRow = { key: string | null; label: string; sign: FormulaSign };
+
+/** Name | Effect | remove, the same columns for the header and every row. */
+const ROW_GRID = {
+  display: "grid",
+  gridTemplateColumns: "minmax(0, 1fr) 140px 36px",
+  alignItems: "center",
+  gap: "var(--mp-spacing-2)",
+} as const;
 
 /** The page's Edit button and its drawer. */
 export function EditDailyCountFormulaButton({ current, today }: { current: DailyCountFormula | null; today: string }) {
@@ -333,12 +359,23 @@ function DailyCountFormulaDrawer({
               <Text size="body-small" style={{ color: "var(--mp-colors-text-secondary)" }}>
                 Opening − Sold is always the base. Each attribute adds to or subtracts from the expected closing.
               </Text>
-              {rows.map((row, i) => (
-                <div key={i} style={{ display: "flex", alignItems: "flex-end", gap: "var(--mp-spacing-2)" }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <FormControl label="Name" htmlFor={`dcf-label-${i}`} isInvalid={!!rowsError && !row.label.trim()}>
+              {rows.length > 0 && (
+                // One header row for the labels, then one line per attribute.
+                <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-2)" }}>
+                  <div style={{ ...ROW_GRID, color: "var(--mp-colors-text-default)" }}>
+                    <Text as="span" size="label" weight="semiBold">
+                      Name
+                    </Text>
+                    <Text as="span" size="label" weight="semiBold">
+                      Effect
+                    </Text>
+                    <span />
+                  </div>
+                  {rows.map((row, i) => (
+                    <div key={i} style={ROW_GRID}>
                       <Input
                         id={`dcf-label-${i}`}
+                        aria-label={`Name of attribute ${i + 1}`}
                         // A newly added attribute starts typing straight away.
                         autoFocus={row.key === null && i === rows.length - 1}
                         isFullWidth
@@ -347,34 +384,31 @@ function DailyCountFormulaDrawer({
                         isInvalid={!!rowsError && !row.label.trim()}
                         onChange={(e) => update(i, { label: e.target.value })}
                       />
-                    </FormControl>
-                  </div>
-                  <div style={{ width: 160 }}>
-                    <FormControl label="Effect" htmlFor={`dcf-sign-${i}`}>
                       <Select
                         id={`dcf-sign-${i}`}
+                        aria-label={`Effect of ${row.label || `attribute ${i + 1}`}`}
                         isFullWidth
                         value={row.sign}
                         onChange={(e) => update(i, { sign: e.target.value as FormulaSign })}
                         options={SIGN_OPTIONS}
                       />
-                    </FormControl>
-                  </div>
-                  <Tooltip content="Remove attribute">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      iconOnly
-                      aria-label={`Remove ${row.label || "attribute"}`}
-                      onClick={() => setRows((prev) => prev.filter((_, j) => j !== i))}
-                    >
-                      <Icon size="sm">
-                        <CircleMinus />
-                      </Icon>
-                    </Button>
-                  </Tooltip>
+                      <Tooltip content="Remove attribute">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          iconOnly
+                          aria-label={`Remove ${row.label || "attribute"}`}
+                          onClick={() => setRows((prev) => prev.filter((_, j) => j !== i))}
+                        >
+                          <Icon size="sm">
+                            <CircleMinus />
+                          </Icon>
+                        </Button>
+                      </Tooltip>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
               {rowsError && (
                 <Text size="body-small" style={{ color: "var(--mp-colors-text-danger)" }}>
                   {rowsError}
