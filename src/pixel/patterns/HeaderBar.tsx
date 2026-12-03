@@ -25,6 +25,8 @@ export interface HeaderBarProps {
   /** Logo shown at top-left. Defaults to the Mekari Envoy wordmark. */
   logoSrc?: string;
   logoAlt?: string;
+  /** Paint the logo solid white (its shape only), for a dark mark on the dark bar. */
+  logoWhite?: boolean;
   /** Custom brand element (e.g. a brand-aware lockup). Overrides `logoSrc`. */
   brandSlot?: ReactNode;
   /** Center search pill placeholder. Off by default; pass a string to show the
@@ -65,6 +67,7 @@ export interface HeaderBarProps {
 export function HeaderBar({
   logoSrc = '/mekari-envoy-logo.svg',
   logoAlt = 'Mekari Envoy',
+  logoWhite = false,
   brandSlot,
   searchPlaceholder = false,
   actions = [],
@@ -83,7 +86,7 @@ export function HeaderBar({
   const isMac =
     typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
   const searchShortcut = isMac ? '⌘K' : 'Ctrl K';
-  const logo = <img className="pxl-headerbar__logo-img" src={logoSrc} alt={logoAlt} />;
+  const logo = <img className="pxl-headerbar__logo-img" data-white={logoWhite || undefined} src={logoSrc} alt={logoAlt} />;
   return (
     <header className="pxl-headerbar">
       <div className="pxl-headerbar__brand">

@@ -769,6 +769,7 @@ Compose ≤3 mixed-width lines per card (rule/skeleton-max-3) and 3 rows in a ta
 | -------------------- | ---------------------- |
 | `logoSrc?`           | `string`               |
 | `logoAlt?`           | `string`               |
+| `logoWhite?`         | `boolean`              |
 | `searchPlaceholder?` | `string \| false`      |
 | `actions?`           | `HeaderBarAction[]`    |
 | `user?`              | `HeaderBarUser`        |

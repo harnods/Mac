@@ -138,6 +138,8 @@ export function PixelShell({
   pendingOvertime,
   userSlot,
   banner,
+  logoUrl,
+  businessName,
   children,
 }: {
   canHr: boolean;
@@ -145,6 +147,9 @@ export function PixelShell({
   pendingOvertime: number;
   userSlot: ReactNode;
   banner?: ReactNode;
+  /** The logo uploaded in General settings; the Mingei mark when there is none. */
+  logoUrl?: string | null;
+  businessName?: string;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -216,8 +221,9 @@ export function PixelShell({
       <BaseLayout
         header={
           <HeaderBar
-            logoSrc="/mingei-logo-inverse.svg"
-            logoAlt="Mingei"
+            logoSrc={logoUrl || "/mingei-logo-inverse.svg"}
+            logoAlt={logoUrl ? businessName || "Logo" : "Mingei"}
+            logoWhite={!!logoUrl && /\.svg($|\?)/i.test(logoUrl)}
             userSlot={userSlot}
             actionsSlot={
               <button

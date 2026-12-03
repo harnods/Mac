@@ -1,0 +1,118 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
+import { getCurrentProfile } from "@/lib/auth";
+
+export type BusinessSettings = {
+  name: string;
+  address: string;
+  phone: string;
+  email: string;
+  website: string;
+  logoUrl: string | null;
+};
+
+export type BusinessSettingsField = "name" | "address" | "phone" | "email" | "website";
+
+type ActionResult =
+  | { ok: true }
+  | { ok: false; error: string; fieldErrors?: Partial<Record<BusinessSettingsField, string>> };
+
+const EMPTY: BusinessSettings = { name: "", address: "", phone: "", email: "", website: "", logoUrl: null };
+
+export async function getBusinessSettings(): Promise<BusinessSettings> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("business_settings")
+    .select("name, address, phone, email, website, logo_url")
+    .eq("id", 1)
+    .maybeSingle();
+  if (!data) return EMPTY;
+  return {
+    name: data.name ?? "",
+    address: data.address ?? "",
+    phone: data.phone ?? "",
+    email: data.email ?? "",
+    website: data.website ?? "",
+    logoUrl: data.logo_url ?? null,
+  };
+}
+
+/**
+ * The name and logo shown in the header and on the login page. Read with the
+ * service client because the login page has no session yet; both are public.
+ */
+export async function getBusinessBrand(): Promise<{ name: string; logoUrl: string | null }> {
+  try {
+    const { data } = await createServiceClient()
+      .from("business_settings")
+      .select("name, logo_url")
+      .eq("id", 1)
+      .maybeSingle();
+    return { name: data?.name ?? "", logoUrl: data?.logo_url ?? null };
+  } catch {
+    return { name: "", logoUrl: null };
+  }
+}
+
+const schema = z.object({
+  name: z.string().trim().min(1, "You must fill in business name").max(60, "Business name cannot exceed 60 characters"),
+  address: z.string().trim().max(250, "Address cannot exceed 250 characters"),
+  phone: z
+    .string()
+    .trim()
+    .max(20, "Phone number cannot exceed 20 characters")
+    .regex(/^[0-9+()\-\s]*$/, "Phone number can only have digits, spaces, and + ( ) -"),
+  email: z
+    .string()
+    .trim()
+    .max(120, "Email cannot exceed 120 characters")
+    .refine((v) => v === "" || z.string().email().safeParse(v).success, "Enter a valid email, like name@business.com"),
+  website: z
+    .string()
+    .trim()
+    .max(120, "Website cannot exceed 120 characters")
+    .refine((v) => v === "" || /^(https?:\/\/)?[^\s/.]+(\.[^\s/.]+)+(\/\S*)?$/i.test(v), "Enter a valid website, like business.com"),
+  logoUrl: z.string().url().nullable(),
+});
+
+export async function updateBusinessSettings(input: BusinessSettings): Promise<ActionResult> {
+  const profile = await getCurrentProfile();
+  if (!profile || profile.role !== "admin") return { ok: false, error: "Only admins can change general settings" };
+
+  const parsed = schema.safeParse(input);
+  if (!parsed.success) {
+    const fieldErrors: Partial<Record<BusinessSettingsField, string>> = {};
+    for (const issue of parsed.error.issues) {
+      const key = issue.path[0] as BusinessSettingsField;
+      if (key && !fieldErrors[key]) fieldErrors[key] = issue.message;
+    }
+    return { ok: false, error: "Check the highlighted fields", fieldErrors };
+  }
+
+  const v = parsed.data;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("business_settings")
+    .update({
+      name: v.name,
+      address: v.address,
+      phone: v.phone,
+      email: v.email,
+      website: v.website,
+      logo_url: v.logoUrl,
+      updated_at: new Date().toISOString(),
+      updated_by: profile.id,
+    })
+    .eq("id", 1)
+    .select("id");
+
+  if (error) return { ok: false, error: error.message };
+  if (!data?.length) return { ok: false, error: "General settings could not be saved" };
+  // The logo shows in the header of every back-office page and on the login page.
+  revalidatePath("/", "layout");
+  return { ok: true };
+}

@@ -8,6 +8,7 @@ import { AccountMenu } from "@/components/shell/account-menu";
 import { ViewAsBanner } from "@/components/view-as-banner";
 import { PerfBadge } from "@/components/perf-badge";
 import { PixelShell } from "@/components/shell/pixel-shell";
+import { getBusinessBrand } from "@/app/actions/business-settings";
 
 // Admin-side hosts where crew must be bounced to the crew app.
 const ADMIN_HOSTS = ["admin.machimoto.cafe", "machimoto.cafe", "www.machimoto.cafe"];
@@ -47,9 +48,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     }
   }
 
+  const brand = await getBusinessBrand();
+
   return (
     <>
       <PixelShell
+        logoUrl={brand.logoUrl}
+        businessName={brand.name}
         canHr={canHr}
         permissions={profile.permissions}
         pendingOvertime={pendingOvertime}

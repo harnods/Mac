@@ -5160,6 +5160,11 @@ button.pxl-upload-list__name:hover {
   width: auto;
 }
 
+/* An uploaded logo of any colour, shown as a white mark on the dark bar. */
+.pxl-headerbar__logo-img[data-white] {
+  filter: brightness(0) invert(1);
+}
+
 .pxl-headerbar__logo {
   display: inline-flex;
   align-items: center;

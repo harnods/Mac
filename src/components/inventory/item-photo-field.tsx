@@ -20,6 +20,8 @@ export function ItemPhotoField({
   onUploadingChange,
   compact = false,
   plain = false,
+  label = "Photo",
+  previewFit = "cover",
 }: {
   imageUrl: string | null;
   onChange: (url: string | null) => void;
@@ -32,6 +34,10 @@ export function ItemPhotoField({
   compact?: boolean;
   /** A plain file field (Choose file); the photo shows under it once uploaded. */
   plain?: boolean;
+  /** The field label: "Photo" for items, "Logo" for the business logo. */
+  label?: string;
+  /** How the plain preview fits its box: a logo is shown whole ("contain"). */
+  previewFit?: "cover" | "contain";
 }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +53,10 @@ export function ItemPhotoField({
     setError(null);
     if (!file.type.startsWith("image/")) {
       setError("Select an image file");
+      return;
+    }
+    if (!accept.split(",").includes(file.type)) {
+      setError(`This file type is not supported. ${helpText}`);
       return;
     }
     if (file.size > MAX_IMAGE_BYTES) {
@@ -71,7 +81,7 @@ export function ItemPhotoField({
   if (plain) {
     const fileName = imageUrl ? decodeURIComponent(imageUrl.split("/").pop() ?? "photo") : undefined;
     return (
-      <FormControl label="Photo" isInvalid={!!error} errorMessage={error}>
+      <FormControl label={label} isInvalid={!!error} errorMessage={error}>
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
           {/* The caption sits right under the file field; the preview after it. */}
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-1)" }}>
@@ -94,11 +104,11 @@ export function ItemPhotoField({
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={imageUrl}
-              alt="Product photo"
+              alt={label}
               style={{
                 width: 120,
                 height: 120,
-                objectFit: "cover",
+                objectFit: previewFit,
                 borderRadius: "var(--pxl-radius-md)",
                 border: "var(--mp-border-widths-sm) solid var(--mp-colors-border-default)",
               }}
@@ -111,7 +121,7 @@ export function ItemPhotoField({
 
   return (
     <FormControl
-      label="Photo"
+      label={label}
       helpText={uploading ? "Uploading…" : helpText}
       isInvalid={!!error}
       errorMessage={error}
@@ -121,7 +131,7 @@ export function ItemPhotoField({
         isDisabled={uploading}
         isInvalid={!!error}
         onFilesSelected={upload}
-        preview={imageUrl ? { url: imageUrl, name: "Photo" } : null}
+        preview={imageUrl ? { url: imageUrl, name: label } : null}
         onClearPreview={() => onChange(null)}
         shape={compact ? "avatar" : undefined}
         placeholder={compact ? (uploading ? "Uploading…" : "Upload photo") : "Drag & drop a photo, or click to browse"}
