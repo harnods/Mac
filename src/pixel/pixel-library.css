@@ -6735,3 +6735,8 @@ section:has(> .pxl-progressive[data-fill]) {
   max-height: none;
   overflow: auto;
 }
+
+/* A scrolling panel: its last row meets the count row's line, so it drops its own. */
+.pxl-progressive[data-bordered][data-overflow] .pxl-datatable__body .pxl-datatable__row:last-child > .pxl-datatable__td {
+  border-bottom: none;
+}

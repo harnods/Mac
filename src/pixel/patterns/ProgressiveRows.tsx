@@ -39,6 +39,19 @@ export function useProgressiveRows<T>(
   const hasMore = count < rows.length;
   const isProgressive = rows.length > step;
   const shown = Math.min(count, rows.length);
+  // Whether the panel scrolls: then its last row ends on the count row, which
+  // already draws the line (no double border).
+  const [overflowing, setOverflowing] = useState(false);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const update = () => setOverflowing(el.scrollHeight > el.clientHeight + 1);
+    update();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    observer?.observe(el);
+    if (el.firstElementChild) observer?.observe(el.firstElementChild);
+    return () => observer?.disconnect();
+  }, [shown]);
 
   useEffect(() => {
     const el = sentinelRef.current;
@@ -61,7 +74,7 @@ export function useProgressiveRows<T>(
     );
 
   const wrap = (table: ReactNode) => (
-    <div className="pxl-progressive" data-bordered={isProgressive || undefined} data-fill={fill || undefined}>
+    <div className="pxl-progressive" data-bordered={isProgressive || undefined} data-fill={fill || undefined} data-overflow={overflowing || undefined}>
       <div ref={scrollRef} className="pxl-progressive__scroll">
         {table}
         {hasMore && (
