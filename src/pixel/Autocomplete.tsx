@@ -52,6 +52,8 @@ export interface AutocompleteProps {
   onCreate?: (text: string) => Promise<{ value: string } | { error: string }>;
   /** Label of the create row. Default: Add “text”. */
   createLabel?: (text: string) => string;
+  /** `ghost`: no border or fill until hovered/open, sized to its value (e.g. a unit switch next to a title). */
+  variant?: 'default' | 'ghost';
 }
 
 /**
@@ -93,6 +95,7 @@ export function Autocomplete({
   id,
   onCreate,
   createLabel = (text) => `Add “${text}”`,
+  variant = 'default',
 }: AutocompleteProps) {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -117,13 +120,14 @@ export function Autocomplete({
     setMenuStyle({
       position: 'fixed',
       left: rect.left,
-      width: rect.width,
+      // A ghost field is only as wide as its value; its menu needs room.
+      width: variant === 'ghost' ? Math.max(rect.width, 160) : rect.width,
       right: 'auto',
       ...(up
         ? { bottom: window.innerHeight - rect.top + 4, top: 'auto' }
         : { top: rect.bottom + 4, bottom: 'auto' }),
     });
-  }, []);
+  }, [variant]);
 
   const baseId = useId();
   const listboxId = `${baseId}-listbox`;
@@ -319,7 +323,12 @@ export function Autocomplete({
   return (
     <div
       ref={wrapperRef}
-      className={['pxl-autocomplete', isFullWidth && 'pxl-autocomplete--full', className]
+      className={[
+        'pxl-autocomplete',
+        isFullWidth && variant !== 'ghost' && 'pxl-autocomplete--full',
+        variant === 'ghost' && 'pxl-autocomplete--ghost',
+        className,
+      ]
         .filter(Boolean)
         .join(' ')}
     >

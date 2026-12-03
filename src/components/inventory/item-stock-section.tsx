@@ -1,8 +1,8 @@
 "use client";
 
-import { DetailSection, InfoList, Text, TextLink, type InfoRow } from "@/pixel";
-import { formatNum } from "@/lib/units";
-import { ItemQty } from "@/components/shared/item-qty";
+import { useState } from "react";
+import { Autocomplete, DetailSection, InfoList, Text, TextLink, type InfoRow } from "@/pixel";
+import { convertToItemUnit, formatNum, rollupItemQty, unitOptionsForItem } from "@/lib/units";
 import { formatDate, formatRp } from "@/lib/format";
 import { defaultCostBreakdown } from "@/lib/cogs";
 import type { StockMode } from "@/lib/item-types";
@@ -76,6 +76,22 @@ export function ItemStockSection({
   photo,
 }: Props) {
   const available = onHand - reserved;
+
+  // The unit the stock is shown in: any unit this item can be counted in
+  // (g/kg, its unit conversions, its purchase unit). Starts on the unit the
+  // numbers would roll up to anyway.
+  const unitItem = {
+    unit: baseUnit,
+    purchase_unit: purchaseUnit ?? null,
+    purchase_unit_qty: purchaseUnitQty ?? null,
+    item_unit_conversions: conversions,
+  };
+  const stockUnits = unitOptionsForItem(unitItem);
+  const [viewUnit, setViewUnit] = useState<string | null>(null);
+  const shownUnit = viewUnit ?? rollupItemQty(onHand, unitItem).unit;
+  const perUnit = convertToItemUnit(1, shownUnit as UnitCode, unitItem) || 1;
+  const inUnit = (baseValue: number) => `${formatNum(baseValue / perUnit)} ${shownUnit}`;
+
   const breakdown = defaultCostBreakdown({
     unit: baseUnit,
     last_purchase_cost: lastPurchaseCost,
@@ -138,17 +154,17 @@ export function ItemStockSection({
   const stockRows: InfoRow[] = [
     {
       label: "On hand",
-      value: <ItemQty baseValue={onHand} unit={baseUnit} conversions={conversions} />,
+      value: inUnit(onHand),
       hidden: stockMode !== "full",
     },
     {
       label: "Reserved",
-      value: <ItemQty baseValue={reserved} unit={baseUnit} conversions={conversions} />,
+      value: inUnit(reserved),
       hidden: stockMode !== "full",
     },
     {
       label: "Available",
-      value: <ItemQty baseValue={available} unit={baseUnit} conversions={conversions} />,
+      value: inUnit(available),
     },
   ];
 
@@ -188,9 +204,25 @@ export function ItemStockSection({
         </div>
       </DetailSection>
       {stockMode !== "none" && (
-        <DetailSection title="Stock">
+        // The title with the unit switch beside it (a ghost Autocomplete).
+        <section style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+            <Text as="h2" size="h2" weight="semiBold">
+              Stock
+            </Text>
+            {stockUnits.length > 1 && (
+              <Autocomplete
+                variant="ghost"
+                aria-label="Show stock in"
+                value={shownUnit}
+                onChange={(v) => v && setViewUnit(v)}
+                isSearchable={false}
+                options={stockUnits.map((u) => ({ value: u, label: u }))}
+              />
+            )}
+          </div>
           <InfoList rows={stockRows} />
-        </DetailSection>
+        </section>
       )}
     </>
   );
