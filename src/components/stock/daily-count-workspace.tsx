@@ -307,13 +307,21 @@ export function DailyCountWorkspace({
       <DetailSection
         title="Items"
         actions={
-          <Input
-            variant="search"
-            aria-label="Search items"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            onClear={() => setQ("")}
-          />
+          // Search, then the button at the far right in tertiary (owner rule).
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-3)" }}>
+            <Input
+              variant="search"
+              aria-label="Search items"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onClear={() => setQ("")}
+            />
+            {hasActions && (
+              <Button type="button" variant="tertiary" onClick={() => setAddOpen(true)}>
+                Add items
+              </Button>
+            )}
+          </div>
         }
       >
         {visibleRows.length === 0 ? (
@@ -433,17 +441,16 @@ export function DailyCountWorkspace({
         // Pinned to the bottom: used every day on a long item list (owner).
         <StickyActionBar>
           {finishError && <ErrorCaption>{finishError}</ErrorCaption>}
+          {/* Refresh sold (ghost) on the far left; the save/flow buttons on the right. */}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", alignSelf: "stretch", gap: "var(--mp-spacing-3)" }}>
+            <div>
+              {canInput && (
+                <Button type="button" variant="ghost" onClick={handleRefreshSold} isLoading={refreshing}>
+                  Refresh sold
+                </Button>
+              )}
+            </div>
           <ButtonGroup>
-            {canInput && (
-              <Button type="button" variant="secondary" onClick={handleRefreshSold} isLoading={refreshing}>
-                Refresh sold
-              </Button>
-            )}
-            {hasActions && (
-              <Button type="button" variant="secondary" onClick={() => setAddOpen(true)}>
-                Add items
-              </Button>
-            )}
             {canInput && (
               <Button type="button" variant="secondary" onClick={handleSave} isLoading={pending}>
                 Save draft
@@ -460,6 +467,7 @@ export function DailyCountWorkspace({
               </Button>
             )}
           </ButtonGroup>
+          </div>
         </StickyActionBar>
       )}
 
