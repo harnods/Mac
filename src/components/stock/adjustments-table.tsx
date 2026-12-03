@@ -19,8 +19,8 @@ export function AdjustmentsTable({ list }: { list: AdjustmentRecord[] }) {
     <Table>
       <TableHead>
         <TableRow>
-          <TableHeaderCell>Date</TableHeaderCell>
           {isVisible("number") && <TableHeaderCell>Number</TableHeaderCell>}
+          <TableHeaderCell>Date</TableHeaderCell>
           <TableHeaderCell>Items</TableHeaderCell>
           {isVisible("direction") && <TableHeaderCell>Direction</TableHeaderCell>}
           {isVisible("reason") && <TableHeaderCell>Reason</TableHeaderCell>}

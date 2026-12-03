@@ -25,13 +25,13 @@ export function AdjustmentTableRow({
   const [first, ...rest] = adj.itemNames;
   return (
     <TableRow>
-      <TableCell className="pxl-datatable__td--nowrap">{formatDate(adj.adjustment_date)}</TableCell>
       {showNumber && (
         <TableCell className="pxl-datatable__td--nowrap">
           {/* Opens the adjustment (its items and comments). */}
           <TextLink href={`/stock/adjustments/${adj.id}`}>{formatId(adj.id)}</TextLink>
         </TableCell>
       )}
+      <TableCell className="pxl-datatable__td--nowrap">{formatDate(adj.adjustment_date)}</TableCell>
       <TableCell>
         {/* One item: its name. More: the count, with the first names under it. */}
         {rest.length === 0 ? (

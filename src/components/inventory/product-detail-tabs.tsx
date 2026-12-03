@@ -105,8 +105,8 @@ function ProductSales({ rows, today }: { rows: ProductSaleRow[]; today: string }
         <Table packed>
           <TableHead>
             <TableRow>
-              <TableHeaderCell>Date</TableHeaderCell>
               <TableHeaderCell>Number</TableHeaderCell>
+              <TableHeaderCell>Date</TableHeaderCell>
               <TableHeaderCell>Shift</TableHeaderCell>
               <TableHeaderCell align="right">Qty</TableHeaderCell>
             </TableRow>
@@ -114,10 +114,10 @@ function ProductSales({ rows, today }: { rows: ProductSaleRow[]; today: string }
           <TableBody>
             {pageRows.map((r, i) => (
               <TableRow key={`${r.entryId}-${i}`}>
-                <TableCell className="pxl-datatable__td--nowrap">{formatDate(r.date)}</TableCell>
                 <TableCell className="pxl-datatable__td--nowrap">
                   <TextLink href={`/sales/${r.entryId}`}>{formatId(r.entryId)}</TextLink>
                 </TableCell>
+                <TableCell className="pxl-datatable__td--nowrap">{formatDate(r.date)}</TableCell>
                 <TableCell className="pxl-datatable__td--nowrap">{r.shift ?? "—"}</TableCell>
                 <TableCell align="right" className="pxl-datatable__td--nowrap">
                   {fmt(r.qty)}

@@ -235,8 +235,8 @@ function StockMovementsTable({
           <Table packed>
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Date</TableHeaderCell>
                 <TableHeaderCell>Number</TableHeaderCell>
+                <TableHeaderCell>Date</TableHeaderCell>
                 <TableHeaderCell>Type</TableHeaderCell>
                 <TableHeaderCell>Note</TableHeaderCell>
                 <TableHeaderCell align="right">Qty</TableHeaderCell>
@@ -254,7 +254,6 @@ function StockMovementsTable({
 
                 return (
                   <TableRow key={row.id}>
-                    <TableCell className="pxl-datatable__td--nowrap">{formatDate(row.created_at)}</TableCell>
                     <TableCell className="pxl-datatable__td--nowrap">
                       {number && href ? (
                         <Button variant="textLink" href={href}>
@@ -264,6 +263,7 @@ function StockMovementsTable({
                         number ?? "—"
                       )}
                     </TableCell>
+                    <TableCell className="pxl-datatable__td--nowrap">{formatDate(row.created_at)}</TableCell>
                     <TableCell>{TYPE_LABEL[row.type] ?? row.type}</TableCell>
                     <TableCell>{row.note || "—"}</TableCell>
                     <TableCell
