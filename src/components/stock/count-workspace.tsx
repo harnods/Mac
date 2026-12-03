@@ -39,6 +39,7 @@ import {
   ErrorCaption,
   Muted,
   SignedText,
+  ITEM_TYPE_LABEL,
   SubLine,
   SummaryField,
   SummaryGrid,
@@ -206,20 +207,23 @@ function UnitField({
   label: string;
   onChange: (unit: string) => void;
 }) {
-  if (!canPick || units.length <= 1) {
+  // Viewing: the unit as text. Counting: always the unit field (an
+  // Autocomplete), even with only one unit to pick (owner).
+  if (!canPick) {
     return (
       <span style={{ flexShrink: 0, minWidth: "var(--mp-sizes-12)" }}>
         <Muted>{value}</Muted>
       </span>
     );
   }
+  const options = units.includes(value) || !value ? units : [value, ...units];
   return (
     <div style={{ flexShrink: 0, width: "var(--mp-sizes-22)" }}>
       <Select
         aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        options={units.map((unit) => ({ value: unit, label: unit }))}
+        options={options.map((unit) => ({ value: unit, label: unit }))}
         isFullWidth
       />
     </div>
@@ -379,7 +383,8 @@ export function CountWorkspace({ count, items, canEdit, viewOnly = false, summar
                   <TableHeaderCell>Counted qty</TableHeaderCell>
                   <TableHeaderCell>In-use qty</TableHeaderCell>
                   <TableHeaderCell align="right">Variance</TableHeaderCell>
-                  <TableHeaderCell>Note</TableHeaderCell>
+                  {/* The note takes the width the number fields leave. */}
+                  <TableHeaderCell style={{ width: "100%" }}>Note</TableHeaderCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -393,16 +398,20 @@ export function CountWorkspace({ count, items, canEdit, viewOnly = false, summar
 
                   return (
                     <TableRow key={row.id}>
-                      <TableCell>
+                      <TableCell className={`pxl-datatable__td--nowrap${canInput ? " pxl-datatable__td--field-align" : ""}`}>
                         <span style={{ display: "block" }}>{name}</span>
-                        {row.item?.brand && <SubLine>{row.item.brand}</SubLine>}
+                        {/* Like the daily count: the item's type (and brand) under its name. */}
+                        <SubLine>
+                          {[ITEM_TYPE_LABEL[row.item?.type ?? ""] ?? row.item?.type, row.item?.brand].filter(Boolean).join(" · ")}
+                        </SubLine>
                       </TableCell>
                       <TableCell align="right" className="pxl-datatable__td--nowrap pxl-datatable__td--field-align">
                         <Qty value={systemQty} unit={row.unit} auto={false} />
                       </TableCell>
                       <TableCell>
                         <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
-                          <div style={{ flex: 1, minWidth: "var(--mp-sizes-56)" }}>
+                          {/* A number field: narrow, not a full text column. */}
+                          <div style={{ width: 112, flexShrink: 0 }}>
                             <QuantityCalculatorInput
                               aria-label={`Counted qty for ${name}`}
                               value={row.unopened_qty_text}
@@ -422,7 +431,8 @@ export function CountWorkspace({ count, items, canEdit, viewOnly = false, summar
                       </TableCell>
                       <TableCell>
                         <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
-                          <div style={{ flex: 1, minWidth: "var(--mp-sizes-56)" }}>
+                          {/* A number field: narrow, not a full text column. */}
+                          <div style={{ width: 112, flexShrink: 0 }}>
                             <QuantityCalculatorInput
                               aria-label={`In-use qty for ${name}`}
                               value={row.in_use_qty_text}
