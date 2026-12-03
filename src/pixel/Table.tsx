@@ -49,13 +49,17 @@ export interface TableProps extends HTMLAttributes<HTMLTableElement> {
   /**
    * A table of few columns (owner rule): the columns sit at the left at their
    * own width and an empty spacer column takes the rest, instead of the
-   * columns spreading across the whole width. `true` puts the spacer last;
-   * `"beforeLast"` keeps a trailing actions column (…) at the far right.
+   * columns spreading across the whole width. Only for up to 4 columns (not
+   * counting the actions column); a wider table still fills the width.
+   * `true` puts the spacer last; `"beforeLast"` keeps a trailing actions
+   * column (…) at the far right.
    */
   packed?: boolean | 'beforeLast';
 }
 
 type Packed = false | 'end' | 'beforeLast';
+/** A packed table with more data columns than this fills the width instead. */
+const MAX_PACKED_COLUMNS = 4;
 const PackedContext = createContext<Packed>(false);
 const SectionContext = createContext<'head' | 'body'>('body');
 
@@ -64,7 +68,7 @@ export function Table({ children, className, packed = false, ...rest }: TablePro
   return (
     <PackedContext.Provider value={mode}>
       <div className="pxl-datatable-scroll">
-        <table className={cx('pxl-datatable', className)} data-packed={mode || undefined} {...rest}>
+        <table className={cx('pxl-datatable', className)} {...rest}>
           {children}
         </table>
       </div>
@@ -113,8 +117,13 @@ export function TableRow({
   const packed = useContext(PackedContext);
   const section = useContext(SectionContext);
   let cells: ReactNode = children;
-  if (packed) {
-    const list = Children.toArray(children).filter(Boolean);
+  let isPacked = false;
+  const all = packed ? Children.toArray(children).filter(Boolean) : [];
+  // Packing is for up to 4 data columns; wider tables fill the width.
+  const dataColumns = all.length - (packed === 'beforeLast' ? 1 : 0);
+  if (packed && (dataColumns <= MAX_PACKED_COLUMNS || all.length === 1)) {
+    isPacked = true;
+    const list = all;
     const spanning = list.find(
       (c) => isValidElement(c) && (c.props as { colSpan?: number }).colSpan,
     ) as ReactElement<{ colSpan?: number }> | undefined;
@@ -143,6 +152,7 @@ export function TableRow({
         className,
       )}
       aria-selected={selected || undefined}
+      data-packed={isPacked || undefined}
       {...rest}
     >
       {cells}
