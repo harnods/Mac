@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
@@ -131,7 +132,9 @@ export default async function MenuBookPage({ searchParams }: { searchParams: Pro
         }
       `}</style>
 
-      <MenuBookToolbar size={full ? "full" : "small"} />
+      <Suspense fallback={null}>
+        <MenuBookToolbar size={full ? "full" : "small"} />
+      </Suspense>
 
       <section className="sheet cover">
         {/* eslint-disable-next-line @next/next/no-img-element -- printed as-is */}
