@@ -2,19 +2,115 @@
   {
     "file": "prep-orders-01-new-prep-order.png",
     "path": "/prep-orders/new",
-    "description": "The New prep order form. Choose the recipe for 'Cold brew concentrate', keep 'Set prep count' and type 2 in Preps, so the Ingredients table shows Per prep, Needed, Available and the Sufficient / Insufficient badges.",
-    "highlight": "Preps"
+    "description": "The New prep order form. Choose the recipe for 'Cold brew concentrate', keep 'Set prep count' and type 2 in Preps, so the Ingredients table shows Per prep, Needed, Available and the stock badge. The demo recipe has one ingredient (Espresso beans) and enough stock, so only a Sufficient badge shows.",
+    "highlight": "Preps *",
+    "steps": [
+      {
+        "clickRole": [
+          "combobox",
+          "Recipe"
+        ]
+      },
+      {
+        "clickRole": [
+          "option",
+          "Cold brew concentrate"
+        ]
+      },
+      {
+        "waitFor": "Prep by"
+      },
+      {
+        "fill": [
+          "Preps",
+          "2"
+        ]
+      },
+      {
+        "waitFor": "Sufficient"
+      }
+    ]
   },
   {
     "file": "prep-orders-02-from-ingredient.png",
     "path": "/prep-orders/new",
-    "description": "Choose the recipe for 'Cold brew concentrate', select 'From ingredient' under Prep by, choose the ingredient 'Espresso beans' and type a Qty. Capture the result box that shows how much it produces and what else is needed.",
-    "highlight": "From ingredient"
+    "description": "Choose the recipe for 'Cold brew concentrate', select 'From ingredient' under Prep by, choose the ingredient 'Espresso beans' and type 1.000 g in Qty. Capture the result box that shows how much it produces (10.000 ml). The demo recipe has only this one ingredient, so the box says 'All ingredients available' instead of listing other ingredients.",
+    "highlight": "From ingredient",
+    "steps": [
+      {
+        "clickRole": [
+          "combobox",
+          "Recipe"
+        ]
+      },
+      {
+        "clickRole": [
+          "option",
+          "Cold brew concentrate"
+        ]
+      },
+      {
+        "waitFor": "Prep by"
+      },
+      {
+        "click": "From ingredient"
+      },
+      {
+        "clickRole": [
+          "combobox",
+          "Ingredient"
+        ]
+      },
+      {
+        "clickRole": [
+          "option",
+          "Espresso beans"
+        ]
+      },
+      {
+        "fill": [
+          "Qty",
+          "1000"
+        ]
+      },
+      {
+        "waitFor": "10.000 ml"
+      }
+    ]
   },
   {
     "file": "prep-orders-03-complete-dialog.png",
     "path": "/prep-orders",
     "description": "Click the number of a prep order with status Pending to open it, click 'Complete' and wait for the 'Complete prep order' dialog. Type an Actual yield a little below the target so the Waste message and the Reason field appear.",
-    "highlight": "Actual yield"
+    "highlight": "Actual yield *",
+    "steps": [
+      {
+        "clickSelector": "tr:has-text(\"Pending\") td:nth-child(3)"
+      },
+      {
+        "waitFor": "Complete"
+      },
+      {
+        "click": "Complete"
+      },
+      {
+        "waitFor": "Actual yield"
+      },
+      {
+        "clickSelector": "#actual-qty"
+      },
+      {
+        "type": "3800"
+      },
+      {
+        "waitFor": "below target"
+      },
+      {
+        "clickSelector": "#reason"
+      },
+      {
+        "type": "Some concentrate stayed in the filter"
+      }
+    ]
   }
 ]

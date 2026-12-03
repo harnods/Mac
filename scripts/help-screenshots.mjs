@@ -14,6 +14,14 @@
 //                  { "fill": ["Name", "Kopi Susu Aren"] } by field label
 //                  { "press": "Escape" } | { "hover": "text" } | { "wait": 800 }
 //                  { "scrollTo": "text" }                 bring some text into view
+//                  { "waitFor": "text" }                  wait until some text is visible
+//                  { "clickSelector": "css" }             any CSS selector (first match)
+//                  { "openFirst": "/hr/crew/" }           open the first link whose href starts with this
+//                  { "select": ["Label", "Option"] }      pick an option in a native <select>
+//                  { "type": "text" }                     type into the focused field
+//                  { "hide": "text" }                     remove the block that contains this text
+//                  { "upload": ["Label or css", "file"] } attach a file from scripts/help-assets/ to a file input
+//   public       true for pages opened signed out (sign-in, sign-up)
 //   highlight    optional visible text of the control to outline
 //   viewport     "mobile" for phone-sized shots (default: 1440x900)
 //   fullPage     true to capture the whole scrollable page
@@ -37,7 +45,8 @@ const CREW = { email: "rina-crew@kopi-senja.local", password: "demo-Kopi-2026" }
 const ROOT = process.cwd();
 const SHOTS_DIR = path.join(ROOT, "src/content/help/shots");
 const OUT_DIR = path.join(ROOT, "public/help-media");
-const TMP_DIR = path.join(ROOT, ".help-shots-tmp");
+// Per run, so two runs at once do not delete each other's recordings.
+const TMP_DIR = path.join(ROOT, `.help-shots-tmp-${process.pid}`);
 mkdirSync(OUT_DIR, { recursive: true });
 
 const only = new Set(process.argv.slice(2));
@@ -52,8 +61,8 @@ const MOBILE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, is
 async function signIn(context, who, loginPath) {
   const page = await context.newPage();
   await page.goto(BASE + loginPath, { waitUntil: "networkidle" });
-  await page.getByLabel("Email").fill(who.email);
-  await page.getByLabel("Password", { exact: true }).fill(who.password);
+  await page.locator('input[type="email"]').first().fill(who.email);
+  await page.locator('input[type="password"]').first().fill(who.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((url) => !url.pathname.endsWith("/login"), { timeout: 30_000 });
   await page.close();
@@ -71,6 +80,24 @@ async function runStep(page, step) {
   if (step.fill) return page.getByLabel(step.fill[0]).first().fill(step.fill[1]);
   if (step.hover) return page.getByText(step.hover, { exact: true }).first().hover();
   if (step.scrollTo) return page.getByText(step.scrollTo).first().scrollIntoViewIfNeeded();
+  if (step.waitFor) return page.getByText(step.waitFor).first().waitFor({ state: "visible", timeout: 15_000 });
+  if (step.clickSelector) return page.locator(step.clickSelector).first().click();
+  if (step.openFirst) {
+    await page.locator(`a[href^="${step.openFirst}"]`).first().click();
+    return page.waitForLoadState("networkidle");
+  }
+  if (step.select) return page.getByLabel(step.select[0]).first().selectOption({ label: step.select[1] });
+  if (step.type) return page.keyboard.type(step.type, { delay: 40 });
+  if (step.upload) {
+    const input = page.locator(step.upload[0].startsWith("input") ? step.upload[0] : 'input[type="file"]').first();
+    return input.setInputFiles(path.join(ROOT, "scripts/help-assets", step.upload[1]));
+  }
+  if (step.hide) {
+    return page.getByText(step.hide, { exact: true }).first().evaluate((el) => {
+      // The nearest block that holds the text and little else.
+      (el.parentElement ?? el).style.display = "none";
+    });
+  }
   throw new Error(`Unknown step ${JSON.stringify(step)}`);
 }
 
@@ -84,11 +111,29 @@ async function highlight(page, text) {
   });
 }
 
-/** Hide dev-only chrome (the Next.js indicator, the perf badge) so it never lands in a picture. */
-async function tidy(page) {
-  await page.addStyleTag({
-    content: "nextjs-portal, [data-nextjs-toast], [data-perf-badge] { display: none !important; } * { caret-color: transparent !important; }",
-  });
+/**
+ * Keep development-only chrome out of every picture and recording: the Next.js
+ * indicator and error overlay, the "nav 123ms" / "server 45ms" timing labels,
+ * and the non-production "Clear all data" menu item. Runs in the page from the
+ * first frame and keeps watching, so it also covers GIFs and later navigations.
+ */
+function devChromeGuard() {
+  const hide = () => {
+    if (!document.documentElement) return;
+    if (!document.getElementById("help-shots-style")) {
+      const style = document.createElement("style");
+      style.id = "help-shots-style";
+      style.textContent = "nextjs-portal, [data-nextjs-toast] { display: none !important; } * { caret-color: transparent !important; }";
+      document.documentElement.appendChild(style);
+    }
+    for (const el of document.querySelectorAll("body div, body p, body span, body button, body li")) {
+      const text = (el.textContent || "").trim();
+      if (/^(nav \d+ms)?\s*(server \d+ms)?$/.test(text) && text && getComputedStyle(el).position === "fixed") el.style.display = "none";
+      else if (text === "Clear all data" && el.children.length === 0) (el.closest("button, li, [role=menuitem]") || el).style.display = "none";
+    }
+  };
+  hide();
+  setInterval(hide, 150);
 }
 
 async function capture(browser, shot, auth) {
@@ -99,10 +144,10 @@ async function capture(browser, shot, auth) {
     storageState: auth,
     ...(isGif ? { recordVideo: { dir: TMP_DIR, size: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 } } } : {}),
   });
+  await context.addInitScript(devChromeGuard);
   const page = await context.newPage();
   try {
     await page.goto(BASE + shot.path, { waitUntil: "networkidle", timeout: 60_000 });
-    await tidy(page);
     await page.waitForTimeout(isGif ? 800 : 400);
     for (const step of shot.steps ?? []) {
       await runStep(page, step);
@@ -138,7 +183,9 @@ const ownerAuth = await ownerCtx.storageState();
 await ownerCtx.close();
 
 let crewAuth = null;
-const needsCrew = manifests.some((m) => m.shots.some((s) => s.path.startsWith("/me")));
+/** The crew app lives under /me (not /menu-book, which only shares the prefix). */
+const isCrewPath = (p) => p === "/me" || p.startsWith("/me/");
+const needsCrew = manifests.some((m) => m.shots.some((s) => isCrewPath(s.path)));
 if (needsCrew) {
   const crewCtx = await browser.newContext(MOBILE);
   await signIn(crewCtx, CREW, "/me/login");
@@ -149,7 +196,7 @@ if (needsCrew) {
 const failed = [];
 for (const { slug, shots } of manifests) {
   for (const shot of shots) {
-    const auth = shot.path.startsWith("/me") ? crewAuth : shot.public ? undefined : ownerAuth;
+    const auth = isCrewPath(shot.path) ? crewAuth : shot.public ? undefined : ownerAuth;
     try {
       await capture(browser, shot, auth);
       console.log(`ok    ${shot.file}`);

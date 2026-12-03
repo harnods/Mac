@@ -3,13 +3,101 @@
     "file": "stock-adjustments-01-new-adjustment.png",
     "path": "/stock/adjustments/new",
     "description": "The New stock adjustment form. Choose Direction 'Stock out', Reason 'Wastage / spoilage', then in the Items table pick 'Fresh milk' and 'Palm sugar syrup' and type a Qty for each, so the On hand and New on hand columns show numbers.",
-    "highlight": "New on hand"
+    "highlight": "New on hand",
+    "steps": [
+      {
+        "click": "Stock out"
+      },
+      {
+        "clickSelector": "#adj-reason"
+      },
+      {
+        "clickRole": [
+          "option",
+          "Wastage / spoilage"
+        ]
+      },
+      {
+        "clickRole": [
+          "combobox",
+          "Item 1"
+        ]
+      },
+      {
+        "clickRole": [
+          "option",
+          "Fresh milk"
+        ]
+      },
+      {
+        "clickRole": [
+          "option",
+          "Palm sugar syrup"
+        ]
+      },
+      {
+        "clickRole": [
+          "button",
+          "Select 2 items"
+        ]
+      },
+      {
+        "fill": [
+          "Quantity 1",
+          "500"
+        ]
+      },
+      {
+        "fill": [
+          "Quantity 2",
+          "120"
+        ]
+      },
+      {
+        "click": "Items"
+      }
+    ]
   },
   {
     "file": "stock-adjustments-02-adjust-stock-dialog.png",
     "path": "/inventory/ingredients",
     "description": "Click the ingredient 'Fresh milk' to open it, stay on the 'Stock movements' tab, click 'Manual stock in/out', wait for the 'Adjust stock' dialog. Choose 'Stock out', type a Quantity and pick the Reason 'Expired' so 'New on hand' is visible.",
-    "highlight": "Reason"
+    "highlight": "Reason",
+    "steps": [
+      {
+        "clickSelector": "tr:has-text(\"Fresh milk\") td:nth-child(4)"
+      },
+      {
+        "waitFor": "Ingredient info"
+      },
+      {
+        "click": "Manual stock in/out"
+      },
+      {
+        "waitFor": "On hand:"
+      },
+      {
+        "clickSelector": "[role=dialog] label:has-text(\"Stock out\")"
+      },
+      {
+        "clickSelector": "[role=dialog] input[inputmode]"
+      },
+      {
+        "type": "1000"
+      },
+      {
+        "clickSelector": "[role=dialog] [role=combobox]:has-text(\"Reason\")"
+      },
+      {
+        "clickRole": [
+          "option",
+          "Expired"
+        ]
+      },
+      {
+        "wait": 300
+      }
+    ]
   },
   {
     "file": "stock-adjustments-03-list.png",

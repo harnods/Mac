@@ -45,7 +45,7 @@ Satu produk hanya dapat muncul sekali dalam satu entri. Jumlahkan kuantitasnya, 
 - **Tax (PB1 10%)**: 10% dari gross sales dikurangi diskon ditambah service charge.
 - **Net sales**: gross sales dikurangi diskon, ditambah service charge dan pajak.
 
-Contoh: 10 Kopi Susu Aren seharga Rp25.000 menghasilkan gross sales Rp250.000. Tanpa diskon, service charge adalah Rp12.500, pajak Rp26.250, dan net sales Rp288.750.
+Contoh: 10 Kopi Susu Aren seharga Rp28.000 menghasilkan gross sales Rp280.000. Tanpa diskon, service charge adalah Rp14.000, pajak Rp29.400, dan net sales Rp323.400.
 
 Nilai-nilai ini tersimpan bersama entri, sehingga total sebuah entri tetap sama walaupun Anda mengubah harga produk di kemudian hari.
 
@@ -53,7 +53,7 @@ Nilai-nilai ini tersimpan bersama entri, sehingga total sebuah entri tetap sama 
 
 1. Di bagian **Payment**, pilih metode pembayaran pada baris pertama, misalnya Cash, lalu isi nominalnya.
 2. Pilih **Add payment method** untuk menambah baris lain, misalnya QRIS, beserta nominalnya.
-3. Pastikan jumlah seluruh nominal sama dengan **Net sales**. Pada contoh di atas, bisa berupa Cash Rp100.000 dan QRIS Rp188.750.
+3. Pastikan jumlah seluruh nominal sama dengan **Net sales**. Pada contoh di atas, bisa berupa Cash Rp100.000 dan QRIS Rp223.400.
 
 ![Bagian Payment dengan dua metode pembayaran yang jumlahnya sama dengan net sales](/help-media/sales-03-payment-split.png)
 

@@ -8,13 +8,113 @@
   {
     "file": "sales-02-form.png",
     "path": "/sales/new",
-    "description": "The New sales entry form. Type 'Morning' in Shift, open the Product field in row 1 and tick 'Kopi Susu Aren' and 'Croissant Butter', close the picker, then type a qty for each row. The Details, Products sold and Sales summary sections (Gross sales, Total discount, Service charge (5%), Tax (PB1 10%), Net sales) must be visible.",
+    "description": "The New sales entry form scrolled to its lower half: 'Kopi Susu Aren' (10) and 'Croissant Butter' (4) in Products sold, the Sales summary (Gross sales, Total discount, Service charge (5%), Tax (PB1 10%), Net sales) and the start of the Payment section. The Details section (Date, Shift 'Morning', Notes) is filled but scrolled out of view.",
+    "steps": [
+      {
+        "fill": [
+          "Shift",
+          "Morning"
+        ]
+      },
+      {
+        "clickSelector": "[aria-label=\"Product, row 1\"]"
+      },
+      {
+        "clickSelector": "label.pxl-checkbox:has-text(\"Kopi Susu Aren\")"
+      },
+      {
+        "clickSelector": "label.pxl-checkbox:has-text(\"Croissant Butter\")"
+      },
+      {
+        "press": "Escape"
+      },
+      {
+        "clickSelector": "[aria-label=\"Qty sold, row 1\"]"
+      },
+      {
+        "type": "10"
+      },
+      {
+        "clickSelector": "[aria-label=\"Qty sold, row 2\"]"
+      },
+      {
+        "type": "4"
+      },
+      {
+        "scrollTo": "Payment methods"
+      },
+      {
+        "clickSelector": "h2:has-text(\"Sales summary\")"
+      }
+    ],
     "highlight": "Net sales"
   },
   {
     "file": "sales-03-payment-split.png",
     "path": "/sales/new",
-    "description": "Same form, scrolled to the Payment section. With 10 'Kopi Susu Aren' entered so net sales is Rp288.750, pick 'Cash' with amount 100.000 in the first row, click 'Add payment method', then pick 'QRIS' with amount 188.750. Net sales in the Sales summary and both payment rows must be visible.",
+    "description": "The New sales entry form scrolled to the Payment section. With 10 'Kopi Susu Aren' at the demo price of Rp28.000, net sales is Rp323.400, split as 'Cash' 100.000 and 'QRIS' 223.400. Net sales in the Sales summary and both payment rows are visible.",
+    "steps": [
+      {
+        "fill": [
+          "Shift",
+          "Morning"
+        ]
+      },
+      {
+        "clickSelector": "[aria-label=\"Product, row 1\"]"
+      },
+      {
+        "clickSelector": "label.pxl-checkbox:has-text(\"Kopi Susu Aren\")"
+      },
+      {
+        "press": "Escape"
+      },
+      {
+        "clickSelector": "[aria-label=\"Qty sold, row 1\"]"
+      },
+      {
+        "type": "10"
+      },
+      {
+        "clickSelector": "[aria-label=\"Payment method 1\"]"
+      },
+      {
+        "clickRole": [
+          "option",
+          "Cash"
+        ]
+      },
+      {
+        "clickSelector": "[aria-label=\"Amount 1\"]"
+      },
+      {
+        "type": "100000"
+      },
+      {
+        "click": "Add payment method"
+      },
+      {
+        "clickSelector": "[aria-label=\"Payment method 2\"]"
+      },
+      {
+        "clickRole": [
+          "option",
+          "QRIS"
+        ]
+      },
+      {
+        "clickSelector": "[aria-label=\"Amount 2\"]"
+      },
+      {
+        "type": "223400"
+      },
+      {
+        "scrollTo": "Add payment method"
+      },
+      {
+        "clickSelector": "h2:has-text(\"Payment\")"
+      }
+    ],
     "highlight": "Add payment method"
   }
 ]

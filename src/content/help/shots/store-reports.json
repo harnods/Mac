@@ -2,8 +2,16 @@
   {
     "file": "store-reports-01-date-range.png",
     "path": "/reports/sales",
-    "description": "The top of the Sales report: the page title, the From and To date pickers in the filter bar, and the first row of headline figures. Click the From date so its calendar is open.",
-    "highlight": "From"
+    "description": "The top of the Sales report: the page title, the From and To date pickers in the filter bar with the From calendar open, and the headline figures behind it.",
+    "highlight": "From",
+    "steps": [
+      {
+        "clickSelector": "[aria-label=\"From date\"]"
+      },
+      {
+        "wait": 500
+      }
+    ]
   },
   {
     "file": "store-reports-02-sales-report.png",
@@ -14,7 +22,15 @@
     "file": "store-reports-03-payment-and-products.png",
     "path": "/reports/sales",
     "description": "Scroll down the Sales report to the 'Payment reconciliation' table (Cash, QRIS, Total collected) and the 'Top products' table (Kopi Susu Aren, Americano, Croissant Butter, Matcha Latte with Qty sold and Revenue). Both tables must be visible.",
-    "highlight": "Payment reconciliation"
+    "highlight": "Payment reconciliation",
+    "steps": [
+      {
+        "scrollTo": "Top products"
+      },
+      {
+        "wait": 400
+      }
+    ]
   },
   {
     "file": "store-reports-04-service-charge.png",

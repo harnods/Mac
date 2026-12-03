@@ -39,7 +39,7 @@ Resep menghubungkan satu item yang Anda buat dengan bahan yang dipakai beserta t
 
 ![Form New recipe dengan Recipe type, Station, item hasil, Yield per prep, dan bagian Ingredients](/help-media/recipes-02-new-recipe.png)
 
-Contohnya, resep Kopi Susu Aren bisa berisi Espresso beans 18 g, Fresh milk 120 ml, dan Palm sugar syrup 20 ml.
+Contohnya, resep Kopi Susu Aren bisa berisi Espresso beans 18 g, Fresh milk 150 ml, dan Palm sugar syrup 30 ml.
 
 Resep bertipe **For prep item** bisa memakai bahan dan prep item lain. Resep bertipe **Product** juga bisa memakai prep item, sehingga minuman bisa memakai sirup yang punya resep sendiri.
 

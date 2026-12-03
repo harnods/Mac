@@ -2,9 +2,17 @@
   {
     "file": "crew-app-01-sign-in.png",
     "path": "/me/login",
-    "description": "The crew app sign-in screen, signed out: the Kopi Senja name or logo, the line 'Sign in to clock in and view your payslip.', the Email field filled with rina-crew@kopi-senja.local, the Password field and the Sign in button.",
+    "description": "The crew app sign-in screen: the Kopi Senja name, the line 'Sign in to clock in and view your payslip.', the Email field filled with rina-crew@kopi-senja.local, the empty Password field and the Sign in button.",
     "highlight": "Sign in",
-    "viewport": "mobile"
+    "viewport": "mobile",
+    "steps": [
+      {
+        "fill": [
+          "Email",
+          "rina-crew@kopi-senja.local"
+        ]
+      }
+    ]
   },
   {
     "file": "crew-app-02-clock-in.png",
@@ -15,17 +23,27 @@
   },
   {
     "file": "crew-app-03-overtime.png",
-    "path": "/me",
-    "description": "Signed in as a crew member who is eligible for overtime and not clocked in. Select Overtime in the Shift / Overtime switch so the 'Alasan overtime (clock in)' field and the Clock in overtime button are visible. Type 'bantu event' in the reason field.",
-    "highlight": "Clock in overtime",
+    "path": "/me/overtime",
+    "description": "NOT the state the article describes. The Shift / Overtime switch, the 'Alasan overtime (clock in)' field and the Clock in overtime button only appear when an overtime setting targets the crew member's job level; the demo setting applies to All crew, so Rina Kartika never sees them. Shown instead: the Overtime tab of the crew app with Rina's one approved overtime request (Wed 18 Nov, 15:00-17:00, 2h).",
     "viewport": "mobile"
   },
   {
     "file": "crew-app-04-all-schedule.png",
     "path": "/me/schedule",
-    "description": "Tap the All schedule tab. Show the month selector, the row of days with Today selected, and the list of crew scheduled that day (Rina Kartika, Budi Santoso, Sari Dewi, Dimas Pratama) with their shift names and hours.",
+    "description": "The Schedule tab with All schedule selected: the month selector, the row of days with Today selected, and the crew scheduled that day (Budi Santoso, Dimas Pratama, Putri Anjani, Rina Kartika, Sari Dewi) with their shift names and hours or Day off.",
     "highlight": "All schedule",
-    "viewport": "mobile"
+    "viewport": "mobile",
+    "steps": [
+      {
+        "clickRole": [
+          "tab",
+          "All schedule"
+        ]
+      },
+      {
+        "wait": 800
+      }
+    ]
   },
   {
     "file": "crew-app-05-payslip.png",

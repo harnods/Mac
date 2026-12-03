@@ -8,19 +8,144 @@
   {
     "file": "recipes-02-new-recipe.png",
     "path": "/recipes/new",
-    "description": "The New recipe form with Recipe type set to Product, Station Bar, Kopi Susu Aren picked under 'What are you making this recipe for?', Yield per prep 1, and three ingredient rows: Espresso beans 18 g, Fresh milk 120 ml, Palm sugar syrup 20 ml.",
-    "highlight": "What are you making this recipe for?"
+    "description": "The New recipe form with Recipe type set to Product, Station Bar, Teh Tawar Hangat picked under 'What are you making this recipe for?' (the only demo product without a recipe; products that already have one, such as Kopi Susu Aren, are not offered), Yield per prep 1, and two ingredient rows: Tea leaves 3 g and Sugar 10 g.",
+    "highlight": "What are you making this recipe for? *",
+    "steps": [
+      {
+        "click": "Product"
+      },
+      {
+        "clickSelector": "#recipe-station"
+      },
+      {
+        "clickRole": [
+          "option",
+          "Bar"
+        ]
+      },
+      {
+        "clickSelector": "#recipe-output"
+      },
+      {
+        "waitFor": "Teh Tawar Hangat"
+      },
+      {
+        "click": "Teh Tawar Hangat"
+      },
+      {
+        "waitFor": "Yield per prep"
+      },
+      {
+        "clickRole": [
+          "combobox",
+          "Ingredient 1"
+        ]
+      },
+      {
+        "clickRole": [
+          "button",
+          "Tea leaves"
+        ]
+      },
+      {
+        "clickRole": [
+          "button",
+          "Sugar Ingredient"
+        ]
+      },
+      {
+        "clickRole": [
+          "button",
+          "Add 2 items"
+        ]
+      },
+      {
+        "fill": [
+          "Quantity 1",
+          "3"
+        ]
+      },
+      {
+        "fill": [
+          "Quantity 2",
+          "10"
+        ]
+      }
+    ]
   },
   {
     "file": "recipes-03-add-ingredients.gif",
     "path": "/recipes/new",
-    "description": "Record the flow: pick Kopi Susu Aren as the output, in the first ingredient row click Select item, tick Espresso beans and Fresh milk, click Add 2 items, fill in the quantities 18 and 120, then under Fresh milk click Add substitute, pick another milk item and set its quantity.",
-    "highlight": "Add substitute"
+    "description": "Record the flow on the New recipe form: in the first ingredient row click Select item, tick Tea leaves and Sugar, click Add 2 items, fill in the quantities 3 and 10, then under Sugar click Add substitute, pick Palm sugar syrup and set its quantity to 15.",
+    "steps": [
+      {
+        "clickRole": [
+          "combobox",
+          "Ingredient 1"
+        ]
+      },
+      {
+        "clickRole": [
+          "button",
+          "Tea leaves"
+        ]
+      },
+      {
+        "clickRole": [
+          "button",
+          "Sugar Ingredient"
+        ]
+      },
+      {
+        "clickRole": [
+          "button",
+          "Add 2 items"
+        ]
+      },
+      {
+        "fill": [
+          "Quantity 1",
+          "3"
+        ]
+      },
+      {
+        "fill": [
+          "Quantity 2",
+          "10"
+        ]
+      },
+      {
+        "clickSelector": "button:has-text(\"Add substitute\") >> nth=1"
+      },
+      {
+        "clickRole": [
+          "button",
+          "Palm sugar syrup"
+        ]
+      },
+      {
+        "fill": [
+          "Substitute quantity for Palm sugar syrup",
+          "15"
+        ]
+      }
+    ]
   },
   {
     "file": "recipes-04-detail-cost.png",
     "path": "/recipes",
     "description": "Signed in as Super admin, click the recipe Kopi Susu Aren in the list and wait for its page. The Recipe info, Ingredients (with the Cost column) and Cost sections (Total COGS, Sell price, COGS %) must be visible, plus the Actions button.",
-    "highlight": "Total COGS"
+    "highlight": "Total COGS",
+    "steps": [
+      {
+        "clickSelector": "tr:has-text(\"Kopi Susu Aren\") td:nth-child(3)"
+      },
+      {
+        "waitFor": "Total COGS"
+      },
+      {
+        "scrollTo": "COGS %"
+      }
+    ]
   }
 ]

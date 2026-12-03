@@ -3,18 +3,69 @@
     "file": "inventory-items-01-new-ingredient.png",
     "path": "/inventory/ingredients/new",
     "description": "The New ingredient form. Type 'Espresso beans' in Name, pick a Category and set Unit to g before capturing, so the form looks filled in.",
-    "highlight": "Save"
+    "highlight": "Save",
+    "steps": [
+      {
+        "fill": [
+          "Name",
+          "Espresso beans"
+        ]
+      },
+      {
+        "clickSelector": "#category"
+      },
+      {
+        "clickRole": [
+          "option",
+          "Coffee beans"
+        ]
+      },
+      {
+        "clickSelector": "#unit"
+      },
+      {
+        "clickRole": [
+          "option",
+          "g"
+        ]
+      }
+    ]
   },
   {
     "file": "inventory-items-02-ingredient-detail.png",
     "path": "/inventory/ingredients",
     "description": "Click the ingredient 'Espresso beans' in the list to open its detail page. Capture the 'Ingredient info' section and the 'Stock' section with On hand, Reserved and Available, plus the tabs row below.",
-    "highlight": "Stock"
+    "highlight": "Stock",
+    "steps": [
+      {
+        "clickSelector": "tr:has-text(\"Espresso beans\") td:nth-child(4)"
+      },
+      {
+        "waitFor": "Ingredient info"
+      }
+    ]
   },
   {
     "file": "inventory-items-03-suppliers-tab.png",
     "path": "/inventory/ingredients",
     "description": "Click the ingredient 'Espresso beans', then click the 'Suppliers' tab. The table must show 'CV Sumber Kopi' with the Primary tag and the 'Add supplier' button at the right of the search.",
-    "highlight": "Add supplier"
+    "highlight": "Add supplier",
+    "steps": [
+      {
+        "clickSelector": "tr:has-text(\"Espresso beans\") td:nth-child(4)"
+      },
+      {
+        "waitFor": "Ingredient info"
+      },
+      {
+        "clickRole": [
+          "tab",
+          "Suppliers"
+        ]
+      },
+      {
+        "waitFor": "CV Sumber Kopi"
+      }
+    ]
   }
 ]

@@ -39,7 +39,7 @@ A recipe links one item you make to the ingredients it uses and how much of each
 
 ![The New recipe form with Recipe type, Station, the output item, Yield per prep and the Ingredients section](/help-media/recipes-02-new-recipe.png)
 
-For example, the recipe for Kopi Susu Aren could list Espresso beans 18 g, Fresh milk 120 ml and Palm sugar syrup 20 ml.
+For example, the recipe for Kopi Susu Aren could list Espresso beans 18 g, Fresh milk 150 ml and Palm sugar syrup 30 ml.
 
 A recipe of the type **For prep item** can use ingredients and other prep items. A recipe of the type **Product** can also use prep items, so a drink can use a syrup that has its own recipe.
 

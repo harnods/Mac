@@ -30,7 +30,7 @@ Rekrutmen menggunakan job position yang sudah ada di HR. Untuk menambahkan yang 
 
 Nonaktifkan toggle untuk menghentikan lamaran baru bagi posisi tersebut. Kandidat yang sudah ada tetap di tempatnya.
 
-![Halaman Recruitment dengan tautan lamaran, toggle Open, dan jumlah kandidat per tahap](/help-media/recruitment-01-positions.png)
+![Halaman Recruitment dengan toggle Open dan jumlah kandidat per tahap](/help-media/recruitment-01-positions.png)
 
 Daftar ini juga menampilkan, untuk setiap posisi, jumlah **Candidates** dan berapa yang berada di **New**, **Screening**, **Interview**, **Offer**, dan **Hired**.
 
@@ -77,7 +77,7 @@ Anda bisa memindahkan kandidat dengan dua cara:
 - Di pipeline, seret kartu ke kolom lain.
 - Di halaman kandidat, pilih **Actions**, lalu **Move to stage**, lalu tahapnya.
 
-![Menyeret kartu kandidat dari Screening ke Interview di pipeline](/help-media/recruitment-04-move-stage.gif)
+![Membuka kandidat dari pipeline lalu memilih Move to stage dari menu Actions](/help-media/recruitment-04-move-stage.gif)
 
 Pemindahan ke **Screening**, **Interview**, atau **Offer** langsung terjadi. **Rejected** dan **Hired** meminta detail tambahan terlebih dahulu, seperti dijelaskan di bawah.
 

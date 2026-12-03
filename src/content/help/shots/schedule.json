@@ -2,25 +2,94 @@
   {
     "file": "schedule-01-shifts.png",
     "path": "/hr/shifts",
-    "description": "The Shifts page listing the default shifts (Day off, Unpaid, No schedule, each with the Default label) and the shifts Morning (07:00 to 15:00) and Evening (14:00 to 22:00) with their Break and Status columns. The New shift button is visible in the title bar.",
+    "description": "The Shifts page listing the default shift Day off (with the Default label) and the shifts Evening (14:00 to 22:00) and Morning (07:00 to 15:00) with their Break and Status columns. The New shift button is highlighted in the title bar. The demo tenant has no 'Unpaid' or 'No schedule' default shifts, so they are not shown.",
     "highlight": "New shift"
   },
   {
     "file": "schedule-02-build-pattern.gif",
     "path": "/hr/schedule/new",
-    "description": "Animated: on the New shift schedule page, pick an Effective date, type the Name 'December roster', then in the weekly grid pick Morning for Rina Kartika on Mon to Fri and Day off on Sat and Sun, pick Evening for Budi Santoso on a few days, and click Save.",
-    "highlight": "Save"
+    "description": "Animated: on the New shift schedule page (Effective date already filled with today), type the Name 'December roster', then in the weekly grid pick Morning for Rina Kartika on Mon and Tue and Evening for Budi Santoso on Mon, and move to the Save button. Save is highlighted but not pressed, so nothing is stored.",
+    "highlight": "Save",
+    "steps": [
+      {
+        "fill": [
+          "Name",
+          "December roster"
+        ]
+      },
+      {
+        "clickSelector": "tr:has-text(\"Rina Kartika\") td:nth-child(2) .pxl-autocomplete__value"
+      },
+      {
+        "clickRole": [
+          "option",
+          "Morning"
+        ]
+      },
+      {
+        "clickSelector": "tr:has-text(\"Rina Kartika\") td:nth-child(3) .pxl-autocomplete__value"
+      },
+      {
+        "clickRole": [
+          "option",
+          "Morning"
+        ]
+      },
+      {
+        "clickSelector": "tr:has-text(\"Budi Santoso\") td:nth-child(2) .pxl-autocomplete__value"
+      },
+      {
+        "clickRole": [
+          "option",
+          "Evening"
+        ]
+      },
+      {
+        "hover": "Save"
+      }
+    ]
   },
   {
     "file": "schedule-03-apply-changes.png",
-    "path": "/hr/schedule-patterns",
-    "description": "Open the row actions menu of a schedule pattern and click Edit, change one shift in the grid, click Save changes, and wait for the 'Apply these changes' dialog. Show the dialog with the two choices 'Whole schedule (from <date>)' and 'From a specific date onward'.",
-    "highlight": "From a specific date onward"
+    "path": "/hr/schedule-patterns/6b22cb7e-094a-4b10-9545-cd2bd6abe2ba",
+    "description": "The Edit shift schedule page of the demo pattern 'Roster from December 2026' (opened by its id in the path; update the id after re-seeding) with one shift changed (Rina Kartika, Tue, to Evening) and Save changes pressed: the 'Apply these changes' dialog with the two choices 'Whole schedule (from 2026-12-01)' and 'From a specific date onward', the second one selected so the Apply from date shows. Apply is not pressed.",
+    "highlight": "From a specific date onward",
+    "steps": [
+      {
+        "waitFor": "Save changes"
+      },
+      {
+        "clickSelector": "tr:has-text(\"Rina Kartika\") td:nth-child(3) .pxl-autocomplete__value"
+      },
+      {
+        "clickRole": [
+          "option",
+          "Evening"
+        ]
+      },
+      {
+        "click": "Save changes"
+      },
+      {
+        "waitFor": "Apply these changes"
+      },
+      {
+        "clickSelector": "label:has-text(\"From a specific date onward\")"
+      },
+      {
+        "wait": 400
+      }
+    ]
   },
   {
     "file": "schedule-04-grid.png",
     "path": "/hr/schedule",
     "description": "The Schedule page with the payroll period selector at the top, the Manage schedules button, and the grid: crew names with job positions down the left (Rina Kartika, Budi Santoso, Sari Dewi, Dimas Pratama), days across the top with the current day reading Today, and shift hours or Day off in the cells.",
-    "highlight": "Manage schedules"
+    "highlight": "Manage schedules",
+    "steps": [
+      {
+        "scrollTo": "Today"
+      }
+    ]
   }
 ]

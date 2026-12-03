@@ -8,13 +8,27 @@
   {
     "file": "hr-reports-02-attendance.png",
     "path": "/hr/reports/attendance",
-    "description": "The Attendance report for the current period with no filters: the month select, the Department filter, the search field, the Period line, 'Crew in report' and 'Attendance rate', and the table with rows for Rina Kartika, Budi Santoso, Sari Dewi and Dimas Pratama.",
+    "description": "The Attendance report for the current period with no filters: the month select, the Department filter, the search field, the Period line, 'Crew in report' and 'Attendance rate', and the table with rows for Budi Santoso, Dimas Pratama, Putri Anjani, Rina Kartika and Sari Dewi.",
     "highlight": "Attendance rate"
   },
   {
     "file": "hr-reports-03-attendance-filter.png",
     "path": "/hr/reports/attendance",
-    "description": "The Attendance report filtered to one department: click the Department filter and choose a department (for example 'Bar'). The filtered rows, the updated 'Crew in report' figure and the Export icon button at the far right of the filter bar must be visible.",
-    "highlight": "Export"
+    "description": "The Attendance report filtered to the 'Bar' department through the Department filter: the two filtered rows, the updated 'Crew in report' figure and the Export icon button at the far right of the filter bar.",
+    "highlight": "Export",
+    "steps": [
+      {
+        "clickSelector": "[role=combobox]:has-text(\"Department\")"
+      },
+      {
+        "clickRole": [
+          "option",
+          "Bar"
+        ]
+      },
+      {
+        "wait": 1500
+      }
+    ]
   }
 ]

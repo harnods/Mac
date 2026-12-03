@@ -38,7 +38,7 @@ Untuk setiap item, penghitungan menampilkan:
 4. Pada **Attributes**, pilih **Add attribute**, ketik **Name**, dan pilih **Effect**: **Add** atau **Subtract**. Misalnya, tambahkan Purchase dengan effect Add, dan Waste dengan effect Subtract. Gunakan ikon hapus untuk membuang sebuah atribut.
 5. Periksa pratinjau formula di bagian bawah, lalu pilih **Save changes**.
 
-![Drawer Edit daily stock count formula dengan effective date, dua atribut, dan pratinjau formula](/help-media/daily-stock-count-01-edit-formula.png)
+![Drawer Edit daily stock count formula dengan effective date, atribut-atributnya, dan pratinjau formula](/help-media/daily-stock-count-01-edit-formula.png)
 
 Tab **Formula details** menampilkan formula yang berlaku hari ini. Tab **Changelog** mencantumkan setiap versi dengan periodenya dan status: **Active**, **Scheduled**, atau **Inactive**. Versi yang tidak dipakai penghitungan mana pun dapat dihapus dari menu aksinya dengan **Delete**, kecuali jika itu satu-satunya formula.
 

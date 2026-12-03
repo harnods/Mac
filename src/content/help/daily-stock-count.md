@@ -38,7 +38,7 @@ For each item the count shows:
 4. Under **Attributes**, select **Add attribute**, type its **Name** and choose its **Effect**: **Add** or **Subtract**. For example, add Purchase with the effect Add, and Waste with the effect Subtract. Use the remove icon to drop an attribute.
 5. Check the formula preview at the bottom, then select **Save changes**.
 
-![The Edit daily stock count formula drawer with an effective date, two attributes and the formula preview](/help-media/daily-stock-count-01-edit-formula.png)
+![The Edit daily stock count formula drawer with an effective date, its attributes and the formula preview](/help-media/daily-stock-count-01-edit-formula.png)
 
 The **Formula details** tab shows the formula in effect today. The **Changelog** tab lists every version with its period and a status: **Active**, **Scheduled** or **Inactive**. A version that no count uses can be removed from its actions menu with **Delete**, unless it is the only formula.
 

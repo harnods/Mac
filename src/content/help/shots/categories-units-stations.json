@@ -8,8 +8,22 @@
   {
     "file": "categories-units-stations-02-new-category.png",
     "path": "/settings/categories/products",
-    "description": "Click New category and wait for the New category dialog. Type Pastry in the Name field. The Cancel and Save buttons must be visible.",
-    "highlight": "Name"
+    "description": "Click New category and wait for the New category dialog. Type Merchandise in the Name field (Pastry already exists in the demo list). The Cancel and Save buttons must be visible.",
+    "highlight": "Name *",
+    "steps": [
+      {
+        "click": "New category"
+      },
+      {
+        "waitFor": "Cancel"
+      },
+      {
+        "fill": [
+          "Name",
+          "Merchandise"
+        ]
+      }
+    ]
   },
   {
     "file": "categories-units-stations-03-units.png",
@@ -21,7 +35,48 @@
     "file": "categories-units-stations-04-unit-conversion.png",
     "path": "/inventory/ingredients",
     "description": "Click the ingredient Espresso beans to open its page, click the Unit conversions tab, then click Add unit conversion. In the dialog choose bag as Conversion unit, type 1.000 in Quantity and choose g in Unit, so the line '1 bag = 1.000 g' shows.",
-    "highlight": "Conversion unit"
+    "highlight": "Conversion unit *",
+    "steps": [
+      {
+        "clickSelector": "tr:has-text(\"Espresso beans\") td:nth-child(4)"
+      },
+      {
+        "waitFor": "Ingredient info"
+      },
+      {
+        "clickRole": [
+          "tab",
+          "Unit conversions"
+        ]
+      },
+      {
+        "click": "Add unit conversion"
+      },
+      {
+        "waitFor": "Conversion unit"
+      },
+      {
+        "clickRole": [
+          "combobox",
+          "Conversion unit"
+        ]
+      },
+      {
+        "clickRole": [
+          "option",
+          "bag"
+        ]
+      },
+      {
+        "fill": [
+          "Quantity",
+          "1000"
+        ]
+      },
+      {
+        "waitFor": "1 bag = 1.000 g"
+      }
+    ]
   },
   {
     "file": "categories-units-stations-05-stations.png",

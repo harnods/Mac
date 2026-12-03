@@ -1,15 +1,76 @@
 [
   {
     "file": "attendance-01-day.png",
-    "path": "/hr/attendance",
-    "description": "The Attendance page for a day with records: the month selector, the row of days with Today selected, the filter bar, and table rows for Rina Kartika, Budi Santoso, Sari Dewi and Dimas Pratama showing Shift, Clock in, Clock out, Break, Duration, Status (at least one Present and one Late), Source and Recorded by.",
-    "highlight": "New attendance"
+    "path": "/hr/attendance?date=2026-12-02",
+    "description": "The Attendance page for Wed 2 Dec 2026 (opened with ?date=, a day with complete records; Today is the next chip but one): the month selector, the row of days, the column settings button and search, and rows for Putri Anjani, Sari Dewi, Rina Kartika and Dimas Pratama with Shift, Clock in, Clock out, Break, Duration, Status (two Present, two Late), Note, Source and Recorded by. The Overtime clock in, Overtime clock out, Overtime break and Last updated columns are hidden through column settings (browser-only) so Status fits in the picture. Budi Santoso has no record that day.",
+    "highlight": "New attendance",
+    "steps": [
+      {
+        "clickSelector": "[aria-label=\"Column settings\"]"
+      },
+      {
+        "clickSelector": "label:has-text(\"Overtime clock in\")"
+      },
+      {
+        "clickSelector": "label:has-text(\"Overtime clock out\")"
+      },
+      {
+        "clickSelector": "label:has-text(\"Overtime break\")"
+      },
+      {
+        "clickSelector": "label:has-text(\"Last updated\")"
+      },
+      {
+        "press": "Escape"
+      },
+      {
+        "wait": 300
+      }
+    ]
   },
   {
     "file": "attendance-02-new-attendance.png",
     "path": "/hr/attendance",
     "description": "Click New attendance and wait for the dialog. Show the New attendance dialog with Crew set to Sari Dewi, a Date, Shift set to Morning, Clock in 07:00 and Clock out 15:00.",
-    "highlight": "Save"
+    "highlight": "Save",
+    "steps": [
+      {
+        "click": "New attendance"
+      },
+      {
+        "waitFor": "Clock out"
+      },
+      {
+        "clickSelector": "[role=\"dialog\"] .pxl-autocomplete__value"
+      },
+      {
+        "clickRole": [
+          "option",
+          "Sari Dewi"
+        ]
+      },
+      {
+        "clickSelector": "[role=\"dialog\"] .pxl-autocomplete__value >> nth=1"
+      },
+      {
+        "clickRole": [
+          "option",
+          "Morning"
+        ]
+      },
+      {
+        "fill": [
+          "Clock in",
+          "07:00"
+        ]
+      },
+      {
+        "fill": [
+          "Clock out",
+          "15:00"
+        ]
+      }
+    ]
   },
   {
     "file": "attendance-03-settings.png",
@@ -20,7 +81,51 @@
   {
     "file": "attendance-04-edit-settings.png",
     "path": "/hr/attendance-settings",
-    "description": "Click Edit and wait for the 'Edit attendance settings' panel. Tick Allowed network and GPS location so their fields (IP address or CIDR range; Latitude, Longitude, Radius) are visible, using the documentation IP 203.0.113.10 and example coordinates.",
-    "highlight": "Allowed network"
+    "description": "The 'Edit attendance settings' panel with Allowed network and GPS location ticked so their fields show: IP address or CIDR range 203.0.113.10; Latitude -6,2000, Longitude 106,8166, Radius 100 m. The coordinates are typed with a decimal comma because the fields reformat a decimal point as a thousands separator. Save changes is not pressed.",
+    "highlight": "Allowed network",
+    "steps": [
+      {
+        "click": "Edit"
+      },
+      {
+        "waitFor": "Edit attendance settings"
+      },
+      {
+        "clickSelector": "[role=\"dialog\"] label:has-text(\"Allowed network\")"
+      },
+      {
+        "fill": [
+          "IP address or CIDR range",
+          "203.0.113.10"
+        ]
+      },
+      {
+        "clickSelector": "[role=\"dialog\"] label:has-text(\"GPS location\")"
+      },
+      {
+        "clickSelector": "#store-lat"
+      },
+      {
+        "type": "6,2000"
+      },
+      {
+        "press": "Home"
+      },
+      {
+        "type": "-"
+      },
+      {
+        "clickSelector": "#store-lng"
+      },
+      {
+        "type": "106,8166"
+      },
+      {
+        "clickSelector": "#store-radius"
+      },
+      {
+        "type": "100"
+      }
+    ]
   }
 ]

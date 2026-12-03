@@ -8,7 +8,24 @@
   {
     "file": "time-off-02-crew-tab.png",
     "path": "/hr/crew",
-    "description": "Click the row for Rina Kartika to open her profile, then click the Time off tab. Show the tabs with Time off selected and the empty state 'No time off'.",
-    "highlight": "Time off"
+    "description": "Rina Kartika's crew profile with the Time off tab selected and the empty state 'No time off' (highlighted; the tab itself cannot be outlined because the left menu has the same label).",
+    "highlight": "No time off",
+    "steps": [
+      {
+        "clickSelector": "tr:has-text(\"Rina Kartika\") td:nth-child(3)"
+      },
+      {
+        "waitFor": "Employment info"
+      },
+      {
+        "clickRole": [
+          "tab",
+          "Time off"
+        ]
+      },
+      {
+        "waitFor": "No time off"
+      }
+    ]
   }
 ]

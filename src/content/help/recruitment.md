@@ -30,7 +30,7 @@ Recruitment uses the job positions you already have in HR. To add a new one, see
 
 Turn the toggle off to stop new applications for that position. Existing candidates stay where they are.
 
-![The Recruitment page with the apply link, the Open toggles and candidate counts per stage](/help-media/recruitment-01-positions.png)
+![The Recruitment page with the Open toggles and candidate counts per stage](/help-media/recruitment-01-positions.png)
 
 The list also shows, for each position, the number of **Candidates** and how many are in **New**, **Screening**, **Interview**, **Offer** and **Hired**.
 
@@ -77,7 +77,7 @@ You can move a candidate in two ways:
 - In the pipeline, drag the card to another column.
 - On the candidate page, select **Actions**, then **Move to stage**, then the stage.
 
-![Dragging a candidate card from Screening to Interview in the pipeline](/help-media/recruitment-04-move-stage.gif)
+![Opening a candidate from the pipeline and choosing Move to stage from the Actions menu](/help-media/recruitment-04-move-stage.gif)
 
 Moving to **Screening**, **Interview** or **Offer** happens straight away. **Rejected** and **Hired** ask for more details first, as described below.
 

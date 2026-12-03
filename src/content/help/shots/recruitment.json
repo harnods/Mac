@@ -2,23 +2,49 @@
   {
     "file": "recruitment-01-positions.png",
     "path": "/hr/recruitment",
-    "description": "The Recruitment page (the recruitment module must be on for the tenant): the 'Apply link (all positions)' line with its copy icon, the candidate search, and the positions table with the Open toggle, Job position (Barista, Cashier, Cook), Candidates, New, Screening, Interview, Offer and Hired columns. Note: the apply link text shows the deployment's own domain; crop or mask it if it is not a Superp address.",
+    "description": "The Recruitment page: the candidate search and the positions table with the Open toggle (on for Barista and Cashier), Job position (Barista, Cashier, Cook, Store Manager), Candidates, New, Screening, Interview, Offer and Hired columns. The 'Apply link (all positions)' line is hidden for the capture because on the local stack it shows another brand's domain.",
+    "steps": [
+      { "waitFor": "Apply link (all positions):" },
+      { "hide": "Apply link (all positions):" }
+    ],
     "highlight": "Open"
   },
   {
     "file": "recruitment-02-pipeline.png",
     "path": "/hr/recruitment",
-    "description": "The hiring pipeline of one position: from the Recruitment page click the 'Barista' row. The board columns Applied, Screening, Interview, Offer, Hired and Rejected must be visible, with a few fictional candidate cards showing name, expected salary, experience and the WhatsApp link."
+    "description": "The hiring pipeline of the 'Barista' position, opened from its row on the Recruitment page. The board columns Applied, Screening, Interview, Offer, Hired and Rejected are visible, with three fictional candidate cards showing name, expected salary, experience, height, when they can join and the WhatsApp link.",
+    "steps": [
+      { "hide": "Apply link (all positions):" },
+      { "clickSelector": "tr:has-text(\"Barista\") td:nth-child(3)" },
+      { "waitFor": "Screening" },
+      { "wait": 800 }
+    ]
   },
   {
     "file": "recruitment-03-candidate.png",
     "path": "/hr/recruitment",
-    "description": "A candidate page: from the Recruitment page click 'Barista', then click a candidate card. The 'Candidate info' section, the Comments section with the 'New comment' field, the résumé preview on the right and the 'Actions' button in the title bar must be visible. Use a fictional candidate and résumé.",
+    "description": "The page of the fictional candidate Fajar Nugroho, opened from his card on the Barista pipeline: the 'Candidate info' section and work experience on the left, the résumé panel on the right (the demo candidate has no résumé, so it reads 'No résumé attached.') and the 'Actions' button in the title bar. The Changelog and Comments sections are further down the page, out of view.",
+    "steps": [
+      { "hide": "Apply link (all positions):" },
+      { "clickSelector": "tr:has-text(\"Barista\") td:nth-child(3)" },
+      { "waitFor": "Screening" },
+      { "clickSelector": "[aria-label=\"Open Fajar Nugroho\"]" },
+      { "waitFor": "Candidate info" },
+      { "wait": 1200 }
+    ],
     "highlight": "Actions"
   },
   {
     "file": "recruitment-04-move-stage.gif",
-    "path": "/hr/recruitment",
-    "description": "Short recording on the 'Barista' pipeline: drag one candidate card from the Screening column and drop it on the Interview column, then wait for the 'Moved to Interview' message."
+    "path": "/hr/recruitment/b0e498b6-36f2-4e04-97cf-1af373f8de4a",
+    "description": "Short recording that starts on the 'Barista' pipeline (opened by its id so the apply link never appears), opens the candidate Fajar Nugroho from the Screening column, then opens Actions and 'Move to stage' so the stage list shows. It stops there: no stage is chosen and nothing is dragged, because moving a candidate changes data.",
+    "steps": [
+      { "waitFor": "Screening" },
+      { "clickSelector": "[aria-label=\"Open Fajar Nugroho\"]" },
+      { "waitFor": "Candidate info" },
+      { "click": "Actions" },
+      { "click": "Move to stage" },
+      { "wait": 1200 }
+    ]
   }
 ]

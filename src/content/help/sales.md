@@ -45,7 +45,7 @@ A product can only appear once in an entry. Add up the quantity instead of addin
 - **Tax (PB1 10%)**: 10% of gross sales minus the discount plus the service charge.
 - **Net sales**: gross sales minus the discount, plus the service charge and tax.
 
-Example: 10 Kopi Susu Aren at Rp25.000 gives gross sales of Rp250.000. With no discount, the service charge is Rp12.500, tax is Rp26.250, and net sales is Rp288.750.
+Example: 10 Kopi Susu Aren at Rp28.000 gives gross sales of Rp280.000. With no discount, the service charge is Rp14.000, tax is Rp29.400, and net sales is Rp323.400.
 
 The amounts are saved with the entry, so an entry keeps its totals even if you change a product's price later.
 
@@ -53,7 +53,7 @@ The amounts are saved with the entry, so an entry keeps its totals even if you c
 
 1. In the **Payment** section, choose a payment method in the first row, for example Cash, and fill in the amount.
 2. Select **Add payment method** to add another row, for example QRIS, with its amount.
-3. Make sure the amounts add up to **Net sales**. In the example above, that could be Cash Rp100.000 and QRIS Rp188.750.
+3. Make sure the amounts add up to **Net sales**. In the example above, that could be Cash Rp100.000 and QRIS Rp223.400.
 
 ![The Payment section with two payment methods that add up to net sales](/help-media/sales-03-payment-split.png)
 

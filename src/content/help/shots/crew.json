@@ -2,25 +2,79 @@
   {
     "file": "crew-01-list.png",
     "path": "/hr/crew",
-    "description": "The Crew list with the filter bar (Department, Status set to Active, column settings, Search crew) and rows for Rina Kartika (Barista), Budi Santoso (Cook), Sari Dewi (Cashier) and Dimas Pratama (Barista). The New crew button is visible in the title bar.",
+    "description": "The Crew list with the filter bar (Department, Status set to Active, column settings, Search crew) and rows for Rina Kartika (Barista), Budi Santoso (Cook), Sari Dewi (Cashier), Dimas Pratama (Barista) and Putri Anjani (Store Manager). The New crew button is visible in the title bar.",
     "highlight": "New crew"
   },
   {
     "file": "crew-02-new-crew-form.png",
     "path": "/hr/crew/new",
-    "description": "The New crew form scrolled to the top: the Employee info section filled in for Rina Kartika, the start of the Employment info section, and the Photo upload on the right.",
-    "highlight": "Upload photo"
+    "description": "The New crew form scrolled to the top: the Employee info section filled in for Rina Kartika (name, email, WhatsApp no, NIK, gender, address; Birthdate left empty), the start of the still-empty Employment info section, and the Photo upload on the right.",
+    "highlight": "Upload photo",
+    "steps": [
+      {
+        "fill": [
+          "Name",
+          "Rina Kartika"
+        ]
+      },
+      {
+        "fill": [
+          "Email",
+          "rina@kopisenja.example"
+        ]
+      },
+      {
+        "fill": [
+          "WhatsApp no",
+          "081234567890"
+        ]
+      },
+      {
+        "fill": [
+          "NIK",
+          "3174012345670001"
+        ]
+      },
+      {
+        "click": "Female"
+      },
+      {
+        "fill": [
+          "Address",
+          "Jl. Senja No. 12, Jakarta Selatan"
+        ]
+      }
+    ]
   },
   {
     "file": "crew-03-crew-login.png",
     "path": "/hr/crew",
     "description": "Click the row for Rina Kartika to open her profile, then scroll to the Crew login section so the Login email (rina-crew@kopi-senja.local) and the Change login email link are visible.",
-    "highlight": "Change login email"
+    "highlight": "Change login email",
+    "steps": [
+      {
+        "clickSelector": "tr:has-text(\"Rina Kartika\") td:nth-child(3)"
+      },
+      {
+        "waitFor": "Employment info"
+      },
+      {
+        "scrollTo": "Bank info"
+      }
+    ]
   },
   {
     "file": "crew-04-profile.png",
     "path": "/hr/crew",
     "description": "Click the row for Rina Kartika to open her profile. Show the top of the page: the name with avatar, the Actions button, the tabs (Crew profile, Attendance, Overtime, Time off, Payroll) and the Employee info and Employment info sections.",
-    "highlight": "Actions"
+    "highlight": "Actions",
+    "steps": [
+      {
+        "clickSelector": "tr:has-text(\"Rina Kartika\") td:nth-child(3)"
+      },
+      {
+        "waitFor": "Employment info"
+      }
+    ]
   }
 ]

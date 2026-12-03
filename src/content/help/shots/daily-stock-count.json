@@ -2,19 +2,82 @@
   {
     "file": "daily-stock-count-01-edit-formula.png",
     "path": "/settings/daily-stock-count",
-    "description": "Click 'Edit' in the page header and wait for the 'Edit daily stock count formula' drawer. It must show the Effective date, the Attributes list with Name and Effect columns (for example Purchase · Add and Waste · Subtract), the 'Add attribute' button and the formula preview.",
-    "highlight": "Add attribute"
+    "description": "Click 'Edit' in the page header and wait for the 'Edit daily stock count formula' drawer. It must show the Effective date, the Attributes list with Name and Effect columns (the demo formula has Purchase · Add, R&D · Subtract and Waste · Subtract), the 'Add attribute' button and the formula preview.",
+    "highlight": "Add attribute",
+    "steps": [
+      {
+        "click": "Edit"
+      },
+      {
+        "waitFor": "Add attribute"
+      }
+    ]
   },
   {
     "file": "daily-stock-count-02-new-daily-count.png",
     "path": "/stock/daily-counts/new",
     "description": "The New daily stock count form with Count date, the Item template field ('Load template' and 'Save as template') and the 'Items to count' table with a few items ticked (Espresso beans, Fresh milk, Cold brew concentrate).",
-    "highlight": "Save as template"
+    "highlight": "Save as template",
+    "steps": [
+      {
+        "clickSelector": "td:has(input[aria-label=\"Select Espresso beans\"]) label"
+      },
+      {
+        "clickSelector": "td:has(input[aria-label=\"Select Fresh milk\"]) label"
+      },
+      {
+        "clickSelector": "td:has(input[aria-label=\"Select Cold brew concentrate\"]) label"
+      },
+      {
+        "waitFor": "3 selected"
+      }
+    ]
   },
   {
     "file": "daily-stock-count-03-counting.png",
     "path": "/stock/daily-counts",
-    "description": "Open a daily count with status Counting (row actions, 'Continue'). Fill Counted qty for a few rows so Variance shows, and type a Reason on one row with a variance. The sticky bar with 'Refresh sold', 'Save draft' and 'Finish counting' must be visible.",
-    "highlight": "Finish counting"
+    "description": "Open the daily count with status Counting (row actions, 'Continue') and hide the submenu so the table fits. Counted qty is filled for Cold brew concentrate so Variance shows, and a Reason is typed for Espresso beans, but the table is wider than the screen: the picture shows Item through Variance and the Reason column is scrolled out of view on the right. The sticky bar with 'Refresh sold', 'Save draft' and 'Finish counting' is visible.",
+    "highlight": "Finish counting",
+    "steps": [
+      {
+        "clickRole": [
+          "button",
+          "Actions for daily stock count"
+        ]
+      },
+      {
+        "click": "Continue"
+      },
+      {
+        "waitFor": "Finish counting"
+      },
+      {
+        "clickRole": [
+          "button",
+          "Hide submenu"
+        ]
+      },
+      {
+        "fill": [
+          "Counted qty for Cold brew concentrate",
+          "4700"
+        ]
+      },
+      {
+        "fill": [
+          "Reason for Espresso beans",
+          "Spilled at the grinder"
+        ]
+      },
+      {
+        "scrollTo": "Showing 6 of 6 items"
+      },
+      {
+        "scrollTo": "Prep item"
+      },
+      {
+        "click": "Progress"
+      }
+    ]
   }
 ]

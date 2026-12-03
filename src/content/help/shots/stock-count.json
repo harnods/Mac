@@ -3,18 +3,63 @@
     "file": "stock-count-01-new-cycle-count.png",
     "path": "/stock/counts/new",
     "description": "The New cycle count page. Tick three or four items (for example Espresso beans, Fresh milk, Palm sugar syrup, Paper cup 12oz) so '4 selected' shows above the table, with the Category and Type filters, the search and the 'Refresh data' button visible.",
-    "highlight": "Save"
+    "highlight": "4 selected",
+    "steps": [
+      {
+        "clickSelector": "td:has(input[aria-label=\"Select Espresso beans\"]) label"
+      },
+      {
+        "clickSelector": "td:has(input[aria-label=\"Select Fresh milk\"]) label"
+      },
+      {
+        "clickSelector": "td:has(input[aria-label=\"Select Palm sugar syrup\"]) label"
+      },
+      {
+        "clickSelector": "td:has(input[aria-label=\"Select Paper cup 12oz\"]) label"
+      },
+      {
+        "waitFor": "4 selected"
+      }
+    ]
   },
   {
     "file": "stock-count-02-counting.png",
     "path": "/stock/counts",
-    "description": "Open a stock count with status Counting (row actions, 'Continue'). Fill Counted qty and In-use qty for a few rows so the Variance column shows numbers. The sticky bar with 'Print stock cards', 'Save draft' and 'Finish counting' must be visible.",
-    "highlight": "Finish counting"
+    "description": "A stock count in status Counting (#10002) opened from the list: the summary, the System qty, Counted qty and In-use qty columns, and the bar with Print stock cards, Save draft and Finish counting. Nothing is saved.",
+    "highlight": "Finish counting",
+    "steps": [
+      {
+        "clickSelector": "tr:has-text(\"#10002\") button"
+      },
+      {
+        "click": "View details"
+      },
+      {
+        "waitFor": "System qty"
+      },
+      {
+        "click": "Continue counting"
+      },
+      {
+        "waitFor": "Finish counting"
+      }
+    ]
   },
   {
     "file": "stock-count-03-completed.png",
     "path": "/stock/counts",
     "description": "Open a stock count with status Completed (click its number). Capture the summary (Status, Created, Started, Finished, Progress) and the table with Item, Category, System qty, Counted qty, Variance, Unit and Note.",
-    "highlight": "Variance"
+    "highlight": "Variance",
+    "steps": [
+      {
+        "clickSelector": "tr:has-text(\"#10001\") button"
+      },
+      {
+        "click": "View details"
+      },
+      {
+        "waitFor": "System qty"
+      }
+    ]
   }
 ]

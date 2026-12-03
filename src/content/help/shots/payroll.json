@@ -3,30 +3,107 @@
     "file": "payroll-01-settings-panel.png",
     "path": "/hr/payroll-settings",
     "description": "The Payroll settings page with the 'Edit payroll settings' drawer open. Click Edit in the title bar and wait for the drawer. Effective date, Cutoff start day (21st), Payday (27th) and the 'Deduct absence from basic salary' toggle (turned on, so the deduction formula box shows) must be visible.",
-    "highlight": "Cutoff start day"
+    "highlight": "Save changes",
+    "steps": [
+      {
+        "click": "Edit"
+      },
+      {
+        "waitFor": "Edit payroll settings"
+      },
+      {
+        "wait": 500
+      }
+    ]
   },
   {
     "file": "payroll-02-new-component.png",
     "path": "/hr/allowances",
     "description": "The Payroll components page with the 'New payroll component' drawer open. Click New payroll component, type 'Late penalty' in Name, choose Type 'Deduction', choose Formula 'Late days' and type 30000 in Amount per unit. The list behind should show 'Meal allowance' and 'Transport allowance'.",
-    "highlight": "Formula"
+    "highlight": "Amount per unit",
+    "steps": [
+      {
+        "click": "New payroll component"
+      },
+      {
+        "wait": 600
+      },
+      {
+        "fill": [
+          "Name",
+          "Late penalty"
+        ]
+      },
+      {
+        "clickSelector": "#pc-type"
+      },
+      {
+        "clickRole": [
+          "option",
+          "Deduction"
+        ]
+      },
+      {
+        "clickSelector": "#pc-formula"
+      },
+      {
+        "clickRole": [
+          "option",
+          "Late days"
+        ]
+      },
+      {
+        "fill": [
+          "Amount per unit",
+          "30000"
+        ]
+      }
+    ]
   },
   {
     "file": "payroll-03-run-preview.png",
     "path": "/hr/payroll",
-    "description": "The Payroll page after clicking Run payroll for the current period: the warning 'Preview' banner, the table with Crew, Present, Absent, Earnings, Deductions and Take home pay for Rina Kartika, Budi Santoso, Sari Dewi and Dimas Pratama, and the 'Re-run preview' and 'Confirm payroll' buttons in the title bar.",
-    "highlight": "Confirm payroll"
+    "description": "The Payroll page for the current period BEFORE Run payroll is pressed (running payroll writes a draft run, so the capture stops short): the month selector and period dates, the info banner 'Preview below', the crew table with Present counts and empty Earnings, Deductions and Take home pay, and the Run payroll button in the title bar. The 'Preview' warning banner and the 'Re-run preview' and 'Confirm payroll' buttons are NOT shown.",
+    "highlight": "Run payroll"
   },
   {
     "file": "payroll-04-payslip-lines.png",
-    "path": "/hr/payroll",
-    "description": "The Payroll page in preview with the first crew row (Rina Kartika) expanded: click the row. 'Earning components' and 'Deduction components' with their lines, details and amounts, and the 'Add component' links must be visible.",
-    "highlight": "Add component"
+    "path": "/hr/payroll?ym=2026-11",
+    "description": "The Payroll page for the confirmed period Nov 2026 (21 Oct to 20 Nov 2026) with the Rina Kartika row expanded: 'Earning components' and 'Deduction components' with their lines, details (for example '1 late day(s) x Rp20.000') and amounts, the 'Add component' links and Total take home pay. It shows the Confirmed banner, not the Preview banner, because the current period has not been run.",
+    "highlight": "Add component",
+    "steps": [
+      {
+        "clickSelector": "tr:has-text(\"Rina Kartika\") td:nth-child(3)"
+      },
+      {
+        "waitFor": "Earning components"
+      },
+      {
+        "scrollTo": "Total take home pay"
+      }
+    ]
   },
   {
     "file": "payroll-05-crew-payslip.png",
     "path": "/hr/crew",
     "description": "A crew detail page on the Payroll tab, after payroll has been confirmed. From the Crew list click Rina Kartika, then click the Payroll tab. The period select, the 'Download PDF' button, the Take home pay, Earnings, Deductions, Present and Overtime figures and the Earnings table must be visible.",
-    "highlight": "Download PDF"
+    "highlight": "Download PDF",
+    "steps": [
+      {
+        "clickSelector": "tr:has-text(\"Rina Kartika\") td:nth-child(3)"
+      },
+      {
+        "waitFor": "Employment info"
+      },
+      {
+        "clickRole": [
+          "tab",
+          "Payroll"
+        ]
+      },
+      {
+        "waitFor": "Download PDF"
+      }
+    ]
   }
 ]

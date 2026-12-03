@@ -2,19 +2,39 @@
   {
     "file": "purchase-requests-01-list.png",
     "path": "/purchasing/requests",
-    "description": "The Purchase requests list with several requests in different statuses (Draft, Pending, Partial, Approved), the Status filter, Column settings and search on the filter bar, and the New purchase request button in the title bar.",
+    "description": "The Purchase requests list with four requests in different statuses (Pending, Rejected, Approved with an 'n/n approved' count), the Status filter, Column settings and search on the filter bar, and the New purchase request button in the title bar.",
     "highlight": "New purchase request"
   },
   {
     "file": "purchase-requests-02-form.png",
     "path": "/purchasing/requests/new",
-    "description": "The New purchase request form. Open the Item field in row 1, tick 'Espresso beans' and 'Fresh milk', click 'Add 2 items', then fill a qty and unit for each row so the 'On hand · Reserved · Available' line shows under both rows. The Note field and the Cancel, Save as draft and Submit request buttons must be visible.",
+    "description": "The New purchase request form with 'Espresso beans' (3 bag) and 'Fresh milk' (12 pack) added through the Item picker, so the 'On hand · Reserved · Available' line shows under both rows, a note typed in the Note field, and the Cancel, Save as draft and Submit request buttons.",
+    "steps": [
+      { "clickSelector": "[aria-label=\"Item, row 1\"]" },
+      { "clickSelector": "label.pxl-checkbox:has-text(\"Espresso beans\")" },
+      { "clickSelector": "label.pxl-checkbox:has-text(\"Fresh milk\")" },
+      { "click": "Add 2 items" },
+      { "clickSelector": "[aria-label=\"Qty, row 1\"]" },
+      { "type": "3" },
+      { "clickSelector": "[aria-label=\"Unit, row 1\"]" },
+      { "clickRole": ["option", "bag"] },
+      { "clickSelector": "[aria-label=\"Qty, row 2\"]" },
+      { "type": "12" },
+      { "clickSelector": "[aria-label=\"Unit, row 2\"]" },
+      { "clickRole": ["option", "pack"] },
+      { "fill": ["Note", "Restock before the weekend"] },
+      { "clickSelector": "h1" }
+    ],
     "highlight": "Submit request"
   },
   {
     "file": "purchase-requests-03-approve-items.png",
     "path": "/purchasing/requests",
-    "description": "Signed in as a user who can approve: click a Pending request row to expand it. The inner table must show the Item, Requested, Available at request, Supplier and Status columns, with 'CV Sumber Kopi' picked as supplier on one item and the Approve and Reject buttons visible.",
+    "description": "The Pending request #10004 expanded on the list. The inner table shows the Item, Requested, Available at request, Supplier and Status columns, with 'CV Sumber Kopi' picked as supplier on each item and the Approve and Reject buttons on every line.",
+    "steps": [
+      { "clickSelector": "[aria-label=\"Show items of #10004\"]" },
+      { "waitFor": "Available at request" }
+    ],
     "highlight": "Approve"
   }
 ]
