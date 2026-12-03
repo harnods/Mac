@@ -20,6 +20,7 @@ import {
   Toggle,
   badgeColor,
   toast,
+  useLocalPagedRows,
 } from "@/pixel";
 import { createClient } from "@/lib/supabase/client";
 import { formatRp, formatDateTime } from "@/lib/format";
@@ -78,6 +79,7 @@ export function PrintStationClient({ stations }: { stations: { code: string; nam
   const [autoChecker, setAutoChecker] = useState(false);
   const [busy, setBusy] = useState(false);
   const [orders, setOrders] = useState<OrderRow[]>([]);
+  const { pageRows: orderRows, pagination: ordersPagination } = useLocalPagedRows(orders);
   const [connected, setConnected] = useState(false);
   // Orders whose auto-print failed (printer was disconnected) — staff must know.
   const [failed, setFailed] = useState<OrderRow[]>([]);
@@ -418,6 +420,7 @@ export function PrintStationClient({ stations }: { stations: { code: string; nam
         {orders.length === 0 ? (
           <EmptyState inline title="Belum ada pesanan" />
         ) : (
+          <div>
           <Table>
             <TableHead>
               <TableRow>
@@ -431,7 +434,7 @@ export function PrintStationClient({ stations }: { stations: { code: string; nam
               </TableRow>
             </TableHead>
             <TableBody>
-              {orders.map((o) => (
+              {orderRows.map((o) => (
                 <TableRow key={o.id}>
                   <TableCell>{o.order_number}</TableCell>
                   <TableCell>{o.table_name_snapshot ?? "—"}</TableCell>
@@ -454,6 +457,8 @@ export function PrintStationClient({ stations }: { stations: { code: string; nam
               ))}
             </TableBody>
           </Table>
+          {ordersPagination}
+          </div>
         )}
       </section>
     </div>

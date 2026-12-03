@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, Text, badgeColor } from "@/pixel";
+import { Badge, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, Text, badgeColor, useLocalPagedRows } from "@/pixel";
 import { Qty } from "@/components/shared/qty";
 import { formatRp } from "@/lib/format";
 import { IngredientDrawerTrigger } from "@/components/inventory/ingredient-drawer";
@@ -29,11 +29,15 @@ export function RecipeIngredientsList({
   /** Cost column is Super-admin only. When false the whole column is dropped. */
   showCost?: boolean;
 }) {
+  // Numbered on the full list, so the numbers carry on across pages.
+  const numbered = rows.map((r, i) => ({ ...r, n: i + 1 }));
+  const { pageRows, pagination } = useLocalPagedRows(numbered);
   if (rows.length === 0) {
     return <Text size="body">No ingredients.</Text>;
   }
 
   return (
+    <div>
     <Table packed>
       <TableHead>
         <TableRow>
@@ -44,9 +48,9 @@ export function RecipeIngredientsList({
         </TableRow>
       </TableHead>
       <TableBody>
-        {rows.map(({ ri, line }, idx) => (
+        {pageRows.map(({ ri, line, n }) => (
           <TableRow key={ri.id}>
-            <TableCell align="right">{idx + 1}</TableCell>
+            <TableCell align="right">{n}</TableCell>
             <TableCell>
               <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
                 {ri.item && !ri.item.deleted_at
@@ -78,5 +82,7 @@ export function RecipeIngredientsList({
         ))}
       </TableBody>
     </Table>
+    {pagination}
+    </div>
   );
 }

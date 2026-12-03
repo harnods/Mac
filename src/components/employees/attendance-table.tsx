@@ -1,6 +1,6 @@
 "use client";
 
-import { Table, TableBody, TableHead, TableHeaderCell, TableRow } from "@/pixel";
+import { Table, TableBody, TableHead, TableHeaderCell, TableRow, useLocalPagedRows } from "@/pixel";
 import { useColumnVisibility, type ColumnDef } from "@/hooks/use-column-visibility";
 import { AttendanceTableRow } from "@/components/employees/attendance-table-row";
 import type { AttendanceFormData } from "@/app/actions/attendance";
@@ -44,8 +44,10 @@ export function AttendanceTable({
   grace?: AttendanceGrace;
 }) {
   const { isVisible } = useColumnVisibility("attendance", ATTENDANCE_COLUMNS);
+  const { pageRows, pagination } = useLocalPagedRows(list);
 
   return (
+    <div>
     <Table>
       <TableHead>
         <TableRow>
@@ -69,7 +71,7 @@ export function AttendanceTable({
         </TableRow>
       </TableHead>
       <TableBody>
-        {list.map((record) => (
+        {pageRows.map((record) => (
           <AttendanceTableRow
             key={record.id}
             record={record}
@@ -97,5 +99,7 @@ export function AttendanceTable({
         ))}
       </TableBody>
     </Table>
+    {pagination}
+    </div>
   );
 }

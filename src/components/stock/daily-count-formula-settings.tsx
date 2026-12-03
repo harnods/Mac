@@ -32,6 +32,7 @@ import {
   Tooltip,
   badgeColor,
   toast,
+  useLocalPagedRows,
 } from "@/pixel";
 import { CircleMinus } from "@/pixel/icons";
 import { formatDate } from "@/lib/format";
@@ -99,6 +100,8 @@ export function DailyCountFormulaSettings({
 
   const current = formulaOn(formulas, today);
   const history = formulaHistory(formulas, today);
+  const newestFirst = [...history].reverse();
+  const { pageRows, pagination } = useLocalPagedRows(newestFirst);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
@@ -161,57 +164,60 @@ export function DailyCountFormulaSettings({
           <Text>No formula yet.</Text>
         )
       ) : (
-        <Table packed="beforeLast">
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell>Effective date</TableHeaderCell>
-              <TableHeaderCell>Formula</TableHeaderCell>
-              <TableHeaderCell>Status</TableHeaderCell>
-              <TableHeaderCell aria-label="Actions" />
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {[...history].reverse().map((row) => {
-              const f = row.formula as FormulaWithUse;
-              return (
-                <TableRow key={f.id}>
-                  <TableCell className="pxl-datatable__td--nowrap">
-                    {row.end ? `${formatDate(row.start)} – ${formatDate(row.end)}` : `From ${formatDate(row.start)}`}
-                  </TableCell>
-                  <TableCell>{formulaText(f.attributes)}</TableCell>
-                  <TableCell>
-                    {row.active ? (
-                      <Badge color={badgeColor("active")}>Active</Badge>
-                    ) : row.start > today ? (
-                      <Badge color={badgeColor("draft")}>Scheduled</Badge>
-                    ) : (
-                      <Badge color={badgeColor("inactive")}>Inactive</Badge>
-                    )}
-                  </TableCell>
-                  <TableCell align="right">
-                    {/* Only a version no count uses (and not the only one) can be deleted. */}
-                    {canEdit && f.usedBy === 0 && formulas.length > 1 && (
-                      <RowActions
-                        label="Actions for formula"
-                        groups={[
-                          [
-                            {
-                              label: "Delete",
-                              onClick: () => {
-                                setDeleteError(null);
-                                setToDelete(f);
+        <div>
+          <Table packed="beforeLast">
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell>Effective date</TableHeaderCell>
+                <TableHeaderCell>Formula</TableHeaderCell>
+                <TableHeaderCell>Status</TableHeaderCell>
+                <TableHeaderCell aria-label="Actions" />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {pageRows.map((row) => {
+                const f = row.formula as FormulaWithUse;
+                return (
+                  <TableRow key={f.id}>
+                    <TableCell className="pxl-datatable__td--nowrap">
+                      {row.end ? `${formatDate(row.start)} – ${formatDate(row.end)}` : `From ${formatDate(row.start)}`}
+                    </TableCell>
+                    <TableCell>{formulaText(f.attributes)}</TableCell>
+                    <TableCell>
+                      {row.active ? (
+                        <Badge color={badgeColor("active")}>Active</Badge>
+                      ) : row.start > today ? (
+                        <Badge color={badgeColor("draft")}>Scheduled</Badge>
+                      ) : (
+                        <Badge color={badgeColor("inactive")}>Inactive</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell align="right">
+                      {/* Only a version no count uses (and not the only one) can be deleted. */}
+                      {canEdit && f.usedBy === 0 && formulas.length > 1 && (
+                        <RowActions
+                          label="Actions for formula"
+                          groups={[
+                            [
+                              {
+                                label: "Delete",
+                                onClick: () => {
+                                  setDeleteError(null);
+                                  setToDelete(f);
+                                },
                               },
-                            },
-                          ],
-                        ]}
-                      />
-                    )}
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+                            ],
+                          ]}
+                        />
+                      )}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+          {pagination}
+        </div>
       )}
 
       <DeleteConfirmModal

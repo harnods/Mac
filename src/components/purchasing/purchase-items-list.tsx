@@ -13,6 +13,7 @@ import {
   TableRow,
   Text,
   badgeColor,
+  useLocalPagedRows,
 } from "@/pixel";
 import { Qty } from "@/components/shared/qty";
 import { formatNum, formatQtyAuto } from "@/lib/units";
@@ -36,6 +37,7 @@ type PurchaseItem = {
 export function PurchaseItemsList({ items, showCost = true }: { items: PurchaseItem[]; showCost?: boolean }) {
   const [q, setQ] = useState("");
   const filtered = items.filter((pi) => (pi.item?.name ?? "").toLowerCase().includes(q.toLowerCase()));
+  const { pageRows, pagination } = useLocalPagedRows(filtered);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
@@ -56,65 +58,68 @@ export function PurchaseItemsList({ items, showCost = true }: { items: PurchaseI
           description="Try another search."
         />
       ) : (
-        <Table packed>
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell align="right">No.</TableHeaderCell>
-              <TableHeaderCell>Item</TableHeaderCell>
-              <TableHeaderCell align="right">Requested</TableHeaderCell>
-              <TableHeaderCell align="right">Purchased</TableHeaderCell>
-              {showCost && <TableHeaderCell align="right">Cost</TableHeaderCell>}
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {filtered.map((pi, idx) => {
-              const perUnit =
-                pi.cost_per_unit != null
-                  ? pi.cost_per_unit
-                  : pi.cost_total != null && pi.qty_purchased > 0
-                    ? pi.cost_total / pi.qty_purchased
-                    : null;
-              const costDisplay =
-                pi.cost_total != null
-                  ? `Rp${formatNum(pi.cost_total)} / ${formatQtyAuto(pi.qty_purchased, pi.unit)}`
-                  : pi.cost_per_unit != null
-                    ? `Rp${formatNum(pi.cost_per_unit)}/${pi.unit}`
-                    : null;
-              return (
-                <TableRow key={pi.id}>
-                  <TableCell align="right">{idx + 1}</TableCell>
-                  <TableCell>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
-                      {pi.item?.name ?? "—"}
-                      {pi.item?.deleted_at && <Badge color={badgeColor("deleted")}>Deleted</Badge>}
-                    </span>
-                    {pi.row_note && (
-                      <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
-                        Note: {pi.row_note}
-                      </Text>
-                    )}
-                  </TableCell>
-                  <TableCell align="right" className="pxl-datatable__td--nowrap">
-                    {pi.qty_requested != null ? <Qty value={pi.qty_requested} unit={pi.requested_unit ?? pi.unit} /> : "—"}
-                  </TableCell>
-                  <TableCell align="right" className="pxl-datatable__td--nowrap">
-                    <Qty value={pi.qty_purchased} unit={pi.unit} />
-                  </TableCell>
-                  {showCost && (
-                    <TableCell align="right" className="pxl-datatable__td--nowrap">
-                      <Text as="span">{costDisplay ?? "—"}</Text>
-                      {pi.cost_total != null && perUnit != null && (
+        <div>
+          <Table packed>
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell align="right">No.</TableHeaderCell>
+                <TableHeaderCell>Item</TableHeaderCell>
+                <TableHeaderCell align="right">Requested</TableHeaderCell>
+                <TableHeaderCell align="right">Purchased</TableHeaderCell>
+                {showCost && <TableHeaderCell align="right">Cost</TableHeaderCell>}
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {pageRows.map((pi) => {
+                const perUnit =
+                  pi.cost_per_unit != null
+                    ? pi.cost_per_unit
+                    : pi.cost_total != null && pi.qty_purchased > 0
+                      ? pi.cost_total / pi.qty_purchased
+                      : null;
+                const costDisplay =
+                  pi.cost_total != null
+                    ? `Rp${formatNum(pi.cost_total)} / ${formatQtyAuto(pi.qty_purchased, pi.unit)}`
+                    : pi.cost_per_unit != null
+                      ? `Rp${formatNum(pi.cost_per_unit)}/${pi.unit}`
+                      : null;
+                return (
+                  <TableRow key={pi.id}>
+                    <TableCell align="right">{filtered.indexOf(pi) + 1}</TableCell>
+                    <TableCell>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                        {pi.item?.name ?? "—"}
+                        {pi.item?.deleted_at && <Badge color={badgeColor("deleted")}>Deleted</Badge>}
+                      </span>
+                      {pi.row_note && (
                         <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
-                          Rp{formatNum(perUnit)}/{pi.unit}
+                          Note: {pi.row_note}
                         </Text>
                       )}
                     </TableCell>
-                  )}
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+                    <TableCell align="right" className="pxl-datatable__td--nowrap">
+                      {pi.qty_requested != null ? <Qty value={pi.qty_requested} unit={pi.requested_unit ?? pi.unit} /> : "—"}
+                    </TableCell>
+                    <TableCell align="right" className="pxl-datatable__td--nowrap">
+                      <Qty value={pi.qty_purchased} unit={pi.unit} />
+                    </TableCell>
+                    {showCost && (
+                      <TableCell align="right" className="pxl-datatable__td--nowrap">
+                        <Text as="span">{costDisplay ?? "—"}</Text>
+                        {pi.cost_total != null && perUnit != null && (
+                          <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+                            Rp{formatNum(perUnit)}/{pi.unit}
+                          </Text>
+                        )}
+                      </TableCell>
+                    )}
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+          {pagination}
+        </div>
       )}
       <Text size="body-small" style={{ color: "var(--mp-colors-text-secondary)" }}>
         Showing {filtered.length} of {items.length} items

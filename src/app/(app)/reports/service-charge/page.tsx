@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { PagedTable } from "@/components/shared/paged-table";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
@@ -7,8 +8,6 @@ import {
   DetailSection,
   EmptyState,
   Page,
-  Table,
-  TableBody,
   TableCell,
   TableHead,
   TableHeaderCell,
@@ -98,24 +97,25 @@ export default async function ServiceChargeReportPage({
           {days.length === 0 ? (
             <EmptyState inline title="No sales in this range" description="Try another date range." />
           ) : (
-            <Table packed>
-              <TableHead>
-                <TableRow>
-                  <TableHeaderCell>Date</TableHeaderCell>
-                  <TableHeaderCell align="right">Entries</TableHeaderCell>
-                  <TableHeaderCell align="right">Service charge</TableHeaderCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {days.map(([date, d]) => (
+            <PagedTable
+              packed
+              head={
+                <TableHead>
+                  <TableRow>
+                    <TableHeaderCell>Date</TableHeaderCell>
+                    <TableHeaderCell align="right">Entries</TableHeaderCell>
+                    <TableHeaderCell align="right">Service charge</TableHeaderCell>
+                  </TableRow>
+                </TableHead>
+              }
+              rows={days.map(([date, d]) => (
                   <TableRow key={date}>
                     <TableCell className="pxl-datatable__td--nowrap">{formatDate(date)}</TableCell>
                     <TableCell align="right">{d.entries}</TableCell>
                     <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(d.sc)}</TableCell>
                   </TableRow>
                 ))}
-              </TableBody>
-            </Table>
+            />
           )}
         </DetailSection>
       </DetailBody>

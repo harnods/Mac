@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { PagedTable } from "@/components/shared/paged-table";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P, canViewCost } from "@/lib/permissions";
@@ -187,16 +188,17 @@ export default async function SalesReportPage({
     ingredientUsage.length === 0 ? (
       <EmptyState inline title="No sales in this range" description="Try another date range." />
     ) : (
-      <Table>
-        <TableHead>
-          <TableRow>
-            <TableHeaderCell>Ingredient / prep item</TableHeaderCell>
-            <TableHeaderCell align="right">Qty used</TableHeaderCell>
-            {viewCost && <TableHeaderCell align="right">Est. cost</TableHeaderCell>}
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {ingredientUsage.map((u) => (
+      <PagedTable
+        head={
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>Ingredient / prep item</TableHeaderCell>
+              <TableHeaderCell align="right">Qty used</TableHeaderCell>
+              {viewCost && <TableHeaderCell align="right">Est. cost</TableHeaderCell>}
+            </TableRow>
+          </TableHead>
+        }
+        rows={ingredientUsage.map((u) => (
             <TableRow key={u.name}>
               <TableCell>{u.name}</TableCell>
               <TableCell align="right" className="pxl-datatable__td--nowrap">
@@ -209,8 +211,7 @@ export default async function SalesReportPage({
               )}
             </TableRow>
           ))}
-        </TableBody>
-      </Table>
+      />
     );
 
   return (

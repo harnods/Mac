@@ -14,6 +14,7 @@ import {
   Tabs,
   Tag,
   badgeColor,
+  useLocalPagedRows,
 } from "@/pixel";
 import { componentHistory, activeVersion, FORMULA_BASIS_LABEL } from "@/lib/payroll-component";
 import { formatDate, formatRp } from "@/lib/format";
@@ -34,6 +35,8 @@ export function PayrollComponentDetail({
 
   const current = activeVersion(versions, today);
   const history = componentHistory(versions, today);
+  const newestFirst = [...history].reverse();
+  const { pageRows, pagination } = useLocalPagedRows(newestFirst);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
@@ -64,35 +67,38 @@ export function PayrollComponentDetail({
           ]}
         />
       ) : (
-        <Table packed>
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell>Effective date</TableHeaderCell>
-              <TableHeaderCell>Status</TableHeaderCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {history.length === 0 && (
+        <div>
+          <Table packed>
+            <TableHead>
               <TableRow>
-                <TableCell colSpan={2}>No history yet.</TableCell>
+                <TableHeaderCell>Effective date</TableHeaderCell>
+                <TableHeaderCell>Status</TableHeaderCell>
               </TableRow>
-            )}
-            {[...history].reverse().map((row) => (
-              <TableRow key={row.version.id}>
-                <TableCell className="pxl-datatable__td--nowrap">
-                  {row.end ? `${formatDate(row.start)} – ${formatDate(row.end)}` : formatDate(row.start)}
-                </TableCell>
-                <TableCell>
-                  {row.active ? (
-                    <Badge color={badgeColor("active")}>Active</Badge>
-                  ) : (
-                    <Badge color={badgeColor("inactive")}>Inactive</Badge>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHead>
+            <TableBody>
+              {history.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={2}>No history yet.</TableCell>
+                </TableRow>
+              )}
+              {pageRows.map((row) => (
+                <TableRow key={row.version.id}>
+                  <TableCell className="pxl-datatable__td--nowrap">
+                    {row.end ? `${formatDate(row.start)} – ${formatDate(row.end)}` : formatDate(row.start)}
+                  </TableCell>
+                  <TableCell>
+                    {row.active ? (
+                      <Badge color={badgeColor("active")}>Active</Badge>
+                    ) : (
+                      <Badge color={badgeColor("inactive")}>Inactive</Badge>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {pagination}
+        </div>
       )}
     </div>
   );

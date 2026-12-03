@@ -17,6 +17,7 @@ import {
   Text,
   TextLink,
   toast,
+  useLocalPagedRows,
 } from "@/pixel";
 import { AddSupplierDialog, type SupplierOption } from "@/components/purchasing/add-supplier-dialog";
 import { removeItemSupplier, setPrimaryItemSupplier } from "@/app/actions/item-suppliers";
@@ -54,6 +55,8 @@ export function ItemSuppliersPanel({
   const [removeError, setRemoveError] = useState<string | null>(null);
 
   const filtered = rows.filter((r) => r.name.toLowerCase().includes(q.trim().toLowerCase()));
+
+  const { pageRows, pagination } = useLocalPagedRows(filtered);
 
   function makePrimary(row: ItemSupplierRow) {
     start(async () => {
@@ -108,81 +111,84 @@ export function ItemSuppliersPanel({
       ) : filtered.length === 0 ? (
         <DetailTableEmpty>No suppliers match your search.</DetailTableEmpty>
       ) : (
-        <Table packed="beforeLast">
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell>Supplier</TableHeaderCell>
-              <TableHeaderCell>PIC</TableHeaderCell>
-              <TableHeaderCell>Last updated</TableHeaderCell>
-              <TableHeaderCell aria-label="Actions" />
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {filtered.map((r) => {
-              const href = `/purchasing/suppliers/${r.supplierId}`;
-              return (
-                <TableRow key={r.supplierId} interactive onClick={() => router.push(href)}>
-                  <TableCell>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
-                      <Button variant="textLink" href={href} onClick={(e: React.MouseEvent) => e.stopPropagation()}>
-                        {r.name}
-                      </Button>
-                      {r.isPrimary && <Tag size="sm">Primary</Tag>}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    {r.pic ? (
-                      <>
-                        <Text as="span" size="body" style={{ display: "block" }}>
-                          {r.pic.name}
-                        </Text>
-                        {r.pic.whatsapp && (
-                          <TextLink
-                            className="pxl-datatable__sub"
-                            href={waLink(r.pic.whatsapp)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            {r.pic.whatsapp}
-                          </TextLink>
-                        )}
-                      </>
-                    ) : (
-                      "—"
-                    )}
-                  </TableCell>
-                  <TableCell className="pxl-datatable__td--nowrap">
-                    <Text as="span" size="body" style={{ display: "block" }}>
-                      {formatDate(r.updatedAt)}
-                    </Text>
-                    {r.updaterLabel && (
-                      <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
-                        {r.updaterLabel}
+        <div>
+          <Table packed="beforeLast">
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell>Supplier</TableHeaderCell>
+                <TableHeaderCell>PIC</TableHeaderCell>
+                <TableHeaderCell>Last updated</TableHeaderCell>
+                <TableHeaderCell aria-label="Actions" />
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {pageRows.map((r) => {
+                const href = `/purchasing/suppliers/${r.supplierId}`;
+                return (
+                  <TableRow key={r.supplierId} interactive onClick={() => router.push(href)}>
+                    <TableCell>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                        <Button variant="textLink" href={href} onClick={(e: React.MouseEvent) => e.stopPropagation()}>
+                          {r.name}
+                        </Button>
+                        {r.isPrimary && <Tag size="sm">Primary</Tag>}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      {r.pic ? (
+                        <>
+                          <Text as="span" size="body" style={{ display: "block" }}>
+                            {r.pic.name}
+                          </Text>
+                          {r.pic.whatsapp && (
+                            <TextLink
+                              className="pxl-datatable__sub"
+                              href={waLink(r.pic.whatsapp)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              {r.pic.whatsapp}
+                            </TextLink>
+                          )}
+                        </>
+                      ) : (
+                        "—"
+                      )}
+                    </TableCell>
+                    <TableCell className="pxl-datatable__td--nowrap">
+                      <Text as="span" size="body" style={{ display: "block" }}>
+                        {formatDate(r.updatedAt)}
                       </Text>
-                    )}
-                  </TableCell>
-                  <TableCell align="right">
-                    <RowActions
-                      label={`Actions for ${r.name}`}
-                      groups={[
-                        [
-                          { label: "View details", href },
-                          {
-                            label: "Set as primary",
-                            onClick: () => makePrimary(r),
-                            hidden: !canEdit || r.isPrimary || pending,
-                          },
-                        ],
-                        [{ label: "Remove", onClick: () => setRemoving(r), hidden: !canEdit }],
-                      ]}
-                    />
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+                      {r.updaterLabel && (
+                        <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+                          {r.updaterLabel}
+                        </Text>
+                      )}
+                    </TableCell>
+                    <TableCell align="right">
+                      <RowActions
+                        label={`Actions for ${r.name}`}
+                        groups={[
+                          [
+                            { label: "View details", href },
+                            {
+                              label: "Set as primary",
+                              onClick: () => makePrimary(r),
+                              hidden: !canEdit || r.isPrimary || pending,
+                            },
+                          ],
+                          [{ label: "Remove", onClick: () => setRemoving(r), hidden: !canEdit }],
+                        ]}
+                      />
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+          {pagination}
+        </div>
       )}
 
       {canEdit && (

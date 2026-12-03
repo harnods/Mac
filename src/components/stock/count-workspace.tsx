@@ -19,6 +19,7 @@ import {
   Text,
   Textarea,
   toast,
+  useProgressiveRows,
 } from "@/pixel";
 import { formatDateTime } from "@/lib/format";
 import { convert, convertToItemUnit, formatNum, parseDecimal, unitOptionsForItem } from "@/lib/units";
@@ -244,6 +245,7 @@ export function CountWorkspace({ count, items, canEdit, viewOnly = false, summar
   const missingCount = rows.some((row) => row.qty_counted_text.trim() === "");
   const countedRows = rows.filter((row) => row.qty_counted_text.trim() !== "").length;
   const visibleRows = rows.filter((row) => (row.item?.name ?? "").toLowerCase().includes(q.toLowerCase()));
+  const { visibleRows: pageRows, footer: pagination } = useProgressiveRows(visibleRows, { noun: "items" });
 
   const totals = useMemo(() => {
     let positive = 0;
@@ -370,100 +372,103 @@ export function CountWorkspace({ count, items, canEdit, viewOnly = false, summar
             No matching items.
           </Text>
         ) : (
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableHeaderCell>Item</TableHeaderCell>
-                <TableHeaderCell align="right">System qty</TableHeaderCell>
-                <TableHeaderCell>Counted qty</TableHeaderCell>
-                <TableHeaderCell>In-use qty</TableHeaderCell>
-                <TableHeaderCell align="right">Variance</TableHeaderCell>
-                <TableHeaderCell>Note</TableHeaderCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {visibleRows.map((row) => {
-                const units = unitOptions(row);
-                const systemQty = systemQtyForSelectedUnit(row);
-                const counted = row.qty_counted_text.trim() === "" ? null : parseDecimal(row.qty_counted_text);
-                const variance = counted != null && Number.isFinite(counted) ? counted - systemQty : null;
-                const name = row.item?.name ?? "Deleted item";
-                const missing = showMissing && counted == null;
+          <div>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableHeaderCell>Item</TableHeaderCell>
+                  <TableHeaderCell align="right">System qty</TableHeaderCell>
+                  <TableHeaderCell>Counted qty</TableHeaderCell>
+                  <TableHeaderCell>In-use qty</TableHeaderCell>
+                  <TableHeaderCell align="right">Variance</TableHeaderCell>
+                  <TableHeaderCell>Note</TableHeaderCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {pageRows.map((row) => {
+                  const units = unitOptions(row);
+                  const systemQty = systemQtyForSelectedUnit(row);
+                  const counted = row.qty_counted_text.trim() === "" ? null : parseDecimal(row.qty_counted_text);
+                  const variance = counted != null && Number.isFinite(counted) ? counted - systemQty : null;
+                  const name = row.item?.name ?? "Deleted item";
+                  const missing = showMissing && counted == null;
 
-                return (
-                  <TableRow key={row.id}>
-                    <TableCell>
-                      <span style={{ display: "block" }}>{name}</span>
-                      {row.item?.brand && <SubLine>{row.item.brand}</SubLine>}
-                    </TableCell>
-                    <TableCell align="right" className="pxl-datatable__td--nowrap pxl-datatable__td--field-align">
-                      <Qty value={systemQty} unit={row.unit} auto={false} />
-                    </TableCell>
-                    <TableCell>
-                      <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
-                        <div style={{ flex: 1, minWidth: "var(--mp-sizes-56)" }}>
-                          <QuantityCalculatorInput
-                            aria-label={`Counted qty for ${name}`}
-                            value={row.unopened_qty_text}
-                            onValueChange={(value) => updateSplit(row.item_id, { unopened_qty_text: value })}
-                            disabled={!canInput}
-                            isInvalid={missing}
+                  return (
+                    <TableRow key={row.id}>
+                      <TableCell>
+                        <span style={{ display: "block" }}>{name}</span>
+                        {row.item?.brand && <SubLine>{row.item.brand}</SubLine>}
+                      </TableCell>
+                      <TableCell align="right" className="pxl-datatable__td--nowrap pxl-datatable__td--field-align">
+                        <Qty value={systemQty} unit={row.unit} auto={false} />
+                      </TableCell>
+                      <TableCell>
+                        <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                          <div style={{ flex: 1, minWidth: "var(--mp-sizes-56)" }}>
+                            <QuantityCalculatorInput
+                              aria-label={`Counted qty for ${name}`}
+                              value={row.unopened_qty_text}
+                              onValueChange={(value) => updateSplit(row.item_id, { unopened_qty_text: value })}
+                              disabled={!canInput}
+                              isInvalid={missing}
+                            />
+                          </div>
+                          <UnitField
+                            units={units}
+                            value={row.unopened_unit}
+                            canPick={canInput}
+                            label={`Counted unit for ${name}`}
+                            onChange={(unit) => updateSplit(row.item_id, { unopened_unit: unit })}
                           />
                         </div>
-                        <UnitField
-                          units={units}
-                          value={row.unopened_unit}
-                          canPick={canInput}
-                          label={`Counted unit for ${name}`}
-                          onChange={(unit) => updateSplit(row.item_id, { unopened_unit: unit })}
-                        />
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
-                        <div style={{ flex: 1, minWidth: "var(--mp-sizes-56)" }}>
-                          <QuantityCalculatorInput
-                            aria-label={`In-use qty for ${name}`}
-                            value={row.in_use_qty_text}
-                            onValueChange={(value) => updateSplit(row.item_id, { in_use_qty_text: value })}
-                            disabled={!canInput}
-                            isInvalid={missing}
+                      </TableCell>
+                      <TableCell>
+                        <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                          <div style={{ flex: 1, minWidth: "var(--mp-sizes-56)" }}>
+                            <QuantityCalculatorInput
+                              aria-label={`In-use qty for ${name}`}
+                              value={row.in_use_qty_text}
+                              onValueChange={(value) => updateSplit(row.item_id, { in_use_qty_text: value })}
+                              disabled={!canInput}
+                              isInvalid={missing}
+                            />
+                          </div>
+                          <UnitField
+                            units={units}
+                            value={row.in_use_unit}
+                            canPick={canInput}
+                            label={`In-use unit for ${name}`}
+                            onChange={(unit) => updateSplit(row.item_id, { in_use_unit: unit })}
                           />
                         </div>
-                        <UnitField
-                          units={units}
-                          value={row.in_use_unit}
-                          canPick={canInput}
-                          label={`In-use unit for ${name}`}
-                          onChange={(unit) => updateSplit(row.item_id, { in_use_unit: unit })}
-                        />
-                      </div>
-                    </TableCell>
-                    <TableCell align="right" className="pxl-datatable__td--nowrap pxl-datatable__td--field-align">
-                      {variance == null ? (
-                        <Muted>—</Muted>
-                      ) : (
-                        <SignedText value={variance}>{formatNum(variance)}</SignedText>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div style={{ minWidth: "var(--mp-sizes-56)" }}>
-                        <Textarea
-                          aria-label={`Note for ${name}`}
-                          value={row.note_text}
-                          onChange={(e) => updateRow(row.item_id, { note_text: e.target.value })}
-                          disabled={!canInput}
-                          maxLength={300}
-                          rows={1}
-                          isFullWidth
-                        />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+                      </TableCell>
+                      <TableCell align="right" className="pxl-datatable__td--nowrap pxl-datatable__td--field-align">
+                        {variance == null ? (
+                          <Muted>—</Muted>
+                        ) : (
+                          <SignedText value={variance}>{formatNum(variance)}</SignedText>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <div style={{ minWidth: "var(--mp-sizes-56)" }}>
+                          <Textarea
+                            aria-label={`Note for ${name}`}
+                            value={row.note_text}
+                            onChange={(e) => updateRow(row.item_id, { note_text: e.target.value })}
+                            disabled={!canInput}
+                            maxLength={300}
+                            rows={1}
+                            isFullWidth
+                          />
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+            {pagination}
+          </div>
         )}
       </DetailSection>
 

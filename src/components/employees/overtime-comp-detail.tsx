@@ -15,6 +15,7 @@ import {
   TableRow,
   Tabs,
   badgeColor,
+  useLocalPagedRows,
 } from "@/pixel";
 import { overtimeHistory, activeOvertimeVersion, overtimeCapLabel } from "@/lib/overtime";
 import { formatRp, formatDate } from "@/lib/format";
@@ -37,6 +38,8 @@ export function OvertimeCompDetail({
   const [tab, setTab] = useState<Tab>("details");
   const current = activeOvertimeVersion(versions, today);
   const history = overtimeHistory(versions, today);
+  const newestFirst = [...history].reverse();
+  const { pageRows, pagination } = useLocalPagedRows(newestFirst);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
@@ -69,41 +72,44 @@ export function OvertimeCompDetail({
           </DetailSection>
         </DetailBody>
       ) : (
-        <Table packed>
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell>Effective date</TableHeaderCell>
-              <TableHeaderCell align="right">Amount</TableHeaderCell>
-              <TableHeaderCell>Max overtime</TableHeaderCell>
-              <TableHeaderCell>Status</TableHeaderCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {history.length === 0 && (
+        <div>
+          <Table packed>
+            <TableHead>
               <TableRow>
-                <TableCell colSpan={4}>No history yet.</TableCell>
+                <TableHeaderCell>Effective date</TableHeaderCell>
+                <TableHeaderCell align="right">Amount</TableHeaderCell>
+                <TableHeaderCell>Max overtime</TableHeaderCell>
+                <TableHeaderCell>Status</TableHeaderCell>
               </TableRow>
-            )}
-            {[...history].reverse().map((row) => (
-              <TableRow key={row.version.id}>
-                <TableCell className="pxl-datatable__td--nowrap">
-                  {row.end ? `${formatDate(row.start)} – ${formatDate(row.end)}` : formatDate(row.start)}
-                </TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">
-                  {formatRp(row.version.amount_per_hour)} /hour
-                </TableCell>
-                <TableCell>{overtimeCapLabel(row.version)}</TableCell>
-                <TableCell>
-                  {row.active ? (
-                    <Badge color={badgeColor("active")}>Active</Badge>
-                  ) : (
-                    <Badge color={badgeColor("inactive")}>Inactive</Badge>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHead>
+            <TableBody>
+              {history.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={4}>No history yet.</TableCell>
+                </TableRow>
+              )}
+              {pageRows.map((row) => (
+                <TableRow key={row.version.id}>
+                  <TableCell className="pxl-datatable__td--nowrap">
+                    {row.end ? `${formatDate(row.start)} – ${formatDate(row.end)}` : formatDate(row.start)}
+                  </TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    {formatRp(row.version.amount_per_hour)} /hour
+                  </TableCell>
+                  <TableCell>{overtimeCapLabel(row.version)}</TableCell>
+                  <TableCell>
+                    {row.active ? (
+                      <Badge color={badgeColor("active")}>Active</Badge>
+                    ) : (
+                      <Badge color={badgeColor("inactive")}>Inactive</Badge>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {pagination}
+        </div>
       )}
     </div>
   );

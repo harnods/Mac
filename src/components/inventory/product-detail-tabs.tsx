@@ -11,7 +11,7 @@ import {
   TableRow,
   Tabs,
   TextLink,
-  usePagedRows,
+  useLocalPagedRows,
 } from "@/pixel";
 import { Stat } from "@/components/shared/stat";
 import { formatDate, formatDateTime, formatId, formatRp } from "@/lib/format";
@@ -84,7 +84,7 @@ function daysAgo(iso: string, days: number) {
 
 /** How much of the product was sold, then each sales entry it was on. */
 function ProductSales({ rows, today }: { rows: ProductSaleRow[]; today: string }) {
-  const { pageRows, pagination } = usePagedRows(rows);
+  const { pageRows, pagination } = useLocalPagedRows(rows);
   if (rows.length === 0) {
     return <EmptyState inline title="No sales yet" description="Sales entries with this product will appear here." />;
   }
@@ -173,7 +173,7 @@ function show(field: string, value: unknown, names: Record<string, string>): str
 
 /** The item's changelog: who created or changed it, and what changed (field: old → new). */
 export function ItemChangelog({ logs, names }: { logs: ItemLogRow[]; names: Record<string, string> }) {
-  const { pageRows, pagination } = usePagedRows(logs);
+  const { pageRows, pagination } = useLocalPagedRows(logs);
   if (logs.length === 0) {
     return <EmptyState inline title="No changes yet" description="Changes to this item will appear here." />;
   }

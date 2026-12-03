@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { PagedTable } from "@/components/shared/paged-table";
 import { Suspense } from "react";
 import {
   ContentList,
@@ -162,18 +163,19 @@ export default async function TurnoverReportPage({
           {leavers.length === 0 ? (
             <EmptyState inline title={`No leavers in ${year}`} />
           ) : (
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableHeaderCell>Name</TableHeaderCell>
-                  <TableHeaderCell>Department</TableHeaderCell>
-                  <TableHeaderCell>Join date</TableHeaderCell>
-                  <TableHeaderCell>Last day</TableHeaderCell>
-                  <TableHeaderCell>Tenure</TableHeaderCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {leavers.map((e) => (
+            <PagedTable
+              head={
+                <TableHead>
+                  <TableRow>
+                    <TableHeaderCell>Name</TableHeaderCell>
+                    <TableHeaderCell>Department</TableHeaderCell>
+                    <TableHeaderCell>Join date</TableHeaderCell>
+                    <TableHeaderCell>Last day</TableHeaderCell>
+                    <TableHeaderCell>Tenure</TableHeaderCell>
+                  </TableRow>
+                </TableHead>
+              }
+              rows={leavers.map((e) => (
                   <TableRow key={e.id}>
                     <TableCell className="pxl-datatable__td--nowrap">
                       <CrewName id={e.id} name={e.name} />
@@ -188,8 +190,7 @@ export default async function TurnoverReportPage({
                     <TableCell>{e.join_date && e.leave_date ? durationSince(e.join_date, e.leave_date) : "—"}</TableCell>
                   </TableRow>
                 ))}
-              </TableBody>
-            </Table>
+            />
           )}
         </DetailSection>
       </DetailBody>

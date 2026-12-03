@@ -14,6 +14,7 @@ import {
   Tabs,
   Text,
   badgeColor,
+  useLocalPagedRows,
 } from "@/pixel";
 import { settingsHistory, activeSettingsVersion, ordinal } from "@/lib/payroll-settings";
 import { formatDate } from "@/lib/format";
@@ -51,6 +52,8 @@ export function PayrollSettingsDetail({
 
   const current = activeSettingsVersion(versions, today);
   const history = settingsHistory(versions, today);
+  const newestFirst = [...history].reverse();
+  const { pageRows, pagination } = useLocalPagedRows(newestFirst);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
@@ -111,43 +114,46 @@ export function PayrollSettingsDetail({
           ]}
         />
       ) : (
-        <Table packed>
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell>Effective date</TableHeaderCell>
-              <TableHeaderCell>Cutoff start day</TableHeaderCell>
-              <TableHeaderCell>Payday</TableHeaderCell>
-              <TableHeaderCell>Absence deduction</TableHeaderCell>
-              <TableHeaderCell>Status</TableHeaderCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {history.length === 0 && (
+        <div>
+          <Table packed>
+            <TableHead>
               <TableRow>
-                <TableCell colSpan={5}>No settings saved yet.</TableCell>
+                <TableHeaderCell>Effective date</TableHeaderCell>
+                <TableHeaderCell>Cutoff start day</TableHeaderCell>
+                <TableHeaderCell>Payday</TableHeaderCell>
+                <TableHeaderCell>Absence deduction</TableHeaderCell>
+                <TableHeaderCell>Status</TableHeaderCell>
               </TableRow>
-            )}
-            {[...history].reverse().map((row) => (
-              <TableRow key={row.version.id}>
-                <TableCell className="pxl-datatable__td--nowrap">
-                  {row.end ? `${formatDate(row.start)} – ${formatDate(row.end)}` : formatDate(row.start)}
-                </TableCell>
-                <TableCell>
-                  {ordinal(row.version.cutoff_start_day)}
-                </TableCell>
-                <TableCell>{ordinal(row.version.payday)}</TableCell>
-                <TableCell>{row.version.deduct_absence_from_salary ? "On" : "Off"}</TableCell>
-                <TableCell>
-                  {row.active ? (
-                    <Badge color={badgeColor("active")}>Active</Badge>
-                  ) : (
-                    <Badge color={badgeColor("inactive")}>Inactive</Badge>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHead>
+            <TableBody>
+              {history.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={5}>No settings saved yet.</TableCell>
+                </TableRow>
+              )}
+              {pageRows.map((row) => (
+                <TableRow key={row.version.id}>
+                  <TableCell className="pxl-datatable__td--nowrap">
+                    {row.end ? `${formatDate(row.start)} – ${formatDate(row.end)}` : formatDate(row.start)}
+                  </TableCell>
+                  <TableCell>
+                    {ordinal(row.version.cutoff_start_day)}
+                  </TableCell>
+                  <TableCell>{ordinal(row.version.payday)}</TableCell>
+                  <TableCell>{row.version.deduct_absence_from_salary ? "On" : "Off"}</TableCell>
+                  <TableCell>
+                    {row.active ? (
+                      <Badge color={badgeColor("active")}>Active</Badge>
+                    ) : (
+                      <Badge color={badgeColor("inactive")}>Inactive</Badge>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {pagination}
+        </div>
       )}
     </div>
   );

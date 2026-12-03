@@ -11,6 +11,7 @@ import {
   TableHeaderCell,
   TableRow,
   Text,
+  useLocalPagedRows,
 } from "@/pixel";
 import { Qty } from "@/components/shared/qty";
 
@@ -28,6 +29,7 @@ type SalesEntryItem = {
 export function SalesEntryItemsTable({ items }: { items: SalesEntryItem[] }) {
   const [q, setQ] = useState("");
   const filtered = items.filter((item) => (item.product?.name ?? "").toLowerCase().includes(q.toLowerCase()));
+  const { pageRows, pagination } = useLocalPagedRows(filtered);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
@@ -44,26 +46,29 @@ export function SalesEntryItemsTable({ items }: { items: SalesEntryItem[] }) {
       {filtered.length === 0 ? (
         <EmptyState inline title="No results found" description="Try another search." />
       ) : (
-        <Table packed>
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell align="right">No.</TableHeaderCell>
-              <TableHeaderCell>Product</TableHeaderCell>
-              <TableHeaderCell align="right">Qty sold</TableHeaderCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {filtered.map((item, idx) => (
-              <TableRow key={item.id}>
-                <TableCell align="right">{idx + 1}</TableCell>
-                <TableCell>{item.product?.name ?? "—"}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">
-                  <Qty value={item.qty} unit={item.unit} />
-                </TableCell>
+        <div>
+          <Table packed>
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell align="right">No.</TableHeaderCell>
+                <TableHeaderCell>Product</TableHeaderCell>
+                <TableHeaderCell align="right">Qty sold</TableHeaderCell>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHead>
+            <TableBody>
+              {pageRows.map((item) => (
+                <TableRow key={item.id}>
+                  <TableCell align="right">{filtered.indexOf(item) + 1}</TableCell>
+                  <TableCell>{item.product?.name ?? "—"}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    <Qty value={item.qty} unit={item.unit} />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {pagination}
+        </div>
       )}
       <Text size="body-small" style={{ color: "var(--mp-colors-text-secondary)" }}>
         Showing {filtered.length} of {items.length} products

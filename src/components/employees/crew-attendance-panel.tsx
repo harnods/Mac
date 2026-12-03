@@ -15,6 +15,7 @@ import {
   Text,
   Tooltip,
   badgeColor,
+  useProgressiveRows,
 } from "@/pixel";
 import { Pencil } from "@/pixel/icons";
 import { Stat } from "@/components/shared/stat";
@@ -206,6 +207,7 @@ export function CrewAttendancePanel({
       return [{ day, rec: null, key: day, showDate: true }];
     });
   }, [rows, period.start, period.end]);
+  const { visibleRows: pageRows, footer: pagination } = useProgressiveRows(displayRows, { noun: "days" });
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
@@ -244,101 +246,104 @@ export function CrewAttendancePanel({
       </div>
 
       <div style={{ opacity: pending ? 0.6 : 1 }}>
-        <Table>
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell>Date</TableHeaderCell>
-              <TableHeaderCell>Shift</TableHeaderCell>
-              <TableHeaderCell>Clock in</TableHeaderCell>
-              <TableHeaderCell>Clock out</TableHeaderCell>
-              <TableHeaderCell align="right">Break</TableHeaderCell>
-              <TableHeaderCell align="right">Duration</TableHeaderCell>
-              <TableHeaderCell>Status</TableHeaderCell>
-              <TableHeaderCell>Note</TableHeaderCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {displayRows.map(({ day, rec, key, showDate }) => {
-              const statuses = rec ? attendanceStatuses(rec, { lateGraceMinutes, lateToleranceDirection, earlyLeaveGraceMinutes }) : [];
-              const duration = rec ? workDurationMinutes(rec) : null;
-              const isDayOff = !!rec?.shifts && !rec.shifts.start_time && !rec.shifts.end_time;
-              const beforeJoin = !!joinDate && day < joinDate;
-              const afterStop = !!stopDate && day > stopDate;
-              const outside = beforeJoin || afterStop;
-              const danger = isDayOff ? { color: "var(--mp-colors-text-danger)" } : undefined;
-              return (
-                <TableRow key={key} style={outside ? { opacity: 0.5 } : undefined}>
-                  <TableCell className="pxl-datatable__td--nowrap" style={danger}>
-                    {showDate ? formatWeekdayDate(day) : ""}
-                  </TableCell>
-                  <TableCell>
-                    {outside ? (
-                      <Text size="body-small" style={{ color: "var(--mp-colors-text-secondary)" }}>
-                        {beforeJoin ? "Before join date" : "No longer active"}
-                      </Text>
-                    ) : (
-                      // The change-shift button sits right after the shift name and
-                      // shows on row hover (or keyboard focus).
-                      <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--mp-spacing-2)" }}>
-                        <div>
-                          {rec?.shifts ? (
-                            <>
-                              <Text as="span" style={{ display: "block", ...danger }}>
-                                {rec.shifts.name}
-                              </Text>
-                              {rec.shifts.start_time && rec.shifts.end_time && (
-                                <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
-                                  {formatTime(rec.shifts.start_time)}–{formatTime(rec.shifts.end_time)}
+        <div>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell>Date</TableHeaderCell>
+                <TableHeaderCell>Shift</TableHeaderCell>
+                <TableHeaderCell>Clock in</TableHeaderCell>
+                <TableHeaderCell>Clock out</TableHeaderCell>
+                <TableHeaderCell align="right">Break</TableHeaderCell>
+                <TableHeaderCell align="right">Duration</TableHeaderCell>
+                <TableHeaderCell>Status</TableHeaderCell>
+                <TableHeaderCell>Note</TableHeaderCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {pageRows.map(({ day, rec, key, showDate }) => {
+                const statuses = rec ? attendanceStatuses(rec, { lateGraceMinutes, lateToleranceDirection, earlyLeaveGraceMinutes }) : [];
+                const duration = rec ? workDurationMinutes(rec) : null;
+                const isDayOff = !!rec?.shifts && !rec.shifts.start_time && !rec.shifts.end_time;
+                const beforeJoin = !!joinDate && day < joinDate;
+                const afterStop = !!stopDate && day > stopDate;
+                const outside = beforeJoin || afterStop;
+                const danger = isDayOff ? { color: "var(--mp-colors-text-danger)" } : undefined;
+                return (
+                  <TableRow key={key} style={outside ? { opacity: 0.5 } : undefined}>
+                    <TableCell className="pxl-datatable__td--nowrap" style={danger}>
+                      {showDate ? formatWeekdayDate(day) : ""}
+                    </TableCell>
+                    <TableCell>
+                      {outside ? (
+                        <Text size="body-small" style={{ color: "var(--mp-colors-text-secondary)" }}>
+                          {beforeJoin ? "Before join date" : "No longer active"}
+                        </Text>
+                      ) : (
+                        // The change-shift button sits right after the shift name and
+                        // shows on row hover (or keyboard focus).
+                        <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--mp-spacing-2)" }}>
+                          <div>
+                            {rec?.shifts ? (
+                              <>
+                                <Text as="span" style={{ display: "block", ...danger }}>
+                                  {rec.shifts.name}
                                 </Text>
-                              )}
-                            </>
-                          ) : (
-                            "—"
+                                {rec.shifts.start_time && rec.shifts.end_time && (
+                                  <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+                                    {formatTime(rec.shifts.start_time)}–{formatTime(rec.shifts.end_time)}
+                                  </Text>
+                                )}
+                              </>
+                            ) : (
+                              "—"
+                            )}
+                          </div>
+                          {canEdit && (
+                            <Tooltip content="Change shift">
+                              <Button
+                                variant="ghost"
+                                iconOnly
+                                className="pxl-row-hover-reveal"
+                                aria-label={`Change shift for ${formatWeekdayDate(day)}`}
+                                onClick={() => setEditState({ day, shiftId: rec?.shifts?.id ?? null })}
+                              >
+                                <Icon size="sm">
+                                  <Pencil />
+                                </Icon>
+                              </Button>
+                            </Tooltip>
                           )}
                         </div>
-                        {canEdit && (
-                          <Tooltip content="Change shift">
-                            <Button
-                              variant="ghost"
-                              iconOnly
-                              className="pxl-row-hover-reveal"
-                              aria-label={`Change shift for ${formatWeekdayDate(day)}`}
-                              onClick={() => setEditState({ day, shiftId: rec?.shifts?.id ?? null })}
-                            >
-                              <Icon size="sm">
-                                <Pencil />
-                              </Icon>
-                            </Button>
-                          </Tooltip>
-                        )}
-                      </div>
-                    )}
-                  </TableCell>
-                  <TableCell className="pxl-datatable__td--nowrap">{formatTime(rec?.clock_in) || "—"}</TableCell>
-                  <TableCell className="pxl-datatable__td--nowrap">{formatTime(rec?.clock_out) || "—"}</TableCell>
-                  <TableCell align="right">{rec?.clock_in ? `${rec.break_minutes}m` : "—"}</TableCell>
-                  <TableCell align="right" className="pxl-datatable__td--nowrap">
-                    {duration != null ? formatMinutes(duration) : "—"}
-                  </TableCell>
-                  <TableCell>
-                    {statuses.length === 0 ? (
-                      "—"
-                    ) : (
-                      <span style={{ display: "inline-flex", gap: "var(--mp-spacing-1)", whiteSpace: "nowrap" }}>
-                        {statuses.map((s) => (
-                          <Badge key={s} color={badgeColor(s)}>
-                            {STATUS_LABEL[s] ?? s}
-                          </Badge>
-                        ))}
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell>{rec?.note || "—"}</TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+                      )}
+                    </TableCell>
+                    <TableCell className="pxl-datatable__td--nowrap">{formatTime(rec?.clock_in) || "—"}</TableCell>
+                    <TableCell className="pxl-datatable__td--nowrap">{formatTime(rec?.clock_out) || "—"}</TableCell>
+                    <TableCell align="right">{rec?.clock_in ? `${rec.break_minutes}m` : "—"}</TableCell>
+                    <TableCell align="right" className="pxl-datatable__td--nowrap">
+                      {duration != null ? formatMinutes(duration) : "—"}
+                    </TableCell>
+                    <TableCell>
+                      {statuses.length === 0 ? (
+                        "—"
+                      ) : (
+                        <span style={{ display: "inline-flex", gap: "var(--mp-spacing-1)", whiteSpace: "nowrap" }}>
+                          {statuses.map((s) => (
+                            <Badge key={s} color={badgeColor(s)}>
+                              {STATUS_LABEL[s] ?? s}
+                            </Badge>
+                          ))}
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell>{rec?.note || "—"}</TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+          {pagination}
+        </div>
       </div>
 
       {canEdit && (

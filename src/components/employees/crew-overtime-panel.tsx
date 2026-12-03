@@ -11,6 +11,7 @@ import {
   TableRow,
   Text,
   badgeColor,
+  useLocalPagedRows,
 } from "@/pixel";
 import { formatWeekdayDate } from "@/lib/format";
 import { formatTime, formatMinutes } from "@/lib/attendance";
@@ -55,11 +56,13 @@ export function OvertimeReasons({ reasonIn, reasonOut }: { reasonIn: string | nu
 
 /** The crew detail's Overtime tab: this crew's overtime requests, newest first. */
 export function CrewOvertimePanel({ overtime }: { overtime: CrewOvertimeRow[] }) {
+  const { pageRows, pagination } = useLocalPagedRows(overtime);
   if (overtime.length === 0) {
     return <EmptyState title="No overtime" description="Overtime will appear here." />;
   }
 
   return (
+    <div>
     <Table>
       <TableHead>
         <TableRow>
@@ -73,7 +76,7 @@ export function CrewOvertimePanel({ overtime }: { overtime: CrewOvertimeRow[] })
         </TableRow>
       </TableHead>
       <TableBody>
-        {overtime.map((r) => (
+        {pageRows.map((r) => (
           <TableRow key={r.id}>
             <TableCell className="pxl-datatable__td--nowrap">{formatWeekdayDate(r.work_date)}</TableCell>
             <TableCell className="pxl-datatable__td--nowrap">{formatTime(r.clock_in) || "—"}</TableCell>
@@ -92,5 +95,7 @@ export function CrewOvertimePanel({ overtime }: { overtime: CrewOvertimeRow[] })
         ))}
       </TableBody>
     </Table>
+    {pagination}
+    </div>
   );
 }

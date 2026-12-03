@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, Button } from "@/pixel";
+import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, Button, useLocalPagedRows } from "@/pixel";
 import { Qty } from "@/components/shared/qty";
 import { DetailTableEmpty, DetailTableStack, DetailTableToolbar } from "./detail-table-parts";
 
@@ -18,6 +18,7 @@ export function LinkedRecipeIngredientsTable({ ingredients }: { ingredients: Rec
   const filtered = ingredients.filter((ri) =>
     (ri.item?.name ?? "").toLowerCase().includes(q.trim().toLowerCase()),
   );
+  const { pageRows, pagination } = useLocalPagedRows(filtered);
 
   return (
     <DetailTableStack>
@@ -25,32 +26,35 @@ export function LinkedRecipeIngredientsTable({ ingredients }: { ingredients: Rec
       {filtered.length === 0 ? (
         <DetailTableEmpty>No ingredients found.</DetailTableEmpty>
       ) : (
-        <Table packed>
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
-              <TableHeaderCell style={{ minWidth: 240 }}>Ingredient</TableHeaderCell>
-              <TableHeaderCell align="right">Qty</TableHeaderCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {filtered.map((ri, idx) => (
-              <TableRow key={ri.id}>
-                <TableCell align="right" className="pxl-datatable__index">{idx + 1}</TableCell>
-                <TableCell className="pxl-datatable__td--nowrap">
-                  {ri.item ? (
-                    <Button variant="textLink" href={`/inventory/ingredients/${ri.item.id}`}>{ri.item.name}</Button>
-                  ) : (
-                    "—"
-                  )}
-                </TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">
-                  <Qty value={ri.quantity} unit={ri.unit} />
-                </TableCell>
+        <div>
+          <Table packed>
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
+                <TableHeaderCell style={{ minWidth: 240 }}>Ingredient</TableHeaderCell>
+                <TableHeaderCell align="right">Qty</TableHeaderCell>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHead>
+            <TableBody>
+              {pageRows.map((ri) => (
+                <TableRow key={ri.id}>
+                  <TableCell align="right" className="pxl-datatable__index">{filtered.indexOf(ri) + 1}</TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap">
+                    {ri.item ? (
+                      <Button variant="textLink" href={`/inventory/ingredients/${ri.item.id}`}>{ri.item.name}</Button>
+                    ) : (
+                      "—"
+                    )}
+                  </TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    <Qty value={ri.quantity} unit={ri.unit} />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {pagination}
+        </div>
       )}
     </DetailTableStack>
   );

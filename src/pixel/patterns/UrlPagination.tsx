@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Pagination } from "./Pagination";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, parsePageSize } from "../pagination";
@@ -58,5 +58,35 @@ export function usePagedRows<T>(rows: T[]): { pageRows: T[]; pagination: ReactNo
   return {
     pageRows: rows.slice((page - 1) * perPage, page * perPage),
     pagination: rows.length > 0 ? <UrlPagination page={page} total={rows.length} perPage={perPage} /> : null,
+  };
+}
+
+/**
+ * Like usePagedRows, but the page lives in the component, not the URL: for
+ * tables inside a detail page, tab or panel, where several tables share one
+ * URL and must not move each other's page. Resets to page 1 when the rows
+ * shrink below the current page.
+ */
+export function useLocalPagedRows<T>(rows: T[], initialPerPage = DEFAULT_PAGE_SIZE): { pageRows: T[]; pagination: ReactNode } {
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(initialPerPage);
+  const pageCount = Math.max(1, Math.ceil(rows.length / perPage));
+  const current = Math.min(page, pageCount);
+  return {
+    pageRows: rows.slice((current - 1) * perPage, current * perPage),
+    pagination:
+      rows.length > 0 ? (
+        <Pagination
+          page={current}
+          total={rows.length}
+          perPage={perPage}
+          onPageChange={setPage}
+          perPageOptions={PAGE_SIZE_OPTIONS}
+          onPerPageChange={(s) => {
+            setPerPage(s);
+            setPage(1);
+          }}
+        />
+      ) : null,
   };
 }

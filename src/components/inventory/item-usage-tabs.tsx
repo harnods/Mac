@@ -12,6 +12,7 @@ import {
   TableRow,
   Tabs,
   type TabItem,
+  useLocalPagedRows,
 } from "@/pixel";
 import { Qty } from "@/components/shared/qty";
 import { formatDate } from "@/lib/format";
@@ -209,6 +210,7 @@ function StockMovementsTable({
     const label = TYPE_LABEL[row.type] ?? row.type;
     return label.toLowerCase().includes(needle) || (row.note ?? "").toLowerCase().includes(needle);
   });
+  const { pageRows, pagination } = useLocalPagedRows(filtered);
 
   return (
     <DetailTableStack>
@@ -229,66 +231,69 @@ function StockMovementsTable({
       ) : filtered.length === 0 ? (
         <DetailTableEmpty>No matching transactions.</DetailTableEmpty>
       ) : (
-        <Table packed>
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell>Date</TableHeaderCell>
-              <TableHeaderCell>Number</TableHeaderCell>
-              <TableHeaderCell>Type</TableHeaderCell>
-              <TableHeaderCell>Note</TableHeaderCell>
-              <TableHeaderCell align="right">Qty</TableHeaderCell>
-              <TableHeaderCell align="right">On hand</TableHeaderCell>
-              {showReserved && <TableHeaderCell align="right">Reserved</TableHeaderCell>}
-              <TableHeaderCell align="right">Available</TableHeaderCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {filtered.map((row) => {
-              const availableAfter = Number(row.on_hand_after) - Number(row.reserved_after);
-              const delta = Number(row.qty_delta);
-              const href = row.ref_id && TYPE_HREF[row.type] ? TYPE_HREF[row.type](row.ref_id) : null;
-              const number = row.ref_id ? `#${row.ref_id.slice(0, 8)}` : null;
+        <div>
+          <Table packed>
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell>Date</TableHeaderCell>
+                <TableHeaderCell>Number</TableHeaderCell>
+                <TableHeaderCell>Type</TableHeaderCell>
+                <TableHeaderCell>Note</TableHeaderCell>
+                <TableHeaderCell align="right">Qty</TableHeaderCell>
+                <TableHeaderCell align="right">On hand</TableHeaderCell>
+                {showReserved && <TableHeaderCell align="right">Reserved</TableHeaderCell>}
+                <TableHeaderCell align="right">Available</TableHeaderCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {pageRows.map((row) => {
+                const availableAfter = Number(row.on_hand_after) - Number(row.reserved_after);
+                const delta = Number(row.qty_delta);
+                const href = row.ref_id && TYPE_HREF[row.type] ? TYPE_HREF[row.type](row.ref_id) : null;
+                const number = row.ref_id ? `#${row.ref_id.slice(0, 8)}` : null;
 
-              return (
-                <TableRow key={row.id}>
-                  <TableCell className="pxl-datatable__td--nowrap">{formatDate(row.created_at)}</TableCell>
-                  <TableCell className="pxl-datatable__td--nowrap">
-                    {number && href ? (
-                      <Button variant="textLink" href={href}>
-                        {number}
-                      </Button>
-                    ) : (
-                      number ?? "—"
-                    )}
-                  </TableCell>
-                  <TableCell>{TYPE_LABEL[row.type] ?? row.type}</TableCell>
-                  <TableCell>{row.note || "—"}</TableCell>
-                  <TableCell
-                    align="right"
-                    className="pxl-datatable__td--nowrap"
-                    style={{
-                      color: delta >= 0 ? "var(--mp-colors-text-success)" : "var(--mp-colors-text-danger)",
-                    }}
-                  >
-                    {delta >= 0 ? "+" : "−"}
-                    <Qty value={Math.abs(delta)} unit={itemUnit} />
-                  </TableCell>
-                  <TableCell align="right" className="pxl-datatable__td--nowrap">
-                    <Qty value={Number(row.on_hand_after)} unit={itemUnit} />
-                  </TableCell>
-                  {showReserved && (
-                    <TableCell align="right" className="pxl-datatable__td--nowrap">
-                      <Qty value={Number(row.reserved_after)} unit={itemUnit} />
+                return (
+                  <TableRow key={row.id}>
+                    <TableCell className="pxl-datatable__td--nowrap">{formatDate(row.created_at)}</TableCell>
+                    <TableCell className="pxl-datatable__td--nowrap">
+                      {number && href ? (
+                        <Button variant="textLink" href={href}>
+                          {number}
+                        </Button>
+                      ) : (
+                        number ?? "—"
+                      )}
                     </TableCell>
-                  )}
-                  <TableCell align="right" className="pxl-datatable__td--nowrap">
-                    <Qty value={availableAfter} unit={itemUnit} />
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+                    <TableCell>{TYPE_LABEL[row.type] ?? row.type}</TableCell>
+                    <TableCell>{row.note || "—"}</TableCell>
+                    <TableCell
+                      align="right"
+                      className="pxl-datatable__td--nowrap"
+                      style={{
+                        color: delta >= 0 ? "var(--mp-colors-text-success)" : "var(--mp-colors-text-danger)",
+                      }}
+                    >
+                      {delta >= 0 ? "+" : "−"}
+                      <Qty value={Math.abs(delta)} unit={itemUnit} />
+                    </TableCell>
+                    <TableCell align="right" className="pxl-datatable__td--nowrap">
+                      <Qty value={Number(row.on_hand_after)} unit={itemUnit} />
+                    </TableCell>
+                    {showReserved && (
+                      <TableCell align="right" className="pxl-datatable__td--nowrap">
+                        <Qty value={Number(row.reserved_after)} unit={itemUnit} />
+                      </TableCell>
+                    )}
+                    <TableCell align="right" className="pxl-datatable__td--nowrap">
+                      <Qty value={availableAfter} unit={itemUnit} />
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+          {pagination}
+        </div>
       )}
 
       {showManualAdjust && (
@@ -311,16 +316,17 @@ function StockMovementsTable({
 function UsedInRecipesTable({ recipes }: { recipes: UsedInRecipeRow[] }) {
   const [q, setQ] = useState("");
 
-  if (recipes.length === 0) {
-    return <DetailTableEmpty>This ingredient is not used in any recipes yet.</DetailTableEmpty>;
-  }
-
   const needle = q.trim().toLowerCase();
   const filtered = recipes.filter(
     (recipe) =>
       recipe.name.toLowerCase().includes(needle) ||
       (recipe.product?.name ?? "").toLowerCase().includes(needle),
   );
+  const { pageRows, pagination } = useLocalPagedRows(filtered);
+
+  if (recipes.length === 0) {
+    return <DetailTableEmpty>This ingredient is not used in any recipes yet.</DetailTableEmpty>;
+  }
 
   return (
     <DetailTableStack>
@@ -328,37 +334,40 @@ function UsedInRecipesTable({ recipes }: { recipes: UsedInRecipeRow[] }) {
       {filtered.length === 0 ? (
         <DetailTableEmpty>No matching recipes.</DetailTableEmpty>
       ) : (
-        <Table packed>
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell style={{ minWidth: 240 }}>Recipe</TableHeaderCell>
-              <TableHeaderCell>Type</TableHeaderCell>
-              <TableHeaderCell align="right">Qty</TableHeaderCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {filtered.map((recipe) => (
-              <TableRow key={`${recipe.id}-${recipe.unit}-${recipe.quantity}`}>
-                <TableCell className="pxl-datatable__td--nowrap">
-                  {/* The name opens the recipe preview drawer. */}
-                  <RecipeDrawerTrigger
-                    recipeId={recipe.id}
-                    recipeName={recipe.name}
-                    trigger={(onClick) => (
-                      <Button variant="textLink" onClick={onClick}>
-                        {recipe.name}
-                      </Button>
-                    )}
-                  />
-                </TableCell>
-                <TableCell className="pxl-datatable__td--nowrap">{recipe.recipeType === "product" ? "Product" : "Prep item"}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">
-                  <Qty value={recipe.quantity} unit={recipe.unit} />
-                </TableCell>
+        <div>
+          <Table packed>
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell style={{ minWidth: 240 }}>Recipe</TableHeaderCell>
+                <TableHeaderCell>Type</TableHeaderCell>
+                <TableHeaderCell align="right">Qty</TableHeaderCell>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHead>
+            <TableBody>
+              {pageRows.map((recipe) => (
+                <TableRow key={`${recipe.id}-${recipe.unit}-${recipe.quantity}`}>
+                  <TableCell className="pxl-datatable__td--nowrap">
+                    {/* The name opens the recipe preview drawer. */}
+                    <RecipeDrawerTrigger
+                      recipeId={recipe.id}
+                      recipeName={recipe.name}
+                      trigger={(onClick) => (
+                        <Button variant="textLink" onClick={onClick}>
+                          {recipe.name}
+                        </Button>
+                      )}
+                    />
+                  </TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap">{recipe.recipeType === "product" ? "Product" : "Prep item"}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    <Qty value={recipe.quantity} unit={recipe.unit} />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {pagination}
+        </div>
       )}
     </DetailTableStack>
   );

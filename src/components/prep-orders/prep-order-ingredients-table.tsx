@@ -11,6 +11,7 @@ import {
   TableHeaderCell,
   TableRow,
   Text,
+  useLocalPagedRows,
 } from "@/pixel";
 import { Qty } from "@/components/shared/qty";
 import { Muted } from "@/components/stock/stock-ui";
@@ -33,6 +34,7 @@ export function PrepOrderIngredientsTable({
 }) {
   const [q, setQ] = useState("");
   const filtered = items.filter((oi) => (oi.item?.name ?? "").toLowerCase().includes(q.toLowerCase()));
+  const { pageRows, pagination } = useLocalPagedRows(filtered);
   const empty = (text: string) => (
     <Text as="p" size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
       {text}
@@ -59,28 +61,31 @@ export function PrepOrderIngredientsTable({
       ) : filtered.length === 0 ? (
         empty("No matching ingredients.")
       ) : (
-        <Table packed>
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
-              <TableHeaderCell>Ingredient</TableHeaderCell>
-              <TableHeaderCell align="right">{columnLabel}</TableHeaderCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {filtered.map((oi, idx) => (
-              <TableRow key={oi.id}>
-                <TableCell align="right" className="pxl-datatable__index">
-                  <Muted>{idx + 1}</Muted>
-                </TableCell>
-                <TableCell>{oi.item?.name ?? "—"}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">
-                  <Qty value={oi.qty_needed} unit={oi.unit} />
-                </TableCell>
+        <div>
+          <Table packed>
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
+                <TableHeaderCell>Ingredient</TableHeaderCell>
+                <TableHeaderCell align="right">{columnLabel}</TableHeaderCell>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHead>
+            <TableBody>
+              {pageRows.map((oi) => (
+                <TableRow key={oi.id}>
+                  <TableCell align="right" className="pxl-datatable__index">
+                    <Muted>{filtered.indexOf(oi) + 1}</Muted>
+                  </TableCell>
+                  <TableCell>{oi.item?.name ?? "—"}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    <Qty value={oi.qty_needed} unit={oi.unit} />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {pagination}
+        </div>
       )}
     </DetailSection>
   );

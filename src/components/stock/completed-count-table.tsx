@@ -27,6 +27,7 @@ import {
   Textarea,
   Tooltip,
   toast,
+  useProgressiveRows,
 } from "@/pixel";
 import { Pencil } from "@/pixel/icons";
 import { Qty } from "@/components/shared/qty";
@@ -139,6 +140,8 @@ export function CompletedCountTable({ items, canEdit }: { items: CompletedCountI
     [items, cat, q],
   );
 
+  const { visibleRows: pageRows, footer: pagination } = useProgressiveRows(shown, { noun: "items" });
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
       <FilterBar
@@ -170,52 +173,55 @@ export function CompletedCountTable({ items, canEdit }: { items: CompletedCountI
           No matching items.
         </Text>
       ) : (
-        <Table>
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell>Item</TableHeaderCell>
-              <TableHeaderCell>Category</TableHeaderCell>
-              <TableHeaderCell align="right">System qty</TableHeaderCell>
-              <TableHeaderCell align="right">Counted qty</TableHeaderCell>
-              <TableHeaderCell align="right">Variance</TableHeaderCell>
-              <TableHeaderCell>Note</TableHeaderCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {shown.map((row) => {
-              const counted = row.qty_counted;
-              const variance = counted != null ? counted - row.qty_system : null;
-              const name = row.item?.name ?? "Deleted item";
-              return (
-                <TableRow key={row.id}>
-                  <TableCell>
-                    <span style={{ display: "block" }}>{name}</span>
-                    {row.item?.brand && <SubLine>{row.item.brand}</SubLine>}
-                  </TableCell>
-                  <TableCell>{ITEM_TYPE_LABEL[row.item?.type ?? ""] ?? "—"}</TableCell>
-                  <TableCell align="right" className="pxl-datatable__td--nowrap">
-                    <Qty value={row.qty_system} unit={row.unit} />
-                  </TableCell>
-                  <TableCell align="right" className="pxl-datatable__td--nowrap">
-                    {counted != null ? <Qty value={counted} unit={row.unit} /> : <Muted>—</Muted>}
-                  </TableCell>
-                  <TableCell align="right" className="pxl-datatable__td--nowrap">
-                    {variance == null ? (
-                      <Muted>—</Muted>
-                    ) : (
-                      <SignedText value={variance}>
-                        <Qty value={variance} unit={row.unit} />
-                      </SignedText>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <NoteCell itemId={row.id} itemName={name} note={row.note} canEdit={canEdit} />
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+        <div>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell>Item</TableHeaderCell>
+                <TableHeaderCell>Category</TableHeaderCell>
+                <TableHeaderCell align="right">System qty</TableHeaderCell>
+                <TableHeaderCell align="right">Counted qty</TableHeaderCell>
+                <TableHeaderCell align="right">Variance</TableHeaderCell>
+                <TableHeaderCell>Note</TableHeaderCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {pageRows.map((row) => {
+                const counted = row.qty_counted;
+                const variance = counted != null ? counted - row.qty_system : null;
+                const name = row.item?.name ?? "Deleted item";
+                return (
+                  <TableRow key={row.id}>
+                    <TableCell>
+                      <span style={{ display: "block" }}>{name}</span>
+                      {row.item?.brand && <SubLine>{row.item.brand}</SubLine>}
+                    </TableCell>
+                    <TableCell>{ITEM_TYPE_LABEL[row.item?.type ?? ""] ?? "—"}</TableCell>
+                    <TableCell align="right" className="pxl-datatable__td--nowrap">
+                      <Qty value={row.qty_system} unit={row.unit} />
+                    </TableCell>
+                    <TableCell align="right" className="pxl-datatable__td--nowrap">
+                      {counted != null ? <Qty value={counted} unit={row.unit} /> : <Muted>—</Muted>}
+                    </TableCell>
+                    <TableCell align="right" className="pxl-datatable__td--nowrap">
+                      {variance == null ? (
+                        <Muted>—</Muted>
+                      ) : (
+                        <SignedText value={variance}>
+                          <Qty value={variance} unit={row.unit} />
+                        </SignedText>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <NoteCell itemId={row.id} itemName={name} note={row.note} canEdit={canEdit} />
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+          {pagination}
+        </div>
       )}
     </div>
   );

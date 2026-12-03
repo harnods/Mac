@@ -26,6 +26,7 @@ import {
   TableRow,
   Text,
   toast,
+  useLocalPagedRows,
 } from "@/pixel";
 import { cleanDecimal } from "@/components/shared/decimal";
 import { UnitCombobox } from "@/components/inventory/unit-combobox";
@@ -132,6 +133,7 @@ export function UnitConversionsPanel({
   const filteredConversions = conversions.filter(
     (c) => c.from_unit.toLowerCase().includes(needle) || c.to_unit.toLowerCase().includes(needle),
   );
+  const { pageRows, pagination } = useLocalPagedRows(filteredConversions);
   const label = (c: UnitConversionRow) => `1 ${c.from_unit} = ${formatNum(Number(c.factor))} ${c.to_unit}`;
 
   return (
@@ -154,29 +156,32 @@ export function UnitConversionsPanel({
           {conversions.length === 0 ? "No unit conversions yet." : "No matching conversions."}
         </DetailTableEmpty>
       ) : (
-        <Table packed="beforeLast">
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell>Conversion</TableHeaderCell>
-              {canEdit && <TableHeaderCell aria-label="Actions" />}
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {filteredConversions.map((conversion) => (
-              <TableRow key={conversion.id}>
-                <TableCell>{label(conversion)}</TableCell>
-                {canEdit && (
-                  <TableCell align="right">
-                    <RowActions
-                      label={`Actions for ${conversion.from_unit} conversion`}
-                      groups={[[{ label: "Delete", onClick: () => setDeleting(conversion) }]]}
-                    />
-                  </TableCell>
-                )}
+        <div>
+          <Table packed="beforeLast">
+            <TableHead>
+              <TableRow>
+                <TableHeaderCell>Conversion</TableHeaderCell>
+                {canEdit && <TableHeaderCell aria-label="Actions" />}
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHead>
+            <TableBody>
+              {pageRows.map((conversion) => (
+                <TableRow key={conversion.id}>
+                  <TableCell>{label(conversion)}</TableCell>
+                  {canEdit && (
+                    <TableCell align="right">
+                      <RowActions
+                        label={`Actions for ${conversion.from_unit} conversion`}
+                        groups={[[{ label: "Delete", onClick: () => setDeleting(conversion) }]]}
+                      />
+                    </TableCell>
+                  )}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {pagination}
+        </div>
       )}
 
       {canEdit && (

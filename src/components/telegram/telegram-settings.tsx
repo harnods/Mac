@@ -20,6 +20,7 @@ import {
   Text,
   TextLink,
   toast,
+  useLocalPagedRows,
 } from "@/pixel";
 import { GroupPicker, type TelegramGroup } from "@/components/telegram/group-picker";
 import { TelegramLinkButton } from "@/components/telegram/telegram-link-button";
@@ -55,6 +56,7 @@ export function TelegramSettings({
   const [pending, start] = useTransition();
   const [q, setQ] = useState("");
   const filtered = suppliers.filter((s) => s.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const { pageRows, pagination } = useLocalPagedRows(filtered);
   const webhookOk = !!status.webhookUrl && status.webhookUrl === status.expectedUrl;
   const httpsBase = !!status.expectedUrl?.startsWith("https://");
 
@@ -189,36 +191,39 @@ export function TelegramSettings({
             }
           />
         ) : (
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableHeaderCell>Supplier</TableHeaderCell>
-                <TableHeaderCell>Grup Telegram</TableHeaderCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {filtered.map((s) => (
-                <TableRow key={s.id}>
-                  <TableCell>
-                    <Button variant="textLink" href={`/purchasing/suppliers/${s.id}`}>
-                      {s.name}
-                    </Button>
-                  </TableCell>
-                  <TableCell>
-                    <div style={{ maxWidth: "var(--mp-sizes-65)" }}>
-                      <GroupPicker
-                        ariaLabel={`Grup Telegram ${s.name}`}
-                        groups={groups}
-                        value={s.chatId}
-                        disabled={pending}
-                        onChange={(id) => run(() => setSupplierGroup(s.id, id), `Grup ${s.name} disimpan`)}
-                      />
-                    </div>
-                  </TableCell>
+          <div>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableHeaderCell>Supplier</TableHeaderCell>
+                  <TableHeaderCell>Grup Telegram</TableHeaderCell>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHead>
+              <TableBody>
+                {pageRows.map((s) => (
+                  <TableRow key={s.id}>
+                    <TableCell>
+                      <Button variant="textLink" href={`/purchasing/suppliers/${s.id}`}>
+                        {s.name}
+                      </Button>
+                    </TableCell>
+                    <TableCell>
+                      <div style={{ maxWidth: "var(--mp-sizes-65)" }}>
+                        <GroupPicker
+                          ariaLabel={`Grup Telegram ${s.name}`}
+                          groups={groups}
+                          value={s.chatId}
+                          disabled={pending}
+                          onChange={(id) => run(() => setSupplierGroup(s.id, id), `Grup ${s.name} disimpan`)}
+                        />
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            {pagination}
+          </div>
         )}
       </DetailSection>
 

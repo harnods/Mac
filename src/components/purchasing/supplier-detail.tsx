@@ -31,6 +31,7 @@ import {
   TextLink,
   badgeColor,
   toast,
+  useLocalPagedRows,
 } from "@/pixel";
 import { addItemSuppliers, removeItemSupplier, setPrimaryItemSupplier } from "@/app/actions/item-suppliers";
 import { formatDate } from "@/lib/format";
@@ -81,6 +82,8 @@ export function SupplierDetail({
     const term = q.trim().toLowerCase();
     return !term || r.name.toLowerCase().includes(term) || (r.categoryName ?? "").toLowerCase().includes(term);
   });
+
+  const { pageRows, pagination } = useLocalPagedRows(filtered);
 
   function makePrimary(row: SupplierIngredientRow) {
     start(async () => {
@@ -175,59 +178,62 @@ export function SupplierDetail({
             }
           />
         ) : (
-          <Table packed="beforeLast">
-            <TableHead>
-              <TableRow>
-                <TableHeaderCell>Ingredient</TableHeaderCell>
-                <TableHeaderCell>Category</TableHeaderCell>
-                <TableHeaderCell>Primary supplier</TableHeaderCell>
-                <TableHeaderCell>Last updated</TableHeaderCell>
-                <TableHeaderCell aria-label="Actions" />
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {filtered.map((r) => {
-                const href = `/inventory/ingredients/${r.itemId}`;
-                return (
-                  <TableRow key={r.itemId} interactive onClick={() => router.push(href)}>
-                    <TableCell>
-                      <Button variant="textLink" href={href} onClick={stop}>
-                        {r.name}
-                      </Button>
-                    </TableCell>
-                    <TableCell>{r.categoryName ?? "Uncategorized"}</TableCell>
-                    <TableCell>
-                      {r.isPrimary ? <Badge color={badgeColor("active")}>Primary</Badge> : (r.primarySupplierName ?? "—")}
-                    </TableCell>
-                    <TableCell className="pxl-datatable__td--nowrap">
-                      <Text as="span">{formatDate(r.updatedAt)}</Text>
-                      {r.updaterLabel && (
-                        <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
-                          {r.updaterLabel}
-                        </Text>
-                      )}
-                    </TableCell>
-                    <TableCell align="right" onClick={stop}>
-                      <RowActions
-                        label={`Actions for ${r.name}`}
-                        groups={[
-                          [
-                            { label: "View ingredient", href },
-                            {
-                              label: "Set as primary",
-                              onClick: () => makePrimary(r),
-                              hidden: !canEditIngredients || r.isPrimary || pending,
-                            },
-                          ],
-                          [{ label: "Remove", onClick: () => setRemoving(r), hidden: !canEditIngredients }],
-                        ]}
-                      />
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+          <div>
+            <Table packed="beforeLast">
+              <TableHead>
+                <TableRow>
+                  <TableHeaderCell>Ingredient</TableHeaderCell>
+                  <TableHeaderCell>Category</TableHeaderCell>
+                  <TableHeaderCell>Primary supplier</TableHeaderCell>
+                  <TableHeaderCell>Last updated</TableHeaderCell>
+                  <TableHeaderCell aria-label="Actions" />
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {pageRows.map((r) => {
+                  const href = `/inventory/ingredients/${r.itemId}`;
+                  return (
+                    <TableRow key={r.itemId} interactive onClick={() => router.push(href)}>
+                      <TableCell>
+                        <Button variant="textLink" href={href} onClick={stop}>
+                          {r.name}
+                        </Button>
+                      </TableCell>
+                      <TableCell>{r.categoryName ?? "Uncategorized"}</TableCell>
+                      <TableCell>
+                        {r.isPrimary ? <Badge color={badgeColor("active")}>Primary</Badge> : (r.primarySupplierName ?? "—")}
+                      </TableCell>
+                      <TableCell className="pxl-datatable__td--nowrap">
+                        <Text as="span">{formatDate(r.updatedAt)}</Text>
+                        {r.updaterLabel && (
+                          <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+                            {r.updaterLabel}
+                          </Text>
+                        )}
+                      </TableCell>
+                      <TableCell align="right" onClick={stop}>
+                        <RowActions
+                          label={`Actions for ${r.name}`}
+                          groups={[
+                            [
+                              { label: "View ingredient", href },
+                              {
+                                label: "Set as primary",
+                                onClick: () => makePrimary(r),
+                                hidden: !canEditIngredients || r.isPrimary || pending,
+                              },
+                            ],
+                            [{ label: "Remove", onClick: () => setRemoving(r), hidden: !canEditIngredients }],
+                          ]}
+                        />
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+            {pagination}
+          </div>
         )}
       </DetailSection>
 
