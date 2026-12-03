@@ -1,4 +1,5 @@
 "use client";
+import type { Station } from "@/lib/stations";
 
 import { ColumnsMenu, FilterBar, UrlFilterSelect, UrlSearchInput } from "@/pixel";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
@@ -6,10 +7,10 @@ import { RECIPE_COLUMNS } from "@/components/recipes/recipe-bulk-table";
 
 /**
  * Filter bar for the recipe list (docs/patterns/ErpFilterBar.md): Type and
- * Category quick filters on the left; column settings and search on the right.
+ * Station quick filters on the left; column settings and search on the right.
  * State lives in the URL (?type=, ?category=, ?q=) so the server page filters.
  */
-export function RecipesFilter({ categories = ["bar", "kitchen"] }: { categories?: ("bar" | "kitchen")[] }) {
+export function RecipesFilter({ stations }: { stations: Station[] }) {
   const { isVisible, toggle } = useColumnVisibility("recipes", RECIPE_COLUMNS);
 
   return (
@@ -25,15 +26,11 @@ export function RecipesFilter({ categories = ["bar", "kitchen"] }: { categories?
               { value: "product", label: "Product" },
             ]}
           />
-          {categories.length > 1 && (
+          {stations.length > 1 && (
             <UrlFilterSelect
               param="category"
-              placeholder="Category"
-              isSearchable={false}
-              options={[
-                ...(categories.includes("bar") ? [{ value: "bar", label: "Bar" }] : []),
-                ...(categories.includes("kitchen") ? [{ value: "kitchen", label: "Kitchen" }] : []),
-              ]}
+              placeholder="Station"
+              options={stations.map((s) => ({ value: s.code, label: s.name }))}
             />
           )}
         </>

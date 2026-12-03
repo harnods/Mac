@@ -190,8 +190,7 @@ export async function updateOrderStatus(orderId: string, status: string): Promis
   if (error) return { ok: false, error: error.message };
 
   revalidatePath("/orders");
-  revalidatePath("/orders/bar");
-  revalidatePath("/orders/kitchen");
+  revalidatePath("/orders/pipeline", "layout");
   return { ok: true, id: orderId };
 }
 
@@ -236,8 +235,7 @@ export async function closeTableBill(tableId: string): Promise<ActionResult> {
 
   revalidatePath("/orders");
   revalidatePath("/orders/bills");
-  revalidatePath("/orders/bar");
-  revalidatePath("/orders/kitchen");
+  revalidatePath("/orders/pipeline", "layout");
   return { ok: true, id: tableId };
 }
 
@@ -288,8 +286,7 @@ export async function closeOrderItems(orderItemIds: string[]): Promise<ActionRes
 
   revalidatePath("/orders");
   revalidatePath("/orders/bills");
-  revalidatePath("/orders/bar");
-  revalidatePath("/orders/kitchen");
+  revalidatePath("/orders/pipeline", "layout");
   return { ok: true, id: itemIds[0] };
 }
 
@@ -436,8 +433,7 @@ export async function settleTableBill(tableId: string, method: string): Promise<
 
   revalidatePath("/orders");
   revalidatePath("/orders/bills");
-  revalidatePath("/orders/bar");
-  revalidatePath("/orders/kitchen");
+  revalidatePath("/orders/pipeline", "layout");
   revalidatePath("/sales");
   revalidatePath("/inventory", "layout");
   return { ok: true, id: sale.entryId };
@@ -505,8 +501,7 @@ export async function settleOrderItems(orderItemIds: string[], method: string): 
 
   revalidatePath("/orders");
   revalidatePath("/orders/bills");
-  revalidatePath("/orders/bar");
-  revalidatePath("/orders/kitchen");
+  revalidatePath("/orders/pipeline", "layout");
   revalidatePath("/sales");
   revalidatePath("/inventory", "layout");
   return { ok: true, id: sale.entryId };

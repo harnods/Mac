@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth";
 import { DetailBody, DetailSection, Page, Text } from "@/pixel";
 import { PrintStationClient } from "../print-station/print-station-client";
+import { getStations } from "@/lib/stations-server";
 import { PrinterPairing } from "@/components/orders/printer-pairing";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ export default async function OrdersSettingsPage() {
         </DetailSection>
 
         <DetailSection title="Print station">
-          <PrintStationClient />
+          <PrintStationClient stations={(await getStations()).map((st) => ({ code: st.code, name: st.name }))} />
         </DetailSection>
       </DetailBody>
     </Page>

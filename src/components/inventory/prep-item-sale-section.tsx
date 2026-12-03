@@ -28,14 +28,12 @@ import { cleanDecimal } from "@/components/shared/decimal";
 import { CategoryCombobox } from "./category-combobox";
 import { UnitCombobox } from "./unit-combobox";
 import { ItemPhotoField } from "./item-photo-field";
+import { StationCombobox } from "./station-combobox";
+import { stationName, type Station } from "@/lib/stations";
 import { parseDecimal } from "@/lib/units";
 import { formatRp } from "@/lib/format";
 import { setItemSellable, setPrepItemSale, updatePrepItemMenu } from "@/app/actions/inventory";
 
-const STATION_OPTIONS = [
-  { value: "bar", label: "Bar" },
-  { value: "kitchen", label: "Kitchen" },
-];
 const DESCRIPTION_MAX = 500;
 
 type PrepItem = {
@@ -67,10 +65,12 @@ export function PrepItemSaleSection({
   item,
   categories,
   units,
+  stations,
 }: {
   item: PrepItem;
   categories: { id: string; name: string }[];
   units: string[];
+  stations: Station[];
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -107,7 +107,7 @@ export function PrepItemSaleSection({
   }
 
   const categoryName = categories.find((c) => c.id === categoryId)?.name ?? null;
-  const stationLabel = station === "bar" ? "Bar" : station === "kitchen" ? "Kitchen" : null;
+  const stationLabel = stationName(station, stations);
 
   function handleToggle(checked: boolean) {
     setToggleError(null);
@@ -262,16 +262,15 @@ export function PrepItemSaleSection({
                   isInvalid={!!errors.station}
                   errorMessage={errors.station}
                 >
-                  <Select
+                  <StationCombobox
                     id="menu-station"
-                    placeholder="Station"
+                    stations={stations}
                     isInvalid={!!errors.station}
-                    value={station}
-                    onChange={(e) => {
-                      setStation(e.target.value);
+                    value={station || null}
+                    onChange={(v) => {
+                      setStation(v ?? "");
                       setErrors((x) => ({ ...x, station: undefined }));
                     }}
-                    options={STATION_OPTIONS}
                   />
                 </FormControl>
                 <FormControl label="Category" htmlFor="menu-category">
@@ -372,17 +371,15 @@ export function PrepItemSaleSection({
                   errorMessage={modalErrors.station}
                   helpText="Routes the order docket to the right printer."
                 >
-                  <Select
+                  <StationCombobox
                     id="sale-station"
-                    isFullWidth
-                    placeholder="Station"
+                    stations={stations}
                     isInvalid={!!modalErrors.station}
-                    value={modalStation}
-                    onChange={(e) => {
-                      setModalStation(e.target.value);
+                    value={modalStation || null}
+                    onChange={(v) => {
+                      setModalStation(v ?? "");
                       setModalErrors((x) => ({ ...x, station: undefined }));
                     }}
-                    options={STATION_OPTIONS}
                   />
                 </FormControl>
               </div>

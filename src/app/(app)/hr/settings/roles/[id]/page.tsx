@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P, PERMISSION_LABELS, PERMISSION_MODULES, roleLabel } from "@/lib/permissions";
+import { can, P, PERMISSION_LABELS, PERMISSION_MODULES, roleLabel, withStationPermissions } from "@/lib/permissions";
+import { getStations } from "@/lib/stations-server";
 import { getRolesWithPermissions } from "@/app/actions/permissions";
 import { EmptyState, Page } from "@/pixel";
 import { RoleAccessEditor } from "@/components/settings/role-permissions-editor";
@@ -24,12 +25,19 @@ export default async function RoleDetailPage({ params }: { params: Promise<{ id:
   if (!role) notFound();
 
 
+  // One "Limit to <station> recipes" key per station (Settings > Stations).
+  const stationPerms = withStationPermissions(await getStations());
+
   return (
     <Page
       title={roleLabel(role.name)}
       breadcrumb={[{ label: "Roles & permissions", href: "/hr/settings/roles" }]}
     >
-      <RoleAccessEditor role={role} permissionModules={PERMISSION_MODULES} permissionLabels={PERMISSION_LABELS} />
+      <RoleAccessEditor
+        role={role}
+        permissionModules={stationPerms.modules as unknown as typeof PERMISSION_MODULES}
+        permissionLabels={stationPerms.labels as typeof PERMISSION_LABELS}
+      />
     </Page>
   );
 }

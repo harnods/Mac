@@ -165,7 +165,7 @@ function show(field: string, value: unknown, names: Record<string, string>): str
   if (field === "sell_price" || field === "default_purchase_cost") return formatRp(Number(value));
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (field === "image_url") return "photo";
-  if (field === "station") return value === "kitchen" ? "Kitchen" : "Bar";
+  if (field === "station") return names[String(value)] ?? String(value);
   if (field === "product_kind") return value === "set" ? "Set" : "À la carte";
   if (field === "status") return value === "draft" ? "Draft" : "Active";
   return String(value);

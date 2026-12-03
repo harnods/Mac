@@ -37,7 +37,7 @@ export default async function NewItemPage({
           : Promise.resolve({ data: [] }),
         supabase.from("units").select("code").order("is_system", { ascending: false }).order("code"),
         config.dbType === "supply"
-          ? supabase.from("locations").select("id,name").order("name")
+          ? supabase.from("stations").select("id,name").order("name")
           : Promise.resolve({ data: [] }),
       ]);
 
@@ -51,6 +51,7 @@ export default async function NewItemPage({
           categories={productFormData.categories}
           units={productFormData.units}
           products={productFormData.products}
+          stations={productFormData.stations}
         />
       ) : (
         <ItemForm

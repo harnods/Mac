@@ -1,4 +1,5 @@
 "use client";
+import { DEFAULT_STATION } from "@/lib/stations";
 
 import { useEffect, useMemo, useRef, useState, useTransition, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
@@ -45,11 +46,13 @@ type OrderItem = {
   item: {
     id: string;
     name: string;
+    station?: string | null;
     categories: { name: string } | null;
   } | null;
 };
 
-export type BoardView = "all" | "bar" | "kitchen";
+/** "all", or a station code: that station's items only. */
+export type BoardView = string;
 
 const COLUMNS: { key: Order["status"]; label: string; next: string; nextLabel: string }[] = [
   { key: "new", label: "New", next: "preparing", nextLabel: "Prepare" },
@@ -65,41 +68,10 @@ function timeAgo(iso: string): string {
   return `${h} hr ago`;
 }
 
-const BAR_CATEGORY_KEYWORDS = ["espresso", "coffee", "matcha", "non coffee", "drink", "beverage", "tea"];
-const BAR_ITEM_KEYWORDS = [
-  "affogato",
-  "americano",
-  "brew",
-  "cappuccino",
-  "chamomile",
-  "coffee",
-  "espresso",
-  "fizz",
-  "float",
-  "latte",
-  "matcha",
-  "mocha",
-  "ocha",
-  "soda",
-  "tea",
-  "ube coffee",
-  "yuzu",
-];
-
-function isBarItem(item: OrderItem) {
-  const category = item.item?.categories?.name?.toLowerCase() ?? "";
-  const name = (item.item?.name ?? item.name_snapshot).toLowerCase();
-  return (
-    BAR_CATEGORY_KEYWORDS.some((keyword) => category.includes(keyword)) ||
-    BAR_ITEM_KEYWORDS.some((keyword) => name.includes(keyword))
-  );
-}
-
 function getOrderItemsForView(order: Order, view: BoardView) {
   if (view === "all") return order.order_items;
-  return order.order_items.filter((item) =>
-    view === "bar" ? isBarItem(item) : !isBarItem(item),
-  );
+  // Products without a station go to the default station (Bar).
+  return order.order_items.filter((item) => (item.item?.station ?? DEFAULT_STATION) === view);
 }
 
 function getOrderTotalForView(order: Order, view: BoardView) {

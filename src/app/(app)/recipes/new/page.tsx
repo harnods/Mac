@@ -6,6 +6,8 @@ import { Page } from "@/pixel";
 import { RecipeForm } from "@/components/recipes/recipe-form";
 import type { Item } from "@/lib/supabase/types";
 
+import { getStations } from "@/lib/stations-server";
+
 export const dynamic = "force-dynamic";
 
 export default async function NewRecipePage({
@@ -38,7 +40,7 @@ export default async function NewRecipePage({
         units={(unitsData ?? []).map((u: { code: string }) => u.code)}
         initialProductId={initialProductId}
         initialRecipeType={initialType === "product" ? "product" : initialType === "wip" ? "wip" : undefined}
-        stationOptions={allowedRecipeStations(profile) ?? ["bar", "kitchen"]}
+        stations={(await getStations()).filter((st) => { const a = allowedRecipeStations(profile); return !a || a.includes(st.code); })}
       />
     </Page>
   );

@@ -248,7 +248,7 @@ export function ItemForm({
         </FormControl>
 
         {showLocation && (
-          <FormControl label="Location" htmlFor="location">
+          <FormControl label="Station" htmlFor="location">
             <LocationCombobox id="location" locations={locations} value={locationId} onChange={setLocationId} />
           </FormControl>
         )}

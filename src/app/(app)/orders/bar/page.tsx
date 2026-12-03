@@ -1,7 +1,6 @@
-import { OrdersPipelinePage } from "../pipeline-page";
+import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
-export default async function BarOrdersPage() {
-  return <OrdersPipelinePage view="bar" />;
+/** Moved: the pipeline has a tab per station now. */
+export default function BarOrdersPage() {
+  redirect("/orders/pipeline/bar");
 }

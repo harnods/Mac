@@ -34,7 +34,7 @@ export function LocationRowActions({
         setDeleteError(res.error);
         return;
       }
-      toast.success("Location deleted");
+      toast.success("Station deleted");
       closeDelete();
     });
   }
@@ -51,14 +51,14 @@ export function LocationRowActions({
       <NameModal
         isOpen={editOpen}
         onClose={() => setEditOpen(false)}
-        title="Edit location"
+        title="Edit station"
         label="Name"
         initialValue={name}
         maxLength={80}
         submitLabel="Save changes"
         onSubmit={async (newName) => {
           const res = await updateLocation(id, { name: newName });
-          if (res.ok) toast.success("Location renamed");
+          if (res.ok) toast.success("Station renamed");
           return res;
         }}
       />
@@ -71,7 +71,7 @@ export function LocationRowActions({
         description={
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
             {deleteError && <Banner variant="danger">{deleteError}</Banner>}
-            <Text>Items assigned to this location will keep their other details but lose the location.</Text>
+            <Text>Items assigned to this station will keep their other details but lose the station.</Text>
           </div>
         }
       />

@@ -62,7 +62,7 @@ export function RecipeTableRowClient({
           </TableSelectLead>
         </TableCell>
         {showType && <TableCell>{typeLabel ?? "—"}</TableCell>}
-        {showCategory && <TableCell>{station ? (station === "bar" ? "Bar" : "Kitchen") : "—"}</TableCell>}
+        {showCategory && <TableCell>{station ?? "—"}</TableCell>}
         {showIngredients && <TableCell align="right">{ingredientCount}</TableCell>}
         {showLastUpdated && (
           <TableCell className="pxl-datatable__td--nowrap">

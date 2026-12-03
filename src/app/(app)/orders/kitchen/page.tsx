@@ -1,7 +1,6 @@
-import { OrdersPipelinePage } from "../pipeline-page";
+import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
-export default async function KitchenOrdersPage() {
-  return <OrdersPipelinePage view="kitchen" />;
+/** Moved: the pipeline has a tab per station now. */
+export default function KitchenOrdersPage() {
+  redirect("/orders/pipeline/kitchen");
 }

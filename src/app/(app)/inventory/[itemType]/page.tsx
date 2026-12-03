@@ -79,7 +79,7 @@ export default async function ItemTypePage({
 
   let query = supabase
     .from("items")
-    .select("*, categories(id,name), location:locations(id,name), updater:profiles!updated_by(full_name,email), item_unit_conversions(from_unit, factor, to_unit)", { count: "exact" })
+    .select("*, categories(id,name), location:stations!items_location_id_fkey(id,name), updater:profiles!updated_by(full_name,email), item_unit_conversions(from_unit, factor, to_unit)", { count: "exact" })
     .is("deleted_at", null)
     .order("name")
     .range(from, to);
@@ -120,19 +120,25 @@ export default async function ItemTypePage({
     if (hidden.length) query = query.not("id", "in", `(${hidden.join(",")})`);
   }
 
-  const [{ data: items, count }, { data: categories }, { data: locationsData }, { data: suppliersData }] = await Promise.all([
+  const [{ data: items, count }, { data: categories }, { data: locationsData }, { data: suppliersData }, { data: stationRows }] = await Promise.all([
     query,
     config.hasCategories
       ? supabase.from("categories").select("id,name").eq("type", config.dbType).order("name")
       : Promise.resolve({ data: [] }),
     config.dbType === "supply"
-      ? supabase.from("locations").select("id,name").order("name")
+      ? supabase.from("stations").select("id,name").order("name")
       : Promise.resolve({ data: [] }),
     // Supplier picker for "Add supplier" (row + bulk) — ingredients only.
     config.dbType === "ingredient" && perms.edit
       ? supabase.from("suppliers").select("id,name").order("name")
       : Promise.resolve({ data: null }),
+    config.dbType === "product"
+      ? supabase.from("stations").select("name,code")
+      : Promise.resolve({ data: [] }),
   ]);
+  const stationNames: Record<string, string> = Object.fromEntries(
+    ((stationRows ?? []) as { name: string; code: string }[]).map((s) => [s.code, s.name]),
+  );
 
   const rawList = (items ?? []) as ItemWithCategory[];
   // Never send cost fields to a client that isn't allowed to view them.
@@ -209,6 +215,7 @@ export default async function ItemTypePage({
           ) : (
             <div>
               <ItemBulkTable
+                stationNames={stationNames}
                 items={list}
                 categories={cats}
                 locations={locs}

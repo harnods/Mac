@@ -54,7 +54,7 @@ async function loadRecipes(account: LinkedAccount): Promise<RecipeRow[]> {
     .limit(2000);
   const stations = allowedRecipeStations({ is_owner: account.isOwner, permissions: account.permissions });
   return ((data ?? []) as unknown as RecipeRow[]).filter(
-    (r) => stations === null || r.station == null || stations.includes(r.station as "bar" | "kitchen"),
+    (r) => stations === null || r.station == null || stations.includes(r.station),
   );
 }
 

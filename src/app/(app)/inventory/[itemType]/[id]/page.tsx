@@ -45,7 +45,7 @@ export default async function ItemDetailPage({
     getCurrentProfile(),
     supabase
       .from("items")
-      .select("*, categories(id,name), location:locations(id,name), updater:profiles!updated_by(full_name,email)")
+      .select("*, categories(id,name), location:stations!items_location_id_fkey(id,name), updater:profiles!updated_by(full_name,email)")
       .eq("id", id)
       .eq("type", config.dbType)
       .maybeSingle(),
@@ -159,7 +159,7 @@ export default async function ItemDetailPage({
           .order("created_at", { ascending: false })
           .limit(500),
         supabase.from("categories").select("id,name"),
-        supabase.from("locations").select("id,name"),
+        supabase.from("stations").select("id,name,code"),
       ])
     : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
   const productSales: ProductSaleRow[] = ((saleData ?? []) as unknown as {
@@ -171,7 +171,11 @@ export default async function ItemDetailPage({
     id: string; action: ItemLogRow["action"]; changes: ItemLogRow["changes"]; created_at: string; actor: Updater | null;
   }[]).map((l) => ({ id: l.id, action: l.action, changes: l.changes ?? {}, actorName: l.actor ? updaterName(l.actor) : null, createdAt: l.created_at }));
   const logNames: Record<string, string> = Object.fromEntries(
-    [...((catNames ?? []) as { id: string; name: string }[]), ...((locNames ?? []) as { id: string; name: string }[])].map((r) => [r.id, r.name]),
+    [
+      ...((catNames ?? []) as { id: string; name: string }[]).map((r) => [r.id, r.name]),
+      // Stations by id (an asset's place) and by code (a product's station).
+      ...((locNames ?? []) as { id: string; name: string; code: string }[]).flatMap((r) => [[r.id, r.name], [r.code, r.name]]),
+    ],
   );
   const todayJakarta = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
 
@@ -287,7 +291,7 @@ export default async function ItemDetailPage({
         showSellPrice={config.showSellable}
         sellPrice={item.sell_price}
         onMenu={config.showSellable ? !!(item as { is_sellable?: boolean | null }).is_sellable : null}
-        station={config.dbType === "product" ? (item.station ?? "bar") : null}
+        station={config.dbType === "product" ? (logNames[item.station ?? "bar"] ?? item.station ?? "Bar") : null}
         updatedAt={item.updated_at}
         updaterLabel={item.updater ? updaterName(item.updater) : null}
         photo={config.showPhoto ? { src: item.image_url, name: item.name } : undefined}

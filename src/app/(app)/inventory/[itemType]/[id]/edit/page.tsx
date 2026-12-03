@@ -41,6 +41,7 @@ export default async function EditItemPage({
           categories={productFormData.categories}
           units={productFormData.units}
           products={productFormData.products}
+          stations={productFormData.stations}
           item={productFormData.item}
           setProducts={productFormData.setProducts}
           addonProducts={productFormData.addonProducts}
@@ -58,7 +59,7 @@ export default async function EditItemPage({
       : Promise.resolve({ data: [] }),
     supabase.from("units").select("code").order("is_system", { ascending: false }).order("code"),
     config.dbType === "supply"
-      ? supabase.from("locations").select("id,name").order("name")
+      ? supabase.from("stations").select("id,name").order("name")
       : Promise.resolve({ data: [] }),
     supabase.from("purchase_items").select("id", { count: "exact", head: true }).eq("item_id", id),
     supabase.from("purchase_request_items").select("id", { count: "exact", head: true }).eq("item_id", id),

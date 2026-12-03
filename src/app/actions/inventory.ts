@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import type { Station } from "@/lib/stations";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P, canViewCost, itemPerms } from "@/lib/permissions";
@@ -435,7 +436,7 @@ const productSchema = z.object({
   is_sellable: z.boolean().default(false),
   sell_price: z.coerce.number().nonnegative().nullable().optional(),
   is_addon: z.boolean().default(false),
-  station: z.enum(["bar", "kitchen"]).nullable().optional(),
+  station: z.string().trim().min(1).max(60).nullable().optional(),
   image_url: z.string().url().nullable().optional(),
   description: z.string().trim().max(2000).nullable().optional(),
   sku: z.string().trim().max(60).nullable().optional(),
@@ -457,6 +458,7 @@ export type ProductFormData = {
   setProducts: SetProductEntry[];
   /** For an add-on: the products it goes on, and its +price on each. */
   addonProducts: { id: string; price: number }[];
+  stations: Station[];
   unitLocked: boolean;
 };
 
@@ -466,13 +468,15 @@ export async function getProductFormData(itemId?: string): Promise<ProductFormDa
 
   const supabase = await createClient();
 
-  const [categoryResult, unitResult, productResult, sellablePrepResult] = await Promise.all([
+  const [categoryResult, unitResult, productResult, sellablePrepResult, stationResult] = await Promise.all([
     supabase.from("categories").select("id,name").eq("type", "product").order("name"),
     supabase.from("units").select("code").order("is_system", { ascending: false }).order("code"),
     supabase.from("items").select("id,name,is_addon").eq("type", "product").is("deleted_at", null).neq("status", "archived").order("name"),
     supabase.from("items").select("id,name").eq("type", "prep_item").eq("is_sellable", true).is("deleted_at", null).order("name"),
+    supabase.from("stations").select("id, name, code").order("name"),
   ]);
 
+  const stations = (stationResult.data ?? []) as Station[];
   const categories = (categoryResult.data ?? []) as { id: string; name: string }[];
   const units = (unitResult.data ?? []).map((u: { code: string }) => u.code);
   const products = [
@@ -485,7 +489,7 @@ export async function getProductFormData(itemId?: string): Promise<ProductFormDa
     ...(sellablePrepResult.data ?? []).map((p: { id: string; name: string }) => ({ ...p, itemType: "prep_item" as const })),
   ].sort((a, b) => a.name.localeCompare(b.name));
 
-  if (!itemId) return { categories, units, products, item: null, setProducts: [], addonProducts: [], unitLocked: false };
+  if (!itemId) return { categories, units, products, item: null, setProducts: [], addonProducts: [], stations, unitLocked: false };
 
   const [itemResult, setItemsResult, r1, addonResult] = await Promise.all([
     supabase.from("items").select("*").eq("id", itemId).maybeSingle(),
@@ -507,7 +511,7 @@ export async function getProductFormData(itemId?: string): Promise<ProductFormDa
   // Exclude self from available products (can't be inside its own set)
   const filteredProducts = products.filter((p) => p.id !== itemId);
 
-  return { categories, units, products: filteredProducts, item, setProducts, addonProducts, unitLocked };
+  return { categories, units, products: filteredProducts, item, setProducts, addonProducts, stations, unitLocked };
 }
 
 export async function createProductItem(input: unknown): Promise<ActionResult> {
@@ -631,7 +635,7 @@ export async function setItemSellable(id: string, is_sellable: boolean): Promise
 
 const prepSaleSchema = z.object({
   sell_price: z.coerce.number().nonnegative(),
-  station: z.enum(["bar", "kitchen"]),
+  station: z.string().trim().min(1).max(60),
 });
 
 /** Mark a prep item for sale, capturing its selling price + docket station. */
@@ -659,7 +663,7 @@ const prepMenuSchema = z.object({
   image_url: z.string().url().nullable().optional(),
   unit: z.string().min(1),
   sell_price: z.coerce.number().nonnegative().nullable().optional(),
-  station: z.enum(["bar", "kitchen"]).nullable().optional(),
+  station: z.string().trim().min(1).max(60).nullable().optional(),
 });
 
 /** Update the menu-presentation fields of a sellable prep item (like a product):

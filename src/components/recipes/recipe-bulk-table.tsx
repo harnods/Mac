@@ -1,4 +1,5 @@
 "use client";
+import { stationName, type Station } from "@/lib/stations";
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -34,7 +35,7 @@ import type { Updater } from "@/lib/supabase/types";
 
 export const RECIPE_COLUMNS: ColumnDef[] = [
   { key: "type", label: "Type" },
-  { key: "category", label: "Category" },
+  { key: "category", label: "Station" },
   { key: "ingredients", label: "Ingredients" },
   { key: "lastUpdated", label: "Last updated", defaultHidden: true },
 ];
@@ -51,6 +52,7 @@ type RecipeRow = {
 };
 
 type Props = {
+  stations: Station[];
   recipes: RecipeRow[];
   /** Row Edit and bulk Move to Bar / Kitchen. */
   canEdit: boolean;
@@ -62,9 +64,9 @@ type Props = {
  * The recipe list as a Pixel Table: a leading checkbox column when the role
  * can edit or delete (bulk Move needs edit, bulk Delete needs delete); while
  * rows are selected the header row turns into the TableBulkBar with a
- * size="sm" Bulk actions menu (Move to Bar / Kitchen, Delete).
+ * size="sm" Bulk actions menu (Move to <station>, Delete).
  */
-export function RecipeBulkTable({ recipes, canEdit, canDelete }: Props) {
+export function RecipeBulkTable({ recipes, stations, canEdit, canDelete }: Props) {
   const selectable = canEdit || canDelete;
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -114,7 +116,7 @@ export function RecipeBulkTable({ recipes, canEdit, canDelete }: Props) {
     });
   }
 
-  function handleBulkSetCategory(station: "bar" | "kitchen") {
+  function handleBulkSetCategory(station: string) {
     setBulkMenuOpen(false);
     const count = selected.size;
     startTransition(async () => {
@@ -124,7 +126,7 @@ export function RecipeBulkTable({ recipes, canEdit, canDelete }: Props) {
         toast.error(res.error); // pixel-police-allow-toast-error
         return;
       }
-      toast.success(`${count} ${noun(count)} moved to ${station === "bar" ? "Bar" : "Kitchen"}`);
+      toast.success(`${count} ${noun(count)} moved to ${stationName(station, stations)}`);
       setSelected(new Set());
       router.refresh();
     });
@@ -185,8 +187,11 @@ export function RecipeBulkTable({ recipes, canEdit, canDelete }: Props) {
                   >
                     {canEdit && (
                       <>
-                        <PopoverListItem onClick={() => handleBulkSetCategory("bar")}>Move to Bar</PopoverListItem>
-                        <PopoverListItem onClick={() => handleBulkSetCategory("kitchen")}>Move to Kitchen</PopoverListItem>
+                        {stations.map((st) => (
+                          <PopoverListItem key={st.code} onClick={() => handleBulkSetCategory(st.code)}>
+                            Move to {st.name}
+                          </PopoverListItem>
+                        ))}
                       </>
                     )}
                     {canEdit && canDelete && <PopoverDivider />}
@@ -210,7 +215,7 @@ export function RecipeBulkTable({ recipes, canEdit, canDelete }: Props) {
                   <TableSelectLead control={selectable ? selectAll : undefined}>Name</TableSelectLead>
                 </TableHeaderCell>
                 {isVisible("type") && <TableHeaderCell>Type</TableHeaderCell>}
-                {isVisible("category") && <TableHeaderCell>Category</TableHeaderCell>}
+                {isVisible("category") && <TableHeaderCell>Station</TableHeaderCell>}
                 {isVisible("ingredients") && <TableHeaderCell align="right">Ingredients</TableHeaderCell>}
                 {isVisible("lastUpdated") && <TableHeaderCell>Last updated</TableHeaderCell>}
                 <TableHeaderCell aria-label="Actions" />
@@ -225,7 +230,7 @@ export function RecipeBulkTable({ recipes, canEdit, canDelete }: Props) {
               id={r.id}
               name={r.name}
               productType={r.recipe_type ?? r.product?.type ?? null}
-              station={r.station}
+              station={stationName(r.station, stations)}
               ingredientCount={r.recipe_items.length}
               updatedAt={r.updated_at}
               updater={r.updater}

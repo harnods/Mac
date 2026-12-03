@@ -369,7 +369,7 @@ export function createMachitoriServer(db: SupabaseClient) {
   );
 
   server.tool("get_item", "Get full item details.", { id: z.string().uuid() }, async ({ id }) => {
-    const { data, error } = await getDb().from("items").select("*,categories(id,name),locations(id,name)").eq("id", id).single();
+    const { data, error } = await getDb().from("items").select("*,categories(id,name),location:stations!items_location_id_fkey(id,name)").eq("id", id).single();
     return error ? err(error) : json(data);
   });
 
@@ -384,7 +384,7 @@ export function createMachitoriServer(db: SupabaseClient) {
       is_addon: z.boolean().optional(),
       description: z.string().nullable().optional(),
       category_id: z.string().uuid().nullable().optional(),
-      station: z.enum(["bar", "kitchen"]).nullable().optional(),
+      station: z.string().trim().min(1).max(60).nullable().optional(),
     },
     async ({ id, ...updates }) => {
       const { data, error } = await getDb().from("items").update(updates).eq("id", id).select().single();

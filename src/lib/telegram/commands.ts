@@ -104,7 +104,7 @@ export async function recipeReply(account: LinkedAccount, query: string): Promis
   // Same bar/kitchen scoping as the web app.
   const stations = allowedRecipeStations({ is_owner: account.isOwner, permissions: account.permissions });
   const recipes = ((data ?? []) as unknown as RecipeRow[]).filter(
-    (r) => stations === null || r.station == null || stations.includes(r.station as "bar" | "kitchen"),
+    (r) => stations === null || r.station == null || stations.includes(r.station),
   );
 
   const found = findByName(recipes, (r) => [r.name, r.product?.name ?? ""], query, 4);

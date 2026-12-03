@@ -1,4 +1,5 @@
 "use client";
+import { DEFAULT_STATION } from "@/lib/stations";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import {
@@ -57,8 +58,8 @@ const spread: CSSProperties = {
   gap: "var(--mp-spacing-3)",
 };
 
-function itemStation(it: OrderItem): "bar" | "kitchen" {
-  return it.item?.station === "kitchen" ? "kitchen" : "bar";
+function itemStation(it: OrderItem): string {
+  return it.item?.station ?? DEFAULT_STATION;
 }
 
 function jakartaDayStartIso(): string {
@@ -66,12 +67,13 @@ function jakartaDayStartIso(): string {
   return new Date(`${day}T00:00:00+07:00`).toISOString();
 }
 
-export function PrintStationClient() {
+export function PrintStationClient({ stations }: { stations: { code: string; name: string }[] }) {
   const supabase = useRef(createClient());
   const [mounted, setMounted] = useState(false);
   const [secure] = useState(() => (typeof window === "undefined" ? true : window.isSecureContext));
   const [printerName, setPrinterName] = useState<string | null>(null);
-  const [location, setLocation] = useState("Bar");
+  // The station this tablet prints for, by code ("bar", "kitchen", ...).
+  const [location, setLocation] = useState(DEFAULT_STATION);
   const [autoDocket, setAutoDocket] = useState(true);
   const [autoChecker, setAutoChecker] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -118,7 +120,8 @@ export function PrintStationClient() {
     setPrinterName(getPairedPrinters()[0]?.name ?? null);
     try {
       const loc = localStorage.getItem(LOCATION_KEY);
-      if (loc) setLocation(loc);
+      // Older tablets saved the name ("Bar"); codes are lowercase.
+      if (loc) setLocation(loc.toLowerCase());
       const d = localStorage.getItem(DOCKET_KEY);
       if (d != null) setAutoDocket(d === "1");
       const c = localStorage.getItem(CHECKER_KEY);
@@ -160,7 +163,7 @@ export function PrintStationClient() {
   const printOrder = useCallback(
     async (order: OrderRow, opts: { docket: boolean; checker: boolean; silent?: boolean; allowPrompt?: boolean }) => {
       const allowPrompt = opts.allowPrompt ?? true;
-      const loc = locationRef.current.toLowerCase() as "bar" | "kitchen";
+      const loc = locationRef.current;
       const stationItems = order.order_items.filter((i) => itemStation(i) === loc);
 
       if (opts.docket && stationItems.length === 0 && !opts.checker) {
@@ -184,7 +187,7 @@ export function PrintStationClient() {
           await printToPaired(
             buildStationDocket({
               ...base,
-              station: locationRef.current,
+              station: stations.find((st) => st.code === locationRef.current)?.name ?? locationRef.current,
               items: stationItems.map((i) => ({ qty: i.qty, name: i.name_snapshot, note: i.note })),
             }),
             undefined,
@@ -216,7 +219,7 @@ export function PrintStationClient() {
         if (!opts.silent) toast.error(`Gagal print: ${msg}`); // pixel-police-allow-toast-error
       }
     },
-    [dailyQueue, fetchOrders],
+    [dailyQueue, fetchOrders, stations],
   );
 
   // Initial load + realtime auto-print on new orders.
@@ -337,10 +340,7 @@ export function PrintStationClient() {
               isFullWidth
               value={location}
               onChange={(e) => changeLocation(e.target.value)}
-              options={[
-                { value: "Bar", label: "Bar" },
-                { value: "Kitchen", label: "Kitchen" },
-              ]}
+              options={stations.map((st) => ({ value: st.code, label: st.name }))}
             />
           </FormControl>
         </div>
@@ -367,7 +367,7 @@ export function PrintStationClient() {
         />
 
         <Text size="body-small" style={secondary}>
-          Biarkan halaman ini terbuka di tablet {location.toLowerCase()}. Setiap pesanan baru (QR
+          Biarkan halaman ini terbuka di tablet {(stations.find((st) => st.code === location)?.name ?? location).toLowerCase()}. Setiap pesanan baru (QR
           customer maupun manual) otomatis dicetak. Produk tanpa station dianggap Bar.
         </Text>
       </div>

@@ -50,6 +50,7 @@ export function ItemTableRow({
   showDefaultCost = false,
   showSellable = false,
   showStation = false,
+  stationNames = {},
   showSellingPrice = false,
   showAddOn = false,
   showRecipe = true,
@@ -81,6 +82,8 @@ export function ItemTableRow({
   showSellable?: boolean;
   /** Bar / Kitchen (products and prep items for sale). */
   showStation?: boolean;
+  /** Station name by code. */
+  stationNames?: Record<string, string>;
   showSellingPrice?: boolean;
   showAddOn?: boolean;
   showRecipe?: boolean;
@@ -164,7 +167,7 @@ export function ItemTableRow({
           <TableCell>
             {(() => {
               const station = (item as { station?: string | null }).station;
-              return station === "kitchen" ? "Kitchen" : station === "bar" ? "Bar" : "—";
+              return station ? (stationNames[station] ?? station) : "—";
             })()}
           </TableCell>
         )}

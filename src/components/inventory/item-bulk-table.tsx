@@ -46,6 +46,8 @@ type Props = {
   canEdit: boolean;
   /** Row Delete and bulk Delete. */
   canDelete: boolean;
+  /** Station name by code (the products Station column). */
+  stationNames?: Record<string, string>;
   itemTypeSlug: ItemTypeSlug;
   showPhoto?: boolean;
   showBrand?: boolean;
@@ -71,7 +73,7 @@ const NONE = "__none__";
  * behaviour; each opens a Pixel Modal.
  */
 export function ItemBulkTable({
-  items, categories, locations = [], canEdit, canDelete, itemTypeSlug, showPhoto = false, showBrand = false, showCategory, showLocation = false, stockMode, showCost, showSellable, showDefaultCost, linkedRecipeProductIds, suppliers,
+  items, categories, locations = [], stationNames = {}, canEdit, canDelete, itemTypeSlug, showPhoto = false, showBrand = false, showCategory, showLocation = false, stockMode, showCost, showSellable, showDefaultCost, linkedRecipeProductIds, suppliers,
 }: Props) {
   const router = useRouter();
   const config = ITEM_TYPE_CONFIG[itemTypeSlug];
@@ -155,9 +157,9 @@ export function ItemBulkTable({
     if (!Object.keys(patch).length) {
       setEditError(
         showCategory && showLocation
-          ? "Choose a category or location to change."
+          ? "Choose a category or station to change."
           : showLocation
-            ? "Choose a location to change."
+            ? "Choose a station to change."
             : "Choose a category to change.",
       );
       return;
@@ -278,7 +280,7 @@ export function ItemBulkTable({
                 {showBrand && isVisible("brand") && <TableHeaderCell>Brand</TableHeaderCell>}
                 {showCategory && isVisible("category") && <TableHeaderCell>Category</TableHeaderCell>}
                 {showSellable && isVisible("station") && <TableHeaderCell>Station</TableHeaderCell>}
-                {showLocation && isVisible("location") && <TableHeaderCell>Location</TableHeaderCell>}
+                {showLocation && isVisible("location") && <TableHeaderCell>Station</TableHeaderCell>}
                 {stockMode === "full" && isVisible("onHand") && <TableHeaderCell align="right">On hand</TableHeaderCell>}
                 {stockMode === "full" && isVisible("reserved") && <TableHeaderCell align="right">Reserved</TableHeaderCell>}
                 {stockMode !== "none" && isVisible("available") && <TableHeaderCell align="right">Available</TableHeaderCell>}
@@ -307,6 +309,7 @@ export function ItemBulkTable({
               showBrand={showBrand && isVisible("brand")}
               showCategory={showCategory && isVisible("category")}
               showStation={!!showSellable && isVisible("station")}
+              stationNames={stationNames}
               showLocation={showLocation && isVisible("location")}
               showOnHand={stockMode === "full" && isVisible("onHand")}
               showReserved={stockMode === "full" && isVisible("reserved")}
@@ -414,7 +417,7 @@ export function ItemBulkTable({
               )}
               {showLocation && (
                 <FormControl
-                  label="Location"
+                  label="Station"
                   htmlFor="bulk-location"
                   isInvalid={!!editError && !(showCategory && categories.length > 0)}
                   errorMessage={showCategory && categories.length > 0 ? undefined : editError}
@@ -426,7 +429,7 @@ export function ItemBulkTable({
                     onChange={(e) => { setEditLocationId(e.target.value); setEditError(null); }}
                     options={[
                       { value: "", label: "Keep unchanged" },
-                      { value: NONE, label: "No location" },
+                      { value: NONE, label: "No station" },
                       ...locations.map((l) => ({ value: l.id, label: l.name })),
                     ]}
                   />

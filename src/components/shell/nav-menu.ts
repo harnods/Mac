@@ -62,7 +62,7 @@ export const MENU: MenuNode[] = [
       { label: "Asset categories", href: "/settings/categories/supplies", perm: P.CATEGORIES_READ },
       { label: "Product categories", href: "/settings/categories/products", perm: P.CATEGORIES_READ },
       { label: "Units", href: "/settings/units", perm: P.UNITS_READ },
-      { label: "Locations", href: "/settings/locations", perm: P.LOCATIONS_READ },
+      { label: "Stations", href: "/settings/stations", perm: P.LOCATIONS_READ },
     ],
   },
 ];
@@ -109,14 +109,7 @@ export const HR_MENU: MenuNode[] = [
 export const ORDERS_MENU: MenuNode[] = [
   { label: "POS", icon: "cart", href: "/orders" },
   { label: "Online orders", icon: "globe", href: "/orders/online" },
-  {
-    label: "Pipeline",
-    icon: "fulfillment",
-    children: [
-      { label: "Bar", href: "/orders/bar" },
-      { label: "Kitchen", href: "/orders/kitchen" },
-    ],
-  },
+  { label: "Pipeline", icon: "fulfillment", href: "/orders/pipeline" },
   { label: "Settings", icon: "settings", href: "/orders/settings" },
 ];
 

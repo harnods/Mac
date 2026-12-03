@@ -14,7 +14,6 @@ import {
   Icon,
   Input,
   Radio,
-  Select,
   Table,
   TableBody,
   TableCell,
@@ -33,6 +32,8 @@ import { cleanDecimal } from "@/components/shared/decimal";
 import { CategoryCombobox } from "./category-combobox";
 import { UnitCombobox } from "./unit-combobox";
 import { ItemPhotoField } from "./item-photo-field";
+import { StationCombobox } from "./station-combobox";
+import { DEFAULT_STATION, type Station } from "@/lib/stations";
 import { parseDecimal } from "@/lib/units";
 import { createProductItem, updateProductItem } from "@/app/actions/inventory";
 import type { Item } from "@/lib/supabase/types";
@@ -45,10 +46,7 @@ const TOGGLE_INDENT = "calc(30px + var(--mp-spacing-3))";
 
 type AddonRow = { id: string | null; price: string };
 
-const STATION_OPTIONS = [
-  { value: "bar", label: "Bar" },
-  { value: "kitchen", label: "Kitchen" },
-];
+
 
 type ProductKind = "ala_carte" | "set";
 
@@ -60,6 +58,7 @@ type Props = {
   setProducts?: SetProductEntry[];
   /** For an add-on: the products it goes on, and its +price on each. */
   addonProducts?: { id: string; price: number }[];
+  stations: Station[];
   unitLocked?: boolean;
   onSuccess?: () => void;
   onCancel?: () => void;
@@ -73,6 +72,7 @@ export function ProductForm({
   item,
   setProducts: initialSetProducts = [],
   addonProducts: initialAddonProducts = [],
+  stations,
   unitLocked = false,
   onSuccess,
   onCancel,
@@ -97,11 +97,19 @@ export function ProductForm({
   const [setProducts, setSetProducts] = useState<SetProductEntry[]>(initialSetProducts);
 
   const itemAny = item as
-    | (Item & { is_sellable?: boolean; sell_price?: number | null; is_addon?: boolean; station?: "bar" | "kitchen" | null })
+    | (Item & { is_sellable?: boolean; sell_price?: number | null; is_addon?: boolean; station?: string | null })
     | undefined;
   const [isSellable, setIsSellable] = useState(itemAny?.is_sellable ?? false);
   const [sellPrice, setSellPrice] = useState(itemAny?.sell_price != null ? String(itemAny.sell_price) : "");
   const [isAddon, setIsAddon] = useState(itemAny?.is_addon ?? false);
+  // One add-on price for every product, or a price per product. Saved prices
+  // that are all equal open as "same for all".
+  const [addonSamePrice, setAddonSamePrice] = useState(
+    () => initialAddonProducts.length === 0 || new Set(initialAddonProducts.map((r) => r.price)).size === 1,
+  );
+  const [addonPrice, setAddonPrice] = useState(() =>
+    initialAddonProducts.length ? String(initialAddonProducts[0].price) : "",
+  );
   const [addonRows, setAddonRows] = useState<AddonRow[]>(() =>
     initialAddonProducts.length
       ? initialAddonProducts.map((r) => ({ id: r.id, price: String(r.price) }))
@@ -111,7 +119,7 @@ export function ProductForm({
     setAddonRows((rows) => rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
     setErrors((x) => ({ ...x, addon: undefined }));
   };
-  const [station, setStation] = useState<"bar" | "kitchen">(itemAny?.station ?? "bar");
+  const [station, setStation] = useState<string>(itemAny?.station ?? DEFAULT_STATION);
   const [imageUrl, setImageUrl] = useState<string | null>(item?.image_url ?? null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [newItemFolder] = useState(() => item?.id ?? crypto.randomUUID());
@@ -165,7 +173,7 @@ export function ProductForm({
         unit: productKind === "set" ? "set" : unit,
         status: targetStatus,
         is_sellable: isSellable,
-        sell_price: isSellable && sellPrice.trim() ? parseDecimal(sellPrice) : null,
+        sell_price: sellPrice.trim() ? parseDecimal(sellPrice) : null,
         is_addon: isAddon,
         station,
         image_url: imageUrl,
@@ -173,7 +181,11 @@ export function ProductForm({
         sku: sku.trim() || null,
         set_products: productKind === "set" ? setProducts : [],
         addon_products: isAddon
-          ? addonRows.flatMap((r) => (r.id ? [{ id: r.id, price: r.price.trim() ? parseDecimal(r.price) : 0 }] : []))
+          ? addonRows.flatMap((r) => {
+              if (!r.id) return [];
+              const price = addonSamePrice ? addonPrice : r.price;
+              return [{ id: r.id, price: price.trim() ? parseDecimal(price) : 0 }];
+            })
           : [],
       };
 
@@ -303,13 +315,7 @@ export function ProductForm({
           </FormControl>
           {/* Every product has a station (add and edit alike), on the menu or not. */}
           <FormControl label="Station" htmlFor="station" helpText="The order docket prints at this station's printer.">
-            <Select
-              id="station"
-              isFullWidth
-              value={station}
-              onChange={(e) => setStation(e.target.value as "bar" | "kitchen")}
-              options={STATION_OPTIONS}
-            />
+            <StationCombobox id="station" stations={stations} value={station} onChange={(v) => v && setStation(v)} />
           </FormControl>
         </FormRow>
         <Toggle
@@ -319,21 +325,20 @@ export function ProductForm({
           checked={isSellable}
           onChange={(e) => setIsSellable(e.target.checked)}
         />
-        {isSellable && (
-          <>
-            <FormControl label="Selling price" htmlFor="sell-price">
-              <Input
-                id="sell-price"
-                inputMode="decimal"
-                autoComplete="off"
-                prefix="Rp"
-                isFullWidth
-                value={sellPrice}
-                onChange={(e) => setSellPrice(cleanDecimal(e.target.value))}
-              />
-            </FormControl>
-          </>
-        )}
+        {/* The price is the product's own, on the menu or not (sales entries use it too). */}
+        <FormRow>
+          <FormControl label="Selling price" htmlFor="sell-price">
+            <Input
+              id="sell-price"
+              inputMode="decimal"
+              autoComplete="off"
+              prefix="Rp"
+              isFullWidth
+              value={sellPrice}
+              onChange={(e) => setSellPrice(cleanDecimal(e.target.value))}
+            />
+          </FormControl>
+        </FormRow>
 
         <Toggle
           id="addon"
@@ -348,6 +353,43 @@ export function ProductForm({
           // Indented to the toggle's label. Each row: the product (half the
           // remaining width) and the extra it costs on that product.
           <div style={{ paddingLeft: TOGGLE_INDENT, display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+            <FormControl label="Add-on price">
+              <div style={{ display: "flex", gap: "var(--mp-spacing-6)" }}>
+                <Radio
+                  name="addon_price_mode"
+                  value="same"
+                  label="Same price for all products"
+                  checked={addonSamePrice}
+                  onChange={() => setAddonSamePrice(true)}
+                />
+                <Radio
+                  name="addon_price_mode"
+                  value="each"
+                  label="Price per product"
+                  checked={!addonSamePrice}
+                  onChange={() => {
+                    setAddonSamePrice(false);
+                    // Start each product from the shared price.
+                    setAddonRows((rows) => rows.map((r) => (r.price.trim() ? r : { ...r, price: addonPrice })));
+                  }}
+                />
+              </div>
+            </FormControl>
+            {addonSamePrice && (
+              <FormRow>
+                <FormControl label="Price" htmlFor="addon-price">
+                  <Input
+                    id="addon-price"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    prefix="+Rp"
+                    isFullWidth
+                    value={addonPrice}
+                    onChange={(e) => setAddonPrice(cleanDecimal(e.target.value))}
+                  />
+                </FormControl>
+              </FormRow>
+            )}
             {addonRows.map((row, i) => {
               const used = new Set(addonRows.filter((_, j) => j !== i).map((r) => r.id));
               const options = products
@@ -356,8 +398,9 @@ export function ProductForm({
               const productName = products.find((p) => p.id === row.id)?.name ?? "product";
               return (
                 <div key={i} style={{ display: "flex", alignItems: "flex-end", gap: "var(--mp-spacing-2)" }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <FormRow>
+                  {/* Same price: the product alone, half the width, the remove icon right after it. */}
+                  <div style={addonSamePrice ? { flex: "0 1 calc((100% - var(--mp-spacing-6)) / 2)", minWidth: 0 } : { flex: 1, minWidth: 0 }}>
+                    <FormRow columns={addonSamePrice ? 1 : 2}>
                       <FormControl
                         label="Product"
                         htmlFor={`addon-product-${i}`}
@@ -373,7 +416,8 @@ export function ProductForm({
                           isInvalid={!!errors.addon && !row.id}
                         />
                       </FormControl>
-                      <FormControl label="Add-on price" htmlFor={`addon-price-${i}`}>
+                      {!addonSamePrice && (
+                      <FormControl label="Price" htmlFor={`addon-price-${i}`}>
                         <Input
                           id={`addon-price-${i}`}
                           inputMode="decimal"
@@ -384,6 +428,7 @@ export function ProductForm({
                           onChange={(e) => updateAddonRow(i, { price: cleanDecimal(e.target.value) })}
                         />
                       </FormControl>
+                      )}
                     </FormRow>
                   </div>
                   <Tooltip content="Remove product">

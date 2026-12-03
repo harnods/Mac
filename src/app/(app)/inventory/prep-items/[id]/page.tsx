@@ -11,6 +11,7 @@ import { formatDate, updaterName } from "@/lib/format";
 import { PrepOrderHistoryTable } from "@/components/inventory/prep-order-history-table";
 import { ItemUsageTabs, type LedgerRow, type UsedInRecipeRow } from "@/components/inventory/item-usage-tabs";
 import type { Updater } from "@/lib/supabase/types";
+import { getStations } from "@/lib/stations-server";
 
 export const dynamic = "force-dynamic";
 
@@ -159,6 +160,7 @@ export default async function PrepItemDetailPage({
             }}
             categories={productCategories}
             units={unitList}
+            stations={await getStations()}
           />
         )}
 

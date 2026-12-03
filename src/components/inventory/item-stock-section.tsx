@@ -90,11 +90,11 @@ export function ItemStockSection({
     { label: "SKU", value: sku || null, hidden: sku === undefined },
     { label: "Description", value: description, hidden: !description },
     { label: "Category", value: categoryName, hidden: !hasCategories },
-    { label: "Location", value: locationName, hidden: !locationName },
+    { label: "Station", value: locationName, hidden: !locationName },
     { label: "Default base unit", value: baseUnit },
     { label: "On menu", value: onMenu ? "Yes" : "No", hidden: onMenu == null },
     { label: "Selling price", value: sellPrice != null ? formatRp(sellPrice) : null, hidden: !showSellPrice },
-    { label: "Station", value: station === "kitchen" ? "Kitchen" : "Bar", hidden: !station },
+    { label: "Station", value: station, hidden: !station },
     {
       label: "Recipe",
       hidden: recipe === undefined,

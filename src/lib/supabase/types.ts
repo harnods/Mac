@@ -107,7 +107,8 @@ export type ItemWithCategory = Item & {
   updater: Updater | null;
 };
 
-export type RecipeStation = 'bar' | 'kitchen';
+/** A station code (Settings > Stations). */
+export type RecipeStation = string;
 
 export type Recipe = {
   id: string;

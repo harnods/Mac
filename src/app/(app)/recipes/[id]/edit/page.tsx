@@ -1,3 +1,4 @@
+import { getStations } from "@/lib/stations-server";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
@@ -55,7 +56,7 @@ export default async function EditRecipePage({
         recipe={recipe as Recipe}
         recipeItems={recipe.recipe_items as RecipeItemWithItem[]}
         units={(unitsData ?? []).map((u: { code: string }) => u.code)}
-        stationOptions={allowedStations ?? ["bar", "kitchen"]}
+        stations={(await getStations()).filter((st) => { const a = allowedStations; return !a || a.includes(st.code); })}
       />
     </Page>
   );

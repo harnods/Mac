@@ -1,4 +1,6 @@
 "use client";
+import { StationCombobox } from "@/components/inventory/station-combobox";
+import type { Station } from "@/lib/stations";
 
 import { useState, useTransition, type CSSProperties, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -86,7 +88,7 @@ export function RecipeForm({
   units: initialUnits = [],
   initialProductId,
   initialRecipeType,
-  stationOptions = ["bar", "kitchen"],
+  stations,
 }: {
   items: PickItem[];
   products: PickItem[];
@@ -95,7 +97,8 @@ export function RecipeForm({
   units?: string[];
   initialProductId?: string;
   initialRecipeType?: "wip" | "product";
-  stationOptions?: ("bar" | "kitchen")[];
+  /** The stations this role may use. */
+  stations: Station[];
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -120,7 +123,7 @@ export function RecipeForm({
 
   const [recipeType, setRecipeType] = useState<"wip" | "product">(initialRecipeType ?? initialType);
   const [station, setStation] = useState<string>(
-    recipe?.station ?? (stationOptions.length === 1 ? stationOptions[0] : ""),
+    recipe?.station ?? (stations.length === 1 ? stations[0].code : ""),
   );
   const [productId, setProductId] = useState<string | null>(recipe?.product_id ?? initialProductId ?? null);
   const [yieldQty, setYieldQty] = useState(String(recipe?.yield_qty ?? 1));
@@ -342,18 +345,14 @@ export function RecipeForm({
           </div>
         </FormControl>
 
-        {/* Category — which station this menu item belongs to */}
-        <FormControl label="Category" htmlFor="recipe-station" helpText="Menu station this recipe belongs to (Bar / Kitchen).">
-          <Select
+        {/* Which station makes this recipe (order pipeline, role scope). */}
+        <FormControl label="Station" htmlFor="recipe-station">
+          <StationCombobox
             id="recipe-station"
-            isFullWidth
-            value={station}
-            onChange={(e) => setStation(e.target.value)}
-            options={[
-              { value: "", label: "None" },
-              ...(stationOptions.includes("bar") ? [{ value: "bar", label: "Bar" }] : []),
-              ...(stationOptions.includes("kitchen") ? [{ value: "kitchen", label: "Kitchen" }] : []),
-            ]}
+            stations={stations}
+            value={station || null}
+            onChange={(v) => setStation(v ?? "")}
+            isClearable
           />
         </FormControl>
 

@@ -8,6 +8,7 @@ import { Plus } from "@/pixel/icons";
 import { RecipeBulkTable } from "@/components/recipes/recipe-bulk-table";
 import { RecipesFilter } from "@/components/recipes/recipes-filter";
 import type { Updater } from "@/lib/supabase/types";
+import { getStations } from "@/lib/stations-server";
 
 export const dynamic = "force-dynamic";
 
@@ -73,10 +74,11 @@ export default async function RecipesPage({
 
   if (q.trim()) query = query.ilike("name", `%${q.trim()}%`);
   if (filterByType) query = query.eq("items.type", itemType);
-  if (category === "bar" || category === "kitchen") query = query.eq("station", category);
+  if (category) query = query.eq("station", category);
 
   // Restrict to the stations this role may access (uncategorized always visible).
   const allowedStations = allowedRecipeStations(profile);
+  const visibleStations = (await getStations()).filter((st) => !allowedStations || allowedStations.includes(st.code));
   if (allowedStations) {
     query = query.or(`station.is.null,station.in.(${allowedStations.join(",")})`);
   }
@@ -107,7 +109,7 @@ export default async function RecipesPage({
         ) : (
           <>
             <Suspense fallback={null}>
-              <RecipesFilter categories={allowedStations ?? ["bar", "kitchen"]} />
+              <RecipesFilter stations={visibleStations} />
             </Suspense>
 
             {list.length === 0 ? (
@@ -124,7 +126,7 @@ export default async function RecipesPage({
               />
             ) : (
               <div>
-                <RecipeBulkTable recipes={list} canEdit={perms.edit} canDelete={perms.delete} />
+                <RecipeBulkTable recipes={list} stations={visibleStations} canEdit={perms.edit} canDelete={perms.delete} />
                 <Suspense fallback={null}>
                   <UrlPagination page={page} total={count ?? 0} perPage={PAGE_SIZE} />
                 </Suspense>

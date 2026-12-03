@@ -46,8 +46,6 @@ export const P = {
   RECIPES_CREATE: 'recipes:create',
   RECIPES_EDIT: 'recipes:edit',
   RECIPES_DELETE: 'recipes:delete',
-  RECIPES_BAR: 'recipes:bar',
-  RECIPES_KITCHEN: 'recipes:kitchen',
   PREP_ORDERS_READ: 'prep_orders:read',
   PREP_ORDERS_CREATE: 'prep_orders:create',
   PREP_ORDERS_CANCEL: 'prep_orders:cancel',
@@ -113,11 +111,12 @@ export const PERMISSION_MODULES: readonly {
   { module: 'products',           label: 'Products',          crud: ['create', 'edit', 'delete'], other: [] },
   { module: 'categories',         label: 'Categories',        crud: ['create', 'edit', 'delete'], other: [] },
   { module: 'units',              label: 'Units',             crud: ['create', 'edit', 'delete'], other: [] },
-  { module: 'locations',          label: 'Locations',         crud: ['create', 'edit', 'delete'], other: [] },
+  { module: 'locations',          label: 'Stations',          crud: ['create', 'edit', 'delete'], other: [] },
   { module: 'stock_adjustments',  label: 'Stock adjustments', crud: ['create'], other: [] },
   { module: 'stock_counts',       label: 'Stock counts',      crud: ['create', 'edit', 'delete'], other: [] },
   { module: 'daily_stock_counts', label: 'Daily stock count', crud: ['create', 'edit', 'delete'], other: [] },
-  { module: 'recipes',     label: 'Recipes',     crud: ['create', 'edit', 'delete'], other: [P.RECIPES_BAR, P.RECIPES_KITCHEN] },
+  // Station limits (recipes:<station code>) are added per station by withStationPermissions().
+  { module: 'recipes',     label: 'Recipes',     crud: ['create', 'edit', 'delete'], other: [] },
   { module: 'prep_orders', label: 'Prep orders', crud: ['create'], other: [P.PREP_ORDERS_CANCEL, P.PREP_ORDERS_COMPLETE] },
   { module: 'sales',       label: 'Sales',       crud: ['create', 'edit', 'delete'], other: [] },
   { module: 'purchasing',  label: 'Purchasing',  crud: [], other: [P.PURCHASING_REQUEST, P.PURCHASING_PURCHASE, P.PURCHASING_APPROVE] },
@@ -172,8 +171,6 @@ export const PERMISSION_PRODUCTS = [
 
 /** Labels for the keys shown in the Other column. */
 export const PERMISSION_LABELS: Partial<Record<PermissionKey, string>> = {
-  'recipes:bar':            'Limit to Bar recipes',
-  'recipes:kitchen':        'Limit to Kitchen recipes',
   'prep_orders:cancel':     'Cancel',
   'prep_orders:complete':   'Complete (triggers stock)',
   'purchasing:request':     'Create requests',
@@ -274,37 +271,55 @@ export function canViewCost(
   return isSuperRole(profile?.role);
 }
 
-export type RecipeStationKey = 'bar' | 'kitchen';
+/** A station code (Settings > Stations); `recipes:<code>` limits a role to it. */
+export type RecipeStationKey = string;
+
+const RECIPE_ACTIONS = new Set(['read', 'view', 'write', 'create', 'edit', 'delete', 'open']);
+
+/** The station codes a permission list limits recipes to (recipes:<code>). */
+function stationLimits(permissions: string[]): string[] {
+  return permissions
+    .filter((k) => k.startsWith('recipes:'))
+    .map((k) => k.slice('recipes:'.length))
+    .filter((c) => !RECIPE_ACTIONS.has(c));
+}
 
 /**
  * Which recipe stations a profile is limited to.
- * `null` means no limit — all recipes are visible. This is the case for the
- * account owner and for any role that grants neither (or both) station keys,
- * which keeps existing roles working unchanged. Granting exactly one of
- * `recipes:bar` / `recipes:kitchen` scopes the role to that station only.
+ * `null` means no limit — all recipes are visible: the owner, the super admin
+ * role, and any role that grants no station limit. Granting `recipes:<code>`
+ * for some stations scopes the role to those stations (plus recipes without a
+ * station).
  */
 export function allowedRecipeStations(
-  profile: { is_owner?: boolean; permissions: string[] } | null | undefined,
+  profile: { is_owner?: boolean; role?: string | null; permissions: string[] } | null | undefined,
 ): RecipeStationKey[] | null {
   if (!profile) return [];
-  if (profile.is_owner) return null;
-  const bar = can(profile, P.RECIPES_BAR);
-  const kitchen = can(profile, P.RECIPES_KITCHEN);
-  if (bar === kitchen) return null; // neither or both -> no limit
-  return bar ? ['bar'] : ['kitchen'];
+  if (profile.is_owner || isSuperRole(profile.role)) return null;
+  const codes = stationLimits(profile.permissions);
+  return codes.length ? codes : null;
 }
 
 /**
  * Whether a profile may access a recipe of the given station.
- * Uncategorized recipes (`station == null`) are visible to everyone since they
- * belong to neither Bar nor Kitchen.
+ * Recipes without a station (`station == null`) are visible to everyone.
  */
 export function canAccessRecipeStation(
-  profile: { is_owner?: boolean; permissions: string[] } | null | undefined,
+  profile: { is_owner?: boolean; role?: string | null; permissions: string[] } | null | undefined,
   station: string | null,
 ): boolean {
   const allowed = allowedRecipeStations(profile);
   if (allowed === null) return true;
   if (station == null) return true;
-  return allowed.includes(station as RecipeStationKey);
+  return allowed.includes(station);
+}
+
+/** The permission modules with one "Limit to <station> recipes" key per station. */
+export function withStationPermissions(stations: { code: string; name: string }[]) {
+  const modules = PERMISSION_MODULES.map((m) =>
+    m.module === 'recipes' ? { ...m, other: stations.map((s) => `recipes:${s.code}` as PermissionKey) } : m,
+  );
+  const labels: Record<string, string> = { ...PERMISSION_LABELS };
+  for (const s of stations) labels[`recipes:${s.code}`] = `Limit to ${s.name} recipes`;
+  return { modules, labels };
 }

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "@/pixel";
-import { createLocation } from "@/app/actions/locations";
+import { createStationQuick } from "@/app/actions/locations";
 import type { Location } from "@/lib/supabase/types";
 import { CreatableCombobox } from "./creatable-combobox";
 
@@ -28,15 +28,15 @@ export function LocationCombobox({
       options={options.map((l) => ({ value: l.id, label: l.name }))}
       value={value}
       onChange={onChange}
-      placeholder="Select location"
+      placeholder="Select station"
       isClearable
-      createLabel={(text) => `Add “${text}” as new location`}
+      createLabel={(text) => `Add “${text}” as new station`}
       onCreate={async (name) => {
-        const res = await createLocation({ name });
+        const res = await createStationQuick({ name });
         if (!res.ok) return { error: res.error };
-        const created: Option = { id: res.id!, name };
+        const created: Option = { id: res.id, name };
         setOptions((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
-        toast.success(`Location “${name}” added`);
+        toast.success(`Station “${name}” added`);
         return { value: created.id };
       }}
     />
