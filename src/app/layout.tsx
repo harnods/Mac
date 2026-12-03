@@ -23,7 +23,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Mac — Cafe Management System",
+  title: "Superp - F&B POS and operating system",
   description: "Inventory and operations management for cafes.",
 };
 
