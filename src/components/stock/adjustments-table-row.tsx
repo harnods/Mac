@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, TableCell, TableRow, TextLink, badgeColor } from "@/pixel";
+import { TableCell, TableRow, TextLink } from "@/pixel";
 import { SubLine } from "@/components/stock/stock-ui";
 import { formatDate, formatId, updaterName } from "@/lib/format";
 import { formatNum } from "@/lib/units";
@@ -47,9 +47,8 @@ export function AdjustmentTableRow({
       </TableCell>
       {showDirection && (
         <TableCell>
-          <Badge color={badgeColor(adj.direction === "in" ? "stock_in" : "stock_out")}>
-            {adj.direction === "in" ? "In" : "Out"}
-          </Badge>
+          {/* Plain text: direction needs no badge (owner). */}
+          {adj.direction === "in" ? "Stock in" : "Stock out"}
         </TableCell>
       )}
       {showReason && (

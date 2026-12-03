@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { isSuperRole, modulePerms } from "@/lib/permissions";
 import { NoViewState } from "@/components/shared/no-view-state";
-import { Badge, DetailBody, Page, badgeColor } from "@/pixel";
+import { DetailBody, Page } from "@/pixel";
 import { formatDate, formatDateTime, formatId, updaterName } from "@/lib/format";
 import { AdjustmentItems } from "@/components/stock/adjustment-items";
 import { SummaryField, SummaryGrid, WhenWho } from "@/components/stock/stock-ui";
@@ -61,7 +61,7 @@ export default async function StockAdjustmentPage({ params }: { params: Promise<
       <DetailBody>
         <SummaryGrid>
           <SummaryField label="Direction">
-            <Badge color={badgeColor(adj.direction === "in" ? "stock_in" : "stock_out")}>{adj.direction === "in" ? "In" : "Out"}</Badge>
+            {adj.direction === "in" ? "Stock in" : "Stock out"}
           </SummaryField>
           {/* When the stock moved (picked in the form; can be an earlier day). */}
           <SummaryField label="Adjustment date">{formatDate(adj.adjustment_date)}</SummaryField>
