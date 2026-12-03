@@ -295,7 +295,7 @@ export function AutocompleteMultiple({
               )}
             </div>
             <div className="pxl-autocomplete__footer">
-              <Button type="button" size="sm" onClick={confirm} isDisabled={ticked.length === 0}>
+              <Button type="button" variant="ghost" onClick={confirm} isDisabled={ticked.length === 0}>
                 {confirmLabel(ticked.length)}
               </Button>
             </div>

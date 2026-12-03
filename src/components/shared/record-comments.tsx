@@ -216,7 +216,7 @@ function Reactions({
         onClose={() => setOpen(false)}
         trigger={
           <Tooltip content="Add reaction">
-            <Button type="button" variant="ghost" size="sm" iconOnly aria-label="Add reaction" onClick={() => setOpen((o) => !o)}>
+            <Button type="button" variant="ghost" iconOnly aria-label="Add reaction" onClick={() => setOpen((o) => !o)}>
               <Icon size="sm">
                 <SmilePlus />
               </Icon>

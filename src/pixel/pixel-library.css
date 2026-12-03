@@ -6856,9 +6856,10 @@ section:has(.pxl-progressive[data-fill]) {
   background: var(--pxl-selected-bold-bg);
   color: var(--mp-colors-icon-inverse);
 }
+/* The confirm button: ghost, default size, centred (owner, 2026-12-03). */
 .pxl-autocomplete__footer {
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
   padding: var(--mp-spacing-2) var(--mp-spacing-3);
   border-top: var(--mp-border-widths-sm) solid var(--pxl-border-default);
   background: var(--mp-colors-background-stage);
