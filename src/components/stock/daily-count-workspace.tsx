@@ -1,4 +1,5 @@
 "use client";
+import { ItemsCommentsSection } from "@/components/shared/items-comments-section";
 
 import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -6,7 +7,6 @@ import {
   Button,
   ButtonGroup,
   StickyActionBar,
-  DetailSection,
   Input,
   Table,
   TableBody,
@@ -159,6 +159,8 @@ export function DailyCountWorkspace({
   canEdit,
   viewOnly = false,
   summary,
+  comments,
+  commentCount = 0,
 }: {
   count: { id: string; status: CountStatus; count_date: string; note: string | null };
   items: DailyCountItem[];
@@ -168,6 +170,9 @@ export function DailyCountWorkspace({
   viewOnly?: boolean;
   /** The record's summary fields, drawn first in the summary grid. */
   summary?: ReactNode;
+  /** The Comments tab's content. */
+  comments?: ReactNode;
+  commentCount?: number;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -295,9 +300,10 @@ export function DailyCountWorkspace({
 
 
 
-      <DetailSection
-        title="Items"
-        actions={
+      <ItemsCommentsSection
+        comments={comments}
+        commentCount={commentCount}
+        toolbar={
           // Search, then the button at the far right in tertiary (owner rule).
           <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-3)" }}>
             <Input
@@ -419,7 +425,7 @@ export function DailyCountWorkspace({
           </Table>,
           )
         )}
-      </DetailSection>
+      </ItemsCommentsSection>
 
       {(hasActions || canStart) && (
         // Pinned to the bottom: used every day on a long item list (owner).

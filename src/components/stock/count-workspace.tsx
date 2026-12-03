@@ -1,4 +1,5 @@
 "use client";
+import { ItemsCommentsSection } from "@/components/shared/items-comments-section";
 
 import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -6,8 +7,6 @@ import {
   Banner,
   Button,
   ButtonGroup,
-  DetailSection,
-  FormControl,
   Input,
   Select,
   Table,
@@ -69,6 +68,9 @@ type CountItem = {
 };
 
 type CountWorkspaceProps = {
+  /** The Comments tab's content. */
+  comments?: React.ReactNode;
+  commentCount?: number;
   count: {
     id: string;
     status: CountStatus;
@@ -229,10 +231,11 @@ function UnitField({
  * actions in the footer — Print stock cards, Add items, Start counting, Save
  * draft, Finish counting.
  */
-export function CountWorkspace({ count, items, canEdit, viewOnly = false, summary }: CountWorkspaceProps) {
+export function CountWorkspace({ count, items, canEdit, viewOnly = false, summary, comments, commentCount = 0 }: CountWorkspaceProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [note, setNote] = useState(count.note ?? "");
+  // The count's note is kept as it is; there is no note field any more (owner).
+  const note = count.note ?? "";
   const [q, setQ] = useState("");
   const [rows, setRows] = useState<RowState[]>(() => items.map(toRowState));
   const [addOpen, setAddOpen] = useState(false);
@@ -335,25 +338,11 @@ export function CountWorkspace({ count, items, canEdit, viewOnly = false, summar
         </Banner>
       )}
 
-      {(canInput || note.trim() !== "") && !readOnly && (
-        <div style={{ maxWidth: "var(--form-max-width)" }}>
-          <FormControl label="Global note" htmlFor="global-note" maxLength={500} valueLength={note.length}>
-            <Textarea
-              id="global-note"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              disabled={!canInput}
-              maxLength={500}
-              rows={2}
-              isFullWidth
-            />
-          </FormControl>
-        </div>
-      )}
 
-      <DetailSection
-        title="Items"
-        actions={
+      <ItemsCommentsSection
+        comments={comments}
+        commentCount={commentCount}
+        toolbar={
           readOnly ? undefined : (
             <Input
               variant="search"
@@ -471,7 +460,7 @@ export function CountWorkspace({ count, items, canEdit, viewOnly = false, summar
             )}
           </div>
         )}
-      </DetailSection>
+      </ItemsCommentsSection>
 
       {(!readOnly || canStart) && (
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "var(--mp-spacing-2)" }}>

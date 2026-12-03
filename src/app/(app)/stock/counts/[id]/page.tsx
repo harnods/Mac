@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { modulePerms } from "@/lib/permissions";
 import { Button, ButtonGroup, DetailBody, EmptyState, Page } from "@/pixel";
-import { CommentsDrawerButton } from "@/components/shared/record-comments";
+import { RecordComments } from "@/components/shared/record-comments";
 import { getRecordComments } from "@/app/actions/record-comments";
 import { isSuperRole } from "@/lib/permissions";
 import { formatId, formatDateTime, updaterName } from "@/lib/format";
@@ -121,13 +121,6 @@ export default async function StockCountDetailPage({
       }
       actions={
         <ButtonGroup>
-          <CommentsDrawerButton
-            type="stock_count"
-            recordId={count.id}
-            comments={comments}
-            currentUserId={profile?.id ?? null}
-            isAdmin={isSuperRole(profile?.role)}
-          />
           {/* Opened as "View details": a way back to filling an unfinished count. */}
           {viewOnly && canFill && count.status !== "completed" && (
             <Button href={`/stock/counts/${count.id}`}>Continue counting</Button>
@@ -142,7 +135,19 @@ export default async function StockCountDetailPage({
             <EmptyState inline title="No items in this count" />
           </>
         ) : (
-          <CountWorkspace count={count} items={items} canEdit={canFill} viewOnly={viewOnly} summary={summary} />
+          <CountWorkspace
+            comments={
+              <RecordComments
+                type="stock_count"
+                recordId={count.id}
+                comments={comments}
+                currentUserId={profile?.id ?? null}
+                isAdmin={isSuperRole(profile?.role)}
+                bare
+              />
+            }
+            commentCount={comments.length}
+            count={count} items={items} canEdit={canFill} viewOnly={viewOnly} summary={summary} />
         )}
       </DetailBody>
     </Page>

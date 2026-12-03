@@ -26,7 +26,6 @@ import {
   Popover,
   PopoverListItem,
   Text,
-  Textarea,
   Tooltip,
   toast,
 } from "@/pixel";
@@ -47,14 +46,13 @@ const TYPE_OPTIONS = [
   { value: "prep_item", label: "Prep items" },
 ];
 
-const NOTE_MAX = 500;
 const TEMPLATE_NAME_MAX = 80;
 
 function todayIso() {
   return new Date().toISOString().slice(0, 10);
 }
 
-/** New daily stock count: date, note, an optional item template, and the items to count. */
+/** New daily stock count: date, an optional item template, and the items to count. */
 export function DailyCountForm({
   items,
   categories,
@@ -71,7 +69,6 @@ export function DailyCountForm({
   const [pending, start] = useTransition();
   const [templates, setTemplates] = useState(initialTemplates);
   const [countDate, setCountDate] = useState(todayIso());
-  const [note, setNote] = useState("");
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [itemsError, setItemsError] = useState<string | null>(null);
   const [templateError, setTemplateError] = useState<string | null>(null);
@@ -117,7 +114,6 @@ export function DailyCountForm({
     start(async () => {
       const res = await createDailyStockCount({
         count_date: countDate,
-        note: note.trim() || undefined,
         items: selectedItems.map((item) => ({ item_id: item.id })),
       });
 
@@ -145,16 +141,6 @@ export function DailyCountForm({
             helpText="Record the day's sales first, then create the count. Opening is each item's on hand right now with this date's sales added back, and the Sold column subtracts them again."
           >
             <DatePicker id="count-date" value={countDate} onChange={setCountDate} />
-          </FormControl>
-          <FormControl label="Note" htmlFor="count-note" maxLength={NOTE_MAX} valueLength={note.length}>
-            <Textarea
-              id="count-note"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              rows={2}
-              maxLength={NOTE_MAX}
-              isFullWidth
-            />
           </FormControl>
           <FormControl
             label="Item template"

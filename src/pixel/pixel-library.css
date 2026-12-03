@@ -6721,9 +6721,13 @@ button.pxl-upload-list__name:hover {
   flex: 1 1 0;
   min-height: 0;
 }
-section:has(> .pxl-progressive[data-fill]) {
+section:has(.pxl-progressive[data-fill]) {
   flex: 1;
   min-height: 360px;
+}
+.pxl-fill-col:has(> .pxl-progressive[data-fill]) {
+  flex: 1;
+  min-height: 0;
 }
 .pxl-progressive[data-fill] {
   flex: 1;

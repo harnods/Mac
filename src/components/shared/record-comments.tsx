@@ -179,7 +179,7 @@ export function RecordComments({
   }
 
   const body = (
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)", maxWidth: bare ? undefined : "var(--form-max-width)" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)", maxWidth: "var(--form-max-width)" }}>
         {threads.length === 0 && (
           <Text as="span" style={muted}>
             No comments yet.
