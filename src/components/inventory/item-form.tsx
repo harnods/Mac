@@ -319,7 +319,6 @@ export function ItemForm({
             <FormControl
               label="Default purchase cost"
               htmlFor="default-purchase-cost"
-              helpText={`Estimated cost per ${selectedDefaultCostUnit || unit || "unit"}, used before any purchase is recorded.`}
             >
               <Input
                 id="default-purchase-cost"
