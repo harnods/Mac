@@ -50,6 +50,7 @@ export function ItemTableRow({
   showDefaultCost = false,
   showSellable = false,
   showStation = false,
+  showSku = false,
   stationNames = {},
   showSellingPrice = false,
   showAddOn = false,
@@ -82,6 +83,7 @@ export function ItemTableRow({
   showSellable?: boolean;
   /** Bar / Kitchen (products and prep items for sale). */
   showStation?: boolean;
+  showSku?: boolean;
   /** Station name by code. */
   stationNames?: Record<string, string>;
   showSellingPrice?: boolean;
@@ -161,6 +163,9 @@ export function ItemTableRow({
             </span>
           </TableSelectLead>
         </TableCell>
+        {showSku && (
+          <TableCell className="pxl-datatable__td--nowrap">{(item as { sku?: string | null }).sku || "—"}</TableCell>
+        )}
         {showBrand && <TableCell>{item.brand ?? "—"}</TableCell>}
         {showCategory && <TableCell>{item.categories?.name ?? "—"}</TableCell>}
         {showStation && (

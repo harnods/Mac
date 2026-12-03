@@ -15,6 +15,8 @@ export type ItemColumnFlags = {
 /** The set of user-toggleable columns for a given item type's list table. */
 export function getItemColumns(flags: ItemColumnFlags): ColumnDef[] {
   const cols: ColumnDef[] = [];
+  // Products: their stock-keeping code, right after the name.
+  if (flags.showSellable) cols.push({ key: "sku", label: "SKU" });
   if (flags.showBrand) cols.push({ key: "brand", label: "Brand" });
   if (flags.showCategory) cols.push({ key: "category", label: "Category" });
   // Products (and prep items for sale) are made at a station: Bar or Kitchen.

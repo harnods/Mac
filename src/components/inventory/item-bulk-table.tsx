@@ -189,6 +189,7 @@ export function ItemBulkTable({
   // Column count, for the bulk bar's full-width header cell.
   const visibleCount = [
     true, // name (with the select checkbox and photo)
+    showSellable && isVisible("sku"),
     showBrand && isVisible("brand"),
     showCategory && isVisible("category"),
     showSellable && isVisible("station"),
@@ -277,6 +278,7 @@ export function ItemBulkTable({
                     Name
                   </TableSelectLead>
                 </TableHeaderCell>
+                {showSellable && isVisible("sku") && <TableHeaderCell>SKU</TableHeaderCell>}
                 {showBrand && isVisible("brand") && <TableHeaderCell>Brand</TableHeaderCell>}
                 {showCategory && isVisible("category") && <TableHeaderCell>Category</TableHeaderCell>}
                 {showSellable && isVisible("station") && <TableHeaderCell>Station</TableHeaderCell>}
@@ -306,6 +308,7 @@ export function ItemBulkTable({
               canDelete={canDelete}
               itemTypeSlug={itemTypeSlug}
               showPhoto={showPhoto}
+              showSku={!!showSellable && isVisible("sku")}
               showBrand={showBrand && isVisible("brand")}
               showCategory={showCategory && isVisible("category")}
               showStation={!!showSellable && isVisible("station")}
