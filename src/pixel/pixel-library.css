@@ -6560,3 +6560,18 @@ button.pxl-upload-list__name:hover {
     max-width: var(--pxl-form-field-max);
   }
 }
+
+/* Upload without the box (owner, 2026-12-03): just the Choose file button and
+   the file name beside it. No border, fill or inset; focus shows on the button. */
+.pxl-upload,
+.pxl-upload:hover:not([data-disabled='true']),
+.pxl-upload:focus-within,
+.pxl-upload[data-disabled='true'] {
+  padding: 0;
+  border-color: transparent !important;
+  background: transparent;
+  box-shadow: none;
+}
+.pxl-upload[data-invalid='true'] .pxl-upload__button {
+  border-color: var(--pxl-border-danger);
+}
