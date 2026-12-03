@@ -6755,3 +6755,39 @@ section:has(.pxl-progressive[data-fill]) {
   font-size: 8px;
   line-height: 10px;
 }
+
+/* Comment reactions: a chip per emoji with its count (yours tinted), and the
+   emoji buttons of the picker. */
+.pxl-reaction {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mp-spacing-1);
+  height: 24px;
+  padding: 0 var(--mp-spacing-2);
+  border: 1px solid var(--pxl-border-default);
+  border-radius: 999px;
+  background: var(--mp-colors-background-stage);
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-sm);
+  color: var(--mp-colors-text-default);
+  cursor: pointer;
+}
+.pxl-reaction:hover {
+  background: var(--pxl-interactive-hover-bg);
+}
+.pxl-reaction[data-mine] {
+  border-color: var(--mp-colors-border-brand, var(--pxl-border-bold));
+  background: var(--pxl-selected-bg, var(--pxl-interactive-hover-bg));
+}
+.pxl-reaction-pick {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: var(--pxl-radius-md);
+  background: transparent;
+  font-size: 18px;
+  cursor: pointer;
+}
+.pxl-reaction-pick:hover {
+  background: var(--pxl-interactive-hover-bg);
+}
