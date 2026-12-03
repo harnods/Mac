@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { modulePerms } from "@/lib/permissions";
-import { DetailBody, EmptyState, Page } from "@/pixel";
+import { Button, DetailBody, EmptyState, Page } from "@/pixel";
 import { formatId, formatDateTime, updaterName } from "@/lib/format";
 import type { Updater } from "@/lib/supabase/types";
 import { CountWorkspace } from "@/components/stock/count-workspace";
@@ -110,6 +110,14 @@ export default async function StockCountDetailPage({
       title={`Stock count ${formatId(count.id)}`}
       breadcrumb={[{ label: "Stock counts", href: "/stock/counts" }]}
       titleAdornment={<CountStatusBadge variant="additionalInformation" status={count.status} />}
+      actions={
+        // Opened as "View details": a way back to filling an unfinished count.
+        viewOnly && canFill && count.status !== "completed" ? (
+          <Button href={`/stock/counts/${count.id}`}>
+            Continue counting
+          </Button>
+        ) : undefined
+      }
     >
       <DetailBody>
         {items.length === 0 ? (
