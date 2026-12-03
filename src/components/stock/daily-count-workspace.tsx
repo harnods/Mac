@@ -133,8 +133,8 @@ function QtyCell({
   isInvalid?: boolean;
 }) {
   return (
-    // A number field: narrow, not a full text column.
-    <div style={{ width: "var(--mp-sizes-28, 112px)" }}>
+    // A number field: narrow, not a full text column (viewing: just the number).
+    <div style={disabled ? undefined : { width: "var(--mp-sizes-28, 112px)" }}>
       <QuantityCalculatorInput
         aria-label={label}
         value={value}
@@ -334,12 +334,12 @@ export function DailyCountWorkspace({
               <TableRow>
                 <TableHeaderCell>Item</TableHeaderCell>
                 <TableHeaderCell align="right">Opening</TableHeaderCell>
-                <TableHeaderCell>Received</TableHeaderCell>
+                <TableHeaderCell align={canInput ? "left" : "right"}>Received</TableHeaderCell>
                 <TableHeaderCell align="right">Sold</TableHeaderCell>
-                <TableHeaderCell>R&amp;D</TableHeaderCell>
-                <TableHeaderCell>Waste</TableHeaderCell>
+                <TableHeaderCell align={canInput ? "left" : "right"}>R&amp;D</TableHeaderCell>
+                <TableHeaderCell align={canInput ? "left" : "right"}>Waste</TableHeaderCell>
                 <TableHeaderCell align="right">Expected closing</TableHeaderCell>
-                <TableHeaderCell>Counted qty</TableHeaderCell>
+                <TableHeaderCell align={canInput ? "left" : "right"}>Counted qty</TableHeaderCell>
                 <TableHeaderCell align="right">Variance</TableHeaderCell>
                 <TableHeaderCell>Variance reason</TableHeaderCell>
               </TableRow>
@@ -355,14 +355,14 @@ export function DailyCountWorkspace({
 
                 return (
                   <TableRow key={row.id}>
-                    <TableCell className="pxl-datatable__td--nowrap pxl-datatable__td--field-align">
+                    <TableCell className={`pxl-datatable__td--nowrap${canInput ? " pxl-datatable__td--field-align" : ""}`}>
                       <span style={{ display: "block" }}>{name}</span>
                       <SubLine>
                         {ITEM_TYPE_LABEL[row.item?.type ?? ""] ?? row.item?.type} · {row.unit}
                       </SubLine>
                     </TableCell>
 
-                    <TableCell align="right" className="pxl-datatable__td--nowrap pxl-datatable__td--field-align">
+                    <TableCell align="right" className={`pxl-datatable__td--nowrap${canInput ? " pxl-datatable__td--field-align" : ""}`}>
                       {formatNum(Number(row.opening_qty))}
                     </TableCell>
 
@@ -375,7 +375,7 @@ export function DailyCountWorkspace({
                       />
                     </TableCell>
 
-                    <TableCell align="right" className="pxl-datatable__td--nowrap pxl-datatable__td--field-align">
+                    <TableCell align="right" className={`pxl-datatable__td--nowrap${canInput ? " pxl-datatable__td--field-align" : ""}`}>
                       <Muted>{formatNum(Number(row.sold_qty))}</Muted>
                     </TableCell>
 
@@ -397,7 +397,7 @@ export function DailyCountWorkspace({
                       />
                     </TableCell>
 
-                    <TableCell align="right" className="pxl-datatable__td--nowrap pxl-datatable__td--field-align">
+                    <TableCell align="right" className={`pxl-datatable__td--nowrap${canInput ? " pxl-datatable__td--field-align" : ""}`}>
                       {formatNum(Number(expected.toFixed(4)))}
                     </TableCell>
 
@@ -411,13 +411,16 @@ export function DailyCountWorkspace({
                       />
                     </TableCell>
 
-                    <TableCell align="right" className="pxl-datatable__td--nowrap pxl-datatable__td--field-align">
+                    <TableCell align="right" className={`pxl-datatable__td--nowrap${canInput ? " pxl-datatable__td--field-align" : ""}`}>
                       <VarianceValue value={variance} />
                     </TableCell>
 
                     <TableCell>
                       <div style={{ minWidth: "var(--mp-sizes-56)" }}>
-                        {/* One line: a short reason keeps the rows compact. */}
+                        {/* One line: a short reason keeps the rows compact. Viewing: the text. */}
+                        {!canInput ? (
+                          <span>{row.note_text || "—"}</span>
+                        ) : (
                         <Input
                           aria-label={`Variance reason for ${name}`}
                           value={row.note_text}
@@ -427,6 +430,7 @@ export function DailyCountWorkspace({
                           isInvalid={reasonMissing}
                           isFullWidth
                         />
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>

@@ -193,6 +193,15 @@ export function QuantityCalculatorInput({
 
   const shown = draft ?? (value ? formatThousands(value) : "");
 
+  // Not editable (viewing): the number itself, never a disabled field.
+  if (disabled) {
+    return (
+      <span style={{ display: "block", textAlign: "right", whiteSpace: "nowrap" }}>
+        {value ? formatThousands(value) : "—"}
+      </span>
+    );
+  }
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-1)" }}>
       <Input
