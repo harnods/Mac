@@ -13,7 +13,7 @@ import {
   Text,
   useLocalPagedRows,
 } from "@/pixel";
-import { Qty } from "@/components/shared/qty";
+import { formatNum } from "@/lib/units";
 
 type SalesEntryItem = {
   id: string;
@@ -53,6 +53,8 @@ export function SalesEntryItemsTable({ items }: { items: SalesEntryItem[] }) {
                 <TableHeaderCell align="right">No.</TableHeaderCell>
                 <TableHeaderCell>Product</TableHeaderCell>
                 <TableHeaderCell align="right">Qty sold</TableHeaderCell>
+                {/* The unit in its own column, after the qty (owner). */}
+                <TableHeaderCell>Unit</TableHeaderCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -61,8 +63,9 @@ export function SalesEntryItemsTable({ items }: { items: SalesEntryItem[] }) {
                   <TableCell align="right">{filtered.indexOf(item) + 1}</TableCell>
                   <TableCell>{item.product?.name ?? "—"}</TableCell>
                   <TableCell align="right" className="pxl-datatable__td--nowrap">
-                    <Qty value={item.qty} unit={item.unit} />
+                    {formatNum(Number(item.qty))}
                   </TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap">{item.unit}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

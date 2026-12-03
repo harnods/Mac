@@ -4,6 +4,7 @@ import { getCurrentProfile } from "@/lib/auth";
 import { modulePerms } from "@/lib/permissions";
 import { DetailBody, DetailSection, InfoList, Page, Text } from "@/pixel";
 import { formatNo, formatDate, formatDateTime, updaterName, formatRp } from "@/lib/format";
+import { WhenWho } from "@/components/stock/stock-ui";
 import { SalesEntryActions } from "@/components/sales/sales-entry-actions";
 import { SalesEntryItemsTable } from "@/components/sales/sales-entry-items-table";
 import { TotalsList, TransactionSummary } from "@/components/purchasing/transaction-summary";
@@ -75,8 +76,8 @@ export default async function SalesEntryDetailPage({
           fields={[
             { label: "Date", value: formatDate(entry.entry_date) },
             { label: "Shift", value: entry.shift },
-            { label: "Products sold", value: String(entry.sales_entry_items.length) },
-            { label: "Recorded", value: `${formatDateTime(entry.created_at)} by ${updaterName(entry.creator)}` },
+            // The product count is in the table's footer (owner): not repeated here.
+            { label: "Created", value: <WhenWho when={formatDateTime(entry.created_at)} who={updaterName(entry.creator)} /> },
           ]}
           emphasis={{ label: "Net sales", value: formatRp(entry.net_sales) }}
         />

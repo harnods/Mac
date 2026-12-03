@@ -7,6 +7,7 @@ import { formatDate, formatDateTime, updaterName, formatNo, formatRp } from "@/l
 import { PurchaseItemsList } from "@/components/purchasing/purchase-items-list";
 import { TransactionSummary } from "@/components/purchasing/transaction-summary";
 import type { Updater } from "@/lib/supabase/types";
+import { WhenWho } from "@/components/stock/stock-ui";
 
 export const dynamic = "force-dynamic";
 
@@ -106,7 +107,7 @@ export default async function PurchaseDetailPage({
                   </span>
                 ) : null,
             },
-            { label: "Recorded", value: `${formatDateTime(purchase.created_at)} by ${updaterName(purchase.updater)}` },
+            { label: "Created", value: <WhenWho when={formatDateTime(purchase.created_at)} who={updaterName(purchase.updater)} /> },
           ]}
           emphasis={totalCost != null ? { label: "Total cost", value: formatRp(totalCost) } : undefined}
         />

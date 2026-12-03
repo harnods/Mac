@@ -4,56 +4,35 @@ import { ContentList, Text } from "@/pixel";
 export type SummaryField = { label: ReactNode; value: ReactNode; hidden?: boolean };
 
 /**
- * The header summary of a transaction detail page (details-page-format.md
- * § A.4): the record's key facts as a grid of vertical label/value pairs
- * (ContentList, empty → "—"), with the one emphasized amount top-right.
- * Used by the purchase and sales entry detail pages.
+ * The header of a transaction detail page (purchase, sales entry): the
+ * record's key facts as a vertical header list, one column, label | value on
+ * one line (owner, 2026-12-03), like every detail page's header list. The
+ * emphasized amount (e.g. Net sales) is the last row, its value semibold.
  */
 export function TransactionSummary({
   fields,
   emphasis,
-  columns = 4,
 }: {
   fields: SummaryField[];
-  /** The headline amount (e.g. Net sales), large, right-aligned. */
+  /** The headline amount (e.g. Net sales): the last row, semibold. */
   emphasis?: { label: ReactNode; value: ReactNode };
+  /** Kept for callers; the list is always one column. */
   columns?: number;
 }) {
   const visible = fields.filter((f) => !f.hidden);
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "flex-start",
-        justifyContent: "space-between",
-        gap: "var(--mp-spacing-6)",
-        flexWrap: "wrap",
-      }}
-    >
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-          columnGap: "var(--mp-spacing-6)",
-          rowGap: "var(--mp-spacing-2)",
-          flex: 1,
-          minWidth: 0,
-        }}
-      >
-        {visible.map((f, i) => (
-          <ContentList key={i} label={f.label}>
-            {f.value === null || f.value === undefined || f.value === "" ? "—" : f.value}
-          </ContentList>
-        ))}
-      </div>
+    <div style={{ display: "flex", flexDirection: "column", maxWidth: "var(--form-max-width)" }}>
+      {visible.map((f, i) => (
+        <ContentList key={i} label={f.label} horizontal>
+          {f.value === null || f.value === undefined || f.value === "" ? "—" : f.value}
+        </ContentList>
+      ))}
       {emphasis && (
-        <div style={{ textAlign: "right" }}>
-          <ContentList label={emphasis.label}>
-            <Text as="span" size="h1" weight="semiBold">
-              {emphasis.value}
-            </Text>
-          </ContentList>
-        </div>
+        <ContentList label={emphasis.label} horizontal>
+          <Text as="span" weight="semiBold">
+            {emphasis.value}
+          </Text>
+        </ContentList>
       )}
     </div>
   );
