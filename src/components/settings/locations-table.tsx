@@ -17,7 +17,7 @@ export function LocationsTable({
 }) {
   const hasActions = canEdit || canDelete;
   return (
-    <Table>
+    <Table packed="beforeLast">
       <TableHead>
         <TableRow>
           <TableHeaderCell>Name</TableHeaderCell>

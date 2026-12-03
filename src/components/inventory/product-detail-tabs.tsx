@@ -102,7 +102,7 @@ function ProductSales({ rows, today }: { rows: ProductSaleRow[]; today: string }
         <Stat label="Sales entries" value={rows.length} />
       </div>
       <div>
-        <Table>
+        <Table packed>
           <TableHead>
             <TableRow>
               <TableHeaderCell>Date</TableHeaderCell>
@@ -118,7 +118,7 @@ function ProductSales({ rows, today }: { rows: ProductSaleRow[]; today: string }
                 <TableCell className="pxl-datatable__td--nowrap">
                   <TextLink href={`/sales/${r.entryId}`}>{formatId(r.entryId)}</TextLink>
                 </TableCell>
-                <TableCell>{r.shift ?? "—"}</TableCell>
+                <TableCell className="pxl-datatable__td--nowrap">{r.shift ?? "—"}</TableCell>
                 <TableCell align="right" className="pxl-datatable__td--nowrap">
                   {fmt(r.qty)}
                 </TableCell>
@@ -180,7 +180,7 @@ function ItemActivity({ logs, names }: { logs: ItemLogRow[]; names: Record<strin
   const secondary = { color: "var(--mp-colors-text-secondary)" };
   return (
     <div>
-      <Table>
+      <Table packed>
         <TableHead>
           <TableRow>
             <TableHeaderCell>Date</TableHeaderCell>
@@ -195,7 +195,7 @@ function ItemActivity({ logs, names }: { logs: ItemLogRow[]; names: Record<strin
               <TableRow key={l.id}>
                 <TableCell className="pxl-datatable__td--nowrap">{formatDateTime(l.createdAt)}</TableCell>
                 <TableCell className="pxl-datatable__td--nowrap">{l.actorName ?? "—"}</TableCell>
-                <TableCell>
+                <TableCell className="pxl-datatable__td--wrap">
                   {fields.length === 0 ? (
                     ACTION_LABEL[l.action]
                   ) : (

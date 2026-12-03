@@ -6575,3 +6575,15 @@ button.pxl-upload-list__name:hover {
 .pxl-upload[data-invalid='true'] .pxl-upload__button {
   border-color: var(--pxl-border-danger);
 }
+
+/* Packed tables (Table packed): columns keep their content width on one line;
+   the spacer column takes the rest. A long-text cell opts out with
+   .pxl-datatable__td--wrap. */
+.pxl-datatable[data-packed] .pxl-datatable__th,
+.pxl-datatable[data-packed] .pxl-datatable__td:not(.pxl-datatable__td--wrap) {
+  white-space: nowrap;
+}
+.pxl-datatable[data-packed] .pxl-datatable__td--wrap {
+  white-space: normal;
+  min-width: 320px;
+}

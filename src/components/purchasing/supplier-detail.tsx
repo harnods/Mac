@@ -175,7 +175,7 @@ export function SupplierDetail({
             }
           />
         ) : (
-          <Table>
+          <Table packed="beforeLast">
             <TableHead>
               <TableRow>
                 <TableHeaderCell>Ingredient</TableHeaderCell>

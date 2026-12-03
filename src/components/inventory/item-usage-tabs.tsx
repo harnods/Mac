@@ -222,7 +222,7 @@ function StockMovementsTable({
       ) : filtered.length === 0 ? (
         <DetailTableEmpty>No matching transactions.</DetailTableEmpty>
       ) : (
-        <Table>
+        <Table packed>
           <TableHead>
             <TableRow>
               <TableHeaderCell>Date</TableHeaderCell>
@@ -321,10 +321,10 @@ function UsedInRecipesTable({ recipes }: { recipes: UsedInRecipeRow[] }) {
       {filtered.length === 0 ? (
         <DetailTableEmpty>No matching recipes.</DetailTableEmpty>
       ) : (
-        <Table>
+        <Table packed>
           <TableHead>
             <TableRow>
-              <TableHeaderCell>Recipe</TableHeaderCell>
+              <TableHeaderCell style={{ minWidth: 240 }}>Recipe</TableHeaderCell>
               <TableHeaderCell>Type</TableHeaderCell>
               <TableHeaderCell align="right">Qty</TableHeaderCell>
             </TableRow>
@@ -332,7 +332,7 @@ function UsedInRecipesTable({ recipes }: { recipes: UsedInRecipeRow[] }) {
           <TableBody>
             {filtered.map((recipe) => (
               <TableRow key={`${recipe.id}-${recipe.unit}-${recipe.quantity}`}>
-                <TableCell>
+                <TableCell className="pxl-datatable__td--nowrap">
                   {/* The name opens the recipe preview drawer. */}
                   <RecipeDrawerTrigger
                     recipeId={recipe.id}
@@ -344,7 +344,7 @@ function UsedInRecipesTable({ recipes }: { recipes: UsedInRecipeRow[] }) {
                     )}
                   />
                 </TableCell>
-                <TableCell>{recipe.recipeType === "product" ? "Product" : "Prep item"}</TableCell>
+                <TableCell className="pxl-datatable__td--nowrap">{recipe.recipeType === "product" ? "Product" : "Prep item"}</TableCell>
                 <TableCell align="right" className="pxl-datatable__td--nowrap">
                   <Qty value={recipe.quantity} unit={recipe.unit} />
                 </TableCell>

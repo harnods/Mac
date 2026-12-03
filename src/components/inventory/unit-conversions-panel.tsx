@@ -154,7 +154,7 @@ export function UnitConversionsPanel({
           {conversions.length === 0 ? "No unit conversions yet." : "No matching conversions."}
         </DetailTableEmpty>
       ) : (
-        <Table>
+        <Table packed="beforeLast">
           <TableHead>
             <TableRow>
               <TableHeaderCell>Conversion</TableHeaderCell>

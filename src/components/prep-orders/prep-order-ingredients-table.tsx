@@ -59,7 +59,7 @@ export function PrepOrderIngredientsTable({
       ) : filtered.length === 0 ? (
         empty("No matching ingredients.")
       ) : (
-        <Table>
+        <Table packed>
           <TableHead>
             <TableRow>
               <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>

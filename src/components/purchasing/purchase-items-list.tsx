@@ -56,7 +56,7 @@ export function PurchaseItemsList({ items, showCost = true }: { items: PurchaseI
           description="Try another search."
         />
       ) : (
-        <Table>
+        <Table packed>
           <TableHead>
             <TableRow>
               <TableHeaderCell align="right">No.</TableHeaderCell>

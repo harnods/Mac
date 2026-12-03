@@ -64,7 +64,7 @@ export function PayrollComponentDetail({
           ]}
         />
       ) : (
-        <Table>
+        <Table packed>
           <TableHead>
             <TableRow>
               <TableHeaderCell>Effective date</TableHeaderCell>

@@ -69,7 +69,7 @@ export function OvertimeCompDetail({
           </DetailSection>
         </DetailBody>
       ) : (
-        <Table>
+        <Table packed>
           <TableHead>
             <TableRow>
               <TableHeaderCell>Effective date</TableHeaderCell>

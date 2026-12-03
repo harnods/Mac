@@ -23,7 +23,7 @@ export function SetIncludedProductsTable({ items }: { items: SetItem[] }) {
       {filtered.length === 0 ? (
         <DetailTableEmpty>No products found.</DetailTableEmpty>
       ) : (
-        <Table>
+        <Table packed>
           <TableHead>
             <TableRow>
               <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>

@@ -288,7 +288,7 @@ export function TableManager({ initialTables }: { initialTables: TableRow[] }) {
         />
       ) : (
         <div>
-          <Table>
+          <Table packed="beforeLast">
             <TableHead>
               <PixelTableRow>
                 <TableHeaderCell>Name</TableHeaderCell>

@@ -83,7 +83,7 @@ export function AllowancesManager({
   return (
     <>
       <div>
-        <Table>
+        <Table packed="beforeLast">
           <TableHead>
             <TableRow>
               <TableHeaderCell>Name</TableHeaderCell>

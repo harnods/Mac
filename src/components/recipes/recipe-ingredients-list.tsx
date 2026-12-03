@@ -34,7 +34,7 @@ export function RecipeIngredientsList({
   }
 
   return (
-    <Table>
+    <Table packed>
       <TableHead>
         <TableRow>
           <TableHeaderCell align="right">No.</TableHeaderCell>

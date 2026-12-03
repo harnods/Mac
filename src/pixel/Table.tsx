@@ -1,7 +1,13 @@
 'use client';
 
 import {
+  Children,
+  cloneElement,
+  createContext,
+  isValidElement,
+  useContext,
   useState,
+  type ReactElement,
   type ReactNode,
   type TdHTMLAttributes,
   type ThHTMLAttributes,
@@ -40,15 +46,29 @@ export type TableSortType = 'text' | 'number' | 'date';
  */
 export interface TableProps extends HTMLAttributes<HTMLTableElement> {
   children: ReactNode;
+  /**
+   * A table of few columns (owner rule): the columns sit at the left at their
+   * own width and an empty spacer column takes the rest, instead of the
+   * columns spreading across the whole width. `true` puts the spacer last;
+   * `"beforeLast"` keeps a trailing actions column (…) at the far right.
+   */
+  packed?: boolean | 'beforeLast';
 }
 
-export function Table({ children, className, ...rest }: TableProps) {
+type Packed = false | 'end' | 'beforeLast';
+const PackedContext = createContext<Packed>(false);
+const SectionContext = createContext<'head' | 'body'>('body');
+
+export function Table({ children, className, packed = false, ...rest }: TableProps) {
+  const mode: Packed = packed === 'beforeLast' ? 'beforeLast' : packed ? 'end' : false;
   return (
-    <div className="pxl-datatable-scroll">
-      <table className={cx('pxl-datatable', className)} {...rest}>
-        {children}
-      </table>
-    </div>
+    <PackedContext.Provider value={mode}>
+      <div className="pxl-datatable-scroll">
+        <table className={cx('pxl-datatable', className)} data-packed={mode || undefined} {...rest}>
+          {children}
+        </table>
+      </div>
+    </PackedContext.Provider>
   );
 }
 
@@ -59,7 +79,7 @@ export function TableHead({
 }: HTMLAttributes<HTMLTableSectionElement>) {
   return (
     <thead className={cx('pxl-datatable__head', className)} {...rest}>
-      {children}
+      <SectionContext.Provider value="head">{children}</SectionContext.Provider>
     </thead>
   );
 }
@@ -90,6 +110,30 @@ export function TableRow({
   selected = false,
   ...rest
 }: TableRowProps) {
+  const packed = useContext(PackedContext);
+  const section = useContext(SectionContext);
+  let cells: ReactNode = children;
+  if (packed) {
+    const list = Children.toArray(children).filter(Boolean);
+    const spanning = list.find(
+      (c) => isValidElement(c) && (c.props as { colSpan?: number }).colSpan,
+    ) as ReactElement<{ colSpan?: number }> | undefined;
+    if (spanning) {
+      // A full-width cell (an empty state, a bulk bar) spans the spacer too.
+      cells = list.map((c) =>
+        c === spanning ? cloneElement(spanning, { colSpan: (spanning.props.colSpan ?? 1) + 1 }) : c,
+      );
+    } else {
+      const spacer =
+        section === 'head' ? (
+          <th key="pxl-spacer" aria-hidden="true" className="pxl-datatable__th" style={{ width: '100%' }} />
+        ) : (
+          <td key="pxl-spacer" aria-hidden="true" className="pxl-datatable__td" />
+        );
+      const at = packed === 'beforeLast' ? Math.max(list.length - 1, 0) : list.length;
+      cells = [...list.slice(0, at), spacer, ...list.slice(at)];
+    }
+  }
   return (
     <tr
       className={cx(
@@ -101,7 +145,7 @@ export function TableRow({
       aria-selected={selected || undefined}
       {...rest}
     >
-      {children}
+      {cells}
     </tr>
   );
 }

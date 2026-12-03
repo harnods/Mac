@@ -34,7 +34,7 @@ export function PrepOrderHistoryTable({ orders, itemUnit }: { orders: PrepOrder[
       {filtered.length === 0 ? (
         <DetailTableEmpty>No matching prep orders.</DetailTableEmpty>
       ) : (
-        <Table>
+        <Table packed>
           <TableHead>
             <TableRow>
               <TableHeaderCell>Number</TableHeaderCell>

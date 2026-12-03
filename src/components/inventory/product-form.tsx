@@ -471,7 +471,7 @@ export function ProductForm({
           >
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
               {selectedSetProducts.length > 0 && (
-                <Table>
+                <Table packed="beforeLast">
                   <TableHead>
                     <TableRow>
                       <TableHeaderCell>Product</TableHeaderCell>

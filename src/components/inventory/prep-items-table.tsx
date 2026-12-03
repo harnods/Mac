@@ -44,7 +44,7 @@ export function PrepItemsTable({ list, canEdit = false }: { list: PrepItemRow[];
   const { isVisible } = useColumnVisibility("items-prep-items", columns);
 
   return (
-    <Table>
+    <Table packed="beforeLast">
       <TableHead>
         <TableRow>
           <TableHeaderCell>Name</TableHeaderCell>

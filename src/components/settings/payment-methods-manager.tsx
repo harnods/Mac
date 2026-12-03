@@ -200,7 +200,7 @@ export function PaymentMethodsTable({
         />
       ) : (
       <div>
-        <Table>
+        <Table packed="beforeLast">
           <TableHead>
             <TableRow>
               <TableHeaderCell>Name</TableHeaderCell>

@@ -111,7 +111,7 @@ export function PayrollSettingsDetail({
           ]}
         />
       ) : (
-        <Table>
+        <Table packed>
           <TableHead>
             <TableRow>
               <TableHeaderCell>Effective date</TableHeaderCell>

@@ -98,7 +98,7 @@ export default async function ServiceChargeReportPage({
           {days.length === 0 ? (
             <EmptyState inline title="No sales in this range" description="Try another date range." />
           ) : (
-            <Table>
+            <Table packed>
               <TableHead>
                 <TableRow>
                   <TableHeaderCell>Date</TableHeaderCell>

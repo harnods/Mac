@@ -108,7 +108,7 @@ export function ItemSuppliersPanel({
       ) : filtered.length === 0 ? (
         <DetailTableEmpty>No suppliers match your search.</DetailTableEmpty>
       ) : (
-        <Table>
+        <Table packed="beforeLast">
           <TableHead>
             <TableRow>
               <TableHeaderCell>Supplier</TableHeaderCell>

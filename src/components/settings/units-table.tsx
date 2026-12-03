@@ -15,7 +15,7 @@ export type UnitRow = { code: string; is_system: boolean };
 /** `canEdit` shows the custom units' ⋯ menu (Edit = rename; units have no Delete). */
 export function UnitsTable({ units, canEdit }: { units: UnitRow[]; canEdit: boolean }) {
   return (
-    <Table>
+    <Table packed="beforeLast">
       <TableHead>
         <TableRow>
           <TableHeaderCell>Code</TableHeaderCell>

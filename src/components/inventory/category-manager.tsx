@@ -70,7 +70,7 @@ export function CategoryManager({
   return (
     <>
       <div>
-        <Table>
+        <Table packed="beforeLast">
           <TableHead>
             <TableRow>
               <TableHeaderCell>Name</TableHeaderCell>

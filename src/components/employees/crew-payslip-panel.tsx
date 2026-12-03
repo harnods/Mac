@@ -54,7 +54,7 @@ function LinesTable({
       <Text as="h3" size="h3" weight="semiBold">
         {title}
       </Text>
-      <Table>
+      <Table packed>
         <TableHead>
           <TableRow>
             <TableHeaderCell style={{ width: "35%" }}>Component</TableHeaderCell>

@@ -107,7 +107,7 @@ export function SchedulePatternsManager({
         />
       ) : (
       <div>
-        <Table>
+        <Table packed="beforeLast">
           <TableHead>
             <TableRow>
               <TableHeaderCell>Effective date</TableHeaderCell>

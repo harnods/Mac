@@ -25,14 +25,12 @@ export function LinkedRecipeIngredientsTable({ ingredients }: { ingredients: Rec
       {filtered.length === 0 ? (
         <DetailTableEmpty>No ingredients found.</DetailTableEmpty>
       ) : (
-        <Table>
+        <Table packed>
           <TableHead>
             <TableRow>
               <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
               <TableHeaderCell style={{ minWidth: 240 }}>Ingredient</TableHeaderCell>
               <TableHeaderCell align="right">Qty</TableHeaderCell>
-              {/* Spacer: Qty sits right after the ingredient, the rest of the width is empty. */}
-              <TableHeaderCell aria-hidden="true" style={{ width: "100%" }} />
             </TableRow>
           </TableHead>
           <TableBody>
@@ -49,7 +47,6 @@ export function LinkedRecipeIngredientsTable({ ingredients }: { ingredients: Rec
                 <TableCell align="right" className="pxl-datatable__td--nowrap">
                   <Qty value={ri.quantity} unit={ri.unit} />
                 </TableCell>
-                <TableCell aria-hidden="true" />
               </TableRow>
             ))}
           </TableBody>

@@ -76,7 +76,7 @@ export function SuppliersManager({ suppliers, canEdit }: { suppliers: SupplierLi
         />
       ) : (
         <div>
-          <Table>
+          <Table packed="beforeLast">
             <TableHead>
               <TableRow>
                 <TableHeaderCell>Supplier</TableHeaderCell>

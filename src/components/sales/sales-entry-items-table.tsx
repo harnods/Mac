@@ -44,7 +44,7 @@ export function SalesEntryItemsTable({ items }: { items: SalesEntryItem[] }) {
       {filtered.length === 0 ? (
         <EmptyState inline title="No results found" description="Try another search." />
       ) : (
-        <Table>
+        <Table packed>
           <TableHead>
             <TableRow>
               <TableHeaderCell align="right">No.</TableHeaderCell>
