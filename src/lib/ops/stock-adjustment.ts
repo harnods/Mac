@@ -46,6 +46,8 @@ export async function applyStockAdjustment(
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const { direction, reason, note, adjustment_date, items } = parsed.data;
   const noteText = note?.trim() || null;
+  // One adjustment = everything saved together: its rows share a batch id.
+  const batchId = crypto.randomUUID();
 
   // Check for duplicate items
   const itemIds = items.map((i) => i.item_id);
@@ -108,6 +110,7 @@ export async function applyStockAdjustment(
         unit: it.unit,
         reason: reason.trim(),
         note: noteText,
+        batch_id: batchId,
         adjustment_date,
         created_by: profileId,
       })

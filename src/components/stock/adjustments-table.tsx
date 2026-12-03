@@ -7,12 +7,11 @@ import { AdjustmentTableRow, type AdjustmentRecord } from "@/components/stock/ad
 export const ADJUSTMENT_COLUMNS: ColumnDef[] = [
   { key: "number", label: "Number" },
   { key: "direction", label: "Direction" },
-  { key: "qty", label: "Qty" },
   { key: "reason", label: "Reason" },
   { key: "recordedBy", label: "Recorded by" },
 ];
 
-/** The stock adjustments list as a Pixel Table (static rows: there is no detail page). */
+/** The stock adjustments list: one row per adjustment (everything saved together). */
 export function AdjustmentsTable({ list }: { list: AdjustmentRecord[] }) {
   const { isVisible } = useColumnVisibility("adjustments", ADJUSTMENT_COLUMNS);
 
@@ -22,9 +21,8 @@ export function AdjustmentsTable({ list }: { list: AdjustmentRecord[] }) {
         <TableRow>
           <TableHeaderCell>Date</TableHeaderCell>
           {isVisible("number") && <TableHeaderCell>Number</TableHeaderCell>}
-          <TableHeaderCell>Item</TableHeaderCell>
+          <TableHeaderCell>Items</TableHeaderCell>
           {isVisible("direction") && <TableHeaderCell>Direction</TableHeaderCell>}
-          {isVisible("qty") && <TableHeaderCell align="right">Qty</TableHeaderCell>}
           {isVisible("reason") && <TableHeaderCell>Reason</TableHeaderCell>}
           {isVisible("recordedBy") && <TableHeaderCell>Recorded by</TableHeaderCell>}
         </TableRow>
@@ -36,7 +34,6 @@ export function AdjustmentsTable({ list }: { list: AdjustmentRecord[] }) {
             adjustment={adj}
             showNumber={isVisible("number")}
             showDirection={isVisible("direction")}
-            showQty={isVisible("qty")}
             showReason={isVisible("reason")}
             showRecordedBy={isVisible("recordedBy")}
           />

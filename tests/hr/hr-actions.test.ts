@@ -601,11 +601,10 @@ describe.skipIf(!isLocal)("HR server actions", () => {
       expect((await confirmPayrollRun(GHOST)).ok).toBe(false);
     });
 
-    // GAP: the month is not checked. Month 12 quietly becomes a run for
-    // "month 13" whose period is January of the next year.
-    it.fails("GAP: a month outside January to December is refused", async () => {
-      const r = await runPayroll(1991, 12);
-      expect(r.ok).toBe(false);
+    it("refuses a month outside January to December", async () => {
+      expect((await runPayroll(1991, 12)).ok).toBe(false);
+      expect((await runPayroll(1991, -1)).ok).toBe(false);
+      expect((await admin.from("payroll_runs").select("id", { count: "exact", head: true }).eq("anchor_year", 1991)).count).toBe(0);
     });
   });
 

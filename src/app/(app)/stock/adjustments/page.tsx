@@ -7,7 +7,7 @@ import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel"
 import { Plus } from "@/pixel/icons";
 import { AdjustmentsFilter } from "@/components/stock/adjustments-filter";
 import { AdjustmentsTable } from "@/components/stock/adjustments-table";
-import type { AdjustmentRecord } from "@/components/stock/adjustments-table-row";
+import { groupAdjustments, type AdjustmentLine } from "@/lib/stock-adjustments";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +50,7 @@ export default async function StockAdjustmentsPage({
 
   let query = supabase
     .from("stock_adjustments")
-    .select("id, direction, qty, unit, reason, note, adjustment_date, created_at, item:items(name), creator:profiles!created_by(full_name, email)")
+    .select("id, batch_id, direction, qty, unit, reason, note, adjustment_date, created_at, item:items(name), creator:profiles!created_by(full_name, email)")
     .order("created_at", { ascending: false });
 
   if (direction === "in" || direction === "out") {
@@ -58,14 +58,12 @@ export default async function StockAdjustmentsPage({
   }
 
   const { data } = await query;
-  const list = (data ?? []) as unknown as AdjustmentRecord[];
+  // One row per adjustment: the item rows saved together.
+  const list = groupAdjustments((data ?? []) as unknown as AdjustmentLine[]);
 
-  const filtered = q.trim()
-    ? list.filter(
-        (a) =>
-          a.item?.name.toLowerCase().includes(q.trim().toLowerCase()) ||
-          `${a.reason ?? ""} ${a.note ?? ""}`.toLowerCase().includes(q.trim().toLowerCase()),
-      )
+  const needle = q.trim().toLowerCase();
+  const filtered = needle
+    ? list.filter((a) => `${a.itemNames.join(" ")} ${a.reason ?? ""} ${a.note ?? ""}`.toLowerCase().includes(needle))
     : list;
 
   const from = (page - 1) * PAGE_SIZE;
