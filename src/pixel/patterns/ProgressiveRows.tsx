@@ -2,22 +2,34 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Spinner } from '../Spinner';
-import { Text } from '../Text';
 
 /**
- * Progressive loading for a table (the second kind of pagination, beside
- * page-by-page UrlPagination): the first `step` rows show, and the next ones
- * load as the user scrolls near the end of the table. Put `footer` right after
- * the table: it holds the spinner that triggers the next batch, then
- * "Showing all N items" once everything is there.
+ * Progressive pagination (docs/patterns/ErpPagination.md → "Progressive
+ * pagination"), the second kind beside page-by-page UrlPagination, for tables
+ * embedded in a page (line items, related records, long working lists):
+ *
+ * - shows `step` rows (10) and auto-loads the next batch as the user scrolls
+ *   near the end (IntersectionObserver on a sentinel; no Load more button);
+ * - with more rows than one batch the table becomes a bordered panel that
+ *   scrolls inside itself (sticky header), so the page doesn't grow; with one
+ *   batch or less it stays borderless;
+ * - "Loading items…" with a spinner sits at the bottom of the scroll while
+ *   more remain, and a left-aligned "Showing {shown} of {total} {noun}" row
+ *   follows the table.
+ *
+ *   const { visibleRows, wrap } = useProgressiveRows(rows, { noun: "items" });
+ *   {wrap(<Table>…{visibleRows.map(…)}…</Table>)}
  */
 export function useProgressiveRows<T>(
   rows: T[],
-  { step = 30, noun = 'items' }: { step?: number; noun?: string } = {},
-): { visibleRows: T[]; footer: ReactNode } {
+  { step = 10, noun = 'items' }: { step?: number; noun?: string } = {},
+): { visibleRows: T[]; wrap: (table: ReactNode) => ReactNode; footer: ReactNode } {
   const [count, setCount] = useState(step);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const hasMore = count < rows.length;
+  const isProgressive = rows.length > step;
+  const shown = Math.min(count, rows.length);
 
   useEffect(() => {
     const el = sentinelRef.current;
@@ -26,41 +38,33 @@ export function useProgressiveRows<T>(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) setCount((c) => c + step);
       },
-      // Start loading a little before the end comes into view.
-      { rootMargin: '0px 0px 240px 0px' },
+      { root: scrollRef.current, rootMargin: '0px 0px 120px 0px' },
     );
     observer.observe(el);
     return () => observer.disconnect();
   }, [hasMore, step, count]);
 
-  const footer =
-    rows.length === 0 ? null : hasMore ? (
-      <div
-        ref={sentinelRef}
-        role="status"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 'var(--mp-spacing-2)',
-          padding: 'var(--mp-spacing-4) 0',
-          color: 'var(--mp-colors-text-secondary)',
-        }}
-      >
-        <Spinner size="sm" />
-        <Text as="span" size="body-small" style={{ color: 'inherit' }}>
-          Loading more…
-        </Text>
+  const countRow =
+    rows.length === 0 ? null : (
+      <div className="pxl-progressive__count">
+        Showing {shown} of {rows.length} {noun}
       </div>
-    ) : rows.length > step ? (
-      <Text
-        as="p"
-        size="body-small"
-        style={{ textAlign: 'center', padding: 'var(--mp-spacing-4) 0', color: 'var(--mp-colors-text-secondary)' }}
-      >
-        Showing all {rows.length} {noun}
-      </Text>
-    ) : null;
+    );
 
-  return { visibleRows: rows.slice(0, count), footer };
+  const wrap = (table: ReactNode) => (
+    <div className="pxl-progressive" data-bordered={isProgressive || undefined}>
+      <div ref={scrollRef} className="pxl-progressive__scroll">
+        {table}
+        {hasMore && (
+          <div ref={sentinelRef} role="status" className="pxl-progressive__loading">
+            <Spinner size="sm" />
+            Loading {noun}…
+          </div>
+        )}
+      </div>
+      {countRow}
+    </div>
+  );
+
+  return { visibleRows: rows.slice(0, count), wrap, footer: null };
 }

@@ -6664,3 +6664,46 @@ button.pxl-upload-list__name:hover {
 .pxl-datatable-frame[data-cut-right]::after {
   opacity: 1;
 }
+
+/* Progressive pagination (ErpPagination.md): a table that loads more rows as
+   it is scrolled. Over one batch it is a bordered panel scrolling inside
+   itself (sticky header); otherwise borderless. */
+.pxl-progressive {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  min-width: 0;
+}
+.pxl-progressive[data-bordered] {
+  border: 1px solid var(--pxl-border-bold);
+  border-radius: var(--pxl-radius-md);
+  overflow: hidden;
+}
+.pxl-progressive[data-bordered] .pxl-progressive__scroll {
+  max-height: 560px;
+  overflow: auto;
+}
+/* The panel scrolls both ways itself, so the header can stick to its top. */
+.pxl-progressive[data-bordered] .pxl-datatable-scroll {
+  overflow: visible;
+}
+.pxl-progressive__loading {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-2);
+  padding: var(--mp-spacing-3) var(--mp-spacing-2);
+  font-size: var(--mp-font-sizes-sm);
+  color: var(--mp-colors-text-secondary);
+}
+.pxl-progressive__count {
+  padding: var(--mp-spacing-3) var(--mp-spacing-2);
+  border-bottom: 1px solid var(--pxl-border-default);
+  font-size: var(--mp-font-sizes-sm);
+  line-height: 16px;
+  color: var(--mp-colors-text-secondary);
+  text-align: left;
+}
+.pxl-progressive[data-bordered] .pxl-progressive__count {
+  border-bottom: none;
+  border-top: 1px solid var(--pxl-border-default);
+}

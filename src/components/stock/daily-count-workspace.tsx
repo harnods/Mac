@@ -188,7 +188,7 @@ export function DailyCountWorkspace({
   const countedRows = rows.filter((row) => row.counted_text.trim() !== "").length;
   const visibleRows = rows.filter((row) => (row.item?.name ?? "").toLowerCase().includes(q.toLowerCase()));
   // Progressive loading: more rows as the list is scrolled (every table paginates).
-  const { visibleRows: shownRows, footer: loadMore } = useProgressiveRows(visibleRows, { noun: "items" });
+  const { visibleRows: shownRows, wrap: progressive } = useProgressiveRows(visibleRows, { noun: "items" });
 
   const totals = useMemo(() => {
     let positive = 0;
@@ -320,6 +320,7 @@ export function DailyCountWorkspace({
             No matching items.
           </Text>
         ) : (
+          progressive(
           <Table>
             <TableHead>
               <TableRow>
@@ -415,9 +416,9 @@ export function DailyCountWorkspace({
                 );
               })}
             </TableBody>
-          </Table>
+          </Table>,
+          )
         )}
-        {visibleRows.length > 0 && loadMore}
       </DetailSection>
 
       {(hasActions || canStart) && (

@@ -140,7 +140,7 @@ export function CompletedCountTable({ items, canEdit }: { items: CompletedCountI
     [items, cat, q],
   );
 
-  const { visibleRows: pageRows, footer: pagination } = useProgressiveRows(shown, { noun: "items" });
+  const { visibleRows: pageRows, wrap: progressive } = useProgressiveRows(shown, { noun: "items" });
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
@@ -174,7 +174,8 @@ export function CompletedCountTable({ items, canEdit }: { items: CompletedCountI
         </Text>
       ) : (
         <div>
-          <Table>
+          {progressive(
+<Table>
             <TableHead>
               <TableRow>
                 <TableHeaderCell>Item</TableHeaderCell>
@@ -219,8 +220,8 @@ export function CompletedCountTable({ items, canEdit }: { items: CompletedCountI
                 );
               })}
             </TableBody>
-          </Table>
-          {pagination}
+          </Table>,
+          )}
         </div>
       )}
     </div>

@@ -207,7 +207,7 @@ export function CrewAttendancePanel({
       return [{ day, rec: null, key: day, showDate: true }];
     });
   }, [rows, period.start, period.end]);
-  const { visibleRows: pageRows, footer: pagination } = useProgressiveRows(displayRows, { noun: "days" });
+  const { visibleRows: pageRows, wrap: progressive } = useProgressiveRows(displayRows, { noun: "days" });
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
@@ -247,7 +247,8 @@ export function CrewAttendancePanel({
 
       <div style={{ opacity: pending ? 0.6 : 1 }}>
         <div>
-          <Table>
+          {progressive(
+<Table>
             <TableHead>
               <TableRow>
                 <TableHeaderCell>Date</TableHeaderCell>
@@ -341,8 +342,8 @@ export function CrewAttendancePanel({
                 );
               })}
             </TableBody>
-          </Table>
-          {pagination}
+          </Table>,
+          )}
         </div>
       </div>
 
