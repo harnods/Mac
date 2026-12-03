@@ -3201,6 +3201,12 @@ html[data-color-mode='dark'] {
   padding: var(--mp-spacing-1\.5) 0;
 }
 
+/* The value takes the rest of the row, so a block inside it (a list, a
+   formula box) can run to the section's edge. */
+.pxl-content-list--horizontal .pxl-content-list__value {
+  flex: 1;
+}
+
 .pxl-content-list--horizontal .pxl-content-list__label {
   width: 184px;
   flex-shrink: 0;

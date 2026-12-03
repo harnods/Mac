@@ -116,23 +116,24 @@ export function DailyCountFormulaSettings({
 
       {tab === "details" ? (
         current ? (
+          // The details take 6 grid columns; the attribute lines run to that edge.
+          <div style={{ maxWidth: "var(--form-max-width)" }}>
           <InfoList
             rows={[
-              {
-                label: "Formula",
-                value: (
-                  <div style={{ maxWidth: 560 }}>
-                    <FormulaBox attributes={current.attributes} />
-                  </div>
-                ),
-              },
               {
                 label: "Attributes",
                 value: current.attributes.length ? (
                   // A plain list, one attribute per line with its effect.
-                  <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-1)" }}>
+                  <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
                     {current.attributes.map((a) => (
-                      <Text as="span" key={a.key}>
+                      <Text
+                        as="span"
+                        key={a.key}
+                        style={{
+                          padding: "var(--mp-spacing-1) 0",
+                          borderBottom: "var(--mp-border-widths-sm) solid var(--mp-colors-border-default)",
+                        }}
+                      >
                         {a.label}{" "}
                         <Text as="span" style={{ color: "var(--mp-colors-text-secondary)" }}>
                           · {signLabel(a.sign)}
@@ -144,9 +145,18 @@ export function DailyCountFormulaSettings({
                   "None"
                 ),
               },
+              {
+                label: "Formula",
+                value: (
+                  <div>
+                    <FormulaBox attributes={current.attributes} />
+                  </div>
+                ),
+              },
               { label: "Effective date", value: formatDate(current.effective_date) },
             ]}
           />
+          </div>
         ) : (
           <Text>No formula yet.</Text>
         )
