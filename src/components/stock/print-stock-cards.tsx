@@ -1,93 +1,87 @@
-import { Text } from "@/pixel";
+"use client";
+
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 export type StockCard = { id: string; name: string; brand: string | null; unit: string; systemQty: string };
 
 /**
- * The printable stock cards of a cycle count ("Print stock cards"). Hidden on
- * screen; when printing, only the cards show.
+ * The printable counting sheet of a stock count ("Print stock cards"): one
+ * compact table of every item with blank columns to write the counted and
+ * in-use quantities. Hidden on screen. It renders straight under <body> so the
+ * app's full-height, scrolling layout can't clip it: printing shows only the
+ * sheet, over as many pages as the items need (the header repeats per page).
  *
- * Exception to "no hand-written CSS": a print layout needs an @media print rule,
- * which neither tokens nor inline styles can express. The selectors use a data
- * attribute so no class name is invented.
+ * Exception to "no hand-written CSS": a print layout needs @media print / @page
+ * rules, which neither tokens nor inline styles can express.
  */
 export function PrintStockCards({ startedLabel, cards }: { startedLabel: string; cards: StockCard[] }) {
-  return (
-    <>
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the portal target exists only in the browser
+    setHost(document.body);
+  }, []);
+  if (!host) return null;
+
+  return createPortal(
+    <div data-stock-print="sheet" aria-hidden="true">
       <style>{`
         [data-stock-print] { display: none; }
         @media print {
-          body * { visibility: hidden !important; }
-          [data-stock-print], [data-stock-print] * { visibility: visible !important; }
-          [data-stock-print] { display: block; position: absolute; top: 0; left: 0; width: 100%; background: var(--mp-colors-background-surface); }
+          @page { margin: 10mm; }
+          html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
+          body > *:not([data-stock-print]) { display: none !important; }
+          [data-stock-print] { display: block; font-family: var(--mp-fonts-body); color: #000; }
+          [data-stock-print] h1 { font-size: 14px; margin: 0; }
+          [data-stock-print] .sheet-sub { font-size: 10px; margin: 2px 0 8px; color: #444; }
+          [data-stock-print] table { width: 100%; border-collapse: collapse; font-size: 10px; }
+          [data-stock-print] thead { display: table-header-group; }
+          [data-stock-print] tr { break-inside: avoid; }
+          [data-stock-print] th, [data-stock-print] td { border: 1px solid #999; padding: 3px 5px; text-align: left; vertical-align: top; }
+          [data-stock-print] th { background: #eee; font-weight: 600; }
+          [data-stock-print] .num { text-align: right; white-space: nowrap; }
+          [data-stock-print] .blank { height: 22px; }
+          [data-stock-print] .brand { color: #555; }
         }
       `}</style>
-      <div data-stock-print="cards" aria-hidden="true">
-        <div style={{ marginBottom: "var(--mp-spacing-6)" }}>
-          <Text as="h2" size="h2" weight="semiBold">
-            Stock cards
-          </Text>
-          <Text as="p" size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
-            {startedLabel}
-          </Text>
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "var(--mp-spacing-4)" }}>
-          {cards.map((card) => (
-            <div
-              key={card.id}
-              style={{
-                breakInside: "avoid",
-                border: "1px solid var(--mp-colors-border-default)",
-                borderRadius: "var(--pxl-radius-md)",
-                padding: "var(--mp-spacing-4)",
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "flex-start",
-                  gap: "var(--mp-spacing-4)",
-                  marginBottom: "var(--mp-spacing-4)",
-                }}
-              >
-                <div>
-                  <Text as="h3" size="h3" weight="semiBold">
-                    {card.name}
-                  </Text>
-                  {card.brand && (
-                    <Text as="p" size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
-                      {card.brand}
-                    </Text>
-                  )}
-                  <Text as="p" size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
-                    Unit: {card.unit}
-                  </Text>
-                </div>
-                <div style={{ textAlign: "right" }}>
-                  <Text as="p" size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
-                    System qty
-                  </Text>
-                  <Text as="p" size="body">
-                    {card.systemQty}
-                  </Text>
-                </div>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
-                {["Counted qty:", "In-use qty:", "Counter:", "Note:"].map((line) => (
-                  <Text
-                    key={line}
-                    as="p"
-                    size="body"
-                    style={{ borderBottom: "1px solid var(--mp-colors-border-default)", paddingBottom: "var(--mp-spacing-5)" }}
-                  >
-                    {line}
-                  </Text>
-                ))}
-              </div>
-            </div>
+      <h1>Stock count sheet</h1>
+      <p className="sheet-sub">
+        {startedLabel} · {cards.length} items · Counter: ______________________
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th className="num" style={{ width: 24 }}>
+              No
+            </th>
+            <th>Item</th>
+            <th style={{ width: 40 }}>Unit</th>
+            <th className="num" style={{ width: 70 }}>
+              System qty
+            </th>
+            <th style={{ width: "16%" }}>Counted qty</th>
+            <th style={{ width: "16%" }}>In-use qty</th>
+            <th style={{ width: "24%" }}>Note</th>
+          </tr>
+        </thead>
+        <tbody>
+          {cards.map((card, i) => (
+            <tr key={card.id}>
+              <td className="num">{i + 1}</td>
+              <td>
+                {card.name}
+                {card.brand && <span className="brand"> · {card.brand}</span>}
+              </td>
+              <td>{card.unit}</td>
+              <td className="num">{card.systemQty}</td>
+              <td className="blank" />
+              <td className="blank" />
+              <td className="blank" />
+            </tr>
           ))}
-        </div>
-      </div>
-    </>
+        </tbody>
+      </table>
+    </div>,
+    host,
   );
 }

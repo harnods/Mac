@@ -6764,7 +6764,7 @@ section:has(.pxl-progressive[data-fill]) {
   gap: var(--mp-spacing-1);
   height: 24px;
   padding: 0 var(--mp-spacing-2);
-  border: 1px solid var(--pxl-border-default);
+  border: 1px solid var(--mp-colors-border-default-subtle, var(--pxl-border-default));
   border-radius: 999px;
   background: var(--mp-colors-background-stage);
   font-family: var(--mp-fonts-body);
@@ -6775,9 +6775,10 @@ section:has(.pxl-progressive[data-fill]) {
 .pxl-reaction:hover {
   background: var(--pxl-interactive-hover-bg);
 }
+/* Yours look the same: white with a subtle grey border (owner); the tooltip says who. */
 .pxl-reaction[data-mine] {
-  border-color: var(--mp-colors-border-brand, var(--pxl-border-bold));
-  background: var(--pxl-selected-bg, var(--pxl-interactive-hover-bg));
+  border-color: var(--mp-colors-border-default-subtle, var(--pxl-border-default));
+  background: var(--mp-colors-background-stage);
 }
 .pxl-reaction-pick {
   width: 32px;
