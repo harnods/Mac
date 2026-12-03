@@ -3,7 +3,6 @@
 import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Banner,
   Button,
   ButtonGroup,
   StickyActionBar,
@@ -288,15 +287,6 @@ export function DailyCountWorkspace({
         <SummaryField label="Negative variance">{`${totals.negative} items`}</SummaryField>
       </SummaryGrid>
 
-      {!readOnly && count.status === "draft" && (
-        <Banner variant="info">Start counting to unlock the quantity inputs.</Banner>
-      )}
-
-      <Banner variant="info">
-        Expected closing = Opening + Received − Sold − R&amp;D − Waste. Variance = Counted − Expected closing, so a
-        negative variance is unexplained shrinkage. Opening is the item&rsquo;s on hand when this count was created, with
-        that day&rsquo;s sales added back.
-      </Banner>
 
       {(canInput || note.trim() !== "") && !readOnly && (
         <div style={{ maxWidth: "var(--form-max-width)" }}>
