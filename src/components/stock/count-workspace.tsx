@@ -245,7 +245,7 @@ export function CountWorkspace({ count, items, canEdit, viewOnly = false, summar
   const missingCount = rows.some((row) => row.qty_counted_text.trim() === "");
   const countedRows = rows.filter((row) => row.qty_counted_text.trim() !== "").length;
   const visibleRows = rows.filter((row) => (row.item?.name ?? "").toLowerCase().includes(q.toLowerCase()));
-  const { visibleRows: pageRows, wrap: progressive } = useProgressiveRows(visibleRows, { noun: "items" });
+  const { visibleRows: pageRows, wrap: progressive } = useProgressiveRows(visibleRows, { noun: "items", fill: true });
 
   const totals = useMemo(() => {
     let positive = 0;

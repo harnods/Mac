@@ -188,7 +188,7 @@ export function DailyCountWorkspace({
   const countedRows = rows.filter((row) => row.counted_text.trim() !== "").length;
   const visibleRows = rows.filter((row) => (row.item?.name ?? "").toLowerCase().includes(q.toLowerCase()));
   // Progressive loading: more rows as the list is scrolled (every table paginates).
-  const { visibleRows: shownRows, wrap: progressive } = useProgressiveRows(visibleRows, { noun: "items" });
+  const { visibleRows: shownRows, wrap: progressive } = useProgressiveRows(visibleRows, { noun: "items", fill: true });
 
   const totals = useMemo(() => {
     let positive = 0;

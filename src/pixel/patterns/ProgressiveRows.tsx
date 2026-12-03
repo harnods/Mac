@@ -22,7 +22,16 @@ import { Spinner } from '../Spinner';
  */
 export function useProgressiveRows<T>(
   rows: T[],
-  { step = 10, noun = 'items' }: { step?: number; noun?: string } = {},
+  {
+    step = 10,
+    noun = 'items',
+    fill = false,
+  }: {
+    step?: number;
+    noun?: string;
+    /** The page's main table: it grows to the bottom of the screen (the page's actions pinned under it). */
+    fill?: boolean;
+  } = {},
 ): { visibleRows: T[]; wrap: (table: ReactNode) => ReactNode; footer: ReactNode } {
   const [count, setCount] = useState(step);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -52,7 +61,7 @@ export function useProgressiveRows<T>(
     );
 
   const wrap = (table: ReactNode) => (
-    <div className="pxl-progressive" data-bordered={isProgressive || undefined}>
+    <div className="pxl-progressive" data-bordered={isProgressive || undefined} data-fill={fill || undefined}>
       <div ref={scrollRef} className="pxl-progressive__scroll">
         {table}
         {hasMore && (

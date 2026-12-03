@@ -6707,3 +6707,31 @@ button.pxl-upload-list__name:hover {
   border-bottom: none;
   border-top: 1px solid var(--pxl-border-default);
 }
+
+/* A filling progressive table (useProgressiveRows fill): the page becomes a
+   full-height column, the table panel takes the height left down to the
+   bottom of the screen (at least 360px), and a StickyActionBar after it sits
+   at the very bottom. */
+.pxl-layout__stage:has(.pxl-progressive[data-fill]) {
+  display: flex;
+  flex-direction: column;
+}
+/* The page body is exactly the screen's height; its table takes what is left. */
+.pxl-layout__stage:has(.pxl-progressive[data-fill]) > div {
+  flex: 1 1 0;
+  min-height: 0;
+}
+section:has(> .pxl-progressive[data-fill]) {
+  flex: 1;
+  min-height: 360px;
+}
+.pxl-progressive[data-fill] {
+  flex: 1;
+  min-height: 0;
+}
+.pxl-progressive[data-fill] .pxl-progressive__scroll {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  overflow: auto;
+}
