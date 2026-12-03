@@ -197,7 +197,11 @@ export function ProductForm({
     p.itemType === "prep_item" ? `${p.name} (prep)` : p.name;
 
   return (
+    // The form keeps its 6 columns; the photo field sits to its right, level
+    // with the first field (owner, 2026-12-03).
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "var(--mp-spacing-8)" }}>
     <FormLayout
+      style={{ flex: "1 1 var(--form-max-width)" }}
       onSubmit={(e: FormEvent) => {
         e.preventDefault();
         handleSubmit("active");
@@ -307,17 +311,6 @@ export function ProductForm({
               options={STATION_OPTIONS}
             />
           </FormControl>
-        </FormRow>
-
-        <FormRow>
-          <ItemPhotoField
-            plain
-            imageUrl={imageUrl}
-            onChange={setImageUrl}
-            folder={newItemFolder}
-            helpText="Square image, up to 5MB."
-            onUploadingChange={setUploadingImage}
-          />
         </FormRow>
         <Toggle
           id="sellable"
@@ -518,5 +511,16 @@ export function ProductForm({
         </Button>
       </FormActions>
     </FormLayout>
+    <div style={{ width: "var(--mp-sizes-72, 288px)" }}>
+      <ItemPhotoField
+        plain
+        imageUrl={imageUrl}
+        onChange={setImageUrl}
+        folder={newItemFolder}
+        helpText="Square image, up to 5MB."
+        onUploadingChange={setUploadingImage}
+      />
+    </div>
+    </div>
   );
 }
