@@ -99,6 +99,7 @@ export async function updateSession(request: NextRequest) {
   // --- Back-office (admin.* and every other host) ---
   const isPublic =
     pathname === "/login" ||
+    pathname === "/signup" ||
     pathname === "/me/login" ||
     pathname === "/order" ||
     pathname.startsWith("/order/") ||

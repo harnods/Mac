@@ -4,7 +4,8 @@ import { signInAccess, signInBlockedReason, signInErrorMessage } from "@/app/act
 import { useState, Suspense, type CSSProperties, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Banner, Button, ButtonGroup, FormControl, Input, Text } from "@/pixel";
+import { Banner, Button, ButtonGroup, FormControl, Input, Text, TextLink } from "@/pixel";
+import { crewAppUrl } from "@/lib/hosts";
 import { PasswordField } from "@/components/crew/password-field";
 
 const DEMO_ACCOUNTS = [
@@ -62,10 +63,10 @@ function LoginForm() {
         if (access.backoffice) {
           dest = access.mustChangePassword ? "/me/change-password" : next;
         } else if (access.crew) {
-          // Crew-only belong on me.machimoto.cafe.
-          const host = window.location.hostname.toLowerCase();
-          if (["admin.machimoto.cafe", "machimoto.cafe", "www.machimoto.cafe"].includes(host)) {
-            window.location.href = "https://me.machimoto.cafe";
+          // Crew-only belong on the crew app's own host, where there is one.
+          const crewUrl = crewAppUrl(window.location.hostname.toLowerCase());
+          if (crewUrl.startsWith("http")) {
+            window.location.href = crewUrl;
             return;
           }
           dest = access.mustChangePassword ? "/me/change-password" : "/me";
@@ -188,7 +189,16 @@ function LoginForm() {
  * The sign-in page. The logo uploaded in General settings sits above the card;
  * without one the card keeps its "Mac" title.
  */
-export function LoginCard({ logoUrl, businessName }: { logoUrl: string | null; businessName: string }) {
+export function LoginCard({
+  logoUrl,
+  businessName,
+  canSignUp = false,
+}: {
+  logoUrl: string | null;
+  businessName: string;
+  /** Show the link to the public sign-up page (deployments with sign-up on). */
+  canSignUp?: boolean;
+}) {
   return (
     <div
       style={{
@@ -236,6 +246,11 @@ export function LoginCard({ logoUrl, businessName }: { logoUrl: string | null; b
         <Suspense fallback={null}>
           <LoginForm />
         </Suspense>
+        {canSignUp && (
+          <Text as="p" size="body" style={muted}>
+            New here? <TextLink href="/signup">Create an account</TextLink>
+          </Text>
+        )}
       </div>
     </div>
   );

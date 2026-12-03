@@ -4,8 +4,9 @@ import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { isPlatformAdmin } from "@/lib/platform";
-import { rawServiceClient, scopeToTenant } from "@/lib/supabase/tenant";
-import { DEFAULT_MODULES, isModuleKey } from "@/lib/modules";
+import { rawServiceClient } from "@/lib/supabase/tenant";
+import { isModuleKey } from "@/lib/modules";
+import { provisionTenant } from "@/lib/provision-tenant";
 
 // Everything here crosses tenants on purpose, with the unscoped service role:
 // every export must start with the platform-admin check.
@@ -105,34 +106,19 @@ export async function createTenant(input: unknown): Promise<Result<{ id: string;
     return { ok: false, error: issue.message, field: String(issue.path[0] ?? "") };
   }
   const v = parsed.data;
-  const db = rawServiceClient();
-
-  const { data: taken } = await db.from("profiles").select("id").ilike("email", v.ownerEmail).maybeSingle();
-  if (taken) return { ok: false, error: "That email already has a login", field: "ownerEmail" };
-
-  const { data: tenantId, error } = await db.rpc("create_tenant", { p_slug: v.slug, p_name: v.name, p_modules: DEFAULT_MODULES });
-  if (error || !tenantId) {
-    if (error?.code === "23505") return { ok: false, error: "That short name is already taken", field: "slug" };
-    return { ok: false, error: error?.message ?? "Could not create the tenant" };
-  }
 
   const password = randomBytes(9).toString("base64url");
-  const scoped = scopeToTenant(db, tenantId as string);
-  const { data: created, error: userErr } = await scoped.auth.admin.createUser({
-    email: v.ownerEmail,
+  const res = await provisionTenant({
+    name: v.name,
+    slug: v.slug,
+    ownerName: v.ownerName,
+    ownerEmail: v.ownerEmail,
     password,
-    email_confirm: true,
-    user_metadata: { full_name: v.ownerName, role: "admin" },
+    mustChangePassword: true,
   });
-  if (userErr || !created.user) {
-    await db.rpc("delete_tenant", { p_tenant: tenantId });
-    return { ok: false, error: userErr?.message ?? "Could not create the owner's login" };
-  }
-  await scoped
-    .from("profiles")
-    .update({ full_name: v.ownerName, role: "admin", is_owner: true, must_change_password: true })
-    .eq("id", created.user.id);
+  if (!res.ok) return res;
+  const tenantId = res.tenantId;
 
   revalidatePath("/platform", "layout");
-  return { ok: true, id: tenantId as string, email: v.ownerEmail, password };
+  return { ok: true, id: tenantId, email: v.ownerEmail, password };
 }
