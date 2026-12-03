@@ -6,6 +6,7 @@ import { convertToPieces, formatNum } from "@/lib/units";
 import { formatRp, formatDate, updaterName } from "@/lib/format";
 import { Qty } from "@/components/shared/qty";
 import { DetailBody, DetailSection, InfoList, Page, Text } from "@/pixel";
+import { ItemPhoto } from "@/components/inventory/item-photo";
 import { RecipeDetailActions } from "@/components/recipes/recipe-detail-actions";
 import { RecipeIngredientsList } from "@/components/recipes/recipe-ingredients-list";
 import type { CostableItem } from "@/lib/cogs";
@@ -31,7 +32,7 @@ export default async function RecipeDetailPage({
   const { data, error } = await supabase
     .from("recipes")
     .select(
-      "*, recipe_items(id, item_id, quantity, unit, item:items(id,name,unit,type,deleted_at,category:categories(name),last_purchase_cost,avg_purchase_cost,default_purchase_cost,default_purchase_cost_unit,purchase_unit,purchase_unit_qty)), updater:profiles!updated_by(full_name,email), product:items!product_id(id,name,unit,type,sell_price)"
+      "*, recipe_items(id, item_id, quantity, unit, item:items(id,name,unit,type,deleted_at,category:categories(name),last_purchase_cost,avg_purchase_cost,default_purchase_cost,default_purchase_cost_unit,purchase_unit,purchase_unit_qty)), updater:profiles!updated_by(full_name,email), product:items!product_id(id,name,unit,type,sell_price,image_url)"
     )
     .eq("id", id)
     .maybeSingle();
@@ -88,6 +89,18 @@ export default async function RecipeDetailPage({
       <DetailBody>
         {recipe.product && (
           <DetailSection title="Recipe info">
+            {/* The output's photo on the left (like the product page), the info on the right. */}
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "flex-start",
+                gap: "var(--mp-spacing-8)",
+                maxWidth: "calc((100% + var(--mp-spacing-6)) * 2 / 3 - var(--mp-spacing-6))",
+              }}
+            >
+              <ItemPhoto src={(recipe.product as { image_url?: string | null }).image_url} name={recipe.product.name} />
+              <div style={{ flex: "1 1 240px", minWidth: 0 }}>
             <InfoList
               rows={[
                 { label: "Recipe type", value: isWip ? "For prep item" : "Product" },
@@ -118,6 +131,8 @@ export default async function RecipeDetailPage({
                 { label: "Last updated", value: `${formatDate(recipe.updated_at)} by ${updaterName(recipe.updater)}` },
               ]}
             />
+              </div>
+            </div>
           </DetailSection>
         )}
 
