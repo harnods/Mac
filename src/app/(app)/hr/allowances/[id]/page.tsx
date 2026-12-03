@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth";
 import { modulePerms } from "@/lib/permissions";
-import { Badge, Page, badgeColor } from "@/pixel";
+import { Page } from "@/pixel";
 import { getPayrollComponent } from "@/app/actions/employees";
 import { activeVersion } from "@/lib/payroll-component";
 import { PayrollComponentDetail } from "@/components/employees/payroll-component-detail";
@@ -30,7 +30,6 @@ export default async function PayrollComponentDetailPage({
     <Page
       title={component.name}
       breadcrumb={[{ label: "Payroll components", href: "/hr/allowances" }]}
-      titleAdornment={component.is_default ? <Badge variant="additionalInformation" color={badgeColor("default")}>Default</Badge> : undefined}
       actions={
         perms.edit || canDelete ? (
           <EditPayrollComponentButton

@@ -67,7 +67,6 @@ export default async function CandidateDetailPage({ params }: { params: Promise<
         { label: data.positionName, href: `/hr/recruitment/${id}` },
       ]}
       leading={<Avatar src={c.photo_url ?? undefined} alt={c.name} fallback={c.name} size="lg" />}
-      titleAdornment={<Badge variant="additionalInformation" color={badgeColor(c.stage)}>{HIRING_STAGE_LABEL[c.stage]}</Badge>}
       actions={
         perms.edit || perms.delete ? (
           <CandidateActions
@@ -99,6 +98,7 @@ export default async function CandidateDetailPage({ params }: { params: Promise<
           <DetailSection title="Candidate info">
             <InfoList
               rows={[
+                { label: "Stage", value: <Badge color={badgeColor(c.stage)}>{HIRING_STAGE_LABEL[c.stage]}</Badge> },
                 { label: "Position", value: data.positionName },
                 {
                   label: "WhatsApp",

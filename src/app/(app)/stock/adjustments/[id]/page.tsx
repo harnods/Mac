@@ -57,14 +57,12 @@ export default async function StockAdjustmentPage({ params }: { params: Promise<
     <Page
       title={`Stock adjustment ${formatId(id)}`}
       breadcrumb={[{ label: "Stock adjustments", href: "/stock/adjustments" }]}
-      titleAdornment={
-        <Badge variant="additionalInformation" color={badgeColor(adj.direction === "in" ? "stock_in" : "stock_out")}>
-          {adj.direction === "in" ? "In" : "Out"}
-        </Badge>
-      }
     >
       <DetailBody>
         <SummaryGrid>
+          <SummaryField label="Direction">
+            <Badge color={badgeColor(adj.direction === "in" ? "stock_in" : "stock_out")}>{adj.direction === "in" ? "In" : "Out"}</Badge>
+          </SummaryField>
           {/* When the stock moved (picked in the form; can be an earlier day). */}
           <SummaryField label="Adjustment date">{formatDate(adj.adjustment_date)}</SummaryField>
           {/* When it was saved in the app, and by which login (like a stock count). */}
@@ -74,11 +72,6 @@ export default async function StockAdjustmentPage({ params }: { params: Promise<
           <SummaryField label="Reason" plain>
             {adj.reason}
           </SummaryField>
-          {adj.note && (
-            <SummaryField label="Note" plain>
-              {adj.note}
-            </SummaryField>
-          )}
           <SummaryField label="Items">{lines.length === 1 ? "1 item" : `${lines.length} items`}</SummaryField>
         </SummaryGrid>
         <AdjustmentItems

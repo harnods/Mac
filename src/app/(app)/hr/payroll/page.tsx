@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { Badge, Banner, EmptyState, FilterBar, Page, Text, badgeColor } from "@/pixel";
+import { Banner, EmptyState, FilterBar, Page, Text } from "@/pixel";
 import { getCurrentProfile } from "@/lib/auth";
 import { modulePerms } from "@/lib/permissions";
 import { NoViewState } from "@/components/shared/no-view-state";
@@ -156,13 +156,6 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
   return (
     <Page
       title="Payroll"
-      titleAdornment={
-        run?.status === "draft" ? (
-          <Badge variant="additionalInformation" color={badgeColor("preview")}>Preview</Badge>
-        ) : run?.status === "finalized" ? (
-          <Badge variant="additionalInformation" color={badgeColor("finalized")}>Confirmed</Badge>
-        ) : undefined
-      }
       actions={runActions}
     >
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>

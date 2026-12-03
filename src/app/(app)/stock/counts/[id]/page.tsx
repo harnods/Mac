@@ -92,6 +92,10 @@ export default async function StockCountDetailPage({
 
   const summary = (
     <>
+      {/* The status lives here, never as a badge in the page title (owner). */}
+      <SummaryField label="Status">
+        <CountStatusBadge status={count.status} />
+      </SummaryField>
       <SummaryField label="Created">
         <WhenWho when={formatDateTime(count.created_at)} who={updaterName(count.creator)} />
       </SummaryField>
@@ -114,11 +118,6 @@ export default async function StockCountDetailPage({
       title={`Stock count ${formatId(count.id)}`}
       breadcrumb={[{ label: "Stock counts", href: "/stock/counts" }]}
       // While counting (filling it in) the title has no badge; View details keeps it (owner).
-      titleAdornment={
-        count.status === "counting" && !viewOnly ? undefined : (
-          <CountStatusBadge variant="additionalInformation" status={count.status} />
-        )
-      }
       actions={
         <ButtonGroup>
           {/* Opened as "View details": a way back to filling an unfinished count. */}

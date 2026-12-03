@@ -8,7 +8,7 @@ import { SetIncludedProductsTable } from "@/components/inventory/set-included-pr
 import { updaterName } from "@/lib/format";
 import { ItemDetailActions } from "@/components/inventory/item-detail-actions";
 import { ITEM_TYPE_CONFIG, type ItemTypeSlug } from "@/lib/item-types";
-import { Badge, Button, DetailBody, Page, Text, badgeColor } from "@/pixel";
+import { Banner, Button, DetailBody, Page, Text } from "@/pixel";
 import { ItemUsageTabs, type LedgerRow, type UsedInRecipeRow } from "@/components/inventory/item-usage-tabs";
 import type { UnitConversionRow } from "@/components/inventory/unit-conversions-panel";
 import { ItemSuppliersPanel, type ItemSupplierRow } from "@/components/inventory/item-suppliers-panel";
@@ -210,13 +210,6 @@ export default async function ItemDetailPage({
     <Page
       title={item.name}
       breadcrumb={[{ label: config.label, href: `/inventory/${itemType}` }]}
-      titleAdornment={
-        item.status === "draft" || item.status === "archived" ? (
-          <Badge variant="additionalInformation" color={badgeColor(item.status)}>
-            {item.status === "draft" ? "Draft" : "Archived"}
-          </Badge>
-        ) : undefined
-      }
       actions={
         perms.edit || perms.delete ? (
           <ItemDetailActions
@@ -266,6 +259,18 @@ export default async function ItemDetailPage({
           {serverMs}ms
         </span>
       </Text>
+
+      {/* Draft / archived: said here, never as a badge in the page title (owner). */}
+      {item.status === "archived" && (
+        <Banner variant="info" title="Archived">
+          This product is no longer sold. It stays for its sales history.
+        </Banner>
+      )}
+      {item.status === "draft" && (
+        <Banner variant="info" title="Draft">
+          This product is not on the order menu yet.
+        </Banner>
+      )}
 
       <ItemStockSection
         // Products open straight on their photo and info, no section title.

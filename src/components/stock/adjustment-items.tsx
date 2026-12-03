@@ -10,6 +10,8 @@ export type AdjustmentItemLine = {
   id: string;
   qty: number;
   unit: string;
+  /** This item's note (typed in the quick Stock in/out window). */
+  note: string | null;
   item: { id: string; name: string; type: string } | null;
 };
 
@@ -34,6 +36,8 @@ export function AdjustmentItems({
   commentCount: number;
 }) {
   const { visibleRows, wrap } = useProgressiveRows(lines, { noun: "items" });
+  // A Note column only when some item has one.
+  const hasNotes = lines.some((line) => !!line.note);
   return (
     <ItemsCommentsSection comments={comments} commentCount={commentCount}>
       {wrap(
@@ -43,6 +47,7 @@ export function AdjustmentItems({
             <TableRow>
               <TableHeaderCell>Item</TableHeaderCell>
               <TableHeaderCell align="right">Qty</TableHeaderCell>
+              {hasNotes && <TableHeaderCell>Note</TableHeaderCell>}
             </TableRow>
           </TableHead>
           <TableBody>
@@ -59,6 +64,7 @@ export function AdjustmentItems({
                 <TableCell align="right" className="pxl-datatable__td--nowrap">
                   <Qty value={direction === "out" ? -Number(line.qty) : Number(line.qty)} unit={line.unit} />
                 </TableCell>
+                {hasNotes && <TableCell>{line.note || "—"}</TableCell>}
               </TableRow>
             ))}
           </TableBody>

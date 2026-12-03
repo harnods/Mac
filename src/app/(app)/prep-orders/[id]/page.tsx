@@ -70,10 +70,12 @@ export default async function PrepOrderDetailPage({
     <Page
       title={`Prep order ${formatId(id)}`}
       breadcrumb={[{ label: "Prep orders", href: "/prep-orders" }]}
-      titleAdornment={<PrepStatusBadge variant="additionalInformation" status={order.status} />}
     >
       <DetailBody>
         <SummaryGrid>
+          <SummaryField label="Status">
+            <PrepStatusBadge status={order.status} />
+          </SummaryField>
           <SummaryField label="Date">{formatDate(order.planned_date)}</SummaryField>
           <SummaryField label="Product">{order.product?.name}</SummaryField>
           <SummaryField label="Target qty">

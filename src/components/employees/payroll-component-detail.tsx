@@ -57,6 +57,8 @@ export function PayrollComponentDetail({
           rows={[
             { label: "Name", value: component.name },
             { label: "Type", value: <Tag>{component.type === "earning" ? "Earning" : "Deduction"}</Tag> },
+            // Default is shown here, not as a badge in the page title (owner).
+            ...(component.is_default ? [{ label: "Default", value: "Yes" }] : []),
             {
               label: "Formula",
               value: current?.formula_basis
