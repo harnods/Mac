@@ -16,7 +16,7 @@ import {
 } from "@/pixel";
 import { deleteStockCount } from "@/app/actions/stock";
 import { useColumnVisibility, type ColumnDef } from "@/hooks/use-column-visibility";
-import { formatDate, formatId, updaterName } from "@/lib/format";
+import { formatDate, formatDateTime, formatId, updaterName } from "@/lib/format";
 import { CountStatusBadge, Muted, SubLine, type CountStatus } from "@/components/stock/stock-ui";
 import type { Updater } from "@/lib/supabase/types";
 
@@ -25,7 +25,8 @@ export const COUNT_COLUMNS: ColumnDef[] = [
   { key: "items", label: "# Items" },
   { key: "note", label: "Note" },
   { key: "created", label: "Created" },
-  { key: "timing", label: "Timing" },
+  { key: "start", label: "Start time", defaultHidden: true },
+  { key: "end", label: "End time", defaultHidden: true },
 ];
 
 export type CountRecord = {
@@ -147,7 +148,8 @@ export function CountListTable({
           {isVisible("items") && <TableHeaderCell align="right"># Items</TableHeaderCell>}
           {isVisible("note") && <TableHeaderCell>Note</TableHeaderCell>}
           {isVisible("created") && <TableHeaderCell>Created</TableHeaderCell>}
-          {isVisible("timing") && <TableHeaderCell>Timing</TableHeaderCell>}
+          {isVisible("start") && <TableHeaderCell>Start time</TableHeaderCell>}
+          {isVisible("end") && <TableHeaderCell>End time</TableHeaderCell>}
           <TableHeaderCell aria-label="Actions" />
         </TableRow>
       </TableHead>
@@ -182,13 +184,14 @@ export function CountListTable({
                 <SubLine>{formatDate(row.created_at)}</SubLine>
               </TableCell>
             )}
-            {isVisible("timing") && (
+            {isVisible("start") && (
               <TableCell className="pxl-datatable__td--nowrap">
-                {row.completed_at
-                  ? `Finished ${formatDate(row.completed_at)}`
-                  : row.started_at
-                    ? `Started ${formatDate(row.started_at)}`
-                    : "Not started"}
+                {row.started_at ? formatDateTime(row.started_at) : <Muted>—</Muted>}
+              </TableCell>
+            )}
+            {isVisible("end") && (
+              <TableCell className="pxl-datatable__td--nowrap">
+                {row.completed_at ? formatDateTime(row.completed_at) : <Muted>—</Muted>}
               </TableCell>
             )}
             <TableCell align="right">

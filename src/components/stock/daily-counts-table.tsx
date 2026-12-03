@@ -10,7 +10,8 @@ export const DAILY_COUNT_COLUMNS: ColumnDef[] = [
   { key: "status", label: "Status" },
   { key: "items", label: "# Items" },
   { key: "created", label: "Created" },
-  { key: "timing", label: "Timing" },
+  { key: "start", label: "Start time", defaultHidden: true },
+  { key: "end", label: "End time", defaultHidden: true },
 ];
 
 export type DailyCountRecord = {
