@@ -72,7 +72,7 @@ function NoteCell({ itemId, itemName, note, canEdit }: { itemId: string; itemNam
   }
 
   return (
-    <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "var(--mp-spacing-2)" }}>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--mp-spacing-2)" }}>
       <span>{note || <Muted>—</Muted>}</span>
       {canEdit && (
         <>
