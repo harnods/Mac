@@ -123,7 +123,7 @@ export function PixelShell({
   const pathname = usePathname();
   const router = useRouter();
   const app = appFor(pathname);
-  const apps = APPS.filter((a) => a.key !== "hr" || canHr);
+  const apps = APPS.filter((a) => !a.hidden && (a.key !== "hr" || canHr));
   const raw = app === "orders" ? ORDERS_MENU : app === "hr" ? HR_MENU : MENU;
   const menu = filterMenu(raw, permissions);
   const current = activeHref(pathname, menu);
