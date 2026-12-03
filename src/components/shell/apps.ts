@@ -3,7 +3,7 @@ export type AppKey = "orders" | "store" | "hr";
 
 export const APPS: { key: AppKey; label: string; href: string }[] = [
   { key: "orders", label: "Orders", href: "/orders" },
-  { key: "store", label: "Store", href: "/inventory/ingredients" },
+  { key: "store", label: "Store", href: "/inventory/products" },
   { key: "hr", label: "HR", href: "/hr/crew" },
 ];
 
