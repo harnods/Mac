@@ -396,7 +396,7 @@ export function CountWorkspace({ count, items, canEdit, viewOnly = false, summar
                       <span style={{ display: "block" }}>{name}</span>
                       {row.item?.brand && <SubLine>{row.item.brand}</SubLine>}
                     </TableCell>
-                    <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    <TableCell align="right" className="pxl-datatable__td--nowrap pxl-datatable__td--field-align">
                       <Qty value={systemQty} unit={row.unit} auto={false} />
                     </TableCell>
                     <TableCell>
@@ -439,7 +439,7 @@ export function CountWorkspace({ count, items, canEdit, viewOnly = false, summar
                         />
                       </div>
                     </TableCell>
-                    <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    <TableCell align="right" className="pxl-datatable__td--nowrap pxl-datatable__td--field-align">
                       {variance == null ? (
                         <Muted>—</Muted>
                       ) : (

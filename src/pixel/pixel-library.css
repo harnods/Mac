@@ -6626,3 +6626,9 @@ button.pxl-upload-list__name:hover {
   align-items: flex-end;
   gap: var(--mp-spacing-2);
 }
+
+/* A text cell in a row of input fields: its text sits on the inputs' middle
+   line (36px input vs 20px text: 8px lower than the usual top). */
+.pxl-datatable__td--field-align {
+  padding-top: calc(10px + (36px - 20px) / 2);
+}

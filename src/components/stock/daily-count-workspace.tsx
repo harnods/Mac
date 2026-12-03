@@ -355,14 +355,14 @@ export function DailyCountWorkspace({
 
                 return (
                   <TableRow key={row.id}>
-                    <TableCell className="pxl-datatable__td--nowrap">
+                    <TableCell className="pxl-datatable__td--nowrap pxl-datatable__td--field-align">
                       <span style={{ display: "block" }}>{name}</span>
                       <SubLine>
                         {ITEM_TYPE_LABEL[row.item?.type ?? ""] ?? row.item?.type} · {row.unit}
                       </SubLine>
                     </TableCell>
 
-                    <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    <TableCell align="right" className="pxl-datatable__td--nowrap pxl-datatable__td--field-align">
                       {formatNum(Number(row.opening_qty))}
                     </TableCell>
 
@@ -375,7 +375,7 @@ export function DailyCountWorkspace({
                       />
                     </TableCell>
 
-                    <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    <TableCell align="right" className="pxl-datatable__td--nowrap pxl-datatable__td--field-align">
                       <Muted>{formatNum(Number(row.sold_qty))}</Muted>
                     </TableCell>
 
@@ -397,7 +397,7 @@ export function DailyCountWorkspace({
                       />
                     </TableCell>
 
-                    <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    <TableCell align="right" className="pxl-datatable__td--nowrap pxl-datatable__td--field-align">
                       {formatNum(Number(expected.toFixed(4)))}
                     </TableCell>
 
@@ -411,7 +411,7 @@ export function DailyCountWorkspace({
                       />
                     </TableCell>
 
-                    <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    <TableCell align="right" className="pxl-datatable__td--nowrap pxl-datatable__td--field-align">
                       <VarianceValue value={variance} />
                     </TableCell>
 
