@@ -134,7 +134,8 @@ function QtyCell({
   isInvalid?: boolean;
 }) {
   return (
-    <div style={{ minWidth: "var(--mp-sizes-56)" }}>
+    // A number field: narrow, not a full text column.
+    <div style={{ width: "var(--mp-sizes-28, 112px)" }}>
       <QuantityCalculatorInput
         aria-label={label}
         value={value}
@@ -356,7 +357,7 @@ export function DailyCountWorkspace({
 
                 return (
                   <TableRow key={row.id}>
-                    <TableCell>
+                    <TableCell className="pxl-datatable__td--nowrap">
                       <span style={{ display: "block" }}>{name}</span>
                       <SubLine>
                         {ITEM_TYPE_LABEL[row.item?.type ?? ""] ?? row.item?.type} · {row.unit}
@@ -418,13 +419,13 @@ export function DailyCountWorkspace({
 
                     <TableCell>
                       <div style={{ minWidth: "var(--mp-sizes-56)" }}>
-                        <Textarea
+                        {/* One line: a short reason keeps the rows compact. */}
+                        <Input
                           aria-label={`Variance reason for ${name}`}
                           value={row.note_text}
                           onChange={(e) => updateRow(row.item_id, { note_text: e.target.value })}
                           disabled={!canInput}
                           maxLength={300}
-                          rows={1}
                           isInvalid={reasonMissing}
                           isFullWidth
                         />
