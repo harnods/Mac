@@ -920,6 +920,8 @@ export async function bulkDeleteItems(ids: string[]): Promise<ActionResult> {
 
 export type BulkItemPatch = {
   category_id?: string | null;
+  /** Products: the station that makes them (a station code). */
+  station?: string;
   status?: "active" | "draft";
   location_id?: string | null;
 };

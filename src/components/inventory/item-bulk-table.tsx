@@ -85,6 +85,7 @@ export function ItemBulkTable({
   const [editOpen, setEditOpen] = useState(false);
   const [editCategoryId, setEditCategoryId] = useState<string>("");
   const [editLocationId, setEditLocationId] = useState<string>("");
+  const [editStation, setEditStation] = useState<string>("");
   const [editError, setEditError] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -99,7 +100,12 @@ export function ItemBulkTable({
   const someSelected = selected.size > 0;
   const n = selected.size;
   const noun = (count: number) => (count === 1 ? config.singular.toLowerCase() : config.label.toLowerCase());
-  const hasBulkEditFields = (showCategory && categories.length > 0) || showLocation;
+  // Products also bulk-edit their station.
+  const stationOptions = Object.entries(stationNames)
+    .map(([code, name]) => ({ value: code, label: name }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+  const showStationEdit = !!showSellable && stationOptions.length > 0;
+  const hasBulkEditFields = (showCategory && categories.length > 0) || showLocation || showStationEdit;
   const bulkEdit = canEdit && hasBulkEditFields;
   const bulkSupplier = canEdit && !!suppliers;
   // Row checkboxes only when at least one bulk action is permitted.
@@ -141,6 +147,7 @@ export function ItemBulkTable({
 
   function openEdit() {
     setEditCategoryId("");
+    setEditStation("");
     setEditLocationId("");
     setEditError(null);
     setServerError(null);
@@ -153,12 +160,13 @@ export function ItemBulkTable({
     else if (editCategoryId) patch.category_id = editCategoryId;
     if (editLocationId === NONE) patch.location_id = null;
     else if (editLocationId) patch.location_id = editLocationId;
+    if (editStation) patch.station = editStation;
     // rule/btn-no-disabled-validation: Save stays clickable; say why inline.
     if (!Object.keys(patch).length) {
       setEditError(
-        showCategory && showLocation
+        showCategory && (showLocation || showStationEdit)
           ? "Choose a category or station to change."
-          : showLocation
+          : showLocation || showStationEdit
             ? "Choose a station to change."
             : "Choose a category to change.",
       );
@@ -406,6 +414,7 @@ export function ItemBulkTable({
                 >
                   <Select
                     id="bulk-category"
+                    placeholder="Keep unchanged"
                     isFullWidth
                     isInvalid={!!editError}
                     value={editCategoryId}
@@ -418,6 +427,18 @@ export function ItemBulkTable({
                   />
                 </FormControl>
               )}
+              {showStationEdit && (
+                <FormControl label="Station" htmlFor="bulk-station">
+                  <Select
+                    id="bulk-station"
+                    placeholder="Keep unchanged"
+                    isFullWidth
+                    value={editStation}
+                    onChange={(e) => { setEditStation(e.target.value); setEditError(null); }}
+                    options={[{ value: "", label: "Keep unchanged" }, ...stationOptions]}
+                  />
+                </FormControl>
+              )}
               {showLocation && (
                 <FormControl
                   label="Station"
@@ -427,6 +448,7 @@ export function ItemBulkTable({
                 >
                   <Select
                     id="bulk-location"
+                    placeholder="Keep unchanged"
                     isFullWidth
                     value={editLocationId}
                     onChange={(e) => { setEditLocationId(e.target.value); setEditError(null); }}
