@@ -49,8 +49,16 @@ export default async function ItemTypePage({
   const entity = config.singular.toLowerCase();
   const entities = config.label.toLowerCase();
   const newHref = `/inventory/${itemType}/new`;
+  // Products: the menu book, A4 pages to save as PDF for customers who book.
+  const menuBook =
+    config.dbType === "product" && perms.view ? (
+      <Button variant="secondary" href="/menu-book" target="_blank" rel="noopener">
+        Menu book
+      </Button>
+    ) : null;
   const pageActions = isAdmin ? (
     <>
+      {menuBook}
       <ImportItemsButton itemTypeSlug={itemType as ItemTypeSlug} />
       <Button
         href={newHref}
@@ -59,7 +67,7 @@ export default async function ItemTypePage({
         New {entity}
       </Button>
     </>
-  ) : undefined;
+  ) : (menuBook ?? undefined);
   // Add without View: no list, just the way to add.
   if (!perms.view) {
     return (
