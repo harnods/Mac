@@ -7,7 +7,6 @@ import {
   ButtonGroup,
   StickyActionBar,
   DetailSection,
-  FormControl,
   Input,
   Table,
   TableBody,
@@ -16,7 +15,6 @@ import {
   TableHeaderCell,
   TableRow,
   Text,
-  Textarea,
   toast,
 } from "@/pixel";
 import { formatNum, parseDecimal } from "@/lib/units";
@@ -173,7 +171,8 @@ export function DailyCountWorkspace({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [refreshing, startRefresh] = useTransition();
-  const [note, setNote] = useState(count.note ?? "");
+  // The count's note is kept as it is; there is no note field any more (owner).
+  const note = count.note ?? "";
   const [q, setQ] = useState("");
   const [rows, setRows] = useState<RowState[]>(() => items.map(toRowState));
   const [addOpen, setAddOpen] = useState(false);
@@ -292,21 +291,6 @@ export function DailyCountWorkspace({
       </SummaryGrid>
 
 
-      {(canInput || note.trim() !== "") && !readOnly && (
-        <div style={{ maxWidth: "var(--form-max-width)" }}>
-          <FormControl label="Global note" htmlFor="daily-global-note" maxLength={500} valueLength={note.length}>
-            <Textarea
-              id="daily-global-note"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              disabled={!canInput}
-              maxLength={500}
-              rows={2}
-              isFullWidth
-            />
-          </FormControl>
-        </div>
-      )}
 
       <DetailSection
         title="Items"
