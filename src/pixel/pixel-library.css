@@ -6878,3 +6878,10 @@ section:has(.pxl-progressive[data-fill]) {
   border-top: var(--mp-border-widths-sm) solid var(--pxl-border-default);
   background: var(--mp-colors-background-stage);
 }
+
+/* A text link inside a table cell lines up with the text around it (its
+   caption, the header): no 2px side padding there (owner, 2026-12-03). */
+.pxl-datatable__td .pxl-textlink {
+  padding-left: 0;
+  padding-right: 0;
+}

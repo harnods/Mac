@@ -45,8 +45,10 @@ export function AdjustmentItems({
         <Table packed>
           <TableHead>
             <TableRow>
-              <TableHeaderCell>Item</TableHeaderCell>
-              <TableHeaderCell align="right">Qty</TableHeaderCell>
+              {/* The item names get room (owner). */}
+              <TableHeaderCell style={{ minWidth: 320 }}>Item</TableHeaderCell>
+              {/* The direction is known: Qty in / Qty out, no sign on the number. */}
+              <TableHeaderCell align="right">{direction === "in" ? "Qty in" : "Qty out"}</TableHeaderCell>
               {hasNotes && <TableHeaderCell>Note</TableHeaderCell>}
             </TableRow>
           </TableHead>
@@ -62,7 +64,7 @@ export function AdjustmentItems({
                   {line.item && <SubLine>{ITEM_TYPE_LABEL[line.item.type] ?? line.item.type}</SubLine>}
                 </TableCell>
                 <TableCell align="right" className="pxl-datatable__td--nowrap">
-                  <Qty value={direction === "out" ? -Number(line.qty) : Number(line.qty)} unit={line.unit} />
+                  <Qty value={Number(line.qty)} unit={line.unit} />
                 </TableCell>
                 {hasNotes && <TableCell>{line.note || "—"}</TableCell>}
               </TableRow>

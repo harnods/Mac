@@ -7,6 +7,9 @@
 --
 -- Also: a few value checks that only the app enforced.
 -- Safe to run more than once.
+--
+-- The permission functions are called as "(select fn())" in every policy so
+-- Postgres works them out once per query, not once per row.
 
 -- Who may read HR records: admin, the owner, anyone with an employees
 -- permission, and whoever manages users (the Users page shows who is crew).
@@ -46,7 +49,7 @@ drop policy if exists "employees read authenticated" on public.employees;
 drop policy if exists "employees read hr or self" on public.employees;
 create policy "employees read hr or self" on public.employees
   for select to authenticated
-  using (public.can_read_hr() or user_id = auth.uid());
+  using ((select public.can_read_hr()) or user_id = auth.uid());
 
 -- Payslips: HR, or your own once the run is confirmed.
 drop policy if exists "ps read authenticated" on public.payslips;
@@ -54,9 +57,9 @@ drop policy if exists "payslips read hr or own confirmed" on public.payslips;
 create policy "payslips read hr or own confirmed" on public.payslips
   for select to authenticated
   using (
-    public.can_read_hr()
+    (select public.can_read_hr())
     or (
-      employee_id = public.my_employee_id()
+      employee_id = (select public.my_employee_id())
       and exists (select 1 from public.payroll_runs r where r.id = run_id and r.status = 'finalized')
     )
   );
@@ -66,13 +69,13 @@ drop policy if exists "payslip_lines read hr or own confirmed" on public.payslip
 create policy "payslip_lines read hr or own confirmed" on public.payslip_lines
   for select to authenticated
   using (
-    public.can_read_hr()
+    (select public.can_read_hr())
     or exists (
       select 1
       from public.payslips p
       join public.payroll_runs r on r.id = p.run_id
       where p.id = payslip_id
-        and p.employee_id = public.my_employee_id()
+        and p.employee_id = (select public.my_employee_id())
         and r.status = 'finalized'
     )
   );
@@ -81,22 +84,22 @@ create policy "payslip_lines read hr or own confirmed" on public.payslip_lines
 drop policy if exists "payroll_adjustments read" on public.payroll_adjustments;
 drop policy if exists "payroll_adjustments read hr" on public.payroll_adjustments;
 create policy "payroll_adjustments read hr" on public.payroll_adjustments
-  for select to authenticated using (public.can_read_hr());
+  for select to authenticated using ((select public.can_read_hr()));
 
 drop policy if exists "candidates staff read" on public.candidates;
 drop policy if exists "candidates read hr" on public.candidates;
 create policy "candidates read hr" on public.candidates
-  for select to authenticated using (public.can_read_hr());
+  for select to authenticated using ((select public.can_read_hr()));
 
 drop policy if exists "candidate_comments staff read" on public.candidate_comments;
 drop policy if exists "candidate_comments read hr" on public.candidate_comments;
 create policy "candidate_comments read hr" on public.candidate_comments
-  for select to authenticated using (public.can_read_hr());
+  for select to authenticated using ((select public.can_read_hr()));
 
 drop policy if exists "candidate_events staff read" on public.candidate_events;
 drop policy if exists "candidate_events read hr" on public.candidate_events;
 create policy "candidate_events read hr" on public.candidate_events
-  for select to authenticated using (public.can_read_hr());
+  for select to authenticated using ((select public.can_read_hr()));
 
 -- Value checks. NOT VALID: new and changed rows are checked, existing rows are
 -- left as they are, so this cannot fail on old data.

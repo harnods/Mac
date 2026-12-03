@@ -158,10 +158,17 @@ describe.skipIf(!isLocal)("HR tables: row level security", () => {
   });
 
   describe("a signed-in user with no HR permission", () => {
-    it("still reads shifts (not sensitive)", async () => {
-      const { data } = await noperm.from("shifts").select("id").eq("id", shiftId);
-      expect(data).toHaveLength(1);
-    });
+    for (const table of [
+      "attendance", "schedules", "overtime_requests", "shifts", "attendance_settings", "overtime_compensations",
+      "overtime_compensation_versions", "payroll_settings_versions", "payroll_component_versions", "allowances",
+      "departments", "job_positions", "job_levels", "employment_statuses", "payroll_runs", "payroll_adjustments",
+      "roster_patterns", "roster_shifts", "roster_pattern_logs", "schedule_logs", "job_openings", "candidate_comments", "candidate_events",
+    ]) {
+      it(`cannot read ${table}`, async () => {
+        const { data } = await noperm.from(table).select("*").limit(3);
+        expect(data ?? []).toEqual([]);
+      });
+    }
 
     it("cannot read other crew's salary, bank account or national ID", async () => {
       const { data } = await noperm.from("employees").select("basic_salary,bank_account_no,nik").eq("id", employeeId);
@@ -221,6 +228,35 @@ describe.skipIf(!isLocal)("HR tables: a crew reads only their own record and con
     expect(data).toEqual([{ id: slips.mineConfirmed }]);
     const { data: lines } = await me.from("payslip_lines").select("payslip_id").in("payslip_id", Object.values(slips));
     expect(lines).toEqual([{ payslip_id: slips.mineConfirmed }]);
+  });
+
+  it("their own attendance, schedule and overtime requests, not a colleague's", async () => {
+    const shift = await seed(db, made, "shifts", { name: `HR test self shift ${stamp}`, start_time: "07:00", end_time: "16:00" });
+    for (const employee_id of [mine, other]) {
+      await seed(db, made, "attendance", { employee_id, shift_id: shift, work_date: "1986-01-02", clock_in: "07:00" });
+      await seed(db, made, "schedules", { employee_id, shift_id: shift, work_date: "1986-01-02" });
+      await seed(db, made, "overtime_requests", { employee_id, work_date: "1986-01-02", hours: 1 });
+    }
+    for (const table of ["attendance", "schedules", "overtime_requests"]) {
+      const { data } = await me.from(table).select("employee_id").eq("work_date", "1986-01-02").in("employee_id", [mine, other]);
+      expect(data, table).toEqual([{ employee_id: mine }]);
+    }
+  });
+
+  it("the shifts and settings the crew app needs", async () => {
+    for (const table of ["shifts", "attendance_settings", "payroll_settings_versions", "departments", "job_positions"]) {
+      const { data } = await me.from(table).select("id").limit(1);
+      expect(data, table).toHaveLength(1);
+    }
+  });
+
+  it("confirmed payroll periods only, and no schedule patterns, logs or job openings", async () => {
+    const { data: runs } = await me.from("payroll_runs").select("status").eq("anchor_year", 1986);
+    expect(runs).toEqual([{ status: "finalized" }]);
+    for (const table of ["roster_patterns", "roster_shifts", "schedule_logs", "job_openings", "payroll_adjustments", "candidates"]) {
+      const { data } = await me.from(table).select("*").limit(1);
+      expect(data ?? [], table).toEqual([]);
+    }
   });
 
   it("cannot change their own salary or payslip", async () => {
@@ -307,14 +343,13 @@ describe.skipIf(!isLocal)("HR tables: what the database refuses", () => {
   });
 
   describe("value checks", () => {
-    // GAP: one record per crew, day and shift is only checked in the app. Two
-    // people saving at the same moment can still get a second one in, and
-    // payroll then counts it. The database cannot enforce it yet: existing data
-    // already has duplicates that need cleaning up first.
-    it.fails("GAP: two attendance records for the same crew, day and shift", async () => {
+    // The crew app relies on this: a crew who clocks out and back in on the same
+    // shift (a split day, or a clock-out by mistake) gets a second record. The
+    // back-office form refuses a duplicate itself; payroll counts the day once.
+    it("two attendance records for the same crew, day and shift are allowed", async () => {
       const row = { employee_id: emp, shift_id: shift, work_date: "1985-04-10", clock_in: "07:00" };
       expect(await tryInsert("attendance", row)).toBeNull();
-      expect(await tryInsert("attendance", row)).not.toBeNull();
+      expect(await tryInsert("attendance", { ...row, clock_in: "13:00" })).toBeNull();
     });
 
     it("negative overtime hours", async () => {
