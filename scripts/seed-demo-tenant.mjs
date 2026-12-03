@@ -16,7 +16,7 @@ import { randomUUID } from "node:crypto";
 import ws from "ws";
 import { createClient } from "@supabase/supabase-js";
 
-// @ts-ignore — provide WebSocket for Node 20 (realtime-js needs it even though we don't use it).
+// Provide WebSocket for Node 20 (realtime-js needs it even though we don't use it).
 globalThis.WebSocket = ws;
 
 const envText = readFileSync(resolve(process.cwd(), ".env.local"), "utf8");
