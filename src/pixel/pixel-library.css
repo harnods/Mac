@@ -6856,7 +6856,7 @@ section:has(.pxl-progressive[data-fill]) {
   background: var(--pxl-selected-bold-bg);
   color: var(--mp-colors-icon-inverse);
 }
-/* The confirm button: ghost, default size, centred (owner, 2026-12-03). */
+/* The confirm button: a text link, centred, like a quick add (owner, 2026-12-03). */
 .pxl-autocomplete__footer {
   display: flex;
   justify-content: center;
