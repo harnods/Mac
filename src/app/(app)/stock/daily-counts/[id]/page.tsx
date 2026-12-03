@@ -95,7 +95,12 @@ export default async function DailyStockCountDetailPage({
     <Page
       title={`Daily stock count ${formatDate(count.count_date)}`}
       breadcrumb={[{ label: "Daily stock count", href: "/stock/daily-counts" }]}
-      titleAdornment={<CountStatusBadge variant="additionalInformation" status={count.status} />}
+      // No "Counting" badge in the title (owner): only Draft / Completed show.
+      titleAdornment={
+        count.status === "counting" ? undefined : (
+          <CountStatusBadge variant="additionalInformation" status={count.status} />
+        )
+      }
       actions={
         // Opened as "View details": a way back to filling an unfinished count.
         viewOnly && canFill && count.status !== "completed" ? (

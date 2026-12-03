@@ -109,7 +109,12 @@ export default async function StockCountDetailPage({
     <Page
       title={`Stock count ${formatId(count.id)}`}
       breadcrumb={[{ label: "Stock counts", href: "/stock/counts" }]}
-      titleAdornment={<CountStatusBadge variant="additionalInformation" status={count.status} />}
+      // No "Counting" badge in the title (owner): only Draft / Completed show.
+      titleAdornment={
+        count.status === "counting" ? undefined : (
+          <CountStatusBadge variant="additionalInformation" status={count.status} />
+        )
+      }
       actions={
         // Opened as "View details": a way back to filling an unfinished count.
         viewOnly && canFill && count.status !== "completed" ? (
