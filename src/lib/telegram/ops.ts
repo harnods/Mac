@@ -6,7 +6,7 @@ import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isSuperRole } from "@/lib/permissions";
 import { compatibleUnits, convert, formatNum } from "@/lib/units";
-import { formatId, formatRp } from "@/lib/format";
+import { formatRp } from "@/lib/format";
 import type { UnitCode } from "@/lib/supabase/types";
 import { applyStockAdjustment } from "@/lib/ops/stock-adjustment";
 import { completePrepOrderCore, createPrepOrderCore } from "@/lib/ops/prep-orders";
@@ -94,7 +94,7 @@ async function findRequest(ref?: string | null) {
   const hex = (ref ?? "").toLowerCase().replace(/[^0-9a-f]/g, "");
   let q = supabase
     .from("purchase_requests")
-    .select("id, status, created_at, creator:profiles!created_by(full_name, email), purchase_request_items(id, qty, unit, status, item:items!item_id(name))")
+    .select("id, number, status, created_at, creator:profiles!created_by(full_name, email), purchase_request_items(id, qty, unit, status, item:items!item_id(name))")
     .order("created_at", { ascending: false })
     .limit(1);
   if (hex.length >= 8) {
@@ -106,6 +106,7 @@ async function findRequest(ref?: string | null) {
   const { data } = await q.maybeSingle();
   return data as unknown as {
     id: string;
+    number: number;
     status: string;
     creator: { full_name: string | null; email: string } | null;
     purchase_request_items: { id: string; qty: number; unit: string; status: string; item: { name: string } | null }[];
@@ -210,10 +211,10 @@ export function proposalTools(account: LinkedAccount, telegramUserId: number, ou
             .map((n) => findByName(req.purchase_request_items, (i) => [i.item?.name ?? ""], n, 1)[0])
             .filter((x): x is (typeof targets)[number] => !!x);
         }
-        if (targets.length === 0) return `Tidak ada barang pending di PR #${formatId(req.id)} yang cocok.`;
+        if (targets.length === 0) return `Tidak ada barang pending di PR #${req.number} yang cocok.`;
         const who = req.creator?.full_name || req.creator?.email?.split("@")[0] || "—";
         const summary = [
-          `${decision === "approved" ? "✅ APPROVE" : "⛔ REJECT"} PR #${formatId(req.id)} (dari ${who})`,
+          `${decision === "approved" ? "✅ APPROVE" : "⛔ REJECT"} PR #${req.number} (dari ${who})`,
           ...targets.map((t) => `- ${t.item?.name ?? "?"} ${formatNum(Number(t.qty))} ${t.unit}`),
         ].join("\n");
         return store(account, telegramUserId, "pr_decision", { item_ids: targets.map((t) => t.id), decision }, summary, out);

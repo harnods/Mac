@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { canViewCost } from "@/lib/permissions";
 import { Button, DetailBody, DetailSection, Page, Text } from "@/pixel";
-import { formatDate, formatDateTime, updaterName, formatId, formatRp } from "@/lib/format";
+import { formatDate, formatDateTime, updaterName, formatNo, formatRp } from "@/lib/format";
 import { PurchaseItemsList } from "@/components/purchasing/purchase-items-list";
 import { TransactionSummary } from "@/components/purchasing/transaction-summary";
 import type { Updater } from "@/lib/supabase/types";
@@ -11,13 +11,15 @@ import type { Updater } from "@/lib/supabase/types";
 export const dynamic = "force-dynamic";
 
 type PurchaseDetail = {
+  /** The short running number shown as #10090. */
+  number: number;
   id: string;
   note: string | null;
   transaction_date: string;
   created_at: string;
   updater: Updater | null;
   supplier: { id: string; name: string } | null;
-  purchase_purchase_requests: { purchase_request_id: string }[];
+  purchase_purchase_requests: { purchase_request_id: string; request: { number: number } | null }[];
   purchase_items: {
     id: string;
     qty_requested: number | null;
@@ -45,10 +47,10 @@ export default async function PurchaseDetailPage({
   const { data, error } = await supabase
     .from("purchases")
     .select(`
-      id, note, transaction_date, created_at,
+      id, number, note, transaction_date, created_at,
       updater:profiles!updated_by(full_name,email),
       supplier:suppliers(id,name),
-      purchase_purchase_requests(purchase_request_id),
+      purchase_purchase_requests(purchase_request_id, request:purchase_requests(number)),
       purchase_items(id, qty_requested, requested_unit, qty_purchased, unit, cost_per_unit, cost_total, row_note, item:items(id,name,unit,deleted_at))
     `)
     .eq("id", id)
@@ -79,7 +81,7 @@ export default async function PurchaseDetailPage({
 
   return (
     <Page
-      title={`Purchase ${formatId(id)}`}
+      title={`Purchase ${formatNo(purchase.number)}`}
       breadcrumb={[{ label: "Purchases", href: "/purchasing/purchases" }]}
     >
       <DetailBody>
@@ -92,13 +94,13 @@ export default async function PurchaseDetailPage({
               value:
                 requests.length > 0 ? (
                   <span style={{ display: "inline-flex", flexWrap: "wrap", gap: "var(--mp-spacing-2)" }}>
-                    {requests.map(({ purchase_request_id }) => (
+                    {requests.map(({ purchase_request_id, request }) => (
                       <Button
                         key={purchase_request_id}
                         variant="textLink"
                         href={`/purchasing/requests/${purchase_request_id}`}
                       >
-                        {formatId(purchase_request_id)}
+                        {formatNo(request?.number)}
                       </Button>
                     ))}
                   </span>

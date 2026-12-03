@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { RowActions, TableCell, TableRow, TextLink } from "@/pixel";
 import { Qty } from "@/components/shared/qty";
 import { Muted, PrepStatusBadge } from "@/components/stock/stock-ui";
-import { formatId, formatDate, updaterName } from "@/lib/format";
+import { formatNo, formatDate, updaterName } from "@/lib/format";
 import type { PrepOrderListItem } from "@/components/prep-orders/prep-orders-table";
 
 export function PrepOrderTableRow({
@@ -38,7 +38,7 @@ export function PrepOrderTableRow({
             router.push(href);
           }}
         >
-          {formatId(order.id)}
+          {formatNo(order.number)}
         </TextLink>
       </TableCell>
       {showProduct && <TableCell>{order.product?.name ?? "—"}</TableCell>}
@@ -61,7 +61,7 @@ export function PrepOrderTableRow({
       {showDate && <TableCell className="pxl-datatable__td--nowrap">{formatDate(order.planned_date)}</TableCell>}
       {showCreatedBy && <TableCell>{updaterName(order.creator)}</TableCell>}
       <TableCell align="right">
-        <RowActions label={`Actions for prep order ${formatId(order.id)}`} groups={[[{ label: "View details", href }]]} />
+        <RowActions label={`Actions for prep order ${formatNo(order.number)}`} groups={[[{ label: "View details", href }]]} />
       </TableCell>
     </TableRow>
   );

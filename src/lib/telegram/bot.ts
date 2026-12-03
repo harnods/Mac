@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/service";
 import { P } from "@/lib/permissions";
 import { formatNum } from "@/lib/units";
-import { formatId } from "@/lib/format";
+
 import { answerCallback, botUsername, editKeyboard, editMessage, esc, sendMessage, sendPhoto, sendTyping, telegramEnv, type InlineKeyboard } from "./api";
 import { resolvePendingAction } from "./ops";
 import { SKIP, answerQuestion, type Answer } from "./assistant";
@@ -74,11 +74,6 @@ function db() {
 function appUrl(path: string): string | null {
   const base = telegramEnv().appBaseUrl;
   return base ? `${base}${path}` : null;
-}
-
-/** Same short reference as the web app's ID column (e.g. "74E3-36A7"). */
-function shortRef(id: string): string {
-  return formatId(id);
 }
 
 function qtyText(qty: number, unit: string): string {
@@ -712,7 +707,7 @@ export async function distributeRequest(
     supabase
       .from("purchase_requests")
       .select(
-        "id, created_at, purchase_request_items(qty, unit, created_at, item:items!item_id(name), supplier:suppliers!supplier_id(id, name, telegram_chat_id))",
+        "id, number, created_at, purchase_request_items(qty, unit, created_at, item:items!item_id(name), supplier:suppliers!supplier_id(id, name, telegram_chat_id))",
       )
       .eq("id", requestId)
       .single(),
@@ -739,7 +734,9 @@ export async function distributeRequest(
     bySupplier.set(l.supplier.id, g);
   }
 
-  const ref = `PR #${shortRef(requestId)}`;
+  // The same short number as the web app (#10090).
+  const prNo = String((req as unknown as { number: number }).number);
+  const ref = `PR #${prNo}`;
   const link = appUrl(`/purchasing/requests/${requestId}`);
   const list = (items: DistItem[]) => items.map((i) => `• ${esc(i.name)} — ${qtyText(i.qty, i.unit)}`).join("\n");
 
@@ -761,7 +758,7 @@ export async function distributeRequest(
   }
 
   // Purchase Requests group: requester + items only (no supplier names).
-  const overview = requestText(shortRef(requestId), requester, allItems);
+  const overview = requestText(prNo, requester, allItems);
 
   if (prChat && prChat !== originChatId) {
     await sendMessage(prChat, overview).catch((e) => console.error("[telegram] PR group send failed", e));

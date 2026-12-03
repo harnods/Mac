@@ -6,7 +6,7 @@ import { Button, ButtonGroup, DetailBody, EmptyState, Page } from "@/pixel";
 import { RecordComments } from "@/components/shared/record-comments";
 import { getRecordComments } from "@/app/actions/record-comments";
 import { isSuperRole } from "@/lib/permissions";
-import { formatId, formatDateTime, updaterName } from "@/lib/format";
+import { formatNo, formatDateTime, updaterName } from "@/lib/format";
 import type { Updater } from "@/lib/supabase/types";
 import { CountWorkspace } from "@/components/stock/count-workspace";
 import { CountStatusBadge, SummaryField, SummaryGrid, WhenWho, type CountStatus } from "@/components/stock/stock-ui";
@@ -36,6 +36,8 @@ type CountItemRecord = {
 };
 
 type CountRecord = {
+  /** The short running number shown as #10090. */
+  number: number;
   id: string;
   count_date: string | null;
   status: CountStatus;
@@ -69,7 +71,7 @@ export default async function StockCountDetailPage({
   const { data } = await supabase
     .from("stock_counts")
     .select(`
-      id, count_date, status, note, started_at, completed_at, created_at,
+      id, number, count_date, status, note, started_at, completed_at, created_at,
       creator:profiles!created_by(full_name, email),
       starter:profiles!started_by(full_name, email),
       completer:profiles!completed_by(full_name, email),
@@ -115,7 +117,7 @@ export default async function StockCountDetailPage({
 
   return (
     <Page
-      title={`Stock count ${formatId(count.id)}`}
+      title={`Stock count ${formatNo(count.number)}`}
       breadcrumb={[{ label: "Stock counts", href: "/stock/counts" }]}
       // While counting (filling it in) the title has no badge; View details keeps it (owner).
       actions={

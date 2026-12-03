@@ -4,7 +4,7 @@ import { getCurrentProfile } from "@/lib/auth";
 import { isSuperRole, modulePerms } from "@/lib/permissions";
 import { NoViewState } from "@/components/shared/no-view-state";
 import { DetailBody, Page } from "@/pixel";
-import { formatDate, formatDateTime, formatId, updaterName } from "@/lib/format";
+import { formatDate, formatDateTime, formatNo, updaterName } from "@/lib/format";
 import { AdjustmentItems } from "@/components/stock/adjustment-items";
 import { SummaryField, SummaryGrid, WhenWho } from "@/components/stock/stock-ui";
 import { RecordComments } from "@/components/shared/record-comments";
@@ -28,7 +28,7 @@ export default async function StockAdjustmentPage({ params }: { params: Promise<
 
   const supabase = await createClient();
   const SELECT =
-    "id, batch_id, direction, qty, unit, reason, note, adjustment_date, created_at, item:items(id, name, type), creator:profiles!created_by(full_name, email)";
+    "id, batch_id, number, direction, qty, unit, reason, note, adjustment_date, created_at, item:items(id, name, type), creator:profiles!created_by(full_name, email)";
   // The id is the adjustment's (batch) id; an older link may carry one item row's id.
   const { data } = await supabase.from("stock_adjustments").select(SELECT).eq("batch_id", id).order("created_at");
   if (!data?.length) {
@@ -40,6 +40,7 @@ export default async function StockAdjustmentPage({ params }: { params: Promise<
   const lines = (data ?? []) as unknown as {
     id: string;
     batch_id: string;
+    number: number;
     direction: "in" | "out";
     qty: number;
     unit: string;
@@ -55,7 +56,7 @@ export default async function StockAdjustmentPage({ params }: { params: Promise<
 
   return (
     <Page
-      title={`Stock adjustment ${formatId(id)}`}
+      title={`Stock adjustment ${formatNo(adj.number)}`}
       breadcrumb={[{ label: "Stock adjustments", href: "/stock/adjustments" }]}
     >
       <DetailBody>

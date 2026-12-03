@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
 import { Page } from "@/pixel";
-import { formatId } from "@/lib/format";
+import { formatNo } from "@/lib/format";
 import { SalesEditForm } from "@/components/sales/sales-edit-form";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +21,7 @@ export default async function EditSalesEntryPage({
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("sales_entries")
-    .select("id, entry_date, shift, notes, total_discount, gross_sales, sales_entry_payments(method, amount)")
+    .select("id, number, entry_date, shift, notes, total_discount, gross_sales, sales_entry_payments(method, amount)")
     .eq("id", id)
     .maybeSingle();
 
@@ -36,7 +36,7 @@ export default async function EditSalesEntryPage({
       title="Edit sales entry"
       breadcrumb={[
         { label: "Sales", href: "/sales" },
-        { label: `Sales entry ${formatId(id)}`, href: `/sales/${id}` },
+        { label: `Sales entry ${formatNo((data as unknown as { number: number }).number)}`, href: `/sales/${id}` },
       ]}
     >
       <SalesEditForm

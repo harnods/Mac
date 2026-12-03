@@ -23,7 +23,7 @@ import {
 import { SupplierAutocomplete } from "./supplier-autocomplete";
 import { ChevronDown, ChevronRight } from "@/pixel/icons";
 import { cleanDecimal } from "@/components/shared/decimal";
-import { formatDate, formatId } from "@/lib/format";
+import { formatDate, formatNo } from "@/lib/format";
 import { formatNum, parseDecimal } from "@/lib/units";
 import { updatePurchaseRequestItem, submitDraftRequest } from "@/app/actions/purchasing";
 import { PurchaseRequestDeleteDialog } from "./purchase-request-delete-dialog";
@@ -51,6 +51,7 @@ export type RequestRowItem = {
 
 type Props = {
   id: string;
+  number: number;
   status: PurchaseRequestStatus;
   items: RequestRowItem[];
   note: string | null;
@@ -89,7 +90,7 @@ function requestStatusDisplay(status: PurchaseRequestStatus, items: RequestRowIt
 const stop = (e: MouseEvent) => e.stopPropagation();
 
 export function PurchaseRequestRow({
-  id, status, items, note, creator, createdAt, isAdmin, canApprove, suppliers, isOwn, colSpan,
+  id, number, status, items, note, creator, createdAt, isAdmin, canApprove, suppliers, isOwn, colSpan,
   showStatus = true, showRequestor = true, showRequestDate = true, showItems = true, showNote = true,
 }: Props) {
   const router = useRouter();
@@ -100,7 +101,7 @@ export function PurchaseRequestRow({
   const canEditDraft = status === "draft" && (isOwn || isAdmin);
   const requestorLabel = creator?.full_name ?? creator?.email ?? "—";
   const display = requestStatusDisplay(status, items);
-  const number = formatId(id);
+  const numberText = formatNo(number);
 
   function submitDraft() {
     startSubmit(async () => {
@@ -124,7 +125,7 @@ export function PurchaseRequestRow({
             <Button
               variant="ghost"
               iconOnly
-              aria-label={open ? `Hide items of ${number}` : `Show items of ${number}`}
+              aria-label={open ? `Hide items of ${numberText}` : `Show items of ${numberText}`}
               aria-expanded={open}
               onClick={() => setOpen((o) => !o)}
             >
@@ -132,7 +133,7 @@ export function PurchaseRequestRow({
             </Button>
           </Tooltip>
         </TableCell>
-        <TableCell className="pxl-datatable__td--nowrap">{number}</TableCell>
+        <TableCell className="pxl-datatable__td--nowrap">{numberText}</TableCell>
         {showStatus && (
           <TableCell>
             <Badge color={badgeColor(display.key)}>{display.label}</Badge>
@@ -149,7 +150,7 @@ export function PurchaseRequestRow({
         {showNote && <TableCell>{note ?? "—"}</TableCell>}
         <TableCell align="right" onClick={stop}>
           <RowActions
-            label={`Actions for ${number}`}
+            label={`Actions for ${numberText}`}
             groups={[
               [{ label: open ? "Hide items" : "View items", onClick: () => setOpen((o) => !o) }],
               [
@@ -192,7 +193,7 @@ export function PurchaseRequestRow({
         </TableRow>
       )}
 
-      <PurchaseRequestDeleteDialog id={id} number={number} open={deleteOpen} onOpenChange={setDeleteOpen} />
+      <PurchaseRequestDeleteDialog id={id} number={numberText} open={deleteOpen} onOpenChange={setDeleteOpen} />
     </>
   );
 }

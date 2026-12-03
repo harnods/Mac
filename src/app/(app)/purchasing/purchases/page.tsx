@@ -11,13 +11,15 @@ import type { Updater } from "@/lib/supabase/types";
 export const dynamic = "force-dynamic";
 
 type PurchaseRecord = {
+  /** The short running number shown as #10090. */
+  number: number;
   id: string;
   note: string | null;
   transaction_date: string;
   created_at: string;
   updated_by: string | null;
   updater: Updater | null;
-  purchase_purchase_requests: { purchase_request_id: string }[];
+  purchase_purchase_requests: { purchase_request_id: string; request: { number: number } | null }[];
   purchase_items: { id: string }[];
 };
 
@@ -42,7 +44,7 @@ export default async function PurchasesPage({
 
   let query = supabase
     .from("purchases")
-    .select("id, note, transaction_date, created_at, updated_by, updater:profiles!updated_by(full_name,email), purchase_purchase_requests(purchase_request_id), purchase_items(id)", { count: "exact" })
+    .select("id, number, note, transaction_date, created_at, updated_by, updater:profiles!updated_by(full_name,email), purchase_purchase_requests(purchase_request_id, request:purchase_requests(number)), purchase_items(id)", { count: "exact" })
     .order("updated_at", { ascending: false })
     .range(from, to);
 

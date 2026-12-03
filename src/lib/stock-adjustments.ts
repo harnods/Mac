@@ -4,6 +4,7 @@ import type { Updater } from "@/lib/supabase/types";
 export type AdjustmentLine = {
   id: string;
   batch_id: string;
+  number: number;
   direction: "in" | "out";
   qty: number;
   unit: string;
@@ -18,6 +19,7 @@ export type AdjustmentLine = {
 /** One stock adjustment (everything saved together) for the list. */
 export type AdjustmentRecord = {
   id: string; // the batch id
+  number: number;
   direction: "in" | "out";
   reason: string | null;
   note: string | null;
@@ -39,6 +41,7 @@ export function groupAdjustments(lines: AdjustmentLine[]): AdjustmentRecord[] {
     }
     byBatch.set(line.batch_id, {
       id: line.batch_id,
+      number: line.number,
       direction: line.direction,
       reason: line.reason,
       note: line.note,

@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { modulePerms } from "@/lib/permissions";
 import { DetailBody, DetailSection, InfoList, Page, Text } from "@/pixel";
-import { formatId, formatDate, formatDateTime, updaterName, formatRp } from "@/lib/format";
+import { formatNo, formatDate, formatDateTime, updaterName, formatRp } from "@/lib/format";
 import { SalesEntryActions } from "@/components/sales/sales-entry-actions";
 import { SalesEntryItemsTable } from "@/components/sales/sales-entry-items-table";
 import { TotalsList, TransactionSummary } from "@/components/purchasing/transaction-summary";
@@ -12,6 +12,8 @@ import type { Updater } from "@/lib/supabase/types";
 export const dynamic = "force-dynamic";
 
 type SalesEntryDetail = {
+  /** The short running number shown as #10090. */
+  number: number;
   id: string;
   entry_date: string;
   shift: string | null;
@@ -47,7 +49,7 @@ export default async function SalesEntryDetailPage({
   const { data, error } = await supabase
     .from("sales_entries")
     .select(`
-      id, entry_date, shift, notes, gross_sales, total_discount, service_charge, tax_total, net_sales, created_at,
+      id, number, entry_date, shift, notes, gross_sales, total_discount, service_charge, tax_total, net_sales, created_at,
       creator:profiles!created_by(full_name,email),
       sales_entry_items(id, qty, unit, product:items!product_id(id,name)),
       sales_entry_payments(id, method, amount)
@@ -60,11 +62,11 @@ export default async function SalesEntryDetailPage({
 
   return (
     <Page
-      title={`Sales entry ${formatId(id)}`}
+      title={`Sales entry ${formatNo(entry.number)}`}
       breadcrumb={[{ label: "Sales", href: "/sales" }]}
       actions={
         perms.edit || perms.delete ? (
-          <SalesEntryActions id={id} canEdit={perms.edit} canDelete={perms.delete} />
+          <SalesEntryActions id={id} number={entry.number} canEdit={perms.edit} canDelete={perms.delete} />
         ) : undefined
       }
     >

@@ -56,7 +56,7 @@ export default async function PrepOrdersPage({
 
   let query = supabase
     .from("prep_orders")
-    .select(`id, status, target_qty, qty_to_prep, unit, planned_date, ${productJoin}, creator:profiles!created_by(full_name,email)`, { count: "exact" })
+    .select(`id, number, status, target_qty, qty_to_prep, unit, planned_date, ${productJoin}, creator:profiles!created_by(full_name,email)`, { count: "exact" })
     .order("planned_date", { ascending: false })
     .range(from, to);
 

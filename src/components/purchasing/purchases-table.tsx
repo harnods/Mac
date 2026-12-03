@@ -6,13 +6,15 @@ import { PurchaseRow } from "@/components/purchasing/purchase-row";
 import type { Updater } from "@/lib/supabase/types";
 
 type PurchaseRecord = {
+  /** The short running number shown as #10090. */
+  number: number;
   id: string;
   note: string | null;
   transaction_date: string;
   created_at: string;
   updated_by: string | null;
   updater: Updater | null;
-  purchase_purchase_requests: { purchase_request_id: string }[];
+  purchase_purchase_requests: { purchase_request_id: string; request: { number: number } | null }[];
   purchase_items: { id: string }[];
 };
 

@@ -2,7 +2,7 @@ import "server-only";
 
 import { createServiceClient } from "@/lib/supabase/service";
 import { P, allowedRecipeStations } from "@/lib/permissions";
-import { formatId } from "@/lib/format";
+
 import { esc } from "./api";
 import type { LinkedAccount } from "./account";
 import { STOCK_HELP } from "./stock";
@@ -242,12 +242,13 @@ const STATUS: Record<string, string> = {
 export async function myRequestsReply(account: LinkedAccount): Promise<string> {
   const { data } = await createServiceClient()
     .from("purchase_requests")
-    .select("id, status, created_at, purchase_request_items(qty, unit, status, item:items!item_id(name))")
+    .select("id, number, status, created_at, purchase_request_items(qty, unit, status, item:items!item_id(name))")
     .eq("created_by", account.profileId)
     .order("created_at", { ascending: false })
     .limit(5);
   const reqs = (data ?? []) as unknown as {
     id: string;
+    number: number;
     status: string;
     created_at: string;
     purchase_request_items: { qty: number; unit: string; status: string; item: { name: string } | null }[];
@@ -259,7 +260,7 @@ export async function myRequestsReply(account: LinkedAccount): Promise<string> {
     const items = r.purchase_request_items
       .map((i) => `- ${esc(i.item?.name ?? "?")} - ${qty(Number(i.qty), i.unit)}${i.status && i.status !== "pending" ? ` <i>(${STATUS[i.status] ?? esc(i.status)})</i>` : ""}`)
       .join("\n");
-    return `<b>#${formatId(r.id)}</b> · ${date} · ${STATUS[r.status] ?? esc(r.status)}\n${items}`;
+    return `<b>#${r.number}</b> · ${date} · ${STATUS[r.status] ?? esc(r.status)}\n${items}`;
   });
   return ["🧾 <b>Purchase request kamu</b> (5 terakhir)", "", blocks.join("\n\n")].join("\n");
 }

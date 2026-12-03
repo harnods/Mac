@@ -1,6 +1,11 @@
 import type { Updater } from "./supabase/types";
 
 /** Formats a UUID into a short, readable reference: e.g. "2660-724A" */
+/** A record's short running number as shown everywhere: #10090. */
+export function formatNo(number: number | string | null | undefined): string {
+  return number == null ? "#—" : `#${number}`;
+}
+
 export function formatId(id: string): string {
   const raw = id.slice(0, 8).toUpperCase();
   return `${raw.slice(0, 4)}-${raw.slice(4)}`;

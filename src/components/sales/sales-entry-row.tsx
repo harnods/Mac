@@ -3,12 +3,14 @@
 import { useState, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button, RowActions, TableCell, TableRow, Text } from "@/pixel";
-import { formatId, formatDate, updaterName } from "@/lib/format";
+import { formatNo, formatDate, updaterName } from "@/lib/format";
 import { SalesEntryDeleteDialog } from "./sales-entry-delete-dialog";
 import type { Updater } from "@/lib/supabase/types";
 
 type Props = {
   id: string;
+  /** The short running number shown as #10090. */
+  number: number;
   entryDate: string;
   itemCount: number;
   notes: string | null;
@@ -24,6 +26,7 @@ type Props = {
 const stop = (e: MouseEvent) => e.stopPropagation();
 
 export function SalesEntryRow({
+  number,
   id,
   entryDate,
   itemCount,
@@ -39,7 +42,7 @@ export function SalesEntryRow({
   const router = useRouter();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const href = `/sales/${id}`;
-  const number = formatId(id);
+  const numberText = formatNo(number);
 
   return (
     <>
@@ -47,7 +50,7 @@ export function SalesEntryRow({
       <TableRow interactive onClick={() => router.push(href)}>
         <TableCell className="pxl-datatable__td--nowrap">
           <Button variant="textLink" href={href} onClick={stop}>
-            {number}
+            {numberText}
           </Button>
         </TableCell>
         {showDate && <TableCell className="pxl-datatable__td--nowrap">{formatDate(entryDate)}</TableCell>}
@@ -63,7 +66,7 @@ export function SalesEntryRow({
         )}
         <TableCell align="right" onClick={stop}>
           <RowActions
-            label={`Actions for ${number}`}
+            label={`Actions for ${numberText}`}
             groups={[
               [{ label: "View details", href }],
               [{ label: "Delete", onClick: () => setDeleteOpen(true), hidden: !canDelete }],
@@ -73,7 +76,7 @@ export function SalesEntryRow({
       </TableRow>
 
       {canDelete && (
-        <SalesEntryDeleteDialog id={id} number={number} open={deleteOpen} onOpenChange={setDeleteOpen} />
+        <SalesEntryDeleteDialog id={id} number={numberText} open={deleteOpen} onOpenChange={setDeleteOpen} />
       )}
     </>
   );

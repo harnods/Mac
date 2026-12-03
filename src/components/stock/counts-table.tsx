@@ -16,7 +16,7 @@ import {
 } from "@/pixel";
 import { deleteStockCount } from "@/app/actions/stock";
 import { useColumnVisibility, type ColumnDef } from "@/hooks/use-column-visibility";
-import { formatDate, formatDateTime, formatId, updaterName } from "@/lib/format";
+import { formatDate, formatDateTime, formatNo, updaterName } from "@/lib/format";
 import { CountStatusBadge, Muted, SubLine, type CountStatus } from "@/components/stock/stock-ui";
 import type { Updater } from "@/lib/supabase/types";
 
@@ -30,6 +30,7 @@ export const COUNT_COLUMNS: ColumnDef[] = [
 ];
 
 export type CountRecord = {
+  number: number;
   id: string;
   count_date: string | null;
   status: CountStatus;
@@ -43,6 +44,8 @@ export type CountRecord = {
 
 /** A row of either count list (stock counts, daily stock counts). */
 export type CountListRow = {
+  /** The short running number shown as #10090. */
+  number: number;
   id: string;
   count_date: string | null;
   status: CountStatus;
@@ -165,7 +168,7 @@ export function CountListTable({
                     : `${config.basePath}/${row.id}?view=1`
                 }
               >
-                {formatId(row.id)}
+                {formatNo(row.number)}
               </TextLink>
             </TableCell>
             <TableCell className="pxl-datatable__td--nowrap">

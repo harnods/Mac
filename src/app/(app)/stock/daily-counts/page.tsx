@@ -53,7 +53,7 @@ export default async function DailyStockCountsPage({
   let query = supabase
     .from("daily_stock_counts")
     .select(
-      "id, count_date, status, note, started_at, completed_at, created_at, creator:profiles!created_by(full_name, email), daily_stock_count_items(id)",
+      "id, number, count_date, status, note, started_at, completed_at, created_at, creator:profiles!created_by(full_name, email), daily_stock_count_items(id)",
       { count: "exact" },
     )
     .order("count_date", { ascending: false })

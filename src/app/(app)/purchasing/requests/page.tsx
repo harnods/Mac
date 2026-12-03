@@ -11,6 +11,8 @@ import type { PurchaseRequestStatus, Updater } from "@/lib/supabase/types";
 export const dynamic = "force-dynamic";
 
 type RequestRow = {
+  /** The short running number shown as #10090. */
+  number: number;
   id: string;
   status: PurchaseRequestStatus;
   note: string | null;
@@ -51,7 +53,7 @@ export default async function PurchaseRequestsPage({
 
   let query = supabase
     .from("purchase_requests")
-    .select("id, status, note, created_by, created_at, creator:profiles!created_by(full_name,email), purchase_request_items(id, qty, unit, status, supplier_id, available_snapshot, available_unit, item:items(name, unit))", { count: "exact" })
+    .select("id, number, status, note, created_by, created_at, creator:profiles!created_by(full_name,email), purchase_request_items(id, qty, unit, status, supplier_id, available_snapshot, available_unit, item:items(name, unit))", { count: "exact" })
     .order("updated_at", { ascending: false })
     .range(from, to);
 

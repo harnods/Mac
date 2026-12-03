@@ -148,7 +148,7 @@ export default async function ItemDetailPage({
     isProduct
       ? supabase
           .from("sales_entry_items")
-          .select("qty, unit, entry:sales_entries!inner(id, entry_date, shift)")
+          .select("qty, unit, entry:sales_entries!inner(id, number, entry_date, shift)")
           .eq("product_id", id)
           .limit(1000)
       : Promise.resolve({ data: [] }),
@@ -162,9 +162,9 @@ export default async function ItemDetailPage({
     supabase.from("stations").select("id,name,code"),
   ]);
   const productSales: ProductSaleRow[] = ((saleData ?? []) as unknown as {
-    qty: number; unit: string; entry: { id: string; entry_date: string; shift: string | null };
+    qty: number; unit: string; entry: { id: string; number: number; entry_date: string; shift: string | null };
   }[])
-    .map((r) => ({ entryId: r.entry.id, date: r.entry.entry_date, shift: r.entry.shift, qty: Number(r.qty), unit: r.unit }))
+    .map((r) => ({ entryId: r.entry.id, entryNumber: r.entry.number, date: r.entry.entry_date, shift: r.entry.shift, qty: Number(r.qty), unit: r.unit }))
     .sort((a, b) => b.date.localeCompare(a.date));
   const itemLogs: ItemLogRow[] = ((logData ?? []) as unknown as {
     id: string; action: ItemLogRow["action"]; changes: ItemLogRow["changes"]; created_at: string; actor: Updater | null;

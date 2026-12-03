@@ -6,6 +6,8 @@ import { PrepOrderTableRow } from "@/components/prep-orders/prep-orders-table-ro
 import type { Updater } from "@/lib/supabase/types";
 
 export type PrepOrderListItem = {
+  /** The short running number shown as #10090. */
+  number: number;
   id: string;
   status: string;
   target_qty: number;

@@ -6,6 +6,8 @@ import { PurchaseRequestRow, type RequestRowItem } from "@/components/purchasing
 import type { PurchaseRequestStatus, Updater } from "@/lib/supabase/types";
 
 type RequestRow = {
+  /** The short running number shown as #10090. */
+  number: number;
   id: string;
   status: PurchaseRequestStatus;
   note: string | null;
@@ -66,6 +68,7 @@ export function PurchaseRequestsTable({
           <PurchaseRequestRow
             key={r.id}
             id={r.id}
+            number={r.number}
             status={r.status}
             items={r.purchase_request_items}
             note={r.note}

@@ -14,9 +14,9 @@ import {
   useLocalPagedRows,
 } from "@/pixel";
 import { Stat } from "@/components/shared/stat";
-import { formatDate, formatDateTime, formatId, formatRp } from "@/lib/format";
+import { formatDate, formatDateTime, formatNo, formatRp } from "@/lib/format";
 
-export type ProductSaleRow = { entryId: string; date: string; shift: string | null; qty: number; unit: string };
+export type ProductSaleRow = { entryId: string; entryNumber: number; date: string; shift: string | null; qty: number; unit: string };
 
 export type ItemLogRow = {
   id: string;
@@ -115,7 +115,7 @@ function ProductSales({ rows, today }: { rows: ProductSaleRow[]; today: string }
             {pageRows.map((r, i) => (
               <TableRow key={`${r.entryId}-${i}`}>
                 <TableCell className="pxl-datatable__td--nowrap">
-                  <TextLink href={`/sales/${r.entryId}`}>{formatId(r.entryId)}</TextLink>
+                  <TextLink href={`/sales/${r.entryId}`}>{formatNo(r.entryNumber)}</TextLink>
                 </TableCell>
                 <TableCell className="pxl-datatable__td--nowrap">{formatDate(r.date)}</TableCell>
                 <TableCell className="pxl-datatable__td--nowrap">{r.shift ?? "—"}</TableCell>

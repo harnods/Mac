@@ -48,6 +48,9 @@ export async function applyStockAdjustment(
   const noteText = note?.trim() || null;
   // One adjustment = everything saved together: its rows share a batch id.
   const batchId = crypto.randomUUID();
+  // Its short number (#10090), shared by all its rows.
+  const { data: nextNumber, error: numberError } = await supabase.rpc("next_stock_adjustment_number");
+  if (numberError || nextNumber == null) return { ok: false, error: numberError?.message ?? "Could not number the adjustment" };
 
   // Check for duplicate items
   const itemIds = items.map((i) => i.item_id);
@@ -111,6 +114,7 @@ export async function applyStockAdjustment(
         reason: reason.trim(),
         note: noteText,
         batch_id: batchId,
+        number: nextNumber,
         adjustment_date,
         created_by: profileId,
       })

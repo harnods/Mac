@@ -25,7 +25,7 @@ export default async function NewPurchasePage() {
     supabase
       .from("purchase_requests")
       .select(`
-        id, note, created_at, reviewed_at,
+        id, number, note, created_at, reviewed_at,
         purchase_request_items(item_id, qty, unit, status, item:items(name, deleted_at)),
         purchase_purchase_requests(purchases(purchase_items(item_id, qty_purchased, unit)))
       `)
@@ -36,6 +36,7 @@ export default async function NewPurchasePage() {
 
   type RawPR = {
     id: string;
+    number: number;
     note: string | null;
     created_at: string;
     reviewed_at: string | null;
@@ -67,6 +68,7 @@ export default async function NewPurchasePage() {
     const purchaseCount = r.purchase_purchase_requests?.length ?? 0;
     return {
       id: r.id,
+      number: r.number,
       note: r.note,
       created_at: r.created_at,
       reviewed_at: r.reviewed_at,

@@ -2,7 +2,7 @@
 
 import { TableCell, TableRow, TextLink } from "@/pixel";
 import { SubLine } from "@/components/stock/stock-ui";
-import { formatDate, formatId, updaterName } from "@/lib/format";
+import { formatDate, formatNo, updaterName } from "@/lib/format";
 import { formatNum } from "@/lib/units";
 
 import type { AdjustmentRecord } from "@/lib/stock-adjustments";
@@ -28,7 +28,7 @@ export function AdjustmentTableRow({
       {showNumber && (
         <TableCell className="pxl-datatable__td--nowrap">
           {/* Opens the adjustment (its items and comments). */}
-          <TextLink href={`/stock/adjustments/${adj.id}`}>{formatId(adj.id)}</TextLink>
+          <TextLink href={`/stock/adjustments/${adj.id}`}>{formatNo(adj.number)}</TextLink>
         </TableCell>
       )}
       <TableCell className="pxl-datatable__td--nowrap">{formatDate(adj.adjustment_date)}</TableCell>

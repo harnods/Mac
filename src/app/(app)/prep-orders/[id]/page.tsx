@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, modulePerms, P } from "@/lib/permissions";
 import { ButtonGroup, DetailBody, Page } from "@/pixel";
-import { formatId, formatDate, updaterName } from "@/lib/format";
+import { formatNo, formatDate, updaterName } from "@/lib/format";
 import { Qty } from "@/components/shared/qty";
 import { CompletePrepButton } from "@/components/prep-orders/complete-prep-button";
 import { CancelPrepButton } from "@/components/prep-orders/cancel-prep-button";
@@ -14,6 +14,8 @@ import type { Updater } from "@/lib/supabase/types";
 export const dynamic = "force-dynamic";
 
 type PrepOrderDetail = {
+  /** The short running number shown as #10090. */
+  number: number;
   id: string;
   status: string;
   batch_count: number;
@@ -52,7 +54,7 @@ export default async function PrepOrderDetailPage({
   const { data, error } = await supabase
     .from("prep_orders")
     .select(
-      `id, status, batch_count, target_qty, qty_to_prep, yield_variance_reason, unit, notes, planned_date, created_at,
+      `id, number, status, batch_count, target_qty, qty_to_prep, yield_variance_reason, unit, notes, planned_date, created_at,
        product:items!product_id(id,name,unit),
        creator:profiles!created_by(full_name,email),
        prep_order_items(id, item_id, qty_needed, unit, item:items(id,name))`
@@ -68,7 +70,7 @@ export default async function PrepOrderDetailPage({
 
   return (
     <Page
-      title={`Prep order ${formatId(id)}`}
+      title={`Prep order ${formatNo(order.number)}`}
       breadcrumb={[{ label: "Prep orders", href: "/prep-orders" }]}
     >
       <DetailBody>

@@ -51,7 +51,7 @@ export default async function StockCountsPage({
 
   let query = supabase
     .from("stock_counts")
-    .select("id, count_date, status, note, started_at, completed_at, created_at, creator:profiles!created_by(full_name, email), stock_count_items(id)", { count: "exact" })
+    .select("id, number, count_date, status, note, started_at, completed_at, created_at, creator:profiles!created_by(full_name, email), stock_count_items(id)", { count: "exact" })
     .order("created_at", { ascending: false })
     .range(from, to);
 

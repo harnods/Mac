@@ -43,7 +43,7 @@ import { SupplierAutocomplete } from "./supplier-autocomplete";
 import { ChevronDown, Trash2 } from "@/pixel/icons";
 import { cleanDecimal } from "@/components/shared/decimal";
 import { formatNum, parseDecimal, unitOptionsForItem } from "@/lib/units";
-import { formatId, formatDate } from "@/lib/format";
+import { formatNo, formatDate } from "@/lib/format";
 import { createPurchase } from "@/app/actions/purchasing";
 
 type Ingredient = {
@@ -56,6 +56,7 @@ type Ingredient = {
 
 type ApprovedRequest = {
   id: string;
+  number: number;
   note: string | null;
   created_at: string;
   reviewed_at: string | null;
@@ -257,8 +258,8 @@ export function PurchaseForm({
                     {prIds.map((id) => {
                       const pr = approvedRequests.find((r) => r.id === id);
                       return (
-                        <Tag key={id} onClose={() => handlePrToggle(id)} closeLabel={`Remove ${formatId(id)}`}>
-                          {formatId(id)}
+                        <Tag key={id} onClose={() => handlePrToggle(id)} closeLabel={`Remove ${formatNo(pr?.number)}`}>
+                          {formatNo(pr?.number)}
                           {pr ? ` · ${pr.items.length} items` : ""}
                         </Tag>
                       );
@@ -403,13 +404,13 @@ export function PurchaseForm({
                             align="top"
                             control={
                               <Checkbox
-                                aria-label={`Select ${formatId(pr.id)}`}
+                                aria-label={`Select ${formatNo(pr.number)}`}
                                 checked={selected}
                                 onChange={() => handlePrToggle(pr.id)}
                               />
                             }
                           >
-                            <Text as="span" style={{ display: "block" }}>{formatId(pr.id)}</Text>
+                            <Text as="span" style={{ display: "block" }}>{formatNo(pr.number)}</Text>
                             {pr.purchaseCount > 0 && <Badge color={badgeColor("partial")}>Partial</Badge>}
                           </TableSelectLead>
                         </TableCell>

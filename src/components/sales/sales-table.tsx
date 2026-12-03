@@ -13,6 +13,8 @@ export const SALES_COLUMNS: ColumnDef[] = [
 ];
 
 type SalesEntry = {
+  /** The short running number shown as #10090. */
+  number: number;
   id: string;
   entry_date: string;
   notes: string | null;
@@ -41,6 +43,7 @@ export function SalesTable({ list, canDelete }: { list: SalesEntry[]; canDelete:
           <SalesEntryRow
             key={entry.id}
             id={entry.id}
+            number={entry.number}
             entryDate={entry.entry_date}
             itemCount={entry.sales_entry_items.length}
             notes={entry.notes}

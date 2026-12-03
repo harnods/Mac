@@ -15,6 +15,7 @@ export const DAILY_COUNT_COLUMNS: ColumnDef[] = [
 ];
 
 export type DailyCountRecord = {
+  number: number;
   id: string;
   count_date: string;
   status: CountStatus;

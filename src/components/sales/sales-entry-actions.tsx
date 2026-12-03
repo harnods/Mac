@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { ActionsMenu } from "@/pixel";
-import { formatId } from "@/lib/format";
+import { formatNo } from "@/lib/format";
 import { SalesEntryDeleteDialog } from "./sales-entry-delete-dialog";
 
 /** The sales entry detail page's title-bar Actions menu: Edit, then Delete. */
-export function SalesEntryActions({ id, canEdit, canDelete }: { id: string; canEdit: boolean; canDelete: boolean }) {
+export function SalesEntryActions({ id, number, canEdit, canDelete }: { id: string; number: number; canEdit: boolean; canDelete: boolean }) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   if (!canEdit && !canDelete) return null;
 
@@ -21,7 +21,7 @@ export function SalesEntryActions({ id, canEdit, canDelete }: { id: string; canE
       {canDelete && (
         <SalesEntryDeleteDialog
           id={id}
-          number={formatId(id)}
+          number={formatNo(number)}
           open={deleteOpen}
           onOpenChange={setDeleteOpen}
           redirectAfter="/sales"

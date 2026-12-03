@@ -12,6 +12,8 @@ import type { Updater } from "@/lib/supabase/types";
 export const dynamic = "force-dynamic";
 
 type SalesEntry = {
+  /** The short running number shown as #10090. */
+  number: number;
   id: string;
   entry_date: string;
   notes: string | null;
@@ -62,7 +64,7 @@ export default async function SalesPage({
 
   let query = supabase
     .from("sales_entries")
-    .select("id, entry_date, notes, created_at, creator:profiles!created_by(full_name,email), sales_entry_items(id)", { count: "exact" })
+    .select("id, number, entry_date, notes, created_at, creator:profiles!created_by(full_name,email), sales_entry_items(id)", { count: "exact" })
     .order("entry_date", { ascending: false })
     .range(from, to);
 
