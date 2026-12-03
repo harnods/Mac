@@ -1,22 +1,8 @@
 "use client";
 
 import * as React from "react";
-import {
-  Button,
-  ButtonGroup,
-  FormControl,
-  Icon,
-  Input,
-  Modal,
-  ModalBody,
-  ModalCloseButton,
-  ModalContent,
-  ModalFooter,
-  ModalHeader,
-  Text,
-  Tooltip,
-} from "@/pixel";
-import { PencilRuler } from "@/pixel/icons";
+import { Input, Text } from "@/pixel";
+import { formatThousands } from "@/pixel/Input";
 import { cleanDecimal } from "@/components/shared/decimal";
 
 type QuantityCalculatorInputProps = {
@@ -153,9 +139,17 @@ function formatResult(value: number) {
   return String(Number(value.toFixed(4)));
 }
 
+/** Something to calculate: an operator or a parenthesis after the first character. */
+function isExpression(text: string) {
+  return /[+*/()x×]|.-/i.test(text.trim());
+}
+
 /**
- * A decimal quantity field with a calculator beside it: the icon button opens a
- * Pixel Modal where a simple expression ("2*12+3") is evaluated into the field.
+ * A decimal quantity field that calculates in place (no separate calculator):
+ * type a sum like "250+250+120" or "2x12", and on Enter or leaving the field
+ * it becomes its result. A plain number is kept as typed. An invalid sum stays
+ * in the field, marked invalid, with the reason under it. Not editing, the
+ * value shows with thousands dots.
  */
 export function QuantityCalculatorInput({
   value,
@@ -164,103 +158,78 @@ export function QuantityCalculatorInput({
   "aria-label": ariaLabel,
   isInvalid = false,
 }: QuantityCalculatorInputProps) {
-  const [open, setOpen] = React.useState(false);
-  const [expression, setExpression] = React.useState("");
+  // While editing, the raw text (a sum may be in progress); otherwise null.
+  const [draft, setDraft] = React.useState<string | null>(null);
   const [error, setError] = React.useState("");
-  const fieldId = React.useId();
 
-  function openCalculator() {
-    setExpression(value);
-    setError("");
-    setOpen(true);
-  }
-
-  function applyCalculation() {
+  function commit() {
+    if (draft === null) return;
+    const text = draft.trim();
+    if (!text) {
+      onValueChange("");
+      setDraft(null);
+      setError("");
+      return;
+    }
+    if (!isExpression(text)) {
+      onValueChange(cleanDecimal(text));
+      setDraft(null);
+      setError("");
+      return;
+    }
     try {
-      const result = evaluateExpression(expression);
+      const result = evaluateExpression(text.replace(/[x×]/gi, "*"));
       if (result < 0) {
         setError("Quantity cannot be negative");
         return;
       }
       onValueChange(formatResult(result));
-      setOpen(false);
+      setDraft(null);
+      setError("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Invalid calculation");
     }
   }
 
+  const shown = draft ?? (value ? formatThousands(value) : "");
+
   return (
-    <>
-      <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-1)" }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <Input
-            aria-label={ariaLabel}
-            inputMode="decimal"
-            autoComplete="off"
-            value={value}
-            onChange={(e) => onValueChange(cleanDecimal(e.target.value))}
-            disabled={disabled}
-            isInvalid={isInvalid}
-            isFullWidth
-            style={{ textAlign: "right" }}
-          />
-        </div>
-        {!disabled && (
-          <Tooltip content="Calculate quantity">
-            <Button type="button" variant="ghost" iconOnly aria-label="Open quantity calculator" onClick={openCalculator}>
-              <Icon size="sm">
-                <PencilRuler />
-              </Icon>
-            </Button>
-          </Tooltip>
-        )}
-      </div>
-      <Modal isOpen={open} onClose={() => setOpen(false)} size="md" isCloseOnEsc={false} isCloseOnOverlayClick={false}>
-        <ModalContent>
-          <ModalHeader>
-            Calculate quantity
-            <ModalCloseButton />
-          </ModalHeader>
-          <form
-            noValidate
-            onSubmit={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              applyCalculation();
-            }}
-          >
-            <ModalBody>
-              <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
-                <Text as="p" size="body">
-                  Enter a simple calculation, then press Enter to use the result.
-                </Text>
-                <FormControl label="Calculation" htmlFor={fieldId} isInvalid={Boolean(error)} errorMessage={error}>
-                  <Input
-                    id={fieldId}
-                    autoFocus
-                    autoComplete="off"
-                    value={expression}
-                    onChange={(event) => {
-                      setExpression(event.target.value);
-                      setError("");
-                    }}
-                    isInvalid={Boolean(error)}
-                    isFullWidth
-                  />
-                </FormControl>
-              </div>
-            </ModalBody>
-            <ModalFooter>
-              <ButtonGroup footer>
-                <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
-                  Cancel
-                </Button>
-                <Button type="submit">Apply</Button>
-              </ButtonGroup>
-            </ModalFooter>
-          </form>
-        </ModalContent>
-      </Modal>
-    </>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-1)" }}>
+      <Input
+        aria-label={ariaLabel}
+        // Text, not a number keypad: a sum needs + - x / too.
+        autoComplete="off"
+        thousands={false}
+        value={shown}
+        onFocus={() => {
+          // Edit the plain number (decimal comma, no thousands dots).
+          if (draft === null) setDraft(value ? value.replace(".", ",") : "");
+        }}
+        onChange={(e) => {
+          setDraft(e.target.value.replace(/[^\d.,+\-*/()xX× ]/g, ""));
+          setError("");
+        }}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            commit();
+          }
+          if (e.key === "Escape") {
+            setDraft(null);
+            setError("");
+          }
+        }}
+        disabled={disabled}
+        isInvalid={isInvalid || Boolean(error)}
+        isFullWidth
+        style={{ textAlign: "right" }}
+      />
+      {error && (
+        <Text as="span" size="body-small" style={{ color: "var(--mp-colors-text-danger)" }}>
+          {error}
+        </Text>
+      )}
+    </div>
   );
 }
