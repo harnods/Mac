@@ -63,6 +63,7 @@ export const MENU: MenuNode[] = [
       { label: "Product categories", href: "/settings/categories/products", perm: P.CATEGORIES_READ },
       { label: "Units", href: "/settings/units", perm: P.UNITS_READ },
       { label: "Stations", href: "/settings/stations", perm: P.LOCATIONS_READ },
+      { label: "Daily stock count", href: "/settings/daily-stock-count", perm: P.DAILY_STOCK_COUNTS_READ },
     ],
   },
 ];

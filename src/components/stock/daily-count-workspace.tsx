@@ -20,7 +20,7 @@ import {
   toast,
 } from "@/pixel";
 import { formatNum, parseDecimal } from "@/lib/units";
-import { expectedClosing, varianceOf } from "@/lib/daily-count";
+import { expectedClosing, varianceOf, type FormulaAttribute } from "@/lib/daily-count";
 import { QuantityCalculatorInput } from "@/components/stock/quantity-calculator-input";
 import { AddCountItemsModal } from "@/components/stock/add-count-items-modal";
 import {
@@ -48,19 +48,17 @@ export type DailyCountItem = {
   item_id: string;
   unit: string;
   opening_qty: number;
-  received_qty: number | null;
   sold_qty: number;
-  rnd_qty: number | null;
-  waste_qty: number | null;
+  /** Formula attribute quantities by key. */
+  adjustments: Record<string, number> | null;
   counted_qty: number | null;
   variance_note: string | null;
   item: { name: string; brand: string | null; type: string; unit: string } | null;
 };
 
 type RowState = DailyCountItem & {
-  received_text: string;
-  rnd_text: string;
-  waste_text: string;
+  /** What is typed per formula attribute, by key. */
+  adj_text: Record<string, string>;
   counted_text: string;
   note_text: string;
 };
@@ -74,9 +72,7 @@ function numOrNull(text: string) {
 function toRowState(item: DailyCountItem): RowState {
   return {
     ...item,
-    received_text: item.received_qty == null ? "" : String(item.received_qty),
-    rnd_text: item.rnd_qty == null ? "" : String(item.rnd_qty),
-    waste_text: item.waste_qty == null ? "" : String(item.waste_qty),
+    adj_text: Object.fromEntries(Object.entries(item.adjustments ?? {}).map(([k, v]) => [k, v == null ? "" : String(v)])),
     counted_text: item.counted_qty == null ? "" : String(item.counted_qty),
     note_text: item.variance_note ?? "",
   };
@@ -85,11 +81,18 @@ function toRowState(item: DailyCountItem): RowState {
 function lineOf(row: RowState) {
   return {
     opening_qty: Number(row.opening_qty),
-    received_qty: numOrNull(row.received_text),
     sold_qty: Number(row.sold_qty),
-    rnd_qty: numOrNull(row.rnd_text),
-    waste_qty: numOrNull(row.waste_text),
+    adjustments: Object.fromEntries(Object.entries(row.adj_text).map(([k, v]) => [k, numOrNull(v)])),
   };
+}
+
+function adjustmentsOf(row: RowState): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(row.adj_text)) {
+    const n = numOrNull(v);
+    if (n != null) out[k] = n;
+  }
+  return out;
 }
 
 function toPayload(id: string, note: string, rows: RowState[]) {
@@ -98,17 +101,15 @@ function toPayload(id: string, note: string, rows: RowState[]) {
     note: note.trim() || undefined,
     items: rows.map((row) => ({
       item_id: row.item_id,
-      received_qty: numOrNull(row.received_text),
-      rnd_qty: numOrNull(row.rnd_text),
-      waste_qty: numOrNull(row.waste_text),
+      adjustments: adjustmentsOf(row),
       counted_qty: numOrNull(row.counted_text),
       variance_note: row.note_text.trim() || null,
     })),
   };
 }
 
-function needsReason(row: RowState) {
-  const variance = varianceOf(lineOf(row), numOrNull(row.counted_text));
+function needsReason(row: RowState, attributes: FormulaAttribute[]) {
+  const variance = varianceOf(lineOf(row), attributes, numOrNull(row.counted_text));
   return variance != null && Number(variance.toFixed(4)) !== 0 && row.note_text.trim() === "";
 }
 
@@ -155,12 +156,15 @@ function QtyCell({
 export function DailyCountWorkspace({
   count,
   items,
+  attributes,
   canEdit,
   viewOnly = false,
   summary,
 }: {
   count: { id: string; status: CountStatus; count_date: string; note: string | null };
   items: DailyCountItem[];
+  /** The count's formula attributes (Purchase, R&D, Waste, ...), in order. */
+  attributes: FormulaAttribute[];
   canEdit: boolean;
   viewOnly?: boolean;
   /** The record's summary fields, drawn first in the summary grid. */
@@ -188,14 +192,14 @@ export function DailyCountWorkspace({
     let positive = 0;
     let negative = 0;
     for (const row of rows) {
-      const variance = varianceOf(lineOf(row), numOrNull(row.counted_text));
+      const variance = varianceOf(lineOf(row), attributes, numOrNull(row.counted_text));
       if (variance == null) continue;
       const rounded = Number(variance.toFixed(4));
       if (rounded > 0) positive += 1;
       if (rounded < 0) negative += 1;
     }
     return { positive, negative };
-  }, [rows]);
+  }, [rows, attributes]);
 
   function updateRow(itemId: string, patch: Partial<RowState>) {
     setRows((prev) => prev.map((row) => (row.item_id === itemId ? { ...row, ...patch } : row)));
@@ -251,10 +255,10 @@ export function DailyCountWorkspace({
       return;
     }
 
-    const missingReason = rows.find(needsReason);
+    const missingReason = rows.find((row) => needsReason(row, attributes));
     if (missingReason) {
       setShowInvalid(true);
-      setFinishError(`You must enter a variance reason for ${missingReason.item?.name ?? "the item with a variance"}`);
+      setFinishError(`You must enter a reason for ${missingReason.item?.name ?? "the item with a variance"}`);
       return;
     }
     setShowInvalid(false);
@@ -334,24 +338,27 @@ export function DailyCountWorkspace({
               <TableRow>
                 <TableHeaderCell>Item</TableHeaderCell>
                 <TableHeaderCell align="right">Opening</TableHeaderCell>
-                <TableHeaderCell align={canInput ? "left" : "right"}>Received</TableHeaderCell>
                 <TableHeaderCell align="right">Sold</TableHeaderCell>
-                <TableHeaderCell align={canInput ? "left" : "right"}>R&amp;D</TableHeaderCell>
-                <TableHeaderCell align={canInput ? "left" : "right"}>Waste</TableHeaderCell>
+                {/* The formula's attributes, in its order (Settings > Daily stock count). */}
+                {attributes.map((a) => (
+                  <TableHeaderCell key={a.key} align={canInput ? "left" : "right"}>
+                    {a.label}
+                  </TableHeaderCell>
+                ))}
                 <TableHeaderCell align="right">Expected closing</TableHeaderCell>
                 <TableHeaderCell align={canInput ? "left" : "right"}>Counted qty</TableHeaderCell>
                 <TableHeaderCell align="right">Variance</TableHeaderCell>
-                <TableHeaderCell>Variance reason</TableHeaderCell>
+                <TableHeaderCell>Reason</TableHeaderCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {visibleRows.map((row) => {
                 const line = lineOf(row);
-                const expected = expectedClosing(line);
+                const expected = expectedClosing(line, attributes);
                 const counted = numOrNull(row.counted_text);
-                const variance = varianceOf(line, counted);
+                const variance = varianceOf(line, attributes, counted);
                 const name = row.item?.name ?? "Deleted item";
-                const reasonMissing = needsReason(row) && canInput;
+                const reasonMissing = needsReason(row, attributes) && canInput;
 
                 return (
                   <TableRow key={row.id}>
@@ -366,36 +373,20 @@ export function DailyCountWorkspace({
                       {formatNum(Number(row.opening_qty))}
                     </TableCell>
 
-                    <TableCell>
-                      <QtyCell
-                        label={`Received for ${name}`}
-                        value={row.received_text}
-                        onChange={(value) => updateRow(row.item_id, { received_text: value })}
-                        disabled={!canInput}
-                      />
-                    </TableCell>
-
                     <TableCell align="right" className={`pxl-datatable__td--nowrap${canInput ? " pxl-datatable__td--field-align" : ""}`}>
                       <Muted>{formatNum(Number(row.sold_qty))}</Muted>
                     </TableCell>
 
-                    <TableCell>
-                      <QtyCell
-                        label={`R&D for ${name}`}
-                        value={row.rnd_text}
-                        onChange={(value) => updateRow(row.item_id, { rnd_text: value })}
-                        disabled={!canInput}
-                      />
-                    </TableCell>
-
-                    <TableCell>
-                      <QtyCell
-                        label={`Waste for ${name}`}
-                        value={row.waste_text}
-                        onChange={(value) => updateRow(row.item_id, { waste_text: value })}
-                        disabled={!canInput}
-                      />
-                    </TableCell>
+                    {attributes.map((a) => (
+                      <TableCell key={a.key}>
+                        <QtyCell
+                          label={`${a.label} for ${name}`}
+                          value={row.adj_text[a.key] ?? ""}
+                          onChange={(value) => updateRow(row.item_id, { adj_text: { ...row.adj_text, [a.key]: value } })}
+                          disabled={!canInput}
+                        />
+                      </TableCell>
+                    ))}
 
                     <TableCell align="right" className={`pxl-datatable__td--nowrap${canInput ? " pxl-datatable__td--field-align" : ""}`}>
                       {formatNum(Number(expected.toFixed(4)))}
@@ -422,7 +413,7 @@ export function DailyCountWorkspace({
                           <span>{row.note_text || "—"}</span>
                         ) : (
                         <Input
-                          aria-label={`Variance reason for ${name}`}
+                          aria-label={`Reason for ${name}`}
                           value={row.note_text}
                           onChange={(e) => updateRow(row.item_id, { note_text: e.target.value })}
                           disabled={!canInput}

@@ -6,6 +6,7 @@ import { Button, DetailBody, EmptyState, Page } from "@/pixel";
 import { formatDate, formatDateTime, updaterName } from "@/lib/format";
 import type { Updater } from "@/lib/supabase/types";
 import { DailyCountWorkspace, type DailyCountItem } from "@/components/stock/daily-count-workspace";
+import type { FormulaAttribute } from "@/lib/daily-count";
 import { CountStatusBadge, SummaryField, SummaryGrid, WhenWho, type CountStatus } from "@/components/stock/stock-ui";
 
 export const dynamic = "force-dynamic";
@@ -46,11 +47,12 @@ export default async function DailyStockCountDetailPage({
     .from("daily_stock_counts")
     .select(`
       id, count_date, status, note, started_at, completed_at, created_at,
+      formula:daily_count_formulas(id, effective_date, attributes),
       creator:profiles!created_by(full_name, email),
       starter:profiles!started_by(full_name, email),
       completer:profiles!completed_by(full_name, email),
       daily_stock_count_items(
-        id, item_id, unit, opening_qty, received_qty, sold_qty, rnd_qty, waste_qty, counted_qty, variance_note,
+        id, item_id, unit, opening_qty, sold_qty, adjustments, counted_qty, variance_note,
         item:items(name, brand, type, unit)
       )
     `)
@@ -63,6 +65,8 @@ export default async function DailyStockCountDetailPage({
   if (!perms.view && data.status === "completed") redirect("/stock/daily-counts");
 
   const count = data as unknown as CountRecord;
+  // The formula the count was created under (Settings > Daily stock count).
+  const attributes = ((data as unknown as { formula: { attributes: FormulaAttribute[] } | null }).formula?.attributes ?? []);
   const items = [...(count.daily_stock_count_items ?? [])].sort((a, b) =>
     (a.item?.name ?? "").localeCompare(b.item?.name ?? ""),
   );
@@ -108,7 +112,7 @@ export default async function DailyStockCountDetailPage({
             <EmptyState inline title="No items in this count" />
           </>
         ) : (
-          <DailyCountWorkspace count={count} items={items} canEdit={canFill} viewOnly={viewOnly} summary={summary} />
+          <DailyCountWorkspace count={count} items={items} attributes={attributes} canEdit={canFill} viewOnly={viewOnly} summary={summary} />
         )}
       </DetailBody>
     </Page>

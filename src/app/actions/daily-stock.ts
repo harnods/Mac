@@ -138,9 +138,7 @@ async function buildCountItemRows(
       // to get the baseline the Sold column is then measured against.
       opening_qty: openingFor(Number(it.on_hand), sold.get(it.id) ?? 0),
       sold_qty: sold.get(it.id) ?? 0,
-      received_qty: null,
-      rnd_qty: null,
-      waste_qty: null,
+      adjustments: {},
       counted_qty: null,
       variance_note: null,
     };
@@ -163,6 +161,15 @@ export async function createDailyStockCount(raw: unknown): Promise<ActionResult>
 
   const supabase = await createClient();
 
+  // The count keeps the formula in effect on its date (Settings > Daily stock count).
+  const { data: formulaRow } = await supabase
+    .from("daily_count_formulas")
+    .select("id")
+    .lte("effective_date", count_date)
+    .order("effective_date", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
   const { data: count, error: countError } = await supabase
     .from("daily_stock_counts")
     .insert({
@@ -170,6 +177,7 @@ export async function createDailyStockCount(raw: unknown): Promise<ActionResult>
       note: note?.trim() || null,
       status: "draft",
       created_by: profile.id,
+      formula_id: (formulaRow as { id: string } | null)?.id ?? null,
     })
     .select("id")
     .single();
@@ -199,17 +207,16 @@ export type AddedDailyCountItem = {
   item_id: string;
   unit: string;
   opening_qty: number;
-  received_qty: number | null;
   sold_qty: number;
-  rnd_qty: number | null;
-  waste_qty: number | null;
+  /** Formula attribute quantities by key. */
+  adjustments: Record<string, number>;
   counted_qty: number | null;
   variance_note: string | null;
   item: { name: string; brand: string | null; type: string; unit: string } | null;
 };
 
 const ITEM_SELECT = `
-  id, item_id, unit, opening_qty, received_qty, sold_qty, rnd_qty, waste_qty, counted_qty, variance_note,
+  id, item_id, unit, opening_qty, sold_qty, adjustments, counted_qty, variance_note,
   item:items(name, brand, type, unit)
 `;
 
@@ -301,9 +308,8 @@ const updateDailyCountSchema = z.object({
     .array(
       z.object({
         item_id: z.string().uuid(),
-        received_qty: z.coerce.number().nullable().optional(),
-        rnd_qty: z.coerce.number().nullable().optional(),
-        waste_qty: z.coerce.number().nullable().optional(),
+        /** Formula attribute quantities by key (empty ones left out). */
+        adjustments: z.record(z.string(), z.coerce.number()).default({}),
         counted_qty: z.coerce.number().nullable().optional(),
         variance_note: z.string().max(300).nullable().optional(),
       }),
@@ -342,9 +348,7 @@ export async function saveDailyStockCountDraft(raw: unknown): Promise<ActionResu
     const { error } = await supabase
       .from("daily_stock_count_items")
       .update({
-        received_qty: it.received_qty ?? null,
-        rnd_qty: it.rnd_qty ?? null,
-        waste_qty: it.waste_qty ?? null,
+        adjustments: it.adjustments,
         counted_qty: it.counted_qty ?? null,
         variance_note: it.variance_note?.trim() || null,
       })
