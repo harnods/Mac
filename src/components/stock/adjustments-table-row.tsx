@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, TableCell, TableRow, badgeColor } from "@/pixel";
+import { Badge, TableCell, TableRow, TextLink, badgeColor } from "@/pixel";
 import { Qty } from "@/components/shared/qty";
 import { SubLine } from "@/components/stock/stock-ui";
 import { formatDate, formatId, updaterName } from "@/lib/format";
@@ -36,7 +36,12 @@ export function AdjustmentTableRow({
   return (
     <TableRow>
       <TableCell className="pxl-datatable__td--nowrap">{formatDate(adj.adjustment_date)}</TableCell>
-      {showNumber && <TableCell>#{formatId(adj.id)}</TableCell>}
+      {showNumber && (
+        <TableCell className="pxl-datatable__td--nowrap">
+          {/* Opens the adjustment (its details and comments). */}
+          <TextLink href={`/stock/adjustments/${adj.id}`}>{formatId(adj.id)}</TextLink>
+        </TableCell>
+      )}
       <TableCell>{adj.item?.name ?? "—"}</TableCell>
       {showDirection && (
         <TableCell>

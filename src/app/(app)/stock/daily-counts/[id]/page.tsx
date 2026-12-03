@@ -2,7 +2,10 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { modulePerms } from "@/lib/permissions";
-import { Button, DetailBody, EmptyState, Page } from "@/pixel";
+import { Button, ButtonGroup, DetailBody, EmptyState, Page } from "@/pixel";
+import { CommentsDrawerButton } from "@/components/shared/record-comments";
+import { getRecordComments } from "@/app/actions/record-comments";
+import { isSuperRole } from "@/lib/permissions";
 import { formatDate, formatDateTime, updaterName } from "@/lib/format";
 import type { Updater } from "@/lib/supabase/types";
 import { DailyCountWorkspace, type DailyCountItem } from "@/components/stock/daily-count-workspace";
@@ -65,6 +68,7 @@ export default async function DailyStockCountDetailPage({
   if (!perms.view && data.status === "completed") redirect("/stock/daily-counts");
 
   const count = data as unknown as CountRecord;
+  const comments = await getRecordComments("daily_stock_count", count.id);
   // The formula the count was created under (Settings > Daily stock count).
   const attributes = ((data as unknown as { formula: { attributes: FormulaAttribute[] } | null }).formula?.attributes ?? []);
   const items = [...(count.daily_stock_count_items ?? [])].sort((a, b) =>
@@ -102,12 +106,19 @@ export default async function DailyStockCountDetailPage({
         )
       }
       actions={
-        // Opened as "View details": a way back to filling an unfinished count.
-        viewOnly && canFill && count.status !== "completed" ? (
-          <Button href={`/stock/daily-counts/${count.id}`}>
-            Continue counting
-          </Button>
-        ) : undefined
+        <ButtonGroup>
+          <CommentsDrawerButton
+            type="daily_stock_count"
+            recordId={count.id}
+            comments={comments}
+            currentUserId={profile?.id ?? null}
+            isAdmin={isSuperRole(profile?.role)}
+          />
+          {/* Opened as "View details": a way back to filling an unfinished count. */}
+          {viewOnly && canFill && count.status !== "completed" && (
+            <Button href={`/stock/daily-counts/${count.id}`}>Continue counting</Button>
+          )}
+        </ButtonGroup>
       }
     >
       <DetailBody>
