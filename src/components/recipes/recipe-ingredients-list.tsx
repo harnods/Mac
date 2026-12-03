@@ -19,7 +19,7 @@ type RecipeIngredient = {
   id: string;
   quantity: number;
   unit: string;
-  item: { id: string; name: string; deleted_at: string | null } | null;
+  item: { id: string; name: string; deleted_at: string | null; category?: { name: string } | null } | null;
 };
 
 /** The recipe's ingredient lines as a read-only Pixel Table. */
@@ -60,6 +60,12 @@ export function RecipeIngredientsList({
                   : ri.item?.name ?? "—"}
                 {ri.item?.deleted_at && <Badge color={badgeColor("deleted")}>Deleted</Badge>}
               </span>
+              {/* The ingredient's category under its name. */}
+              {ri.item?.category?.name && (
+                <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+                  {ri.item.category.name}
+                </Text>
+              )}
             </TableCell>
             <TableCell align="right" className="pxl-datatable__td--nowrap">
               {formatNum(Number(ri.quantity))}

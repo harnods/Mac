@@ -31,7 +31,7 @@ export default async function RecipeDetailPage({
   const { data, error } = await supabase
     .from("recipes")
     .select(
-      "*, recipe_items(id, item_id, quantity, unit, item:items(id,name,unit,type,deleted_at,last_purchase_cost,avg_purchase_cost,default_purchase_cost,default_purchase_cost_unit,purchase_unit,purchase_unit_qty)), updater:profiles!updated_by(full_name,email), product:items!product_id(id,name,unit,type,sell_price)"
+      "*, recipe_items(id, item_id, quantity, unit, item:items(id,name,unit,type,deleted_at,category:categories(name),last_purchase_cost,avg_purchase_cost,default_purchase_cost,default_purchase_cost_unit,purchase_unit,purchase_unit_qty)), updater:profiles!updated_by(full_name,email), product:items!product_id(id,name,unit,type,sell_price)"
     )
     .eq("id", id)
     .maybeSingle();
@@ -47,7 +47,7 @@ export default async function RecipeDetailPage({
     item_id: string;
     quantity: number;
     unit: string;
-    item: (CostableItem & { id: string; name: string; type: string; deleted_at: string | null }) | null;
+    item: (CostableItem & { id: string; name: string; type: string; deleted_at: string | null; category: { name: string } | null }) | null;
   };
   const recipe = data as Omit<RecipeWithItems, "recipe_items"> & {
     recipe_items: RecipeItemWithCost[];
