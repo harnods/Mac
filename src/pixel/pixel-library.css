@@ -6792,3 +6792,20 @@ section:has(.pxl-progressive[data-fill]) {
   padding-top: 7px;
   padding-bottom: 7px;
 }
+
+/* A row action shown only while its row is hovered, or when it has keyboard
+   focus (owner, 2026-12-03: edit buttons show on hover). Keeps its space so
+   the row doesn't shift. */
+.pxl-row-hover-action {
+  opacity: 0; /* not visibility: hidden, so the button stays reachable by Tab */
+}
+.pxl-datatable__row:hover .pxl-row-hover-action,
+.pxl-row-hover-action:focus-within,
+.pxl-row-hover-action:has([aria-expanded="true"]) {
+  opacity: 1;
+}
+@media (hover: none) {
+  .pxl-row-hover-action {
+    opacity: 1;
+  }
+}

@@ -76,13 +76,16 @@ function NoteCell({ itemId, itemName, note, canEdit }: { itemId: string; itemNam
       <span>{note || <Muted>—</Muted>}</span>
       {canEdit && (
         <>
-          <Tooltip content="Edit note">
-            <Button type="button" variant="ghost" iconOnly aria-label={`Edit note for ${itemName}`} onClick={openEditor}>
-              <Icon size="sm">
-                <Pencil />
-              </Icon>
-            </Button>
-          </Tooltip>
+          {/* Shown when the row is hovered (or the button has keyboard focus). */}
+          <span className="pxl-row-hover-action">
+            <Tooltip content="Edit note">
+              <Button type="button" variant="ghost" iconOnly aria-label={`Edit note for ${itemName}`} onClick={openEditor}>
+                <Icon size="sm">
+                  <Pencil />
+                </Icon>
+              </Button>
+            </Tooltip>
+          </span>
           <Modal isOpen={open} onClose={() => setOpen(false)} size="md" isCloseOnEsc={false} isCloseOnOverlayClick={false}>
             <ModalContent>
               <ModalHeader>
