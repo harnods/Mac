@@ -112,7 +112,7 @@ export async function updateAttendance(id: string, input: unknown): Promise<Acti
   const dup = await duplicateError(supabase, d.employee_id, d.work_date, toNull(d.shift_id), id);
   if (dup) return { ok: false, error: dup };
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("attendance")
     .update({
       employee_id: d.employee_id,
@@ -125,9 +125,11 @@ export async function updateAttendance(id: string, input: unknown): Promise<Acti
       updated_by: profile.id,
       updated_at: new Date().toISOString(),
     })
-    .eq("id", id);
+    .eq("id", id)
+    .select("id");
 
   if (error) return { ok: false, error: error.message };
+  if (!data?.length) return { ok: false, error: "Attendance record not found" };
   revalidatePath("/hr/attendance");
   return { ok: true };
 }

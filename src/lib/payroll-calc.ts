@@ -64,6 +64,14 @@ function toMin(t: string): number {
   return h * 60 + (m || 0);
 }
 
+/** Clock-in as minutes from the shift's day start. On an overnight shift
+ *  (ends before it starts) a clock-in after midnight belongs to the next day. */
+function clockInMinutes(clockIn: string, start: string, end: string | null): number {
+  const m = toMin(clockIn);
+  const overnight = !!end && toMin(end) < toMin(start);
+  return overnight && m <= toMin(end!) ? m + 24 * 60 : m;
+}
+
 export type PayslipResult = {
   working_days: number;
   present_days: number;
@@ -110,7 +118,12 @@ export function computePayslip(args: {
     per_attendance?: boolean;
   }[];
 }): PayslipResult {
-  const { period, fullPeriodDays: fullDays, employee, attendance, overtimeEntries, settings, overtime, components, adjustments } = args;
+  const { period, fullPeriodDays: fullDays, employee, settings, overtime, components, adjustments } = args;
+  // Only what falls inside the (tenure-clamped) period counts: a crew who
+  // joined or left mid-period is not paid, or deducted, for days outside it.
+  const inPeriod = (d: string) => d.slice(0, 10) >= period.start.slice(0, 10) && d.slice(0, 10) <= period.end.slice(0, 10);
+  const attendance = args.attendance.filter((a) => inPeriod(a.work_date));
+  const overtimeEntries = args.overtimeEntries.filter((e) => inPeriod(e.work_date));
 
   const periodDays = daysInclusive(period.start, period.end);
   const prorata = fullDays && fullDays > periodDays ? periodDays / fullDays : 1;
@@ -144,7 +157,7 @@ export function computePayslip(args: {
   let overtimeHours = 0;
   if (overtime) {
     const byDate = new Map<string, number>();
-    for (const e of overtimeEntries) byDate.set(e.work_date, (byDate.get(e.work_date) ?? 0) + (e.hours || 0));
+    for (const e of overtimeEntries) byDate.set(e.work_date, (byDate.get(e.work_date) ?? 0) + Math.max(0, e.hours || 0));
     for (const [, hrs] of byDate) {
       const mins = Math.round(hrs * 60);
       let dayHours = Math.floor(mins / 60) + (mins % 60 > 30 ? 1 : 0);
@@ -165,7 +178,7 @@ export function computePayslip(args: {
   for (const a of attendance) {
     const working = !!a.shift?.start_time;
     if (!working) continue;
-    if (a.clock_in && a.shift?.start_time && toMin(a.clock_in) > toMin(a.shift.start_time) + lateOffset) {
+    if (a.clock_in && a.shift?.start_time && clockInMinutes(a.clock_in, a.shift.start_time, a.shift.end_time) > toMin(a.shift.start_time) + lateOffset) {
       lateDates.add(a.work_date);
     }
     // A day missing BOTH punches is a full absence (handled by the absence
@@ -260,7 +273,9 @@ export function computePayslip(args: {
   // ── Deductions ──────────────────────────────────────────────────────────────
   if (settings.deduct_absence_from_salary && !employee.salary_per_day && workingDays > 0 && absentDays > 0) {
     const salaryBase = round(basic * prorata);
-    const amount = round((salaryBase / workingDays) * absentDays);
+    // Never more than the salary itself (absent on more days than the
+    // working-day entitlement).
+    const amount = Math.min(salaryBase, round((salaryBase / workingDays) * absentDays));
     lines.push({
       kind: "deduction",
       label: "Absence deduction",

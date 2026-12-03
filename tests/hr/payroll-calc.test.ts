@@ -134,20 +134,14 @@ describe("computePayslip: absence deduction", () => {
     expect(line(r, "Absence deduction")?.amount).toBe(111_111); // 1.000.000 ÷ 9
   });
 
-  // BUG: nothing caps the deduction. A crew scheduled on more days than the
-  // working-day entitlement (e.g. rostered 6 days a week while the setting says
-  // 5) and absent on all of them is deducted more than the salary.
-  it.fails("BUG: the deduction never exceeds the basic salary (take-home pay is not negative)", () => {
+  it("the deduction never exceeds the basic salary (take-home pay is not negative)", () => {
     const dates = Array.from({ length: 26 }, (_, i) => `2026-07-${String(21 + i).padStart(2, "0")}`).map((d) => (d > "2026-07-31" ? `2026-08-${String(Number(d.slice(8)) - 31).padStart(2, "0")}` : d));
     const r = calc({ attendance: dates.map((d) => day(d, null, null)), settings: { deduct_absence_from_salary: true, working_days_per_week: 5 } });
     expect(r.absent_days).toBe(26);
     expect(r.thp).toBeGreaterThanOrEqual(0);
   });
 
-  // BUG: attendance outside the (tenure-clamped) period still counts. The run
-  // passes the whole cutoff period's attendance, so a crew who resigned on the
-  // 25th is still deducted for the scheduled days after their last day.
-  it.fails("BUG: absences after the last day are not deducted", () => {
+  it("absences after the last day are not deducted", () => {
     const r = calc({
       salary: 3_100_000,
       period: { start: "2026-07-21", end: "2026-07-25" }, // last day 25 Jul
@@ -158,7 +152,7 @@ describe("computePayslip: absence deduction", () => {
     expect(r.deductions_total).toBe(0);
   });
 
-  it.fails("BUG: attendance before the join date is not counted as present", () => {
+  it("attendance before the join date is not counted as present", () => {
     const r = calc({
       salary: 150_000,
       perDay: true,
@@ -223,16 +217,12 @@ describe("computePayslip: overtime", () => {
     expect(r.overtime_hours).toBe(2);
   });
 
-  // GAP: the app never stores negative hours, but nothing in the database
-  // stops it, and a negative request would lower the overtime pay.
-  it.fails("GAP: a negative request does not reduce the overtime hours", () => {
+  it("a negative request does not reduce the overtime hours", () => {
     const r = calc({ overtimeEntries: [{ work_date: "2026-07-21", hours: 2 }, { work_date: "2026-07-22", hours: -3 }], overtime });
     expect(r.overtime_hours).toBe(2);
   });
 
-  // BUG: same cause as the absences after the last day (see above): overtime
-  // dated outside the crew's tenure in the period is still paid.
-  it.fails("BUG: overtime outside the effective period is not paid", () => {
+  it("overtime outside the effective period is not paid", () => {
     const r = calc({ overtimeEntries: [{ work_date: "2026-09-01", hours: 3 }], overtime });
     expect(r.overtime_hours).toBe(0);
   });

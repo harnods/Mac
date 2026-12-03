@@ -58,11 +58,7 @@ describe("payrollPeriod", () => {
     }
   });
 
-  // BUG: the settings form accepts a start day up to 31, but for 29, 30 and 31
-  // the start is clamped to the short month's last day, which is also the
-  // previous period's end day: that day is paid in two periods.
-  // e.g. start 31: Jan 31..Feb 28, then Feb 28..Mar 30.
-  it.fails("BUG: periods do not overlap for start days 29, 30 and 31", () => {
+  it("periods do not overlap for start days 29, 30 and 31", () => {
     for (const startDay of [29, 30, 31]) {
       expect(gapsAndOverlaps(startDay), `start day ${startDay}`).toEqual([]);
     }

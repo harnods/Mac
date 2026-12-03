@@ -428,6 +428,7 @@ export async function setCandidateStage(candidateId: string, stage: HiringStage,
 
   const supabase = await createClient();
   const { data: prev } = await supabase.from("candidates").select("stage,resume_path").eq("id", candidateId).maybeSingle();
+  if (!prev) return { ok: false, error: "Candidate not found" };
   const fromStage = (prev?.stage as string | undefined) ?? null;
 
   const patch: Record<string, unknown> = { stage, updated_at: new Date().toISOString() };

@@ -53,11 +53,8 @@ export function AdjustmentTableRow({
         </TableCell>
       )}
       {showReason && (
-        <TableCell>
-          {/* The picked reason; the note (free text) under it. */}
-          <span style={{ display: "block" }}>{adj.reason ?? "—"}</span>
-          {adj.note && <span className="pxl-datatable__sub">{adj.note}</span>}
-        </TableCell>
+        // Just the reason; the note is on the detail page (owner).
+        <TableCell>{adj.reason ?? "—"}</TableCell>
       )}
       {showRecordedBy && (
         <TableCell>

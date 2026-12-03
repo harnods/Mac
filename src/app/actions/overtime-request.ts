@@ -35,6 +35,9 @@ function computeHours(clockIn?: string, clockOut?: string, breakMin = 0): number
   return Math.max(0, Math.round((diff / 60) * 100) / 100);
 }
 
+/** An approved request is paid by its hours, so it needs both times. */
+const NO_HOURS = "Fill in clock in and clock out before approving";
+
 export async function getOvertimeRequests(): Promise<OvertimeRequestWithCrew[]> {
   const supabase = await createClient();
   const { data } = await supabase
@@ -52,6 +55,9 @@ export async function createOvertimeRequest(input: unknown): Promise<ActionResul
   const parsed = requestSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const d = parsed.data;
+  if (d.status === "approved" && computeHours(d.clock_in || undefined, d.clock_out || undefined, d.break_minutes) <= 0) {
+    return { ok: false, error: NO_HOURS };
+  }
 
   const reviewed = d.status !== "pending";
   const supabase = await createClient();
@@ -87,6 +93,9 @@ export async function updateOvertimeRequest(id: string, input: unknown): Promise
   const parsed = requestSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const d = parsed.data;
+  if (d.status === "approved" && computeHours(d.clock_in || undefined, d.clock_out || undefined, d.break_minutes) <= 0) {
+    return { ok: false, error: NO_HOURS };
+  }
 
   const reviewed = d.status !== "pending";
   const supabase = await createClient();
@@ -118,6 +127,10 @@ export async function setOvertimeRequestStatus(id: string, status: "approved" | 
   if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
+  if (status === "approved") {
+    const { data: req } = await supabase.from("overtime_requests").select("hours").eq("id", id).maybeSingle();
+    if (req && !(Number(req.hours) > 0)) return { ok: false, error: NO_HOURS };
+  }
   const { error } = await supabase
     .from("overtime_requests")
     .update({

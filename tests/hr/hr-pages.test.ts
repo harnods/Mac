@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { adminClient, anonKey, cleanup, isLocal, makeRole, makeUser, newCreated, TEST_PASSWORD, url } from "./_db";
+import { adminClient, anonKey, cleanup, isLocal, makeRole, makeUser, newCreated, seed, stamp, TEST_PASSWORD, url } from "./_db";
 
 // Opens every HR page on the running dev server as a real signed-in user and
 // checks it renders. Needs `next dev` on port 3006 (say "run local"); skipped
@@ -15,6 +15,7 @@ let admin: SupabaseClient;
 let adminCookie: string;
 let nopermCookie: string;
 let readerCookie: string;
+let crewCookie: string;
 
 /** Sign in the way the app does and return the session as a Cookie header. */
 async function cookieFor(email: string): Promise<string> {
@@ -95,6 +96,10 @@ describe.skipIf(!serverUp)("HR pages", () => {
     const readerRole = await makeRole(admin, created, "pages-reader", ["employees:read"]);
     const [a, n, r] = await Promise.all([makeUser(admin, created, "admin"), makeUser(admin, created, nopermRole), makeUser(admin, created, readerRole)]);
     [adminCookie, nopermCookie, readerCookie] = await Promise.all([cookieFor(a.email), cookieFor(n.email), cookieFor(r.email)]);
+    // A crew login: the "crew" role, linked to a crew record.
+    const c = await makeUser(admin, created, "crew");
+    await seed(admin, created, "employees", { name: `HR pages crew ${stamp}`, user_id: c.id, join_date: "2026-01-01" });
+    crewCookie = await cookieFor(c.email);
 
     // Real records only: the other HR test files create and delete "HR …" rows
     // while this one runs.
@@ -102,7 +107,8 @@ describe.skipIf(!serverUp)("HR pages", () => {
     const component = await anyId("allowances", (q) => q.not("name", "like", "HR %"));
     const overtime = await anyId("overtime_compensations");
     const pattern = await anyId("roster_patterns");
-    const roles = (await admin.from("roles").select("id").not("name", "like", "hrtest-%")).data ?? [];
+    // Not the throwaway roles the DB tests create and delete ("hrtest-…", "rls-…").
+    const roles = (await admin.from("roles").select("id").not("name", "like", "hrtest-%").not("name", "like", "rls-%")).data ?? [];
     const position = await anyId("job_positions");
     const candidate = (await admin.from("candidates").select("id,job_position_id").not("job_position_id", "is", null).not("name", "like", "HR %").limit(1)).data?.[0];
     const slips = async (status: string) =>
@@ -218,6 +224,12 @@ describe.skipIf(!serverUp)("HR pages", () => {
       if (draftPdf) expect((await get(draftPdf, adminCookie)).status, "draft run").toBe(404);
       if (pdf) expect((await get(pdf.replace(/crew\/[^/]+/, "crew/00000000-0000-4000-8000-000000000000"), adminCookie)).status, "another crew's id").toBe(404);
     }, 90_000);
+
+    it("a crew still opens the crew app (their own record, attendance and payslips), and no HR page", async () => {
+      for (const path of ["/me", "/me/attendance", "/me/schedule", "/me/payslip", "/me/profile", "/me/overtime"]) await expectRenders(path, crewCookie);
+      const res = await get("/hr/crew", crewCookie);
+      expect(res.status === 307 && !/\/hr\//.test(res.headers.get("location") ?? ""), `/hr/crew → ${res.status}`).toBe(true);
+    }, 180_000);
 
     it("lets a read-only HR user open the lists", async () => {
       for (const path of ["/hr/crew", "/hr/attendance", "/hr/schedule"]) await expectRenders(path, readerCookie);

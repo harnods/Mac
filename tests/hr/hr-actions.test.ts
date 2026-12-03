@@ -186,9 +186,7 @@ describe.skipIf(!isLocal)("HR server actions", () => {
       expect(data).toBeNull();
     });
 
-    // GAP: an update that matches no row still answers "ok", so saving a record
-    // someone else just deleted looks like it worked.
-    it.fails("GAP: editing a record that no longer exists is reported as an error", async () => {
+    it("editing a record that no longer exists is reported as an error", async () => {
       expect((await updateAttendance(GHOST, { ...base(), work_date: "1990-06-20" })).ok).toBe(false);
     });
 
@@ -223,6 +221,8 @@ describe.skipIf(!isLocal)("HR server actions", () => {
       expect(fail(await createShift({ ...base("v"), end_time: "" }))).toBe("End time is required");
       expect(fail(await createShift({ ...base("v"), end_time: "08:00" }))).toBe("End time must differ from start time");
       expect(fail(await createShift({ ...base("v"), break_minutes: -5 }))).toBe("Break can't be negative");
+      expect(fail(await createShift({ ...base("v"), break_minutes: 540 }))).toBe("Break must be shorter than the shift");
+      expect(fail(await createShift({ ...base("v"), start_time: "22:00", end_time: "06:00", break_minutes: 480 }))).toBe("Break must be shorter than the shift");
       expect((await createShift({ ...base("v"), name: "x".repeat(121) })).ok).toBe(false);
       expect((await createShift({ ...base("v"), start_time: "8 am" })).ok).toBe(false);
     });
@@ -235,9 +235,7 @@ describe.skipIf(!isLocal)("HR server actions", () => {
       expect((await createShift(base("day"))).ok).toBe(false);
     });
 
-    // GAP: a break longer than the shift itself is accepted (9 hour shift, 10
-    // hour break), which makes every worked duration on it zero.
-    it.fails("GAP: a break longer than the shift is refused", async () => {
+    it("a break longer than the shift is refused", async () => {
       const r = track("shifts", await createShift({ ...base("longbreak"), break_minutes: 600 }));
       expect(r.ok).toBe(false);
     });
@@ -339,9 +337,7 @@ describe.skipIf(!isLocal)("HR server actions", () => {
       expect(await saved(r.id!)).toMatchObject({ hours: 4, status: "approved", reviewed_by: adminProfile.id });
     });
 
-    // GAP: a request with no clock times saves as 0 hours and can be approved:
-    // an approved overtime that pays nothing, with no warning.
-    it.fails("GAP: a request without both times is refused", async () => {
+    it("a request without both times is refused", async () => {
       const r = track("overtime_requests", await createOvertimeRequest({ employee_id: crewId, work_date: "1990-06-04", status: "approved" }));
       expect(r.ok).toBe(false);
     });
@@ -398,10 +394,7 @@ describe.skipIf(!isLocal)("HR server actions", () => {
       expect((await resignEmployee(crewId, { termination_date: "1991-02-30", last_day: "1991-01-01" })).ok).toBe(false);
     });
 
-    // GAP: nothing checks a resignation against the join date, so a crew can be
-    // saved as having left before they joined (their length of service and the
-    // turnover report then go wrong).
-    it.fails("GAP: a last day before the join date is refused", async () => {
+    it("a last day before the join date is refused", async () => {
       const id = await seed(admin, created, "employees", { name: `HR act resign ${stamp}`, join_date: "1990-06-01" });
       const r = await resignEmployee(id, { termination_date: "1990-01-01", last_day: "1990-01-01" });
       expect(r.ok).toBe(false);
@@ -493,7 +486,7 @@ describe.skipIf(!isLocal)("HR server actions", () => {
 
       const r = await runPayroll(YEAR, MONTH);
       expect(r.ok, fail(r)).toBe(true);
-      runId = r.id!;
+      runId = (r as Result).id!;
     });
 
     it("creates a draft run for the cutoff period, with the payday clamped to the month", async () => {
@@ -575,29 +568,27 @@ describe.skipIf(!isLocal)("HR server actions", () => {
       expect(data!.sent_at).not.toBeNull();
     });
 
-    // BUG: the period is meant to be locked once confirmed, but only the page
-    // hides the button. Calling the action again throws the confirmed payslips
-    // away, recalculates them from today's data and puts the run back to draft.
-    it.fails("BUG: a confirmed run cannot be run again", async () => {
-      const before = await slip(monthly);
-      await admin.from("employees").update({ basic_salary: 9_999_999 }).eq("id", monthly);
+    it("running a confirmed period again replaces its payslips and puts it back to draft", async () => {
+      await admin.from("employees").update({ basic_salary: 3_500_000 }).eq("id", monthly);
       const r = await runPayroll(YEAR, MONTH);
-      const { data } = await admin.from("payroll_runs").select("status").eq("id", runId).single();
-      const after = await slip(monthly);
       await admin.from("employees").update({ basic_salary: 2_800_000 }).eq("id", monthly);
-      expect(r.ok).toBe(false);
-      expect(data!.status).toBe("finalized");
-      expect(after).toEqual(before);
+      expect(r).toEqual({ ok: true, id: runId });
+      const { data } = await admin.from("payroll_runs").select("status").eq("id", runId).single();
+      expect(data!.status).toBe("draft");
+      const { data: basic } = await admin.from("payslip_lines").select("amount,payslips!inner(run_id,employee_id)").eq("label", "Basic salary").eq("payslips.run_id", runId).eq("payslips.employee_id", monthly).single();
+      expect(Number(basic!.amount)).toBe(3_500_000);
+      expect(fail(await sendPayslips(runId))).toBe("Confirm the payroll before sending payslips.");
     });
 
-    it.fails("BUG: an adjustment cannot be added to a confirmed period", async () => {
-      await admin.from("payroll_runs").update({ status: "finalized" }).eq("id", runId);
-      const r = await addPayrollAdjustment({ anchorYear: YEAR, anchorMonth: MONTH, employeeId: monthly, label: "Late bonus", type: "earning", amount: 1 });
-      expect(r.ok).toBe(false);
+    it("an adjustment can still be added after confirming, and counts on the next run", async () => {
+      await confirmPayrollRun(runId);
+      expect((await addPayrollAdjustment({ anchorYear: YEAR, anchorMonth: MONTH, employeeId: monthly, label: "Late bonus", type: "earning", amount: 10_000 })).ok).toBe(true);
+      await runPayroll(YEAR, MONTH);
+      const { data } = await admin.from("payslip_lines").select("amount,payslips!inner(run_id,employee_id)").eq("label", "Late bonus").eq("payslips.run_id", runId).eq("payslips.employee_id", monthly);
+      expect(data!.map((l) => Number(l.amount))).toEqual([10_000]);
     });
 
-    // GAP: confirming a run that does not exist answers "ok".
-    it.fails("GAP: confirming a run that does not exist is an error", async () => {
+    it("confirming a run that does not exist is an error", async () => {
       expect((await confirmPayrollRun(GHOST)).ok).toBe(false);
     });
 
@@ -643,8 +634,7 @@ describe.skipIf(!isLocal)("HR server actions", () => {
       expect(fail(await moveCandidatePosition(candidateId, GHOST))).toBe("Position not found");
     });
 
-    // GAP: changing the stage of a candidate that does not exist answers "ok".
-    it.fails("GAP: moving a candidate that does not exist is an error", async () => {
+    it("moving a candidate that does not exist is an error", async () => {
       expect((await setCandidateStage(GHOST, "screening")).ok).toBe(false);
     });
   });

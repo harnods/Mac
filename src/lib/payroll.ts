@@ -32,18 +32,27 @@ export function cutoffEndDay(startDay: number): number {
 }
 
 export function payrollPeriod(endYear: number, endMonth: number, startDay: number, endDay: number): Period {
-  const end = clampDay(endYear, endMonth, endDay);
   const startMonthOffset = startDay > endDay ? -1 : 0;
   const start = clampDay(endYear, endMonth + startMonthOffset, startDay);
+  let end = clampDay(endYear, endMonth, endDay);
+  // A cutoff that follows on (ends the day before it starts) ends the day
+  // before the NEXT period starts. That matters for start days 29 to 31, which
+  // clamp in short months: 31 Jan to 27 Feb, then 28 Feb to 30 Mar. Clamping
+  // the end day on its own would put 28 Feb in both periods.
+  if (startDay > endDay && endDay === startDay - 1) {
+    const nextStart = clampDay(endYear, endMonth, startDay);
+    end = new Date(nextStart.getFullYear(), nextStart.getMonth(), nextStart.getDate() - 1);
+  }
   return { start: toISODate(start), end: toISODate(end) };
 }
 
 /** The end-month anchor {year, month} of the period that contains `today`. */
 export function currentPeriodAnchor(today: Date, startDay: number, endDay: number): { year: number; month: number } {
   const crosses = startDay > endDay;
-  // When the cutoff crosses months and today is past the end day, the period
-  // ends next month; otherwise it ends this month.
-  const bumpMonth = crosses && today.getDate() > endDay ? 1 : 0;
+  // When the cutoff crosses months and today is past this month's period end,
+  // the period ends next month; otherwise it ends this month.
+  const thisMonthEnd = payrollPeriod(today.getFullYear(), today.getMonth(), startDay, endDay).end;
+  const bumpMonth = crosses && toISODate(today) > thisMonthEnd ? 1 : 0;
   const anchor = new Date(today.getFullYear(), today.getMonth() + bumpMonth, 1);
   return { year: anchor.getFullYear(), month: anchor.getMonth() };
 }

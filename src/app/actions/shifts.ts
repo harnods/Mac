@@ -21,7 +21,16 @@ const shiftSchema = z
   .refine((d) => d.start_time !== d.end_time, {
     message: "End time must differ from start time",
     path: ["end_time"],
-  });
+  })
+  .refine(
+    (d) => {
+      const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + (m || 0); };
+      let length = toMin(d.end_time) - toMin(d.start_time);
+      if (length < 0) length += 24 * 60; // overnight
+      return Number.isNaN(length) || d.break_minutes < length;
+    },
+    { message: "Break must be shorter than the shift", path: ["break_minutes"] },
+  );
 
 export async function createShift(
   input: unknown,

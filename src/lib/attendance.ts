@@ -34,9 +34,24 @@ export function attendanceStatuses(a: AttendanceWithRelations, grace?: Attendanc
   const start = a.shifts?.start_time;
   const end = a.shifts?.end_time;
   const overnight = start && end ? toMinutes(end) < toMinutes(start) : false;
+  const DAY = 24 * 60;
   const flags: AttendanceStatus[] = [];
-  if (start && toMinutes(a.clock_in) > toMinutes(start) + lateOffset) flags.push("late");
-  if (a.clock_out && end && !overnight && toMinutes(a.clock_out) < toMinutes(end) - earlyGrace) flags.push("early-leave");
+  if (start) {
+    // On an overnight shift a clock-in after midnight belongs to the next day.
+    let clockIn = toMinutes(a.clock_in);
+    if (overnight && end && clockIn <= toMinutes(end)) clockIn += DAY;
+    if (clockIn > toMinutes(start) + lateOffset) flags.push("late");
+  }
+  if (a.clock_out && end) {
+    let clockOut = toMinutes(a.clock_out);
+    let shiftEnd = toMinutes(end);
+    if (overnight && start) {
+      // The shift ends the next morning; so does a clock-out after midnight.
+      shiftEnd += DAY;
+      if (clockOut < toMinutes(start)) clockOut += DAY;
+    }
+    if (clockOut < shiftEnd - earlyGrace) flags.push("early-leave");
+  }
   if (flags.length === 0) flags.push("present");
   return flags;
 }

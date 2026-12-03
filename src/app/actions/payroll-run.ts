@@ -265,11 +265,13 @@ export async function confirmPayrollRun(runId: string): Promise<ActionResult> {
   if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("payroll_runs")
     .update({ status: "finalized", updated_at: new Date().toISOString() })
-    .eq("id", runId);
+    .eq("id", runId)
+    .select("id");
   if (error) return { ok: false, error: error.message };
+  if (!data?.length) return { ok: false, error: "Run not found" };
   revalidatePath("/hr", "layout");
   return { ok: true, id: runId };
 }

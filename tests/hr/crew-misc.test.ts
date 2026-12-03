@@ -61,9 +61,7 @@ describe("waLink", () => {
   it("keeps a number that already starts with 62", () => {
     expect(waLink("6281234567890")).toBe("https://wa.me/6281234567890");
   });
-  // GAP: a number typed without the leading 0 ("812…") gets no country code,
-  // so the WhatsApp link opens a wrong or invalid number.
-  it.fails("GAP: adds 62 to a number typed without the leading 0", () => {
+  it("adds 62 to a number typed without the leading 0", () => {
     expect(waLink("81234567890")).toBe("https://wa.me/6281234567890");
   });
 });

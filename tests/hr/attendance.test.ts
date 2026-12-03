@@ -81,13 +81,11 @@ describe("attendanceStatuses", () => {
       expect(status("22:00:00", "06:00:00", undefined, night)).toEqual(["present"]);
     });
 
-    // Known gap: times are compared as minutes of the day, so anything after
-    // midnight looks "earlier" than a 22:00 start.
-    it.fails("GAP: a clock-in after midnight is late", () => {
+    it("a clock-in after midnight is late", () => {
       expect(status("00:30:00", "06:00:00", undefined, night)).toEqual(["late"]);
     });
 
-    it.fails("GAP: leaving at 03:00 is early-leave", () => {
+    it("leaving at 03:00 is early-leave", () => {
       expect(status("22:00:00", "03:00:00", undefined, night)).toEqual(["early-leave"]);
     });
   });

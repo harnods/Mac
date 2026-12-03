@@ -312,6 +312,11 @@ export async function resignEmployee(id: string, input: unknown): Promise<Action
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
 
   const supabase = await createClient();
+  const { data: crew } = await supabase.from("employees").select("join_date").eq("id", id).maybeSingle();
+  const joinDate = (crew?.join_date as string | null) ?? null;
+  if (joinDate && (parsed.data.last_day < joinDate || parsed.data.termination_date < joinDate)) {
+    return { ok: false, error: "The resignation can't be before the join date" };
+  }
   const { error } = await supabase
     .from("employees")
     .update({
