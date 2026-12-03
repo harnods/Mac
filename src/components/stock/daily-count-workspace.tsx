@@ -16,6 +16,7 @@ import {
   TableRow,
   Text,
   toast,
+  useProgressiveRows,
 } from "@/pixel";
 import { formatNum, parseDecimal } from "@/lib/units";
 import { expectedClosing, varianceOf, type FormulaAttribute } from "@/lib/daily-count";
@@ -186,6 +187,8 @@ export function DailyCountWorkspace({
 
   const countedRows = rows.filter((row) => row.counted_text.trim() !== "").length;
   const visibleRows = rows.filter((row) => (row.item?.name ?? "").toLowerCase().includes(q.toLowerCase()));
+  // Progressive loading: more rows as the list is scrolled (every table paginates).
+  const { visibleRows: shownRows, footer: loadMore } = useProgressiveRows(visibleRows, { noun: "items" });
 
   const totals = useMemo(() => {
     let positive = 0;
@@ -336,7 +339,7 @@ export function DailyCountWorkspace({
               </TableRow>
             </TableHead>
             <TableBody>
-              {visibleRows.map((row) => {
+              {shownRows.map((row) => {
                 const line = lineOf(row);
                 const expected = expectedClosing(line, attributes);
                 const counted = numOrNull(row.counted_text);
@@ -414,6 +417,7 @@ export function DailyCountWorkspace({
             </TableBody>
           </Table>
         )}
+        {visibleRows.length > 0 && loadMore}
       </DetailSection>
 
       {(hasActions || canStart) && (
