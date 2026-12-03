@@ -210,42 +210,44 @@ export function ItemForm({
           </FormControl>
         )}
 
-        {hasCategories && (
-          <FormControl label="Category" htmlFor="category">
-            <CategoryCombobox
-              id="category"
-              categories={categories}
-              value={categoryId}
-              onChange={setCategoryId}
-              catType={config.dbType}
-            />
-          </FormControl>
-        )}
-
-        <FormControl
-          label="Unit"
-          htmlFor="unit"
-          helpText={
-            fullyLocked
-              ? "Locked — no compatible units."
-              : unitLocked
-                ? "Only compatible units shown — has existing transactions."
-                : undefined
-          }
-        >
-          {fullyLocked ? (
-            <Input id="unit" isFullWidth value={unit} readOnly disabled />
-          ) : (
-            <UnitCombobox
-              id="unit"
-              units={visibleUnits}
-              onUnitsChange={setUnits}
-              value={unit}
-              onChange={setUnit}
-              allowCreate={!unitLocked}
-            />
+        {/* Category and Unit side by side, each half the form. */}
+        <FormRow>
+          {hasCategories && (
+            <FormControl label="Category" htmlFor="category">
+              <CategoryCombobox
+                id="category"
+                categories={categories}
+                value={categoryId}
+                onChange={setCategoryId}
+                catType={config.dbType}
+              />
+            </FormControl>
           )}
-        </FormControl>
+          <FormControl
+            label="Unit"
+            htmlFor="unit"
+            helpText={
+              fullyLocked
+                ? "Locked: no compatible units."
+                : unitLocked
+                  ? "Only compatible units: this item has transactions."
+                  : undefined
+            }
+          >
+            {fullyLocked ? (
+              <Input id="unit" isFullWidth value={unit} readOnly disabled />
+            ) : (
+              <UnitCombobox
+                id="unit"
+                units={visibleUnits}
+                onUnitsChange={setUnits}
+                value={unit}
+                onChange={setUnit}
+                allowCreate={!unitLocked}
+              />
+            )}
+          </FormControl>
+        </FormRow>
 
         {showLocation && (
           <FormControl label="Station" htmlFor="location">
