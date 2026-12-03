@@ -26,8 +26,8 @@ type Section = "Food" | "Drinks" | "Dessert";
  * The menu book: every product on the menu, as A4 pages to save as PDF and
  * send to customers who want to book. Grouped by section (Food / Drinks /
  * Dessert: from the product's station, Dessert from its category), then sets
- * before à la carte, then category. Each product: its photo, a thin rule,
- * name, description and price. Rendered outside the app shell so the printed
+ * before à la carte, then category. Each product: its photo, then its
+ * name, price and description (no line under the photo). Rendered outside the app shell so the printed
  * PDF holds only the book.
  */
 export default async function MenuBookPage() {
@@ -106,7 +106,7 @@ export default async function MenuBookPage() {
         .menu-book .card { break-inside: avoid; display: flex; flex-direction: column; }
         .menu-book .photo { aspect-ratio: 1; background: #efeeeb; overflow: hidden; }
         .menu-book .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-        .menu-book .rule { border-top: 1px solid #c9c7c2; margin: 10px 0 6px; }
+        .menu-book .photo + .name-row { margin-top: 10px; }
         .menu-book .name-row { display: flex; justify-content: space-between; gap: 8px; font-size: 10.5px; font-weight: 600; }
         .menu-book .desc { font-size: 9px; line-height: 1.45; color: #555; margin-top: 3px; }
         @media print {
@@ -139,7 +139,6 @@ export default async function MenuBookPage() {
                       {/* eslint-disable-next-line @next/next/no-img-element -- printed as-is; next/image would lazy-load past the print */}
                       {p.image_url && <img src={p.image_url} alt={p.name} />}
                     </div>
-                    <div className="rule" />
                     <div className="name-row">
                       <span>{p.name}</span>
                       {p.sell_price != null && <span>{formatRp(Number(p.sell_price))}</span>}
