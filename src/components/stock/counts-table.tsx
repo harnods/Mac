@@ -11,11 +11,12 @@ import {
   TableHead,
   TableHeaderCell,
   TableRow,
+  TextLink,
   toast,
 } from "@/pixel";
 import { deleteStockCount } from "@/app/actions/stock";
 import { useColumnVisibility, type ColumnDef } from "@/hooks/use-column-visibility";
-import { formatDate, updaterName } from "@/lib/format";
+import { formatDate, formatId, updaterName } from "@/lib/format";
 import { CountStatusBadge, Muted, SubLine, type CountStatus } from "@/components/stock/stock-ui";
 import type { Updater } from "@/lib/supabase/types";
 
@@ -138,6 +139,7 @@ export function CountListTable({
     <Table>
       <TableHead>
         <TableRow>
+          <TableHeaderCell>ID</TableHeaderCell>
           <TableHeaderCell>{config.dateLabel}</TableHeaderCell>
           {isVisible("status") && <TableHeaderCell>Status</TableHeaderCell>}
           {isVisible("items") && <TableHeaderCell align="right"># Items</TableHeaderCell>}
@@ -150,6 +152,18 @@ export function CountListTable({
       <TableBody>
         {rows.map((row) => (
           <TableRow key={row.id}>
+            <TableCell className="pxl-datatable__td--nowrap">
+              {/* Opens the count: to fill it when unfinished (and allowed), else to view it. */}
+              <TextLink
+                href={
+                  canContinue && row.status !== "completed"
+                    ? `${config.basePath}/${row.id}`
+                    : `${config.basePath}/${row.id}?view=1`
+                }
+              >
+                {formatId(row.id)}
+              </TextLink>
+            </TableCell>
             <TableCell className="pxl-datatable__td--nowrap">
               {row.count_date ? formatDate(row.count_date) : <Muted>Not started</Muted>}
             </TableCell>
