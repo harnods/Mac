@@ -18,7 +18,16 @@ export interface ProductRailItem {
  * active one shows the fill icon on a lighter tile. Pass it with the level-1
  * nav in BaseLayout's `sidebarLevel1`.
  */
-export function ProductRail({ items, activeKey }: { items: ProductRailItem[]; activeKey: string }) {
+export function ProductRail({
+  items,
+  activeKey,
+  onSelect,
+}: {
+  items: ProductRailItem[];
+  activeKey: string;
+  /** Called on every app click (also the current app, which may not navigate). */
+  onSelect?: (key: string) => void;
+}) {
   const mask = (name: string) => `url(${PIXEL_ICON_BASE}/${name}.svg?v=${PIXEL_ICON_VERSION})`;
   return (
     <nav className="pxl-product-rail" aria-label="Apps">
@@ -31,6 +40,7 @@ export function ProductRail({ items, activeKey }: { items: ProductRailItem[]; ac
             href={item.href}
             className={['pxl-product-rail__item', active && 'is-active'].filter(Boolean).join(' ')}
             aria-current={active ? 'page' : undefined}
+            onClick={() => onSelect?.(item.key)}
           >
             <span className="pxl-product-rail__icon" aria-hidden="true">
               <span style={{ WebkitMaskImage: icon, maskImage: icon }} />

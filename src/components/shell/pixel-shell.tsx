@@ -131,7 +131,9 @@ export function PixelShell({
   const panelHiddenByWidth = useMediaQuery(PANEL_HIDDEN_QUERY);
 
   // Which parent's submenu the level-2 panel shows. Follows the route, but a
-  // click on another parent previews its submenu without navigating.
+  // click on another parent previews its submenu without navigating. The
+  // preview is dropped on a plain page click or an app click (see select and
+  // ProductRail), so it never comes back stale on the same page.
   const [picked, setPicked] = useState<{ path: string; label: string } | null>(null);
   const openLabel = picked?.path === pathname ? picked.label : activeNode?.label;
   const openNode = menu.find((n) => n.label === openLabel && n.children);
@@ -158,6 +160,8 @@ export function PixelShell({
     const node = menu.find((n) => n.label === label);
     if (!node) return;
     if (!node.children) {
+      // A plain page: drop any submenu preview, even when it's the page we're on.
+      setPicked(null);
       router.push(node.href);
     } else if (panelHiddenByWidth) {
       setDrawerNode(label);
@@ -189,7 +193,14 @@ export function PixelShell({
           />
         }
         // The app switcher: a product rail left of the level-1 nav (erp-app ErpNavbarGroup).
-        productRail={<ProductRail items={apps.map((a) => ({ ...a, icon: APP_ICON[a.key] }))} activeKey={app} />}
+        productRail={
+          <ProductRail
+            items={apps.map((a) => ({ ...a, icon: APP_ICON[a.key] }))}
+            activeKey={app}
+            // Opening an app starts from its own menu, not a submenu preview left open.
+            onSelect={() => setPicked(null)}
+          />
+        }
         sidebarLevel1={
           <SidebarNavLevel1
             groups={[items]}
