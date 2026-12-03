@@ -1,16 +1,18 @@
 "use client";
 
-import { Badge, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, Text, badgeColor, useLocalPagedRows } from "@/pixel";
-import { Qty } from "@/components/shared/qty";
+import { Badge, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, Text, badgeColor, useProgressiveRows } from "@/pixel";
+import { formatNum } from "@/lib/units";
 import { formatRp } from "@/lib/format";
 import { IngredientDrawerTrigger } from "@/components/inventory/ingredient-drawer";
 import type { RecipeCostLine, RecipeCostSource } from "@/lib/cogs-server";
 
+/** Where a line's cost comes from, when it isn't the average purchase cost. */
 const SOURCE_LABEL: Record<RecipeCostSource, string> = {
-  avg: "avg cost",
-  last: "last cost",
-  default: "est.",
-  recipe: "from recipe",
+  avg: "Average purchase cost",
+  last: "Last purchase cost",
+  // Never bought yet: the default cost set on the ingredient.
+  default: "Estimated, not bought yet",
+  recipe: "From its own recipe",
 };
 
 type RecipeIngredient = {
@@ -29,28 +31,28 @@ export function RecipeIngredientsList({
   /** Cost column is Super-admin only. When false the whole column is dropped. */
   showCost?: boolean;
 }) {
-  // Numbered on the full list, so the numbers carry on across pages.
-  const numbered = rows.map((r, i) => ({ ...r, n: i + 1 }));
-  const { pageRows, pagination } = useLocalPagedRows(numbered);
+  // Progressive loading: more rows as the list scrolls (owner).
+  const { visibleRows: pageRows, wrap } = useProgressiveRows(rows, { noun: "ingredients" });
   if (rows.length === 0) {
     return <Text size="body">No ingredients.</Text>;
   }
 
   return (
     <div>
+    {wrap(
     <Table packed>
       <TableHead>
         <TableRow>
-          <TableHeaderCell align="right">No.</TableHeaderCell>
-          <TableHeaderCell>Ingredient</TableHeaderCell>
+          {/* No row number (owner); the name gets room; the unit in its own column. */}
+          <TableHeaderCell style={{ minWidth: 280 }}>Ingredient</TableHeaderCell>
           <TableHeaderCell align="right">Qty</TableHeaderCell>
+          <TableHeaderCell>Unit</TableHeaderCell>
           {showCost && <TableHeaderCell align="right">Cost</TableHeaderCell>}
         </TableRow>
       </TableHead>
       <TableBody>
-        {pageRows.map(({ ri, line, n }) => (
+        {pageRows.map(({ ri, line }) => (
           <TableRow key={ri.id}>
-            <TableCell align="right">{n}</TableCell>
             <TableCell>
               <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
                 {ri.item && !ri.item.deleted_at
@@ -60,8 +62,9 @@ export function RecipeIngredientsList({
               </span>
             </TableCell>
             <TableCell align="right" className="pxl-datatable__td--nowrap">
-              <Qty value={ri.quantity} unit={ri.unit} />
+              {formatNum(Number(ri.quantity))}
             </TableCell>
+            <TableCell className="pxl-datatable__td--nowrap">{ri.unit}</TableCell>
             {showCost && (
               <TableCell align="right" className="pxl-datatable__td--nowrap">
                 {line.cost != null ? (
@@ -81,8 +84,8 @@ export function RecipeIngredientsList({
           </TableRow>
         ))}
       </TableBody>
-    </Table>
-    {pagination}
+    </Table>,
+    )}
     </div>
   );
 }
