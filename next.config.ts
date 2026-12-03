@@ -1,14 +1,18 @@
 import type { NextConfig } from "next";
 
-// In dev, the app talks to the local Supabase stack (http://127.0.0.1:54321),
-// which the production CSP (*.supabase.co only) would block. Allow it in dev only.
-const isDev = process.env.NODE_ENV !== "production";
-const devSupabase = (() => {
-  if (!isDev || !process.env.NEXT_PUBLIC_SUPABASE_URL) return "";
-  const u = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL);
-  if (u.hostname.endsWith(".supabase.co")) return "";
-  return ` ${u.origin} ${u.origin.replace(/^http/, "ws")}`;
+// The CSP allows Supabase cloud (*.supabase.co) by default. A deployment whose
+// Supabase lives elsewhere (the local stack in dev at http://127.0.0.1:54321, a
+// self-hosted one such as https://db.superp.app) must allow that origin too, or
+// the browser blocks every call to it ("Failed to fetch" on sign-in).
+const supabaseUrl = (() => {
+  try {
+    const u = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+    return u.hostname.endsWith(".supabase.co") ? null : u;
+  } catch {
+    return null;
+  }
 })();
+const ownSupabase = supabaseUrl ? ` ${supabaseUrl.origin} ${supabaseUrl.origin.replace(/^http/, "ws")}` : "";
 
 const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
@@ -31,8 +35,8 @@ const securityHeaders = [
       "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
-      `img-src 'self' data: blob: https://*.supabase.co${devSupabase}`,
-      `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://app.envoy.mekari.com https://envoy.mekari.com${devSupabase}`,
+      `img-src 'self' data: blob: https://*.supabase.co${ownSupabase}`,
+      `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://app.envoy.mekari.com https://envoy.mekari.com${ownSupabase}`,
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
@@ -48,6 +52,15 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" },
+      ...(supabaseUrl
+        ? [
+            {
+              protocol: supabaseUrl.protocol.replace(":", "") as "http" | "https",
+              hostname: supabaseUrl.hostname,
+              pathname: "/storage/v1/object/public/**",
+            },
+          ]
+        : []),
     ],
     formats: ["image/avif", "image/webp"],
   },
