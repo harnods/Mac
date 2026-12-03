@@ -1,6 +1,6 @@
 'use client';
 
-import { type InputHTMLAttributes, type MouseEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ChangeEvent, type InputHTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 import { Search as SearchIcon, X } from './icons';
 
 export type InputVariant = 'default' | 'search';
@@ -31,6 +31,31 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   rightIcon?: ReactNode;
   isClearable?: boolean;
   onClear?: () => void;
+  /**
+   * Show thousands separators while typing (35.500; decimals after a comma,
+   * 0,5). On by default for `inputMode="decimal"` and for an "Rp" prefix (owner
+   * rule: every thousands has a dot). The value passed to `onChange` stays
+   * plain (35500, 0.5), so callers parse it as before.
+   */
+  thousands?: boolean;
+}
+
+/** "35500.5" → "35.500,5": dots between thousands, a comma before decimals. */
+export function formatThousands(raw: string): string {
+  const v = String(raw ?? '');
+  if (!v) return v;
+  const neg = v.startsWith('-');
+  const body = neg ? v.slice(1) : v;
+  const sep = body.search(/[.,]/);
+  const int = sep === -1 ? body : body.slice(0, sep);
+  const dec = sep === -1 ? null : body.slice(sep + 1);
+  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return (neg ? '-' : '') + grouped + (dec !== null ? ',' + dec : '');
+}
+
+/** What the user sees → the plain value: drop the dots, the comma becomes ".". */
+function unformatThousands(shown: string): string {
+  return shown.replace(/\./g, '').replace(',', '.');
 }
 
 /**
@@ -60,8 +85,44 @@ export function Input({
   value,
   // Text fields never show a placeholder (owner rule); only search fields do.
   placeholder,
+  thousands,
+  onChange,
   ...rest
 }: InputProps) {
+  const formatted =
+    thousands ?? (rest.inputMode === 'decimal' || (typeof prefix === 'string' && /Rp/.test(prefix)));
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  // Keep the caret after the same digit once the dots move around.
+  const caretDigits = useRef<number | null>(null);
+  const restoreCaret = () => {
+    const el = inputRef.current;
+    if (!formatted || !el || caretDigits.current == null || document.activeElement !== el) return;
+    let count = 0;
+    let pos = 0;
+    while (pos < el.value.length && count < caretDigits.current) {
+      if (/[\d,]/.test(el.value[pos])) count += 1;
+      pos += 1;
+    }
+    el.setSelectionRange(pos, pos);
+  };
+  useLayoutEffect(restoreCaret);
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (formatted) {
+      const shown = e.target.value;
+      const caret = e.target.selectionStart ?? shown.length;
+      caretDigits.current = shown.slice(0, caret).replace(/[^\d,]/g, '').length;
+      e.target.value = unformatThousands(shown);
+    }
+    onChange?.(e);
+    // Also when nothing re-renders (e.g. a dot was deleted): React puts the
+    // value back and the caret would jump to the end.
+    if (formatted)
+      requestAnimationFrame(() => {
+        restoreCaret();
+        caretDigits.current = null;
+      });
+  };
+  const shownValue = formatted && (typeof value === 'string' || typeof value === 'number') ? formatThousands(String(value)) : value;
   const isSearch = variant === 'search';
   // The search variant always carries a leading search icon and is clearable —
   // callers don't opt into those separately.
@@ -111,7 +172,9 @@ export function Input({
         placeholder={isSearch ? (placeholder ?? 'Search...') : undefined}
         disabled={disabled}
         aria-invalid={isInvalid}
-        value={value}
+        value={shownValue}
+        ref={inputRef}
+        onChange={handleChange}
         {...rest}
       />
       {showClear && (

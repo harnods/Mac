@@ -35,10 +35,8 @@ const RATE_OPTIONS = [
 
 const muted = { display: "block", color: "var(--mp-colors-text-secondary)" } as const;
 /** Digits only, shown with id-ID thousands separators. */
-const money = (raw: string) => {
-  const d = raw.replace(/[^0-9]/g, "");
-  return d ? Number(d).toLocaleString("id-ID") : "";
-};
+// Digits only: the Rp Input shows the thousands dots itself.
+const money = (raw: string) => raw.replace(/[^0-9]/g, "");
 
 /** Stage changes shared by the pipeline board and the candidate detail page.
  *  Rejected asks for an optional reason, Hired asks for salary + payroll
