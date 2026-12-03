@@ -37,6 +37,11 @@ export default async function RecipeDetailPage({
     .maybeSingle();
 
   if (error || !data) notFound();
+  const stationCode = (data as { station?: string | null }).station ?? null;
+  const { data: stationRow } = stationCode
+    ? await supabase.from("stations").select("name").eq("code", stationCode).maybeSingle()
+    : { data: null };
+  const stationName = (stationRow as { name: string } | null)?.name ?? null;
   type RecipeItemWithCost = {
     id: string;
     item_id: string;
@@ -87,7 +92,8 @@ export default async function RecipeDetailPage({
               rows={[
                 { label: "Recipe type", value: isWip ? "For prep item" : "Product" },
                 { label: "Output", value: recipe.product.name },
-                { label: "Category", value: recipe.station ? (recipe.station === "bar" ? "Bar" : "Kitchen") : null },
+                // The station (Settings > Stations), by its name.
+                { label: "Station", value: recipe.station ? (stationName ?? recipe.station) : null },
                 {
                   label: "Yield",
                   value: (
