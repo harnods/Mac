@@ -187,7 +187,8 @@ export function ItemForm({
     <FormLayout onSubmit={submit}>
       {serverError && <Banner variant="danger">{serverError}</Banner>}
 
-      <FormSection title={`${config.singular} info`}>
+      {/* One untitled section: the item's info and its purchasing together. */}
+      <FormSection>
         <FormControl
           label="Name"
           htmlFor="name"
@@ -275,10 +276,9 @@ export function ItemForm({
             onUploadingChange={setUploadingImage}
           />
         )}
-      </FormSection>
 
-      {showDefaultCost && (
-        <FormSection title="Purchasing">
+        {showDefaultCost && (
+          <>
           <Checkbox
             label="Use purchase unit"
             description="For packaging bought as a different unit than it's tracked in, e.g. 1 bungkus = 5000 g."
@@ -377,8 +377,9 @@ export function ItemForm({
               </FormControl>
             )}
           </FormRow>
-        </FormSection>
-      )}
+          </>
+        )}
+      </FormSection>
 
       <FormActions>
         <Button type="button" variant="ghost" onClick={() => (onCancel ? onCancel() : router.back())}>
