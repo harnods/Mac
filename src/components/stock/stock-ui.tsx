@@ -1,5 +1,5 @@
-import { type ReactNode } from "react";
-import { Badge, Text, badgeColor, type BadgeVariant } from "@/pixel";
+import { Children, Fragment, isValidElement, type ReactElement, type ReactNode } from "react";
+import { Badge, ContentList, Text, badgeColor, type BadgeVariant } from "@/pixel";
 
 /*
  * Small Pixel building blocks shared by the stock and prep-order pages: the
@@ -89,42 +89,53 @@ export function ErrorCaption({ children }: { children: ReactNode }) {
  * The transaction header summary: a key/value grid of up to five columns,
  * 24px apart, each field in the stats design (SummaryField).
  */
+/** The fields of a summary, with grouping fragments (<>…</>) opened up. */
+function flattenFields(children: ReactNode): ReactElement<{ plain?: boolean }>[] {
+  return Children.toArray(children).flatMap((c) =>
+    isValidElement<{ children?: ReactNode }>(c) && c.type === Fragment
+      ? flattenFields(c.props.children)
+      : isValidElement(c)
+        ? [c as ReactElement<{ plain?: boolean }>]
+        : [],
+  );
+}
+
 export function SummaryGrid({ children }: { children: ReactNode }) {
+  // A detail page's header list: two lists side by side (left half of the
+  // fields, then the right half), each field label | value on one line like
+  // InfoList. Long text fields (plain) run full width under both lists.
+  const all = flattenFields(children);
+  const plain = all.filter((c) => isValidElement(c) && c.props.plain);
+  const fields = all.filter((c) => !(isValidElement(c) && c.props.plain));
+  const half = Math.ceil(fields.length / 2);
   return (
-    <div
-      style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 176px), 1fr))",
-        columnGap: "var(--mp-spacing-6)",
-        rowGap: "var(--mp-spacing-5)",
-      }}
-    >
-      {children}
+    <div style={{ display: "flex", flexDirection: "column" }}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))",
+          columnGap: "var(--mp-spacing-6)",
+        }}
+      >
+        <div style={{ display: "flex", flexDirection: "column" }}>{fields.slice(0, half)}</div>
+        {fields.length > 1 && <div style={{ display: "flex", flexDirection: "column" }}>{fields.slice(half)}</div>}
+      </div>
+      {plain}
     </div>
   );
 }
 
 /**
- * One field of the summary grid, in the app's stats design (like Stat): a
- * small grey label, the value large and semibold. `plain` keeps long text
- * (notes, reasons) at body size. An empty value reads "—".
+ * One field of a detail page's header list: label on the left, value on the
+ * right (ContentList horizontal, like InfoList). An empty value reads "—".
+ * `plain` marks long text (notes, reasons) that runs full width.
  */
-export function SummaryField({ label, children, plain = false }: { label: ReactNode; children?: ReactNode; plain?: boolean }) {
+export function SummaryField({ label, children }: { label: ReactNode; children?: ReactNode; plain?: boolean }) {
   const empty = children === null || children === undefined || children === "";
   return (
-    <div style={{ minWidth: 0, gridColumn: plain ? "1 / -1" : undefined }}>
-      <Text as="span" size="body-small" style={{ display: "block", color: "var(--mp-colors-text-secondary)" }}>
-        {label}
-      </Text>
-      <Text
-        as="div"
-        size={plain ? "body" : "h2"}
-        weight={plain ? undefined : "semiBold"}
-        style={{ display: "block" }}
-      >
-        {empty ? "—" : children}
-      </Text>
-    </div>
+    <ContentList label={label} horizontal>
+      {empty ? "—" : children}
+    </ContentList>
   );
 }
 

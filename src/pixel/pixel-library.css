@@ -6744,3 +6744,14 @@ section:has(.pxl-progressive[data-fill]) {
 .pxl-progressive[data-bordered][data-overflow] .pxl-datatable__body .pxl-datatable__row:last-child > .pxl-datatable__td {
   border-bottom: none;
 }
+
+/* Two initials must fit inside small avatars: 24px (md) and 20px (sm) circles
+   get smaller letters than their recipe text sizes. */
+.pxl-avatar--md {
+  font-size: 10px;
+  line-height: 12px;
+}
+.pxl-avatar--sm {
+  font-size: 8px;
+  line-height: 10px;
+}
