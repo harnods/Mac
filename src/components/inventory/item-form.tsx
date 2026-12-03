@@ -21,7 +21,7 @@ import { LocationCombobox } from "./location-combobox";
 import { UnitCombobox } from "./unit-combobox";
 import { ItemPhotoField } from "./item-photo-field";
 import { ITEM_TYPE_CONFIG } from "@/lib/item-types";
-import { compatibleUnits, convert, parseDecimal } from "@/lib/units";
+import { compatibleUnits, convert, formatNum, parseDecimal } from "@/lib/units";
 import { createItem, updateItem } from "@/app/actions/inventory";
 import type { Category, Item, Location } from "@/lib/supabase/types";
 import type { ItemTypeSlug } from "@/lib/item-types";
@@ -121,6 +121,12 @@ export function ItemForm({
     ? purchaseUnitQtyUnit
     : unit;
 
+  // A standard purchase unit (kg for an item in g) converts by itself: no
+  // quantity to type. Only a custom unit (bungkus, bottle) needs one.
+  const knownPurchaseFactor =
+    usePurchaseUnit && purchaseUnit ? convert(1, purchaseUnit as UnitCode, unit as UnitCode) : null;
+  const [purchaseQtyError, setPurchaseQtyError] = useState<string | null>(null);
+
   function handleUsePurchaseUnitChange(checked: boolean) {
     setUsePurchaseUnit(checked);
     if (!checked) {
@@ -136,6 +142,10 @@ export function ItemForm({
       setNameError("You must fill in name");
       return;
     }
+    if (usePurchaseUnit && purchaseUnit && knownPurchaseFactor == null && !purchaseUnitQty.trim()) {
+      setPurchaseQtyError(`You must fill in quantity per ${purchaseUnit}`);
+      return;
+    }
     setServerError(null);
     start(async () => {
       const payload = {
@@ -149,10 +159,12 @@ export function ItemForm({
         purchase_unit: usePurchaseUnit && purchaseUnit ? purchaseUnit : null,
         // Store the ratio in the item's base unit (convert from the entered unit).
         purchase_unit_qty:
-          usePurchaseUnit && purchaseUnit && purchaseUnitQty.trim()
-            ? (convert(parseDecimal(purchaseUnitQty), selectedPurchaseQtyUnit as UnitCode, unit as UnitCode) ??
-              parseDecimal(purchaseUnitQty))
-            : null,
+          usePurchaseUnit && purchaseUnit && knownPurchaseFactor != null
+            ? knownPurchaseFactor
+            : usePurchaseUnit && purchaseUnit && purchaseUnitQty.trim()
+              ? (convert(parseDecimal(purchaseUnitQty), selectedPurchaseQtyUnit as UnitCode, unit as UnitCode) ??
+                parseDecimal(purchaseUnitQty))
+              : null,
         image_url: showPhoto ? imageUrl : null,
         location_id: showLocation ? locationId : null,
       };
@@ -276,27 +288,48 @@ export function ItemForm({
 
           {usePurchaseUnit && (
             <>
-              <FormControl label="Purchase unit" htmlFor="purchase-unit">
-                <UnitCombobox
-                  id="purchase-unit"
-                  units={units.filter((u) => u !== unit)}
-                  onUnitsChange={setUnits}
-                  value={purchaseUnit}
-                  onChange={setPurchaseUnit}
-                />
-              </FormControl>
+              <FormRow>
+                <FormControl
+                  label="Purchase unit"
+                  htmlFor="purchase-unit"
+                  helpText={
+                    knownPurchaseFactor != null
+                      ? `1 ${purchaseUnit} = ${formatNum(knownPurchaseFactor)} ${unit}`
+                      : undefined
+                  }
+                >
+                  <UnitCombobox
+                    id="purchase-unit"
+                    units={units.filter((u) => u !== unit)}
+                    onUnitsChange={setUnits}
+                    value={purchaseUnit}
+                    onChange={(v) => {
+                      setPurchaseUnit(v);
+                      setPurchaseQtyError(null);
+                    }}
+                  />
+                </FormControl>
+              </FormRow>
+              {knownPurchaseFactor == null && (
               <FormRow>
                 <FormControl
                   label={`Quantity per ${purchaseUnit || "purchase unit"}`}
                   htmlFor="purchase-unit-qty"
+                  isRequired
+                  isInvalid={!!purchaseQtyError}
+                  errorMessage={purchaseQtyError}
                 >
                   <Input
                     id="purchase-unit-qty"
                     inputMode="decimal"
                     autoComplete="off"
                     isFullWidth
+                    isInvalid={!!purchaseQtyError}
                     value={purchaseUnitQty}
-                    onChange={(e) => setPurchaseUnitQty(cleanDecimal(e.target.value))}
+                    onChange={(e) => {
+                      setPurchaseUnitQty(cleanDecimal(e.target.value));
+                      setPurchaseQtyError(null);
+                    }}
                     suffix={purchaseQtyUnitOptions.length > 1 ? undefined : unit || "unit"}
                   />
                 </FormControl>
@@ -312,6 +345,7 @@ export function ItemForm({
                   </FormControl>
                 )}
               </FormRow>
+              )}
             </>
           )}
 
