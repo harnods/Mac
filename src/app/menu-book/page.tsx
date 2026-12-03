@@ -98,6 +98,7 @@ export default async function MenuBookPage() {
         .menu-book { background: #f3f2ef; color: #1c1c1c; font-family: var(--mp-fonts-body, system-ui); min-height: 100vh; padding: 24px 0 64px; }
         .menu-book .sheet { width: 210mm; margin: 0 auto 24px; background: #fff; padding: 14mm 12mm; box-sizing: border-box; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
         .menu-book .cover { min-height: 297mm; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 12px; }
+        .menu-book .cover-logo { width: 140px; height: auto; margin-bottom: 28px; }
         .menu-book .cover h1 { font-size: 44px; font-weight: 500; letter-spacing: .12em; margin: 0; text-transform: uppercase; }
         .menu-book .cover p { margin: 0; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: #6b6b6b; }
         .menu-book .section-title { font-size: 22px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; margin: 0 0 18px; padding-bottom: 8px; border-bottom: 1px solid #1c1c1c; }
@@ -122,6 +123,8 @@ export default async function MenuBookPage() {
       <MenuBookToolbar />
 
       <section className="sheet cover">
+        {/* eslint-disable-next-line @next/next/no-img-element -- printed as-is */}
+        <img src="/logo-machimoto.svg" alt="Machimoto" className="cover-logo" />
         <h1>Menu</h1>
         <p>{today}</p>
       </section>
