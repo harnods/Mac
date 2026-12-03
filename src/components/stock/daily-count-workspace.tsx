@@ -1,7 +1,7 @@
 "use client";
 import { ItemsCommentsSection } from "@/components/shared/items-comments-section";
 
-import { useMemo, useState, useTransition, type ReactNode } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   Button,
@@ -234,19 +234,6 @@ export function DailyCountWorkspace({
   // Progressive loading: more rows as the list is scrolled (every table paginates).
   const { visibleRows: shownRows, wrap: progressive } = useProgressiveRows(visibleRows, { noun: "items", fill: true });
 
-  const totals = useMemo(() => {
-    let positive = 0;
-    let negative = 0;
-    for (const row of rows) {
-      const variance = varianceOf(lineOf(row), attributes, countedBase(row));
-      if (variance == null) continue;
-      const rounded = Number(variance.toFixed(4));
-      if (rounded > 0) positive += 1;
-      if (rounded < 0) negative += 1;
-    }
-    return { positive, negative };
-  }, [rows, attributes]);
-
   function updateRow(itemId: string, patch: Partial<RowState>) {
     setRows((prev) => prev.map((row) => (row.item_id === itemId ? { ...row, ...patch } : row)));
   }
@@ -333,8 +320,6 @@ export function DailyCountWorkspace({
       <SummaryGrid>
         {summary}
         <SummaryField label="Progress">{`${countedRows}/${rows.length} items`}</SummaryField>
-        <SummaryField label="Positive variance">{`${totals.positive} items`}</SummaryField>
-        <SummaryField label="Negative variance">{`${totals.negative} items`}</SummaryField>
       </SummaryGrid>
 
 
@@ -381,6 +366,8 @@ export function DailyCountWorkspace({
                 <TableHeaderCell align="right">Expected closing</TableHeaderCell>
                 <TableHeaderCell align={canInput ? "left" : "right"}>Counted qty</TableHeaderCell>
                 <TableHeaderCell align="right">Variance</TableHeaderCell>
+                {/* The stock unit of every number in the row, after them (owner). */}
+                <TableHeaderCell>Unit</TableHeaderCell>
                 <TableHeaderCell>Reason</TableHeaderCell>
               </TableRow>
             </TableHead>
@@ -399,7 +386,7 @@ export function DailyCountWorkspace({
                     <TableCell className={`pxl-datatable__td--nowrap${canInput ? " pxl-datatable__td--field-align" : ""}`}>
                       <span style={{ display: "block" }}>{name}</span>
                       <SubLine>
-                        {ITEM_TYPE_LABEL[row.item?.type ?? ""] ?? row.item?.type} · {row.unit}
+                        {ITEM_TYPE_LABEL[row.item?.type ?? ""] ?? row.item?.type}
                       </SubLine>
                     </TableCell>
 
@@ -464,6 +451,8 @@ export function DailyCountWorkspace({
                     <TableCell align="right" className={`pxl-datatable__td--nowrap${canInput ? " pxl-datatable__td--field-align" : ""}`}>
                       <VarianceValue value={variance} />
                     </TableCell>
+
+                    <TableCell className={`pxl-datatable__td--nowrap${canInput ? " pxl-datatable__td--field-align" : ""}`}>{row.unit}</TableCell>
 
                     <TableCell>
                       <div style={{ minWidth: "var(--mp-sizes-56)" }}>

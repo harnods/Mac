@@ -1,7 +1,7 @@
 "use client";
 import { ItemsCommentsSection } from "@/components/shared/items-comments-section";
 
-import { useMemo, useState, useTransition, type ReactNode } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   Banner,
@@ -255,20 +255,6 @@ export function CountWorkspace({ count, items, canEdit, viewOnly = false, summar
   const visibleRows = rows.filter((row) => (row.item?.name ?? "").toLowerCase().includes(q.toLowerCase()));
   const { visibleRows: pageRows, wrap: progressive } = useProgressiveRows(visibleRows, { noun: "items", fill: true });
 
-  const totals = useMemo(() => {
-    let positive = 0;
-    let negative = 0;
-    for (const row of rows) {
-      if (row.qty_counted_text.trim() === "") continue;
-      const counted = parseDecimal(row.qty_counted_text);
-      if (!Number.isFinite(counted)) continue;
-      const variance = counted - systemQtyForSelectedUnit(row);
-      if (variance > 0) positive += 1;
-      if (variance < 0) negative += 1;
-    }
-    return { positive, negative };
-  }, [rows]);
-
   function updateRow(itemId: string, patch: Partial<RowState>) {
     setRows((prev) => prev.map((row) => (row.item_id === itemId ? { ...row, ...patch } : row)));
   }
@@ -333,8 +319,6 @@ export function CountWorkspace({ count, items, canEdit, viewOnly = false, summar
       <SummaryGrid>
         {summary}
         <SummaryField label="Progress">{`${countedRows}/${rows.length} items`}</SummaryField>
-        <SummaryField label="Positive variance">{`${totals.positive} items`}</SummaryField>
-        <SummaryField label="Negative variance">{`${totals.negative} items`}</SummaryField>
       </SummaryGrid>
 
       {!readOnly && !isCounting && (

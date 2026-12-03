@@ -6,7 +6,7 @@ import { Button, ButtonGroup, DetailBody, EmptyState, Page } from "@/pixel";
 import { RecordComments } from "@/components/shared/record-comments";
 import { getRecordComments } from "@/app/actions/record-comments";
 import { isSuperRole } from "@/lib/permissions";
-import { formatDate, formatDateTime, updaterName } from "@/lib/format";
+import { formatDate, formatDateTime, updaterName, formatNo } from "@/lib/format";
 import type { Updater } from "@/lib/supabase/types";
 import { DailyCountWorkspace, type DailyCountItem } from "@/components/stock/daily-count-workspace";
 import type { FormulaAttribute } from "@/lib/daily-count";
@@ -16,6 +16,8 @@ export const dynamic = "force-dynamic";
 
 type CountRecord = {
   id: string;
+  /** The short running number shown as #10090. */
+  number: number;
   count_date: string;
   status: CountStatus;
   note: string | null;
@@ -49,7 +51,7 @@ export default async function DailyStockCountDetailPage({
   const { data } = await supabase
     .from("daily_stock_counts")
     .select(`
-      id, count_date, status, note, started_at, completed_at, created_at,
+      id, number, count_date, status, note, started_at, completed_at, created_at,
       formula:daily_count_formulas(id, effective_date, attributes),
       creator:profiles!created_by(full_name, email),
       starter:profiles!started_by(full_name, email),
@@ -101,7 +103,7 @@ export default async function DailyStockCountDetailPage({
 
   return (
     <Page
-      title={`Daily stock count ${formatDate(count.count_date)}`}
+      title={`Daily stock count ${formatNo(count.number)}`}
       breadcrumb={[{ label: "Daily stock count", href: "/stock/daily-counts" }]}
       // While counting (filling it in) the title has no badge; View details keeps it (owner).
       actions={
