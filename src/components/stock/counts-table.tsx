@@ -133,13 +133,15 @@ export function CountListTable({
   canContinue: boolean;
   canDelete: boolean;
 }) {
-  const { isVisible } = useColumnVisibility(config.tableId, config.columns);
+  const { isVisible: shownByUser } = useColumnVisibility(config.tableId, config.columns);
+  // A column shows only when the list defines it (daily counts have no Note) and the user hasn't hidden it.
+  const isVisible = (key: string) => config.columns.some((c) => c.key === key) && shownByUser(key);
 
   return (
     <Table>
       <TableHead>
         <TableRow>
-          <TableHeaderCell>ID</TableHeaderCell>
+          <TableHeaderCell>Number</TableHeaderCell>
           <TableHeaderCell>{config.dateLabel}</TableHeaderCell>
           {isVisible("status") && <TableHeaderCell>Status</TableHeaderCell>}
           {isVisible("items") && <TableHeaderCell align="right"># Items</TableHeaderCell>}

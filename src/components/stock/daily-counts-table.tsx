@@ -9,7 +9,6 @@ import type { Updater } from "@/lib/supabase/types";
 export const DAILY_COUNT_COLUMNS: ColumnDef[] = [
   { key: "status", label: "Status" },
   { key: "items", label: "# Items" },
-  { key: "note", label: "Note" },
   { key: "created", label: "Created" },
   { key: "timing", label: "Timing" },
 ];
