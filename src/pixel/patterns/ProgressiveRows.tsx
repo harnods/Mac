@@ -69,7 +69,8 @@ export function useProgressiveRows<T>(
   const countRow =
     rows.length === 0 ? null : (
       <div className="pxl-progressive__count">
-        Showing {shown} of {rows.length} {noun}
+        {/* One row: the singular ("1 of 1 item"). */}
+        Showing {shown} of {rows.length} {rows.length === 1 ? noun.replace(/s$/, "") : noun}
       </div>
     );
 
