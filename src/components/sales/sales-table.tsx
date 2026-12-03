@@ -8,7 +8,7 @@ import type { Updater } from "@/lib/supabase/types";
 export const SALES_COLUMNS: ColumnDef[] = [
   { key: "date", label: "Date" },
   { key: "products", label: "Products" },
-  { key: "notes", label: "Notes" },
+  { key: "netSales", label: "Net sales" },
   { key: "recordedBy", label: "Recorded by" },
 ];
 
@@ -17,7 +17,7 @@ type SalesEntry = {
   number: number;
   id: string;
   entry_date: string;
-  notes: string | null;
+  net_sales: number;
   created_at: string;
   creator: Updater | null;
   sales_entry_items: { id: string }[];
@@ -33,7 +33,8 @@ export function SalesTable({ list, canDelete }: { list: SalesEntry[]; canDelete:
           <TableHeaderCell>Number</TableHeaderCell>
           {isVisible("date") && <TableHeaderCell>Date</TableHeaderCell>}
           {isVisible("products") && <TableHeaderCell align="right">Products</TableHeaderCell>}
-          {isVisible("notes") && <TableHeaderCell>Notes</TableHeaderCell>}
+          {/* The entry's total amount (owner): notes stay on the detail page. */}
+          {isVisible("netSales") && <TableHeaderCell align="right">Net sales</TableHeaderCell>}
           {isVisible("recordedBy") && <TableHeaderCell>Recorded by</TableHeaderCell>}
           <TableHeaderCell aria-label="Actions" />
         </TableRow>
@@ -46,13 +47,13 @@ export function SalesTable({ list, canDelete }: { list: SalesEntry[]; canDelete:
             number={entry.number}
             entryDate={entry.entry_date}
             itemCount={entry.sales_entry_items.length}
-            notes={entry.notes}
+            netSales={entry.net_sales}
             creator={entry.creator}
             createdAt={entry.created_at}
             canDelete={canDelete}
             showDate={isVisible("date")}
             showProducts={isVisible("products")}
-            showNotes={isVisible("notes")}
+            showNetSales={isVisible("netSales")}
             showRecordedBy={isVisible("recordedBy")}
           />
         ))}

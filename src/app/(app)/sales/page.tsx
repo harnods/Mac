@@ -16,7 +16,7 @@ type SalesEntry = {
   number: number;
   id: string;
   entry_date: string;
-  notes: string | null;
+  net_sales: number;
   created_at: string;
   creator: Updater | null;
   sales_entry_items: { id: string }[];
@@ -64,7 +64,7 @@ export default async function SalesPage({
 
   let query = supabase
     .from("sales_entries")
-    .select("id, number, entry_date, notes, created_at, creator:profiles!created_by(full_name,email), sales_entry_items(id)", { count: "exact" })
+    .select("id, number, entry_date, net_sales, created_at, creator:profiles!created_by(full_name,email), sales_entry_items(id)", { count: "exact" })
     .order("entry_date", { ascending: false })
     .range(from, to);
 

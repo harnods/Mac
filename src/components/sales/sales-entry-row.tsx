@@ -3,7 +3,7 @@
 import { useState, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button, RowActions, TableCell, TableRow, Text } from "@/pixel";
-import { formatNo, formatDate, updaterName } from "@/lib/format";
+import { formatNo, formatDate, formatRp, updaterName } from "@/lib/format";
 import { SalesEntryDeleteDialog } from "./sales-entry-delete-dialog";
 import type { Updater } from "@/lib/supabase/types";
 
@@ -13,13 +13,13 @@ type Props = {
   number: number;
   entryDate: string;
   itemCount: number;
-  notes: string | null;
+  netSales: number;
   creator: Updater | null;
   createdAt: string;
   canDelete: boolean;
   showDate?: boolean;
   showProducts?: boolean;
-  showNotes?: boolean;
+  showNetSales?: boolean;
   showRecordedBy?: boolean;
 };
 
@@ -30,13 +30,13 @@ export function SalesEntryRow({
   id,
   entryDate,
   itemCount,
-  notes,
+  netSales,
   creator,
   createdAt,
   canDelete,
   showDate = true,
   showProducts = true,
-  showNotes = true,
+  showNetSales = true,
   showRecordedBy = true,
 }: Props) {
   const router = useRouter();
@@ -55,7 +55,11 @@ export function SalesEntryRow({
         </TableCell>
         {showDate && <TableCell className="pxl-datatable__td--nowrap">{formatDate(entryDate)}</TableCell>}
         {showProducts && <TableCell align="right">{itemCount}</TableCell>}
-        {showNotes && <TableCell>{notes ?? "—"}</TableCell>}
+        {showNetSales && (
+          <TableCell align="right" className="pxl-datatable__td--nowrap">
+            {formatRp(Number(netSales))}
+          </TableCell>
+        )}
         {showRecordedBy && (
           <TableCell className="pxl-datatable__td--nowrap">
             <Text as="span">{updaterName(creator)}</Text>
