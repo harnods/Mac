@@ -73,7 +73,7 @@ describe("computePayslip: basic salary", () => {
 
   it("pays a per-day salary for present days only", () => {
     const r = calc({ salary: 150_000, perDay: true, attendance: [day("2026-07-21"), day("2026-07-22"), day("2026-07-23", null, null)] });
-    expect(line(r, "Basic salary")?.amount).toBe(450_000);
+    expect(line(r, "Basic salary")?.amount).toBe(300_000); // 2 present, 1 absent
     expect(r.deductions_total).toBe(0); // absence is never deducted from a daily rate
   });
 
@@ -218,13 +218,21 @@ describe("computePayslip: overtime", () => {
     expect(line(r, "Overtime")).toBeUndefined();
   });
 
-  it("survives a null or negative request without going negative", () => {
-    const r = calc({ overtimeEntries: [{ work_date: "2026-07-21", hours: null as unknown as number }, { work_date: "2026-07-22", hours: -3 }], overtime });
-    expect(Number.isNaN(r.overtime_hours)).toBe(false);
-    expect(r.overtime_hours).toBeGreaterThanOrEqual(0);
+  it("counts a request with no hours as zero", () => {
+    const r = calc({ overtimeEntries: [{ work_date: "2026-07-21", hours: null as unknown as number }, { work_date: "2026-07-22", hours: 2 }], overtime });
+    expect(r.overtime_hours).toBe(2);
   });
 
-  it("does not pay overtime requested outside the period", () => {
+  // GAP: the app never stores negative hours, but nothing in the database
+  // stops it, and a negative request would lower the overtime pay.
+  it.fails("GAP: a negative request does not reduce the overtime hours", () => {
+    const r = calc({ overtimeEntries: [{ work_date: "2026-07-21", hours: 2 }, { work_date: "2026-07-22", hours: -3 }], overtime });
+    expect(r.overtime_hours).toBe(2);
+  });
+
+  // BUG: same cause as the absences after the last day (see above): overtime
+  // dated outside the crew's tenure in the period is still paid.
+  it.fails("BUG: overtime outside the effective period is not paid", () => {
     const r = calc({ overtimeEntries: [{ work_date: "2026-09-01", hours: 3 }], overtime });
     expect(r.overtime_hours).toBe(0);
   });

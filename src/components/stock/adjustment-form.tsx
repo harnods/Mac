@@ -24,7 +24,7 @@ import {
   Tooltip,
   toast,
 } from "@/pixel";
-import { GripVertical, Trash2 } from "@/pixel/icons";
+import { CircleMinus, GripVertical } from "@/pixel/icons";
 import { cleanDecimal } from "@/components/shared/decimal";
 import { parseDecimal, unitOptionsForItem, convertToItemUnit } from "@/lib/units";
 import { ItemQty } from "@/components/shared/item-qty";
@@ -223,9 +223,11 @@ export function AdjustmentForm({ items }: { items: Item[] }) {
         <Table>
           <TableHead>
             <TableRow>
-              <TableHeaderCell aria-label="Reorder" />
+              <TableHeaderCell aria-label="Reorder" className="pxl-datatable__handle" />
               <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
               <TableHeaderCell>Item</TableHeaderCell>
+              {/* What there is now, beside what it becomes (New on hand). */}
+              <TableHeaderCell align="right">On hand</TableHeaderCell>
               {/* The qty field and its unit side by side, both narrow. */}
               <TableHeaderCell>Qty</TableHeaderCell>
               <TableHeaderCell align="right">New on hand</TableHeaderCell>
@@ -322,7 +324,7 @@ function AdjustmentRowField({
       {...rowRef}
       style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }}
     >
-      <TableCell>
+      <TableCell className="pxl-datatable__handle">
         {canDrag ? (
           <Tooltip content="Drag to reorder">
             <Button
@@ -355,6 +357,14 @@ function AdjustmentRowField({
           typeLabel={(t) => ITEM_TYPE_LABEL[t] ?? t}
           ariaLabel={`Item ${index + 1}`}
         />
+      </TableCell>
+
+      <TableCell align="right" className="pxl-datatable__td--nowrap pxl-datatable__td--field-align">
+        {selectedItem ? (
+          <ItemQty baseValue={selectedItem.on_hand} unit={selectedItem.unit} conversions={selectedItem.item_unit_conversions} />
+        ) : (
+          "—"
+        )}
       </TableCell>
 
       <TableCell>
@@ -396,10 +406,10 @@ function AdjustmentRowField({
 
       <TableCell>
         {onRemove ? (
-          <Tooltip content="Remove item">
-            <Button type="button" variant="ghost" iconOnly aria-label="Remove item" onClick={onRemove}>
+          <Tooltip content="Remove">
+            <Button type="button" variant="ghost" iconOnly aria-label="Remove" onClick={onRemove}>
               <Icon size="sm">
-                <Trash2 />
+                <CircleMinus />
               </Icon>
             </Button>
           </Tooltip>

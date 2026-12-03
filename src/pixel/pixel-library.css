@@ -6166,6 +6166,17 @@ button.pxl-upload-list__name:hover {
   white-space: nowrap;
 }
 
+/* A drag-handle column: only as wide as the handle, no side padding, and the
+   # column after it starts right next to it (owner, 2026-12-03). */
+.pxl-datatable .pxl-datatable__handle {
+  width: 1%;
+  padding-left: var(--mp-spacing-1);
+  padding-right: 0;
+}
+.pxl-datatable .pxl-datatable__handle + .pxl-datatable__index {
+  padding-left: var(--mp-spacing-1);
+}
+
 /* A cell's caption (the second line) is secondary text, app-wide. */
 .pxl-datatable__td .pxl-datatable__sub {
   color: var(--mp-colors-text-secondary);
