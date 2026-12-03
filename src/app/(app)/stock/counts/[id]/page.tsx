@@ -109,9 +109,9 @@ export default async function StockCountDetailPage({
     <Page
       title={`Stock count ${formatId(count.id)}`}
       breadcrumb={[{ label: "Stock counts", href: "/stock/counts" }]}
-      // No "Counting" badge in the title (owner): only Draft / Completed show.
+      // While counting (filling it in) the title has no badge; View details keeps it (owner).
       titleAdornment={
-        count.status === "counting" ? undefined : (
+        count.status === "counting" && !viewOnly ? undefined : (
           <CountStatusBadge variant="additionalInformation" status={count.status} />
         )
       }
