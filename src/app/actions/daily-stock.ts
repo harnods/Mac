@@ -211,13 +211,26 @@ export type AddedDailyCountItem = {
   /** Formula attribute quantities by key. */
   adjustments: Record<string, number>;
   counted_qty: number | null;
+  counted_unit: string | null;
+  counted_input_qty: number | null;
   variance_note: string | null;
-  item: { name: string; brand: string | null; type: string; unit: string } | null;
+  item: DailyCountItemInfo | null;
+};
+
+/** The item fields a daily count line needs (incl. its units, to count in another one). */
+export type DailyCountItemInfo = {
+  name: string;
+  brand: string | null;
+  type: string;
+  unit: string;
+  purchase_unit: string | null;
+  purchase_unit_qty: number | null;
+  item_unit_conversions: { from_unit: string; factor: number; to_unit: string }[] | null;
 };
 
 const ITEM_SELECT = `
-  id, item_id, unit, opening_qty, sold_qty, adjustments, counted_qty, variance_note,
-  item:items(name, brand, type, unit)
+  id, item_id, unit, opening_qty, sold_qty, adjustments, counted_qty, counted_unit, counted_input_qty, variance_note,
+  item:items(name, brand, type, unit, purchase_unit, purchase_unit_qty, item_unit_conversions(from_unit, factor, to_unit))
 `;
 
 const addDailyItemsSchema = z.object({
@@ -310,7 +323,11 @@ const updateDailyCountSchema = z.object({
         item_id: z.string().uuid(),
         /** Formula attribute quantities by key (empty ones left out). */
         adjustments: z.record(z.string(), z.coerce.number()).default({}),
+        /** In the line's stock unit (what the formula and on hand use). */
         counted_qty: z.coerce.number().nullable().optional(),
+        /** What was typed, and in which unit, when counted in another unit. */
+        counted_unit: z.string().max(40).nullable().optional(),
+        counted_input_qty: z.coerce.number().nullable().optional(),
         variance_note: z.string().max(300).nullable().optional(),
       }),
     )
@@ -350,6 +367,8 @@ export async function saveDailyStockCountDraft(raw: unknown): Promise<ActionResu
       .update({
         adjustments: it.adjustments,
         counted_qty: it.counted_qty ?? null,
+        counted_unit: it.counted_qty == null ? null : it.counted_unit ?? null,
+        counted_input_qty: it.counted_qty == null ? null : it.counted_input_qty ?? null,
         variance_note: it.variance_note?.trim() || null,
       })
       .eq("count_id", id)

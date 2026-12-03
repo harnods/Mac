@@ -55,8 +55,8 @@ export default async function DailyStockCountDetailPage({
       starter:profiles!started_by(full_name, email),
       completer:profiles!completed_by(full_name, email),
       daily_stock_count_items(
-        id, item_id, unit, opening_qty, sold_qty, adjustments, counted_qty, variance_note,
-        item:items(name, brand, type, unit)
+        id, item_id, unit, opening_qty, sold_qty, adjustments, counted_qty, counted_unit, counted_input_qty, variance_note,
+        item:items(name, brand, type, unit, purchase_unit, purchase_unit_qty, item_unit_conversions(from_unit, factor, to_unit))
       )
     `)
     .eq("id", id)

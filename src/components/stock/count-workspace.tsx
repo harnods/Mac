@@ -194,7 +194,7 @@ function toRowState(item: CountItem): RowState {
   };
 }
 
-function UnitField({
+export function UnitField({
   units,
   value,
   canPick,

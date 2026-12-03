@@ -18,7 +18,8 @@ import {
   toast,
   useProgressiveRows,
 } from "@/pixel";
-import { formatNum, parseDecimal } from "@/lib/units";
+import { convertToItemUnit, formatNum, parseDecimal, unitOptionsForItem } from "@/lib/units";
+import { UnitField } from "@/components/stock/count-workspace";
 import { expectedClosing, varianceOf, type FormulaAttribute } from "@/lib/daily-count";
 import { QuantityCalculatorInput } from "@/components/stock/quantity-calculator-input";
 import { AddCountItemsModal } from "@/components/stock/add-count-items-modal";
@@ -40,6 +41,7 @@ import {
   saveDailyStockCountDraft,
   startDailyStockCount,
   type AddedDailyCountItem,
+  type DailyCountItemInfo,
 } from "@/app/actions/daily-stock";
 
 export type DailyCountItem = {
@@ -51,14 +53,19 @@ export type DailyCountItem = {
   /** Formula attribute quantities by key. */
   adjustments: Record<string, number> | null;
   counted_qty: number | null;
+  /** The unit the closing count was typed in (null: the stock unit). */
+  counted_unit: string | null;
+  counted_input_qty: number | null;
   variance_note: string | null;
-  item: { name: string; brand: string | null; type: string; unit: string } | null;
+  item: DailyCountItemInfo | null;
 };
 
 type RowState = DailyCountItem & {
   /** What is typed per formula attribute, by key. */
   adj_text: Record<string, string>;
+  /** The counted qty as typed, in counted_unit_sel. */
   counted_text: string;
+  counted_unit_sel: string;
   note_text: string;
 };
 
@@ -69,12 +76,42 @@ function numOrNull(text: string) {
 }
 
 function toRowState(item: DailyCountItem): RowState {
+  // Counted in another unit: show what was typed, in that unit.
+  const typedOther = item.counted_unit && item.counted_unit !== item.unit && item.counted_input_qty != null;
   return {
     ...item,
     adj_text: Object.fromEntries(Object.entries(item.adjustments ?? {}).map(([k, v]) => [k, v == null ? "" : String(v)])),
-    counted_text: item.counted_qty == null ? "" : String(item.counted_qty),
+    counted_text: typedOther
+      ? String(item.counted_input_qty)
+      : item.counted_qty == null
+        ? ""
+        : String(item.counted_qty),
+    counted_unit_sel: typedOther ? (item.counted_unit as string) : item.unit,
     note_text: item.variance_note ?? "",
   };
+}
+
+/** The units the closing count can be typed in: the stock unit first, then the item's others. */
+function countUnits(row: RowState) {
+  const units = unitOptionsForItem({
+    unit: row.unit,
+    purchase_unit: row.item?.purchase_unit,
+    item_unit_conversions: row.item?.item_unit_conversions,
+  });
+  return [row.unit, ...units.filter((u) => u !== row.unit)];
+}
+
+/** The counted qty in the line's stock unit (what the formula and on hand use). */
+function countedBase(row: RowState): number | null {
+  const typed = numOrNull(row.counted_text);
+  if (typed == null) return null;
+  if (row.counted_unit_sel === row.unit) return typed;
+  return convertToItemUnit(typed, row.counted_unit_sel, {
+    unit: row.unit,
+    purchase_unit: row.item?.purchase_unit,
+    purchase_unit_qty: row.item?.purchase_unit_qty,
+    item_unit_conversions: row.item?.item_unit_conversions,
+  });
 }
 
 function lineOf(row: RowState) {
@@ -101,14 +138,16 @@ function toPayload(id: string, note: string, rows: RowState[]) {
     items: rows.map((row) => ({
       item_id: row.item_id,
       adjustments: adjustmentsOf(row),
-      counted_qty: numOrNull(row.counted_text),
+      counted_qty: countedBase(row),
+      counted_unit: row.counted_unit_sel === row.unit ? null : row.counted_unit_sel,
+      counted_input_qty: row.counted_unit_sel === row.unit ? null : numOrNull(row.counted_text),
       variance_note: row.note_text.trim() || null,
     })),
   };
 }
 
 function needsReason(row: RowState, attributes: FormulaAttribute[]) {
-  const variance = varianceOf(lineOf(row), attributes, numOrNull(row.counted_text));
+  const variance = varianceOf(lineOf(row), attributes, countedBase(row));
   return variance != null && Number(variance.toFixed(4)) !== 0 && row.note_text.trim() === "";
 }
 
@@ -199,7 +238,7 @@ export function DailyCountWorkspace({
     let positive = 0;
     let negative = 0;
     for (const row of rows) {
-      const variance = varianceOf(lineOf(row), attributes, numOrNull(row.counted_text));
+      const variance = varianceOf(lineOf(row), attributes, countedBase(row));
       if (variance == null) continue;
       const rounded = Number(variance.toFixed(4));
       if (rounded > 0) positive += 1;
@@ -349,7 +388,8 @@ export function DailyCountWorkspace({
               {shownRows.map((row) => {
                 const line = lineOf(row);
                 const expected = expectedClosing(line, attributes);
-                const counted = numOrNull(row.counted_text);
+                const counted = countedBase(row);
+                const otherUnit = row.counted_unit_sel !== row.unit;
                 const variance = varianceOf(line, attributes, counted);
                 const name = row.item?.name ?? "Deleted item";
                 const reasonMissing = needsReason(row, attributes) && canInput;
@@ -386,14 +426,39 @@ export function DailyCountWorkspace({
                       {formatNum(Number(expected.toFixed(4)))}
                     </TableCell>
 
-                    <TableCell>
-                      <QtyCell
-                        label={`Counted qty for ${name}`}
-                        value={row.counted_text}
-                        onChange={(value) => updateRow(row.item_id, { counted_text: value })}
-                        disabled={!canInput}
-                        isInvalid={showInvalid && counted == null}
-                      />
+                    <TableCell className={canInput ? undefined : "pxl-datatable__td--nowrap"} align={canInput ? undefined : "right"}>
+                      {canInput ? (
+                        <>
+                          {/* Counted in any of the item's units (carton, bottle, ...); it
+                              goes into the formula in the stock unit, shown under it. */}
+                          <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                            <QtyCell
+                              label={`Counted qty for ${name}`}
+                              value={row.counted_text}
+                              onChange={(value) => updateRow(row.item_id, { counted_text: value })}
+                              disabled={false}
+                              isInvalid={showInvalid && counted == null}
+                            />
+                            <UnitField
+                              units={countUnits(row)}
+                              value={row.counted_unit_sel}
+                              canPick
+                              label={`Counted unit for ${name}`}
+                              onChange={(unit) => updateRow(row.item_id, { counted_unit_sel: unit })}
+                            />
+                          </div>
+                          {otherUnit && counted != null && (
+                            <SubLine>{`= ${formatNum(Number(counted.toFixed(4)))} ${row.unit}`}</SubLine>
+                          )}
+                        </>
+                      ) : counted == null ? (
+                        <Muted>—</Muted>
+                      ) : (
+                        <>
+                          <span style={{ display: "block" }}>{formatNum(Number(counted.toFixed(4)))}</span>
+                          {otherUnit && <SubLine>{`${formatNum(numOrNull(row.counted_text) ?? 0)} ${row.counted_unit_sel}`}</SubLine>}
+                        </>
+                      )}
                     </TableCell>
 
                     <TableCell align="right" className={`pxl-datatable__td--nowrap${canInput ? " pxl-datatable__td--field-align" : ""}`}>
