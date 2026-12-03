@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { Badge, ContentList, Text, badgeColor, type BadgeVariant } from "@/pixel";
+import { Badge, Text, badgeColor, type BadgeVariant } from "@/pixel";
 
 /*
  * Small Pixel building blocks shared by the stock and prep-order pages: the
@@ -87,15 +87,16 @@ export function ErrorCaption({ children }: { children: ReactNode }) {
 
 /**
  * The transaction header summary: a key/value grid of up to five columns,
- * 24px apart, each field a vertical ContentList (details-page-format.md § A.4).
+ * 24px apart, each field in the stats design (SummaryField).
  */
 export function SummaryGrid({ children }: { children: ReactNode }) {
   return (
     <div
       style={{
         display: "grid",
-        gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, var(--mp-sizes-56)), 1fr))",
+        gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 176px), 1fr))",
         columnGap: "var(--mp-spacing-6)",
+        rowGap: "var(--mp-spacing-5)",
       }}
     >
       {children}
@@ -103,10 +104,28 @@ export function SummaryGrid({ children }: { children: ReactNode }) {
   );
 }
 
-/** One field of the summary grid; an empty value reads "—". */
-export function SummaryField({ label, children }: { label: ReactNode; children?: ReactNode }) {
+/**
+ * One field of the summary grid, in the app's stats design (like Stat): a
+ * small grey label, the value large and semibold. `plain` keeps long text
+ * (notes, reasons) at body size. An empty value reads "—".
+ */
+export function SummaryField({ label, children, plain = false }: { label: ReactNode; children?: ReactNode; plain?: boolean }) {
   const empty = children === null || children === undefined || children === "";
-  return <ContentList label={label}>{empty ? "—" : children}</ContentList>;
+  return (
+    <div style={{ minWidth: 0, gridColumn: plain ? "1 / -1" : undefined }}>
+      <Text as="span" size="body-small" style={{ display: "block", color: "var(--mp-colors-text-secondary)" }}>
+        {label}
+      </Text>
+      <Text
+        as="div"
+        size={plain ? "body" : "h2"}
+        weight={plain ? undefined : "semiBold"}
+        style={{ display: "block" }}
+      >
+        {empty ? "—" : children}
+      </Text>
+    </div>
+  );
 }
 
 /** A timestamp over the person who did it (summary fields). */
@@ -114,7 +133,16 @@ export function WhenWho({ when, who }: { when: string; who: string }) {
   return (
     <>
       <span style={{ display: "block" }}>{when}</span>
-      <Text as="span" size="body-small" style={{ display: "block", color: "var(--mp-colors-text-secondary)" }}>
+      <Text
+        as="span"
+        size="body-small"
+        style={{
+          display: "block",
+          color: "var(--mp-colors-text-secondary)",
+          // Under a large semibold value: back to the regular weight.
+          fontWeight: "var(--mp-font-weights-regular)",
+        }}
+      >
         {who}
       </Text>
     </>

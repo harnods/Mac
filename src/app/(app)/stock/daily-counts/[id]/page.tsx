@@ -87,7 +87,7 @@ export default async function DailyStockCountDetailPage({
           <WhenWho when={formatDateTime(count.completed_at)} who={updaterName(count.completer)} />
         </SummaryField>
       )}
-      {count.note && <SummaryField label="Global note">{count.note}</SummaryField>}
+      {count.note && <SummaryField label="Global note" plain>{count.note}</SummaryField>}
     </>
   );
 

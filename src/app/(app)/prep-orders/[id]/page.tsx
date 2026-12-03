@@ -95,10 +95,10 @@ export default async function PrepOrderDetailPage({
               <Muted>{variance < 0 ? "waste" : "non-standard"}</Muted>
             </SummaryField>
           )}
-          {order.yield_variance_reason && <SummaryField label="Reason">{order.yield_variance_reason}</SummaryField>}
+          {order.yield_variance_reason && <SummaryField label="Reason" plain>{order.yield_variance_reason}</SummaryField>}
           <SummaryField label="Created by">{updaterName(order.creator)}</SummaryField>
           {order.notes && (
-            <SummaryField label="Notes">
+            <SummaryField label="Notes" plain>
               <span style={{ whiteSpace: "pre-wrap" }}>{order.notes}</span>
             </SummaryField>
           )}
