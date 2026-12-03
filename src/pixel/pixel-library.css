@@ -608,16 +608,10 @@ html[data-color-mode='dark'] {
   justify-content: flex-end;
 }
 
-@media (max-width: 640px) {
-  .pxl-btn-group--footer {
-    flex-direction: column-reverse;
-    align-items: stretch;
-    width: 100%;
-  }
-
-  .pxl-btn-group--footer .pxl-btn {
-    width: 100%;
-  }
+/* Buttons always hug their label, on narrow screens too (owner, 2026-12-03):
+   a footer that runs out of room wraps, it never stretches a button. */
+.pxl-btn-group--footer {
+  flex-wrap: wrap;
 }
 
 /* ── Modal ─────────────────────────────────────────────────────────────
@@ -1112,17 +1106,11 @@ html[data-color-mode='dark'] {
    responsive behavior automatically" — same stacking as .pxl-btn-group--footer,
    applied directly to Modal/Drawer's own footer so callers don't have to
    remember to wrap their footer buttons in a ButtonGroup there too. */
-@media (max-width: 640px) {
-  .pxl-modal-footer,
-  .pxl-drawer-footer {
-    flex-direction: column-reverse;
-    align-items: stretch;
-  }
-
-  .pxl-modal-footer .pxl-btn,
-  .pxl-drawer-footer .pxl-btn {
-    width: 100%;
-  }
+/* Modal and drawer footers: buttons hug their label on narrow screens too
+   (owner, 2026-12-03); a crowded footer wraps. */
+.pxl-modal-footer,
+.pxl-drawer-footer {
+  flex-wrap: wrap;
 }
 
 /* ── Text ──────────────────────────────────────────────────────────────

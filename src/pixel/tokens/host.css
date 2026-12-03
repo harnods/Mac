@@ -19,7 +19,7 @@
   --mp-spacing-0-5: 0.125rem;
 }
 
-/* Form width: 6 of the stage's 12 columns (4 from 1600px), the whole stage below 1180px
+/* Form width: 6 of the stage's 12 columns (4 from 1920px), the whole stage below 1180px
    (docs/patterns/Form.md, as ai-gateway-fe defines it). */
 :root {
   --form-max-width: calc((100% - var(--mp-spacing-6)) / 2);
@@ -31,7 +31,7 @@
 }
 /* Very wide screens: 4 of the 12 columns, so forms and form-width sections
    don't stretch into long lines (owner, 2026-12-03). */
-@media (min-width: 1600px) {
+@media (min-width: 1920px) {
   :root {
     --form-max-width: calc((100% - 2 * var(--mp-spacing-6)) / 3);
   }
