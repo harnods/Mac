@@ -19,6 +19,15 @@ type MenuProduct = {
   category: { name: string } | null;
 };
 
+/**
+ * A photo at print size: 640px wide through Next's image optimizer, not the
+ * original upload (some are ~2 MB; all of them together ~130 MB), so the
+ * saved PDF stays small enough to send.
+ */
+function menuPhoto(url: string) {
+  return `/_next/image?url=${encodeURIComponent(url)}&w=640&q=75`;
+}
+
 /** The book's big groups, in this order (owner). */
 type Section = "Food" | "Drinks" | "Dessert";
 
@@ -30,7 +39,9 @@ type Section = "Food" | "Drinks" | "Dessert";
  * name, price and description (no line under the photo). Rendered outside the app shell so the printed
  * PDF holds only the book.
  */
-export default async function MenuBookPage() {
+export default async function MenuBookPage({ searchParams }: { searchParams: Promise<{ size?: string }> }) {
+  // Small (the default): photos resized to send it; full: the original photos.
+  const full = (await searchParams).size === "full";
   const profile = await getCurrentProfile();
   if (!profile) redirect("/login");
   if (!itemPerms(profile, "product").view) redirect("/inventory/products");
@@ -120,7 +131,7 @@ export default async function MenuBookPage() {
         }
       `}</style>
 
-      <MenuBookToolbar />
+      <MenuBookToolbar size={full ? "full" : "small"} />
 
       <section className="sheet cover">
         {/* eslint-disable-next-line @next/next/no-img-element -- printed as-is */}
@@ -140,7 +151,7 @@ export default async function MenuBookPage() {
                   <article key={p.id} className="card">
                     <div className="photo">
                       {/* eslint-disable-next-line @next/next/no-img-element -- printed as-is; next/image would lazy-load past the print */}
-                      {p.image_url && <img src={p.image_url} alt={p.name} />}
+                      {p.image_url && <img src={full ? p.image_url : menuPhoto(p.image_url)} alt={p.name} />}
                     </div>
                     <div className="name-row">
                       <span>{p.name}</span>
