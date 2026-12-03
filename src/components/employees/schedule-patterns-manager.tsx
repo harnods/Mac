@@ -36,7 +36,7 @@ export type PatternLog = { id: string; action: string; createdAt: string; actor:
 const secondary = { color: "var(--mp-colors-text-secondary)" };
 const stop = (e: MouseEvent) => e.stopPropagation();
 
-/** The weekly schedule patterns list; each row's change log opens in a Drawer. */
+/** The weekly schedule patterns list; each row's changelog opens in a Drawer. */
 export function SchedulePatternsManager({
   patterns,
   logsByPattern,
@@ -148,7 +148,7 @@ export function SchedulePatternsManager({
                       groups={[
                         [
                           { label: "Edit", href, hidden: !canEdit },
-                          { label: "View change log", onClick: () => setLogFor(p) },
+                          { label: "View changelog", onClick: () => setLogFor(p) },
                         ],
                         [{ label: "Delete", onClick: () => setDel(p), hidden: !canDelete }],
                       ]}
@@ -165,7 +165,7 @@ export function SchedulePatternsManager({
 
       <Drawer isOpen={!!logFor} onClose={() => setLogFor(null)} size="md" isCloseOnEsc={false} isCloseOnOverlayClick={false}>
         <DrawerHeader>
-          Change log
+          Changelog
           <DrawerCloseButton onClose={() => setLogFor(null)} />
         </DrawerHeader>
         <DrawerBody>

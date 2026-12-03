@@ -27,7 +27,7 @@ export type ItemLogRow = {
   createdAt: string;
 };
 
-type Tab = "sales" | "recipe" | "set" | "activity";
+type Tab = "sales" | "recipe" | "set" | "changelog";
 
 /**
  * Below a product's info: its Sales (from the sales entries) and its Recipe,
@@ -46,7 +46,7 @@ export function ProductDetailTabs({
   /** Only for a set product. */
   setSlot?: ReactNode;
   logs: ItemLogRow[];
-  /** Category / location names by id, to show in the activity log. */
+  /** Category / station names by id (and station names by code), for the changelog. */
   names: Record<string, string>;
   today: string;
 }) {
@@ -55,7 +55,7 @@ export function ProductDetailTabs({
     { value: "sales", label: "Sales" },
     { value: "recipe", label: "Recipe" },
     ...(setSlot ? [{ value: "set", label: "Included products" }] : []),
-    { value: "activity", label: "Activity" },
+    { value: "changelog", label: "Changelog" },
   ];
 
   return (
@@ -69,7 +69,7 @@ export function ProductDetailTabs({
       ) : tab === "set" ? (
         setSlot
       ) : (
-        <ItemActivity logs={logs} names={names} />
+        <ItemChangelog logs={logs} names={names} />
       )}
     </div>
   );
@@ -171,11 +171,11 @@ function show(field: string, value: unknown, names: Record<string, string>): str
   return String(value);
 }
 
-/** Who created or changed the item, and what changed (field: old → new). */
-function ItemActivity({ logs, names }: { logs: ItemLogRow[]; names: Record<string, string> }) {
+/** The item's changelog: who created or changed it, and what changed (field: old → new). */
+export function ItemChangelog({ logs, names }: { logs: ItemLogRow[]; names: Record<string, string> }) {
   const { pageRows, pagination } = usePagedRows(logs);
   if (logs.length === 0) {
-    return <EmptyState inline title="No activity yet" description="Changes to this item will appear here." />;
+    return <EmptyState inline title="No changes yet" description="Changes to this item will appear here." />;
   }
   const secondary = { color: "var(--mp-colors-text-secondary)" };
   return (
@@ -185,7 +185,7 @@ function ItemActivity({ logs, names }: { logs: ItemLogRow[]; names: Record<strin
           <TableRow>
             <TableHeaderCell>Date</TableHeaderCell>
             <TableHeaderCell>By</TableHeaderCell>
-            <TableHeaderCell>Activity</TableHeaderCell>
+            <TableHeaderCell>Change</TableHeaderCell>
           </TableRow>
         </TableHead>
         <TableBody>

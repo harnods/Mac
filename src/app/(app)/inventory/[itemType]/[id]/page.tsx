@@ -13,7 +13,7 @@ import { ItemUsageTabs, type LedgerRow, type UsedInRecipeRow } from "@/component
 import type { UnitConversionRow } from "@/components/inventory/unit-conversions-panel";
 import { ItemSuppliersPanel, type ItemSupplierRow } from "@/components/inventory/item-suppliers-panel";
 import type { ItemWithCategory, Updater } from "@/lib/supabase/types";
-import { ProductDetailTabs, type ItemLogRow, type ProductSaleRow } from "@/components/inventory/product-detail-tabs";
+import { ItemChangelog, ProductDetailTabs, type ItemLogRow, type ProductSaleRow } from "@/components/inventory/product-detail-tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -142,26 +142,25 @@ export default async function ItemDetailPage({
   type LinkedRecipe = { id: string; name: string; recipe_items: RecipeIngredient[] };
   const linkedRecipe = recipeData as LinkedRecipe | null;
 
-  // Product tabs: its sales, and the activity log (every item type logs, only
-  // products show it for now).
+  // Product tabs: its sales. Every item type has a changelog (item_logs).
   const isProduct = config.dbType === "product";
-  const [{ data: saleData }, { data: logData }, { data: catNames }, { data: locNames }] = isProduct
-    ? await Promise.all([
-        supabase
+  const [{ data: saleData }, { data: logData }, { data: catNames }, { data: locNames }] = await Promise.all([
+    isProduct
+      ? supabase
           .from("sales_entry_items")
           .select("qty, unit, entry:sales_entries!inner(id, entry_date, shift)")
           .eq("product_id", id)
-          .limit(1000),
-        supabase
-          .from("item_logs")
-          .select("id, action, changes, created_at, actor:profiles!actor_id(full_name,email)")
-          .eq("item_id", id)
-          .order("created_at", { ascending: false })
-          .limit(500),
-        supabase.from("categories").select("id,name"),
-        supabase.from("stations").select("id,name,code"),
-      ])
-    : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
+          .limit(1000)
+      : Promise.resolve({ data: [] }),
+    supabase
+      .from("item_logs")
+      .select("id, action, changes, created_at, actor:profiles!actor_id(full_name,email)")
+      .eq("item_id", id)
+      .order("created_at", { ascending: false })
+      .limit(500),
+    supabase.from("categories").select("id,name"),
+    supabase.from("stations").select("id,name,code"),
+  ]);
   const productSales: ProductSaleRow[] = ((saleData ?? []) as unknown as {
     qty: number; unit: string; entry: { id: string; entry_date: string; shift: string | null };
   }[])
@@ -353,6 +352,7 @@ export default async function ItemDetailPage({
           canManualAdjust={perms.edit && (config.dbType === "ingredient" || config.dbType === "supply")}
           showReserved={config.stockMode === "full"}
           units={unitCodes}
+          changelogSlot={<ItemChangelog logs={itemLogs} names={logNames} />}
           suppliersSlot={
             config.dbType === "ingredient" ? (
               <ItemSuppliersPanel

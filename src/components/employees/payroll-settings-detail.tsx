@@ -61,7 +61,7 @@ export function PayrollSettingsDetail({
           onChange={(v) => setTab(v as Tab)}
           items={[
             { value: "details", label: "Payroll settings details" },
-            { value: "history", label: "History" },
+            { value: "history", label: "Changelog" },
           ]}
         />
       </PageTabs>

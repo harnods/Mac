@@ -65,7 +65,7 @@ export type UsedInRecipeRow = {
   product: { id: string; name: string; type: string; unit: UnitCode } | null;
 };
 
-type Tab = "prep" | "stock" | "recipes" | "conversions" | "suppliers";
+type Tab = "prep" | "stock" | "recipes" | "conversions" | "suppliers" | "changelog";
 
 /**
  * The related records of an item (details-page-format.md § C.4): Pixel Tabs,
@@ -88,6 +88,7 @@ export function ItemUsageTabs({
   units = [],
   prepOrdersSlot,
   suppliersSlot,
+  changelogSlot,
 }: {
   ledger: LedgerRow[];
   itemUnit: UnitCode;
@@ -96,6 +97,8 @@ export function ItemUsageTabs({
   prepOrdersSlot?: ReactNode;
   /** When provided, adds a trailing "Suppliers" tab (ingredients only). */
   suppliersSlot?: ReactNode;
+  /** When provided, adds a last "Changelog" tab. */
+  changelogSlot?: ReactNode;
   unitConversions?: UnitConversionRow[];
   itemId?: string;
   canEditConversions?: boolean;
@@ -111,6 +114,7 @@ export function ItemUsageTabs({
   const hasConversionTab = unitConversions !== undefined && itemId !== undefined;
   const hasPrepTab = prepOrdersSlot !== undefined;
   const hasSuppliersTab = suppliersSlot !== undefined;
+  const hasChangelogTab = changelogSlot !== undefined;
   const [tab, setTab] = useState<Tab>(hasPrepTab ? "prep" : "stock");
 
   const movementsProps = {
@@ -126,7 +130,7 @@ export function ItemUsageTabs({
     showReserved,
   };
 
-  if (!hasRecipeTab && !hasConversionTab && !hasPrepTab && !hasSuppliersTab) {
+  if (!hasRecipeTab && !hasConversionTab && !hasPrepTab && !hasSuppliersTab && !hasChangelogTab) {
     return (
       <DetailSection title="Stock movements">
         <StockMovementsTable {...movementsProps} />
@@ -140,6 +144,7 @@ export function ItemUsageTabs({
     ...(hasRecipeTab ? [{ value: "recipes", label: "Used in recipes" }] : []),
     ...(hasConversionTab ? [{ value: "conversions", label: "Unit conversions" }] : []),
     ...(hasSuppliersTab ? [{ value: "suppliers", label: "Suppliers" }] : []),
+    ...(hasChangelogTab ? [{ value: "changelog", label: "Changelog" }] : []),
   ];
 
   return (
@@ -147,7 +152,9 @@ export function ItemUsageTabs({
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-6)" }}>
       <Tabs items={items} value={tab} onChange={(v) => setTab(v as Tab)} />
 
-      {tab === "prep" && hasPrepTab ? (
+      {tab === "changelog" && hasChangelogTab ? (
+        <>{changelogSlot}</>
+      ) : tab === "prep" && hasPrepTab ? (
         <>{prepOrdersSlot}</>
       ) : tab === "suppliers" && hasSuppliersTab ? (
         <>{suppliersSlot}</>

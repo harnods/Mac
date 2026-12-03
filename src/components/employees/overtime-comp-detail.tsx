@@ -47,7 +47,7 @@ export function OvertimeCompDetail({
           onChange={(v) => setTab(v as Tab)}
           items={[
             { value: "details", label: "Overtime compensation details" },
-            { value: "history", label: "History" },
+            { value: "history", label: "Changelog" },
           ]}
         />
       </PageTabs>

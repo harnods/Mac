@@ -12,6 +12,8 @@ import { PrepOrderHistoryTable } from "@/components/inventory/prep-order-history
 import { ItemUsageTabs, type LedgerRow, type UsedInRecipeRow } from "@/components/inventory/item-usage-tabs";
 import type { Updater } from "@/lib/supabase/types";
 import { getStations } from "@/lib/stations-server";
+import { loadItemChangelog } from "@/lib/item-changelog";
+import { ItemChangelog } from "@/components/inventory/product-detail-tabs";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +37,7 @@ export default async function PrepItemDetailPage({
   // Add without View (e.g. just saved a new prep item): back to the list.
   if (!perms.view && perms.create) redirect("/inventory/prep-items");
   if (!perms.view) notFound();
+  const changelog = await loadItemChangelog(id);
   const supabase = await createClient();
 
   const [{ data: itemData, error }, { data: ordersData }, { data: recipeData }, { data: catData }, { data: unitData }, { data: ledgerData }, { data: usageData }] =
@@ -164,7 +167,7 @@ export default async function PrepItemDetailPage({
           />
         )}
 
-        {/* Tabs: Prep orders · Stock movements · Used in recipes */}
+        {/* Tabs: Prep orders · Stock movements · Used in recipes · Changelog */}
         <ItemUsageTabs
           ledger={ledger}
           itemUnit={item.unit}
@@ -172,6 +175,7 @@ export default async function PrepItemDetailPage({
           onHand={Number(item.on_hand)}
           showReserved
           prepOrdersSlot={<PrepOrderHistoryTable orders={orders} itemUnit={item.unit} />}
+          changelogSlot={<ItemChangelog logs={changelog.logs} names={changelog.names} />}
         />
       </DetailBody>
     </Page>

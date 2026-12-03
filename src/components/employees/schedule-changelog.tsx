@@ -30,7 +30,7 @@ export function ScheduleChangelog({ logs }: { logs: ScheduleLog[] }) {
       items={[
         {
           value: "changelog",
-          title: `Change log (${logs.length})`,
+          title: `Changelog (${logs.length})`,
           content:
             logs.length === 0 ? (
               <Text style={secondary}>No manual schedule edits yet.</Text>

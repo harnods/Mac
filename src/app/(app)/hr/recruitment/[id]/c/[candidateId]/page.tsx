@@ -239,7 +239,7 @@ function eventText(e: CandidateEvent): string {
 
 function ActivityLog({ events }: { events: CandidateEvent[] }) {
   return (
-    <DetailSection title="Activity log">
+    <DetailSection title="Changelog">
       {events.length === 0 ? (
         <Text as="span" style={muted}>
           No activity yet.
