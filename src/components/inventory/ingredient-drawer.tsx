@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import {
+  Divider,
   Button,
   Drawer,
   DrawerBody,
@@ -164,7 +165,8 @@ export function IngredientDrawerTrigger({ itemId, itemName }: Props) {
 
               {data.usedInRecipes.length > 0 && (
                 <Region title="Used in recipes">
-                  <div style={stack("var(--mp-spacing-2)")}>
+                  {/* A list: each recipe 6px above and below, a line under it (owner). */}
+                  <div style={{ display: "flex", flexDirection: "column" }}>
                     {data.usedInRecipes.map((r, idx) => (
                       <div
                         key={`${r.id}-${idx}`}
@@ -173,6 +175,8 @@ export function IngredientDrawerTrigger({ itemId, itemName }: Props) {
                           alignItems: "center",
                           justifyContent: "space-between",
                           gap: "var(--mp-spacing-3)",
+                          padding: "6px 0",
+                          borderBottom: "var(--mp-border-widths-sm) solid var(--pxl-border-default)",
                         }}
                       >
                         <Button variant="textLink" href={`/recipes/${r.id}`} onClick={close}>
@@ -187,6 +191,8 @@ export function IngredientDrawerTrigger({ itemId, itemName }: Props) {
                 </Region>
               )}
 
+              {/* A divider line, then the links to edit / open the item. */}
+              <Divider />
               <div style={{ ...stack("var(--mp-spacing-2)"), alignItems: "flex-start" }}>
                 {data.canEdit && (
                   <Button variant="textLink" href={data.editUrl} onClick={close}>
