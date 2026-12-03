@@ -187,7 +187,7 @@ function LoginForm() {
 
 /**
  * The sign-in page. The logo uploaded in General settings sits above the card;
- * without one the card keeps its "Mac" title.
+ * without one (and on a shared sign-in page with no tenant) it is the Superp logo.
  */
 export function LoginCard({
   logoUrl,
@@ -213,14 +213,17 @@ export function LoginCard({
         background: "var(--mp-colors-background-surface)",
       }}
     >
-      {logoUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={logoUrl}
-          alt={businessName || "Logo"}
-          style={{ display: "block", height: "var(--mp-sizes-12)", maxWidth: "100%", objectFit: "contain" }}
-        />
-      )}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={logoUrl || "/superp-logo.svg"}
+        alt={logoUrl ? businessName || "Logo" : "Superp"}
+        style={{
+          display: "block",
+          height: logoUrl ? "var(--mp-sizes-12)" : "var(--mp-sizes-9)",
+          maxWidth: "100%",
+          objectFit: "contain",
+        }}
+      />
       <div
         style={{
           ...surface,
@@ -235,13 +238,8 @@ export function LoginCard({
       >
         <div>
           <Text as="h1" size="h1" weight="semiBold">
-            {logoUrl ? "Welcome back" : "Mac"}
+            Welcome back
           </Text>
-          {!logoUrl && (
-            <Text as="p" size="body" style={muted}>
-              Welcome back
-            </Text>
-          )}
         </div>
         <Suspense fallback={null}>
           <LoginForm />

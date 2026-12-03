@@ -154,7 +154,7 @@ export function PixelShell({
   pendingOvertime: number;
   userSlot: ReactNode;
   banner?: ReactNode;
-  /** The logo uploaded in General settings; the Mingei mark when there is none. */
+  /** The logo uploaded in General settings; the Superp logo when there is none. */
   logoUrl?: string | null;
   businessName?: string;
   children: ReactNode;
@@ -232,8 +232,8 @@ export function PixelShell({
       <BaseLayout
         header={
           <HeaderBar
-            logoSrc={logoUrl || "/mingei-logo-inverse.svg"}
-            logoAlt={logoUrl ? businessName || "Logo" : "Mingei"}
+            logoSrc={logoUrl || "/superp-logo-inverse.svg"}
+            logoAlt={logoUrl ? businessName || "Logo" : "Superp"}
             logoWhite={!!logoUrl && /\.svg($|\?)/i.test(logoUrl)}
             userSlot={userSlot}
             actionsSlot={

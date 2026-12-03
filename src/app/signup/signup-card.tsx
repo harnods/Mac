@@ -71,10 +71,17 @@ export function SignUpCard() {
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
+        gap: "var(--mp-spacing-6)",
         padding: "var(--mp-spacing-4)",
         background: "var(--mp-colors-background-surface)",
       }}
     >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/superp-logo.svg"
+        alt="Superp"
+        style={{ display: "block", height: "var(--mp-sizes-9)", maxWidth: "100%", objectFit: "contain" }}
+      />
       <div
         style={{
           border: "var(--mp-border-widths-sm) solid var(--mp-colors-border-default)",
