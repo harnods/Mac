@@ -129,22 +129,17 @@ export function DailyCountFormulaSettings({
               {
                 label: "Attributes",
                 value: current.attributes.length ? (
-                  <Table packed>
-                    <TableHead>
-                      <TableRow>
-                        <TableHeaderCell>Attribute</TableHeaderCell>
-                        <TableHeaderCell>Effect</TableHeaderCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {current.attributes.map((a) => (
-                        <TableRow key={a.key}>
-                          <TableCell>{a.label}</TableCell>
-                          <TableCell>{signLabel(a.sign)}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                  // A plain list, one attribute per line with its effect.
+                  <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-1)" }}>
+                    {current.attributes.map((a) => (
+                      <Text as="span" key={a.key}>
+                        {a.label}{" "}
+                        <Text as="span" style={{ color: "var(--mp-colors-text-secondary)" }}>
+                          · {signLabel(a.sign)}
+                        </Text>
+                      </Text>
+                    ))}
+                  </div>
                 ) : (
                   "None"
                 ),
