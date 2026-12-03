@@ -7,13 +7,14 @@ export const APPS: { key: AppKey; label: string; href: string; hidden?: boolean 
   { key: "store", label: "Store", href: "/inventory/products" },
   { key: "hr", label: "HR", href: "/hr/crew" },
   // Only for platform admins (the operator), across every tenant.
-  { key: "platform", label: "Platform", href: "/platform/tenants" },
+  { key: "platform", label: "Admin", href: "/platform/tenants" },
 ];
 
-/** Pixel icon base name per app (outline idle, fill active). */
+/** Pixel icon base name per app (outline idle, fill active), or a file path. */
 export const APP_ICON: Record<AppKey, string> = {
   orders: "cart",
   store: "warehouse",
   hr: "employee",
-  platform: "settings",
+  // The Superp mark: the operator's own console.
+  platform: "/superp-mark.svg",
 };

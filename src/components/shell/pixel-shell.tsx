@@ -20,6 +20,7 @@ import type { SidebarNavSection } from "@/pixel/patterns/SidebarNavLevel2";
 import { MENU, HR_MENU, ORDERS_MENU, PLATFORM_MENU, filterMenu, type MenuNode } from "./nav-menu";
 import { OrderShiftSidebar } from "@/components/orders/order-shift-sidebar";
 import { APPS, APP_ICON, type AppKey } from "./apps";
+import { LifeBuoy } from "@/pixel/icons";
 
 /*
  * The back-office shell: Pixel's BaseLayout with the ERP header (HeaderBar on
@@ -237,6 +238,17 @@ export function PixelShell({
             logoWhite={!!logoUrl && /\.svg($|\?)/i.test(logoUrl)}
             userSlot={userSlot}
             actionsSlot={
+              <>
+              <a
+                href="/help-center"
+                target="_blank"
+                rel="noopener"
+                className="pxl-headerbar__icon-btn"
+                aria-label="Help center"
+                title="Help center"
+              >
+                <LifeBuoy size={20} aria-hidden="true" />
+              </a>
               <button
                 type="button"
                 className="pxl-headerbar__icon-btn shell-menu-btn"
@@ -246,6 +258,7 @@ export function PixelShell({
               >
                 <span style={{ WebkitMaskImage: MENU_ICON, maskImage: MENU_ICON }} aria-hidden="true" />
               </button>
+              </>
             }
           />
         }

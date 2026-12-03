@@ -6,7 +6,10 @@ import { PIXEL_ICON_BASE, PIXEL_ICON_VERSION } from '../data/pixelIconBase';
 export interface ProductRailItem {
   key: string;
   label: string;
-  /** Pixel icon base name: `{icon}-outline` when idle, `{icon}-fill` when active. */
+  /**
+   * Pixel icon base name: `{icon}-outline` when idle, `{icon}-fill` when
+   * active. A path starting with "/" is used as is for both.
+   */
   icon: string;
   href: string;
 }
@@ -33,7 +36,10 @@ export function ProductRail({
     <nav className="pxl-product-rail" aria-label="Apps">
       {items.map((item) => {
         const active = item.key === activeKey;
-        const icon = mask(`${item.icon}-${active ? 'fill' : 'outline'}`);
+        // A path ("/x.svg") is one image for both states.
+        const icon = item.icon.startsWith('/')
+          ? `url(${item.icon})`
+          : mask(`${item.icon}-${active ? 'fill' : 'outline'}`);
         return (
           <Link
             key={item.key}
