@@ -71,7 +71,8 @@ function CommentBox({
           {error}
         </Text>
       )}
-      <ButtonGroup>
+      {/* The submit button on the right, like a form footer. */}
+      <ButtonGroup footer>
         {onCancel && (
           <Button type="button" variant="ghost" onClick={onCancel}>
             Cancel
