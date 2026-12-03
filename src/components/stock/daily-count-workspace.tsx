@@ -6,6 +6,7 @@ import {
   Banner,
   Button,
   ButtonGroup,
+  StickyActionBar,
   DetailSection,
   FormControl,
   Input,
@@ -438,7 +439,8 @@ export function DailyCountWorkspace({
       </DetailSection>
 
       {(hasActions || canStart) && (
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "var(--mp-spacing-2)" }}>
+        // Pinned to the bottom: used every day on a long item list (owner).
+        <StickyActionBar>
           {finishError && <ErrorCaption>{finishError}</ErrorCaption>}
           <ButtonGroup>
             {canInput && (
@@ -467,7 +469,7 @@ export function DailyCountWorkspace({
               </Button>
             )}
           </ButtonGroup>
-        </div>
+        </StickyActionBar>
       )}
 
       {hasActions && (

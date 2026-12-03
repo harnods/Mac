@@ -11,6 +11,7 @@ import {
   DeleteConfirmModal,
   EmptyState,
   FormActions,
+  StickyActionBar,
   FormControl,
   FormLayout,
   FormSection,
@@ -208,14 +209,17 @@ export function DailyCountForm({
         {itemsError && <ErrorCaption>{itemsError}</ErrorCaption>}
       </FormSection>
 
-      <FormActions>
-        <Button type="button" variant="ghost" onClick={() => router.back()}>
-          Cancel
-        </Button>
-        <Button type="submit" isLoading={pending}>
-          Save
-        </Button>
-      </FormActions>
+      {/* Pinned to the bottom while the item list scrolls. */}
+      <StickyActionBar>
+        <FormActions>
+          <Button type="button" variant="ghost" onClick={() => router.back()}>
+            Cancel
+          </Button>
+          <Button type="submit" isLoading={pending}>
+            Save
+          </Button>
+        </FormActions>
+      </StickyActionBar>
     </FormLayout>
   );
 }

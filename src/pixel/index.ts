@@ -231,6 +231,7 @@ export type {
 // ── Machitori app-level patterns and helpers (single source with the library) ──
 export { buttonClassName } from './Button';
 export { Page, PageSkeleton, PageTabs } from './patterns/Page';
+export { StickyActionBar } from './patterns/StickyActionBar';
 export { DetailJumpTo } from './patterns/DetailJumpTo';
 export { ProductRail } from './patterns/ProductRail';
 export type { ProductRailItem } from './patterns/ProductRail';
