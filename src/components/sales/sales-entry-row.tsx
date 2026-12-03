@@ -4,6 +4,7 @@ import { useState, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button, RowActions, TableCell, TableRow, Text } from "@/pixel";
 import { formatNo, formatDate, formatRp, updaterName } from "@/lib/format";
+import { formatNum } from "@/lib/units";
 import { SalesEntryDeleteDialog } from "./sales-entry-delete-dialog";
 import type { Updater } from "@/lib/supabase/types";
 
@@ -14,12 +15,14 @@ type Props = {
   entryDate: string;
   itemCount: number;
   netSales: number;
+  qtySold: number;
   creator: Updater | null;
   createdAt: string;
   canDelete: boolean;
   showDate?: boolean;
   showProducts?: boolean;
   showNetSales?: boolean;
+  showQtySold?: boolean;
   showRecordedBy?: boolean;
 };
 
@@ -31,12 +34,14 @@ export function SalesEntryRow({
   entryDate,
   itemCount,
   netSales,
+  qtySold,
   creator,
   createdAt,
   canDelete,
   showDate = true,
   showProducts = true,
   showNetSales = true,
+  showQtySold = true,
   showRecordedBy = true,
 }: Props) {
   const router = useRouter();
@@ -54,7 +59,8 @@ export function SalesEntryRow({
           </Button>
         </TableCell>
         {showDate && <TableCell className="pxl-datatable__td--nowrap">{formatDate(entryDate)}</TableCell>}
-        {showProducts && <TableCell align="right">{itemCount}</TableCell>}
+        {showProducts && <TableCell align="right">{formatNum(itemCount)}</TableCell>}
+        {showQtySold && <TableCell align="right">{formatNum(qtySold)}</TableCell>}
         {showNetSales && (
           <TableCell align="right" className="pxl-datatable__td--nowrap">
             {formatRp(Number(netSales))}

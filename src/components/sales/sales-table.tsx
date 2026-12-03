@@ -7,7 +7,8 @@ import type { Updater } from "@/lib/supabase/types";
 
 export const SALES_COLUMNS: ColumnDef[] = [
   { key: "date", label: "Date" },
-  { key: "products", label: "Products" },
+  { key: "products", label: "Products sold" },
+  { key: "qtySold", label: "Qty sold" },
   { key: "netSales", label: "Net sales" },
   { key: "recordedBy", label: "Recorded by" },
 ];
@@ -20,7 +21,7 @@ type SalesEntry = {
   net_sales: number;
   created_at: string;
   creator: Updater | null;
-  sales_entry_items: { id: string }[];
+  sales_entry_items: { id: string; qty: number }[];
 };
 
 export function SalesTable({ list, canDelete }: { list: SalesEntry[]; canDelete: boolean }) {
@@ -32,7 +33,9 @@ export function SalesTable({ list, canDelete }: { list: SalesEntry[]; canDelete:
         <TableRow>
           <TableHeaderCell>Number</TableHeaderCell>
           {isVisible("date") && <TableHeaderCell>Date</TableHeaderCell>}
-          {isVisible("products") && <TableHeaderCell align="right">Products</TableHeaderCell>}
+          {/* How many products, and how many sold in all (1 product, 10 sold). */}
+          {isVisible("products") && <TableHeaderCell align="right">Products sold</TableHeaderCell>}
+          {isVisible("qtySold") && <TableHeaderCell align="right">Qty sold</TableHeaderCell>}
           {/* The entry's total amount (owner): notes stay on the detail page. */}
           {isVisible("netSales") && <TableHeaderCell align="right">Net sales</TableHeaderCell>}
           {isVisible("recordedBy") && <TableHeaderCell>Recorded by</TableHeaderCell>}
@@ -47,6 +50,7 @@ export function SalesTable({ list, canDelete }: { list: SalesEntry[]; canDelete:
             number={entry.number}
             entryDate={entry.entry_date}
             itemCount={entry.sales_entry_items.length}
+            qtySold={entry.sales_entry_items.reduce((sum, i) => sum + Number(i.qty), 0)}
             netSales={entry.net_sales}
             creator={entry.creator}
             createdAt={entry.created_at}
@@ -54,6 +58,7 @@ export function SalesTable({ list, canDelete }: { list: SalesEntry[]; canDelete:
             showDate={isVisible("date")}
             showProducts={isVisible("products")}
             showNetSales={isVisible("netSales")}
+            showQtySold={isVisible("qtySold")}
             showRecordedBy={isVisible("recordedBy")}
           />
         ))}
