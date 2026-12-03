@@ -6828,3 +6828,38 @@ section:has(.pxl-progressive[data-fill]) {
 .pxl-form > .pxl-sticky-actions {
   margin-top: auto;
 }
+
+/* AutocompleteMultiple: the Autocomplete menu with a checkbox per row and a
+   footer that confirms the ticked rows. The list scrolls; the footer stays. */
+.pxl-autocomplete__menu--multiple {
+  display: flex;
+  flex-direction: column;
+  max-height: 340px;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+.pxl-autocomplete__menu--multiple .pxl-autocomplete__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.pxl-autocomplete__option--check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mp-spacing-2);
+}
+.pxl-autocomplete__option--check .pxl-checkbox__control {
+  margin-top: 2px;
+}
+.pxl-autocomplete__option--check .pxl-checkbox__control[data-checked] {
+  border-color: var(--pxl-selected-border);
+  background: var(--pxl-selected-bold-bg);
+  color: var(--mp-colors-icon-inverse);
+}
+.pxl-autocomplete__footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--mp-spacing-2) var(--mp-spacing-3);
+  border-top: var(--mp-border-widths-sm) solid var(--pxl-border-default);
+  background: var(--mp-colors-background-stage);
+}

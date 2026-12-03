@@ -164,6 +164,8 @@ export type { HeatmapChartProps, HeatmapCell } from './HeatmapChart';
 
 
 export { Autocomplete } from './Autocomplete';
+export { AutocompleteMultiple } from './AutocompleteMultiple';
+export type { AutocompleteMultipleProps } from './AutocompleteMultiple';
 export { DatePicker } from './DatePicker';
 export type { DatePickerProps } from './DatePicker';
 export type { AutocompleteProps, AutocompleteOption } from './Autocomplete';
