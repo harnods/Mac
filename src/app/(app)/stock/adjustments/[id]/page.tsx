@@ -72,7 +72,6 @@ export default async function StockAdjustmentPage({ params }: { params: Promise<
           <SummaryField label="Reason" plain>
             {adj.reason}
           </SummaryField>
-          <SummaryField label="Items">{lines.length === 1 ? "1 item" : `${lines.length} items`}</SummaryField>
         </SummaryGrid>
         <AdjustmentItems
           direction={adj.direction}
