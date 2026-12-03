@@ -6,6 +6,8 @@ import {
   createContext,
   isValidElement,
   useContext,
+  useEffect,
+  useRef,
   useState,
   type ReactElement,
   type ReactNode,
@@ -65,12 +67,37 @@ const SectionContext = createContext<'head' | 'body'>('body');
 
 export function Table({ children, className, packed = false, ...rest }: TableProps) {
   const mode: Packed = packed === 'beforeLast' ? 'beforeLast' : packed ? 'end' : false;
+  // A table wider than its box shows a line on the cut side(s), so it reads
+  // as scrollable (owner rule): right while there is more to the right, left
+  // once scrolled away from the start.
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [cut, setCut] = useState<{ left: boolean; right: boolean }>({ left: false, right: false });
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const update = () => {
+      const left = el.scrollLeft > 1;
+      const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+      setCut((c) => (c.left === left && c.right === right ? c : { left, right }));
+    };
+    update();
+    el.addEventListener('scroll', update, { passive: true });
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    observer?.observe(el);
+    if (el.firstElementChild) observer?.observe(el.firstElementChild);
+    return () => {
+      el.removeEventListener('scroll', update);
+      observer?.disconnect();
+    };
+  }, []);
   return (
     <PackedContext.Provider value={mode}>
-      <div className="pxl-datatable-scroll">
-        <table className={cx('pxl-datatable', className)} {...rest}>
-          {children}
-        </table>
+      <div className="pxl-datatable-frame" data-cut-left={cut.left || undefined} data-cut-right={cut.right || undefined}>
+        <div ref={scrollRef} className="pxl-datatable-scroll">
+          <table className={cx('pxl-datatable', className)} {...rest}>
+            {children}
+          </table>
+        </div>
       </div>
     </PackedContext.Provider>
   );

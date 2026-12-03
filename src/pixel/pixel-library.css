@@ -6633,3 +6633,28 @@ button.pxl-upload-list__name:hover {
 .pxl-datatable .pxl-datatable__row > .pxl-datatable__td.pxl-datatable__td--field-align {
   padding-top: calc(10px + (36px - 20px) / 2);
 }
+
+/* Horizontally scrolling tables: a line on the side that is cut off. */
+.pxl-datatable-frame {
+  position: relative;
+  min-width: 0;
+}
+.pxl-datatable-frame::before,
+.pxl-datatable-frame::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1.5px;
+  background: var(--pxl-border-default);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+  transition: opacity 150ms;
+}
+.pxl-datatable-frame::before { left: 0; }
+.pxl-datatable-frame::after { right: 0; }
+.pxl-datatable-frame[data-cut-left]::before,
+.pxl-datatable-frame[data-cut-right]::after {
+  opacity: 1;
+}
