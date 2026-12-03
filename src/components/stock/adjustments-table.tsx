@@ -8,7 +8,7 @@ export const ADJUSTMENT_COLUMNS: ColumnDef[] = [
   { key: "number", label: "Number" },
   { key: "direction", label: "Direction" },
   { key: "reason", label: "Reason" },
-  { key: "recordedBy", label: "Recorded by" },
+  { key: "recordedBy", label: "Created" },
 ];
 
 /** The stock adjustments list: one row per adjustment (everything saved together). */
@@ -20,11 +20,11 @@ export function AdjustmentsTable({ list }: { list: AdjustmentRecord[] }) {
       <TableHead>
         <TableRow>
           {isVisible("number") && <TableHeaderCell>Number</TableHeaderCell>}
-          <TableHeaderCell>Date</TableHeaderCell>
+          <TableHeaderCell>Adjustment date</TableHeaderCell>
           <TableHeaderCell>Items</TableHeaderCell>
           {isVisible("direction") && <TableHeaderCell>Direction</TableHeaderCell>}
           {isVisible("reason") && <TableHeaderCell>Reason</TableHeaderCell>}
-          {isVisible("recordedBy") && <TableHeaderCell>Recorded by</TableHeaderCell>}
+          {isVisible("recordedBy") && <TableHeaderCell>Created</TableHeaderCell>}
         </TableRow>
       </TableHead>
       <TableBody>

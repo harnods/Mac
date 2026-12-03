@@ -65,8 +65,10 @@ export default async function StockAdjustmentPage({ params }: { params: Promise<
     >
       <DetailBody>
         <SummaryGrid>
-          <SummaryField label="Date">{formatDate(adj.adjustment_date)}</SummaryField>
-          <SummaryField label="Recorded">
+          {/* When the stock moved (picked in the form; can be an earlier day). */}
+          <SummaryField label="Adjustment date">{formatDate(adj.adjustment_date)}</SummaryField>
+          {/* When it was saved in the app, and by which login (like a stock count). */}
+          <SummaryField label="Created">
             <WhenWho when={formatDateTime(adj.created_at)} who={updaterName(adj.creator)} />
           </SummaryField>
           <SummaryField label="Reason" plain>
@@ -77,7 +79,7 @@ export default async function StockAdjustmentPage({ params }: { params: Promise<
               {adj.note}
             </SummaryField>
           )}
-          <SummaryField label="Items">{`${lines.length} items`}</SummaryField>
+          <SummaryField label="Items">{lines.length === 1 ? "1 item" : `${lines.length} items`}</SummaryField>
         </SummaryGrid>
         <AdjustmentItems
           direction={adj.direction}
