@@ -11,7 +11,7 @@ const SOURCE_LABEL: Record<RecipeCostSource, string> = {
   avg: "Average purchase cost",
   last: "Last purchase cost",
   // Never bought yet: the default cost set on the ingredient.
-  default: "Estimated, not bought yet",
+  default: "Est.",
   recipe: "From its own recipe",
 };
 
