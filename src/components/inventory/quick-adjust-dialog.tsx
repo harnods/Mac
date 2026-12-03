@@ -109,7 +109,8 @@ export function QuickAdjustDialog({
     start(async () => {
       const res = await createStockAdjustment({
         direction,
-        reason: note.trim() ? `${reason} — ${note.trim()}` : reason,
+        reason,
+        note: note.trim() || undefined,
         adjustment_date: today(),
         items: [{ item_id: itemId, qty: parseDecimal(qty), unit }],
       });

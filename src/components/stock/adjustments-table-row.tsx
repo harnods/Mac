@@ -12,6 +12,7 @@ export type AdjustmentRecord = {
   qty: number;
   unit: string;
   reason: string | null;
+  note: string | null;
   adjustment_date: string;
   created_at: string;
   item: { name: string } | null;
@@ -55,7 +56,13 @@ export function AdjustmentTableRow({
           <Qty value={adj.qty} unit={adj.unit} />
         </TableCell>
       )}
-      {showReason && <TableCell>{adj.reason ?? "—"}</TableCell>}
+      {showReason && (
+        <TableCell>
+          {/* The picked reason; the note (free text) under it. */}
+          <span style={{ display: "block" }}>{adj.reason ?? "—"}</span>
+          {adj.note && <span className="pxl-datatable__sub">{adj.note}</span>}
+        </TableCell>
+      )}
       {showRecordedBy && (
         <TableCell>
           <span style={{ display: "block" }}>{updaterName(adj.creator)}</span>

@@ -50,7 +50,7 @@ export default async function StockAdjustmentsPage({
 
   let query = supabase
     .from("stock_adjustments")
-    .select("id, direction, qty, unit, reason, adjustment_date, created_at, item:items(name), creator:profiles!created_by(full_name, email)")
+    .select("id, direction, qty, unit, reason, note, adjustment_date, created_at, item:items(name), creator:profiles!created_by(full_name, email)")
     .order("created_at", { ascending: false });
 
   if (direction === "in" || direction === "out") {
@@ -64,7 +64,7 @@ export default async function StockAdjustmentsPage({
     ? list.filter(
         (a) =>
           a.item?.name.toLowerCase().includes(q.trim().toLowerCase()) ||
-          (a.reason ?? "").toLowerCase().includes(q.trim().toLowerCase()),
+          `${a.reason ?? ""} ${a.note ?? ""}`.toLowerCase().includes(q.trim().toLowerCase()),
       )
     : list;
 

@@ -22,6 +22,8 @@ const adjustmentItemSchema = z.object({
 export const createAdjustmentSchema = z.object({
   direction: z.enum(["in", "out"]),
   reason: z.string().min(1, "Reason is required").max(100),
+  /** Free text next to the reason (who, which delivery, ...); kept apart from it. */
+  note: z.string().max(300).optional(),
   adjustment_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format"),
   items: z.array(adjustmentItemSchema).min(1, "Add at least one item"),
 });
@@ -42,7 +44,8 @@ export async function applyStockAdjustment(
 ): Promise<OpsResult> {
   const parsed = createAdjustmentSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
-  const { direction, reason, adjustment_date, items } = parsed.data;
+  const { direction, reason, note, adjustment_date, items } = parsed.data;
+  const noteText = note?.trim() || null;
 
   // Check for duplicate items
   const itemIds = items.map((i) => i.item_id);
@@ -104,6 +107,7 @@ export async function applyStockAdjustment(
         qty: it.qty,
         unit: it.unit,
         reason: reason.trim(),
+        note: noteText,
         adjustment_date,
         created_by: profileId,
       })
@@ -125,7 +129,7 @@ export async function applyStockAdjustment(
       qty_delta: signedDelta,
       on_hand_after: newOnHand,
       reserved_after: currentReserved,
-      note: reason.trim(),
+      note: noteText ? `${reason.trim()}: ${noteText}` : reason.trim(),
       created_by: profileId,
     });
 

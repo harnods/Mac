@@ -37,7 +37,7 @@ export default async function StockAdjustmentPage({ params }: { params: Promise<
   const { data } = await supabase
     .from("stock_adjustments")
     .select(
-      "id, direction, qty, unit, reason, adjustment_date, created_at, item:items(id, name, type), creator:profiles!created_by(full_name, email)",
+      "id, direction, qty, unit, reason, note, adjustment_date, created_at, item:items(id, name, type), creator:profiles!created_by(full_name, email)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -49,6 +49,7 @@ export default async function StockAdjustmentPage({ params }: { params: Promise<
     qty: number;
     unit: string;
     reason: string | null;
+    note: string | null;
     adjustment_date: string;
     created_at: string;
     item: { id: string; name: string; type: string } | null;
@@ -82,6 +83,11 @@ export default async function StockAdjustmentPage({ params }: { params: Promise<
           <SummaryField label="Reason" plain>
             {adj.reason}
           </SummaryField>
+          {adj.note && (
+            <SummaryField label="Note" plain>
+              {adj.note}
+            </SummaryField>
+          )}
         </SummaryGrid>
         <RecordComments
           type="stock_adjustment"
