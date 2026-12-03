@@ -183,11 +183,11 @@ export function CompletedCountTable({ items, canEdit }: { items: CompletedCountI
               <TableRow>
                 <TableHeaderCell>Item</TableHeaderCell>
                 <TableHeaderCell>Category</TableHeaderCell>
-                {/* Numbers and their unit apart (owner): one unit per row. */}
-                <TableHeaderCell>Unit</TableHeaderCell>
                 <TableHeaderCell align="right">System qty</TableHeaderCell>
                 <TableHeaderCell align="right">Counted qty</TableHeaderCell>
                 <TableHeaderCell align="right">Variance</TableHeaderCell>
+                {/* The unit apart from the numbers, after them (owner): one unit per row. */}
+                <TableHeaderCell>Unit</TableHeaderCell>
                 <TableHeaderCell>Note</TableHeaderCell>
               </TableRow>
             </TableHead>
@@ -203,7 +203,6 @@ export function CompletedCountTable({ items, canEdit }: { items: CompletedCountI
                       {row.item?.brand && <SubLine>{row.item.brand}</SubLine>}
                     </TableCell>
                     <TableCell>{ITEM_TYPE_LABEL[row.item?.type ?? ""] ?? "—"}</TableCell>
-                    <TableCell className="pxl-datatable__td--nowrap">{row.unit}</TableCell>
                     <TableCell align="right" className="pxl-datatable__td--nowrap">
                       {formatNum(row.qty_system)}
                     </TableCell>
@@ -219,6 +218,7 @@ export function CompletedCountTable({ items, canEdit }: { items: CompletedCountI
                         </SignedText>
                       )}
                     </TableCell>
+                    <TableCell className="pxl-datatable__td--nowrap">{row.unit}</TableCell>
                     <TableCell>
                       <NoteCell itemId={row.id} itemName={name} note={row.note} canEdit={canEdit} />
                     </TableCell>
