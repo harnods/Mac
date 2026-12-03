@@ -165,7 +165,7 @@ export function IngredientDrawerTrigger({ itemId, itemName }: Props) {
 
               {data.usedInRecipes.length > 0 && (
                 <Region title="Used in recipes">
-                  {/* A list: each recipe 6px above and below, a line under it (owner). */}
+                  {/* A list: each recipe 8px above and below, a line under it (owner). */}
                   <div style={{ display: "flex", flexDirection: "column" }}>
                     {data.usedInRecipes.map((r, idx) => (
                       <div
@@ -176,8 +176,8 @@ export function IngredientDrawerTrigger({ itemId, itemName }: Props) {
                           justifyContent: "space-between",
                           gap: "var(--mp-spacing-3)",
                           // The first row: no top padding, so the title is 12px above its text.
-                          paddingTop: idx === 0 ? 0 : 6,
-                          paddingBottom: 6,
+                          paddingTop: idx === 0 ? 0 : 8,
+                          paddingBottom: 8,
                           // No line under the last one: the divider below would double it.
                           borderBottom:
                             idx < data.usedInRecipes.length - 1
