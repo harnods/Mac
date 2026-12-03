@@ -109,9 +109,9 @@ export function ItemForm({
   // Default cost can be denominated in a unit compatible with the item's own
   // unit (e.g. g ↔ kg, but never g ↔ l), or in its custom purchase unit
   // (e.g. "bungkus") if one is set.
+  // De-duplicated: a purchase unit like "kg" is already a unit compatible with "g".
   const costUnitOptions = [
-    ...compatibleUnits(unit as UnitCode),
-    ...(usePurchaseUnit && purchaseUnit ? [purchaseUnit] : []),
+    ...new Set([...compatibleUnits(unit as UnitCode), ...(usePurchaseUnit && purchaseUnit ? [purchaseUnit] : [])]),
   ];
   const selectedDefaultCostUnit = costUnitOptions.includes(defaultCostUnit) ? defaultCostUnit : unit;
 
