@@ -85,42 +85,26 @@ export function ErrorCaption({ children }: { children: ReactNode }) {
   );
 }
 
-/**
- * The transaction header summary: a key/value grid of up to five columns,
- * 24px apart, each field in the stats design (SummaryField).
- */
 /** The fields of a summary, with grouping fragments (<>…</>) opened up. */
-function flattenFields(children: ReactNode): ReactElement<{ plain?: boolean }>[] {
+function flattenFields(children: ReactNode): ReactElement[] {
   return Children.toArray(children).flatMap((c) =>
     isValidElement<{ children?: ReactNode }>(c) && c.type === Fragment
       ? flattenFields(c.props.children)
       : isValidElement(c)
-        ? [c as ReactElement<{ plain?: boolean }>]
+        ? [c as ReactElement]
         : [],
   );
 }
 
+/**
+ * A detail page's header list: one column, the fields stacked top to bottom
+ * in the order given (owner, 2026-12-03), each label | value on one line like
+ * InfoList. As wide as a form (6 of the 12 columns).
+ */
 export function SummaryGrid({ children }: { children: ReactNode }) {
-  // A detail page's header list: two lists side by side (left half of the
-  // fields, then the right half), each field label | value on one line like
-  // InfoList. Long text fields (plain) run full width under both lists.
-  const all = flattenFields(children);
-  const plain = all.filter((c) => isValidElement(c) && c.props.plain);
-  const fields = all.filter((c) => !(isValidElement(c) && c.props.plain));
-  const half = Math.ceil(fields.length / 2);
   return (
-    <div style={{ display: "flex", flexDirection: "column" }}>
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))",
-          columnGap: "var(--mp-spacing-6)",
-        }}
-      >
-        <div style={{ display: "flex", flexDirection: "column" }}>{fields.slice(0, half)}</div>
-        {fields.length > 1 && <div style={{ display: "flex", flexDirection: "column" }}>{fields.slice(half)}</div>}
-      </div>
-      {plain}
+    <div style={{ display: "flex", flexDirection: "column", maxWidth: "var(--form-max-width)" }}>
+      {flattenFields(children)}
     </div>
   );
 }
@@ -128,7 +112,7 @@ export function SummaryGrid({ children }: { children: ReactNode }) {
 /**
  * One field of a detail page's header list: label on the left, value on the
  * right (ContentList horizontal, like InfoList). An empty value reads "—".
- * `plain` marks long text (notes, reasons) that runs full width.
+ * `plain` is kept for long text (notes, reasons); it no longer changes the layout.
  */
 export function SummaryField({ label, children }: { label: ReactNode; children?: ReactNode; plain?: boolean }) {
   const empty = children === null || children === undefined || children === "";
