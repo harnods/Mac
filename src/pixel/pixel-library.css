@@ -6860,6 +6860,9 @@ section:has(.pxl-progressive[data-fill]) {
 .pxl-autocomplete__footer {
   display: flex;
   justify-content: center;
+  align-items: center;
+  /* As tall as a default button's row: easy to hit. */
+  min-height: 48px;
   padding: var(--mp-spacing-2) var(--mp-spacing-3);
   border-top: var(--mp-border-widths-sm) solid var(--pxl-border-default);
   background: var(--mp-colors-background-stage);
