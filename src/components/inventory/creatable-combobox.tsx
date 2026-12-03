@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition, type KeyboardEvent } from "react";
-import { ComboboxTrigger, Input, Popover, PopoverDivider, PopoverListItem, Text } from "@/pixel";
+import { ComboboxTrigger, Popover, PopoverDivider, PopoverListItem, Text } from "@/pixel";
 import { ChevronDown, X } from "@/pixel/icons";
 
 export interface CreatableOption {
@@ -11,8 +11,8 @@ export interface CreatableOption {
 
 /**
  * A type-to-create picker (category, unit, location): the closed field is
- * Pixel's ComboboxTrigger (Autocomplete's own control), the menu a Pixel
- * Popover with a search Input, the options as PopoverListItems and, when the
+ * Pixel's ComboboxTrigger (Autocomplete's own control) and the search is typed
+ * in it; the menu is a Pixel Popover with the options as PopoverListItems and, when the
  * typed text matches nothing, a "Create “…”" item. A failed create shows its
  * message inside the menu, next to what the user typed.
  */
@@ -120,6 +120,16 @@ export function CreatableCombobox({
             isInvalid={isInvalid}
             isDisabled={isDisabled}
             onClick={toggle}
+            search={{
+              query,
+              onQueryChange: (q) => {
+                setQuery(q);
+                setError(null);
+              },
+              placeholder: selected?.label ?? placeholder,
+              label: onCreate ? "Search or create" : "Search",
+              onKeyDown: onSearchKey,
+            }}
           >
             <span className="pxl-autocomplete__value" data-placeholder={!selected}>
               {selected ? selected.label : placeholder}
@@ -144,21 +154,6 @@ export function CreatableCombobox({
           </ComboboxTrigger>
         }
       >
-        <div style={{ padding: "var(--mp-spacing-2)" }}>
-          <Input
-            variant="search"
-            autoFocus
-            isFullWidth
-            aria-label={onCreate ? "Search or create" : "Search"}
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setError(null);
-            }}
-            onClear={() => setQuery("")}
-            onKeyDown={onSearchKey}
-          />
-        </div>
         <div role="listbox" style={{ maxHeight: "var(--mp-spacing-64)", overflowY: "auto" }}>
           {filtered.map((o) => (
             <PopoverListItem

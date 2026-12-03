@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode } from "react";
-import { ComboboxTrigger, Input, Popover, PopoverDivider, PopoverListItem, Text } from "@/pixel";
+import { ComboboxTrigger, Popover, PopoverDivider, PopoverListItem, Text } from "@/pixel";
 import { ChevronDown } from "@/pixel/icons";
 
 export type PickerOption = { value: string; label: string; meta?: string };
@@ -11,8 +11,8 @@ const secondary = { color: "var(--mp-colors-text-secondary)" } as const;
 
 /**
  * A type-to-create picker built from Pixel pieces: the closed field is
- * `ComboboxTrigger` (Autocomplete's own control), the open menu is a Pixel
- * `Popover` with a search `Input`, the matching options as `PopoverListItem`s
+ * `ComboboxTrigger` (Autocomplete's own control, searched in place), the open
+ * menu is a Pixel `Popover` with the matching options as `PopoverListItem`s
  * (`isActive` marks the chosen ones) and, when nothing matches exactly, a
  * "Create "…"" item. `footer` sits under the list (e.g. a multi-select confirm).
  */
@@ -77,7 +77,9 @@ export function SearchPicker({
       placement="bottom-start"
       minWidth={minWidth}
       trigger={
-        trigger ?? <ComboboxTrigger
+        // A custom trigger (e.g. an "Add substitute" link) turns into the search
+        // field while open: the search is always typed in the field itself.
+        trigger && !isOpen ? trigger : <ComboboxTrigger
           id={id}
           aria-label={ariaLabel}
           aria-haspopup="listbox"
@@ -85,6 +87,20 @@ export function SearchPicker({
           isInvalid={isInvalid}
           isDisabled={isDisabled}
           onClick={() => onOpenChange(!isOpen)}
+          style={trigger ? { width: minWidth } : undefined}
+          search={{
+            query,
+            onQueryChange,
+            placeholder: valueLabel || placeholder,
+            label: searchLabel,
+            onKeyDown: (e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                if (canCreate) onCreate!(query.trim());
+                else if (visible.length === 1) onPick(visible[0].value);
+              }
+            },
+          }}
         >
           <span className="pxl-autocomplete__value" data-placeholder={!valueLabel}>
             {valueLabel || placeholder}
@@ -93,24 +109,6 @@ export function SearchPicker({
         </ComboboxTrigger>
       }
     >
-      <div style={{ ...fill, padding: "0 var(--mp-spacing-3) var(--mp-spacing-2)" }}>
-        <Input
-          variant="search"
-          isFullWidth
-          autoFocus
-          aria-label={searchLabel}
-          value={query}
-          onChange={(e) => onQueryChange(e.target.value)}
-          onClear={() => onQueryChange("")}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              if (canCreate) onCreate!(query.trim());
-              else if (visible.length === 1) onPick(visible[0].value);
-            }
-          }}
-        />
-      </div>
       <div style={{ ...fill, maxHeight: "var(--mp-sizes-65)", overflowY: "auto" }}>
         {leading && !q && (
           <>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Checkbox, ComboboxTrigger, Input, Popover, Text } from "@/pixel";
+import { Checkbox, ComboboxTrigger, Popover, Text } from "@/pixel";
 import { ChevronDown } from "@/pixel/icons";
 
 export type ChecklistOption = { value: string; label: string; description?: string };
@@ -9,7 +9,7 @@ export type ChecklistOption = { value: string; label: string; description?: stri
 /**
  * A field that opens a searchable checklist (pick several at once): the
  * closed field is Autocomplete's own control (ComboboxTrigger), the menu a
- * Pixel Popover with a search Input and Checkbox rows. Used by the line-item
+ * Pixel Popover with Checkbox rows; the search is typed in the field itself. Used by the line-item
  * forms where one pick can fill several rows. `footer` adds e.g. a confirm
  * Button under the list.
  */
@@ -68,6 +68,7 @@ export function ChecklistPicker({
             aria-haspopup="listbox"
             isInvalid={isInvalid}
             onClick={() => setOpen(!isOpen)}
+            search={{ query: search, onQueryChange: setSearch, placeholder: label ?? placeholder, label: searchLabel }}
           >
             <span className="pxl-autocomplete__value" data-placeholder={!label}>
               {label ?? placeholder}
@@ -87,15 +88,6 @@ export function ChecklistPicker({
             alignSelf: "stretch",
           }}
         >
-          <Input
-            variant="search"
-            aria-label={searchLabel}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onClear={() => setSearch("")}
-            isFullWidth
-            autoFocus
-          />
           <div
             style={{
               display: "flex",

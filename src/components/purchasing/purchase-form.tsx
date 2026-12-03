@@ -39,6 +39,7 @@ import {
   toast,
   TableSelectLead,
 } from "@/pixel";
+import { SupplierAutocomplete } from "./supplier-autocomplete";
 import { ChevronDown, Trash2 } from "@/pixel/icons";
 import { cleanDecimal } from "@/components/shared/decimal";
 import { formatNum, parseDecimal, unitOptionsForItem } from "@/lib/units";
@@ -297,16 +298,7 @@ export function PurchaseForm({
             </FormControl>
 
             <FormControl label="Supplier">
-              <Autocomplete
-                aria-label="Supplier"
-                placeholder="Supplier"
-                value={supplierId}
-                onChange={setSupplierId}
-                isSearchable
-                isClearable
-                emptyText="No suppliers found"
-                options={suppliers.map((s) => ({ value: s.id, label: s.name }))}
-              />
+              <SupplierAutocomplete suppliers={suppliers} value={supplierId} onChange={setSupplierId} isClearable />
             </FormControl>
           </FormRow>
         </div>

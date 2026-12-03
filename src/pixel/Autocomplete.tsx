@@ -44,6 +44,14 @@ export interface AutocompleteProps {
   'aria-label'?: string;
   /** Id of the combobox element (so a FormControl's htmlFor can name it). */
   id?: string;
+  /**
+   * Add new on the fly (owner rule for master data): when the typed text
+   * matches no option exactly, the list ends with an "Add “…”" row that calls
+   * this and selects the value it returns. The caller adds the new option.
+   */
+  onCreate?: (text: string) => Promise<{ value: string } | { error: string }>;
+  /** Label of the create row. Default: Add “text”. */
+  createLabel?: (text: string) => string;
 }
 
 /**
@@ -83,7 +91,11 @@ export function Autocomplete({
   leftIcon,
   'aria-label': ariaLabel,
   id,
+  onCreate,
+  createLabel = (text) => `Add “${text}”`,
 }: AutocompleteProps) {
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [dropUp, setDropUp] = useState(false);
   const [query, setQuery] = useState('');
@@ -126,8 +138,31 @@ export function Autocomplete({
         )
       : options;
 
+  const typed = query.trim();
+  const canCreate =
+    !!onCreate && isSearchable && !!typed && !options.some((o) => o.label.toLowerCase() === typed.toLowerCase());
+  // The create row sits after the options, so it is the last highlight slot.
+  const createIndex = canCreate ? filtered.length : -1;
+  const rowCount = filtered.length + (canCreate ? 1 : 0);
+
+  async function create() {
+    if (!onCreate || !canCreate || creating) return;
+    setCreating(true);
+    setCreateError(null);
+    const res = await onCreate(typed);
+    setCreating(false);
+    if ('error' in res) {
+      setCreateError(res.error);
+      return;
+    }
+    onChange(res.value);
+    setIsOpen(false);
+    setQuery('');
+    requestAnimationFrame(() => valueRef.current?.focus());
+  }
+
   const activeOptionId =
-    isOpen && filtered.length > 0 && highlighted < filtered.length
+    isOpen && rowCount > 0 && highlighted < rowCount
       ? optionId(highlighted)
       : undefined;
 
@@ -195,6 +230,7 @@ export function Autocomplete({
   function close() {
     setIsOpen(false);
     setQuery('');
+    setCreateError(null);
   }
 
   function select(option: AutocompleteOption) {
@@ -207,12 +243,12 @@ export function Autocomplete({
   }
 
   function moveHighlight(direction: 1 | -1) {
-    if (filtered.length === 0) return;
+    if (rowCount === 0) return;
     setHighlighted((current) => {
       let next = current;
-      for (let i = 0; i < filtered.length; i += 1) {
-        next = (next + direction + filtered.length) % filtered.length;
-        if (!filtered[next].isDisabled) return next;
+      for (let i = 0; i < rowCount; i += 1) {
+        next = (next + direction + rowCount) % rowCount;
+        if (next === createIndex || !filtered[next].isDisabled) return next;
       }
       return current;
     });
@@ -244,10 +280,14 @@ export function Autocomplete({
         break;
       case 'End':
         e.preventDefault();
-        setHighlighted(filtered.length - 1);
+        setHighlighted(rowCount - 1);
         break;
       case 'Enter': {
         e.preventDefault();
+        if (highlighted === createIndex) {
+          void create();
+          break;
+        }
         const option = filtered[highlighted];
         if (option) select(option);
         break;
@@ -305,7 +345,10 @@ export function Autocomplete({
             aria-autocomplete="list"
             className="pxl-autocomplete__search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setCreateError(null);
+            }}
             placeholder={selected?.label ?? String(placeholder)}
             disabled={isDisabled}
           />
@@ -371,7 +414,7 @@ export function Autocomplete({
             data-drop={dropUp ? 'up' : 'down'}
             style={menuStyle}
           >
-            {filtered.length === 0 ? (
+            {filtered.length === 0 && !canCreate ? (
               <div className="pxl-autocomplete__empty">{emptyText}</div>
             ) : (
               filtered.map((option, index) => {
@@ -413,6 +456,25 @@ export function Autocomplete({
                   </Fragment>
                 );
               })
+            )}
+            {canCreate && (
+              <>
+                <button
+                  id={optionId(createIndex)}
+                  type="button"
+                  role="option"
+                  tabIndex={-1}
+                  aria-selected={false}
+                  className="pxl-autocomplete__option"
+                  disabled={creating}
+                  onMouseEnter={() => setHighlighted(createIndex)}
+                  onClick={() => void create()}
+                  style={highlighted === createIndex ? { background: 'var(--pxl-interactive-hover-bg)' } : undefined}
+                >
+                  {creating ? 'Adding…' : createLabel(typed)}
+                </button>
+                {createError && <div className="pxl-autocomplete__empty">{createError}</div>}
+              </>
             )}
           </div>,
           document.body,

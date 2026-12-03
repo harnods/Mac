@@ -3,8 +3,8 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "@/pixel";
+import { SupplierAutocomplete } from "./supplier-autocomplete";
 import {
-  Autocomplete,
   Banner,
   Button,
   ButtonGroup,
@@ -107,22 +107,14 @@ export function AddSupplierDialog({
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
               {serverError && <Banner variant="danger">{serverError}</Banner>}
               <FormControl label="Supplier" isInvalid={!!error} errorMessage={error}>
-                <Autocomplete
-                  placeholder="Supplier"
+                <SupplierAutocomplete
+                  suppliers={options}
                   value={supplierId}
                   onChange={(v) => {
                     setSupplierId(v);
                     setError(null);
                   }}
-                  isSearchable
-                  isFullWidth
                   isInvalid={!!error}
-                  emptyText={
-                    suppliers.length === 0
-                      ? "No suppliers yet. Add one in Purchasing > Suppliers."
-                      : "No suppliers found"
-                  }
-                  options={options.map((s) => ({ value: s.id, label: s.name }))}
                 />
               </FormControl>
               {allowPrimary && (

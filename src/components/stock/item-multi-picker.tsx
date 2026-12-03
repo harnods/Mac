@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Checkbox, ComboboxTrigger, Input, Popover, Text } from "@/pixel";
+import { Button, Checkbox, ComboboxTrigger, Popover, Text } from "@/pixel";
 import { ChevronDown } from "@/pixel/icons";
 
 export type PickerItem = { id: string; name: string; brand?: string | null; type?: string | null };
@@ -69,6 +69,7 @@ export function ItemMultiPicker({
           onClick={() => (open ? close() : openMenu())}
           title={selected ? [selected.name, selected.brand].filter(Boolean).join(" · ") : undefined}
           style={{ width: "var(--mp-sizes-56)", justifyContent: "space-between" }}
+          search={{ query, onQueryChange: setQuery, placeholder: selected?.name ?? "Select item", label: "Search items" }}
         >
           <span style={{ minWidth: 0, textAlign: "left", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {selected ? (
@@ -90,15 +91,6 @@ export function ItemMultiPicker({
           padding: "0 var(--mp-spacing-3)",
         }}
       >
-        <Input
-          variant="search"
-          aria-label="Search items"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onClear={() => setQuery("")}
-          autoFocus
-          isFullWidth
-        />
         <div
           style={{
             display: "flex",

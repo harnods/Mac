@@ -3,7 +3,6 @@
 import { useState, useTransition, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Autocomplete,
   Badge,
   Button,
   FormControl,
@@ -21,6 +20,7 @@ import {
   badgeColor,
   toast,
 } from "@/pixel";
+import { SupplierAutocomplete } from "./supplier-autocomplete";
 import { ChevronDown, ChevronRight } from "@/pixel/icons";
 import { cleanDecimal } from "@/components/shared/decimal";
 import { formatDate, formatId } from "@/lib/format";
@@ -292,16 +292,12 @@ function RequestItemRow({
       <TableCell>
         {canApprove ? (
           <div style={{ minWidth: "var(--mp-spacing-64)" }}>
-            <Autocomplete
+            <SupplierAutocomplete
               aria-label={`Supplier for ${itemName}`}
-              placeholder="Supplier"
+              suppliers={suppliers}
               value={item.supplier_id}
               onChange={(v) => save({ supplier_id: v }, "Supplier updated")}
-              isSearchable
               isClearable
-              isDisabled={pending}
-              emptyText="No suppliers found"
-              options={suppliers.map((s) => ({ value: s.id, label: s.name }))}
             />
           </div>
         ) : (

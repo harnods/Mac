@@ -1,6 +1,8 @@
 "use client";
 
-import { Autocomplete, Button, FormControl, Icon, Input, Tooltip } from "@/pixel";
+import { useState } from "react";
+import { Autocomplete, Button, FormControl, Icon, Input, Tooltip, toast } from "@/pixel";
+import { createPaymentMethod } from "@/app/actions/payment-methods";
 import { Trash2 } from "@/pixel/icons";
 import { cleanDecimal } from "@/components/shared/decimal";
 
@@ -26,6 +28,9 @@ export function SalesPaymentsField({
   methods: string[];
   error?: string | null;
 }) {
+  // Methods added here on the fly, until the page reloads the master list.
+  const [added, setAdded] = useState<string[]>([]);
+  const allMethods = [...methods, ...added.filter((m) => !methods.includes(m))];
   const update = (key: string, patch: Partial<PaymentLine>) =>
     onChange(payments.map((x) => (x.key === key ? { ...x, ...patch } : x)));
 
@@ -42,7 +47,15 @@ export function SalesPaymentsField({
                 onChange={(v) => update(p.key, { method: v ?? "" })}
                 isSearchable
                 emptyText="No payment methods found"
-                options={methods.map((m) => ({ value: m, label: m }))}
+                options={allMethods.map((m) => ({ value: m, label: m }))}
+                createLabel={(text) => `Add “${text}” as new payment method`}
+                onCreate={async (name) => {
+                  const res = await createPaymentMethod({ name });
+                  if (!res.ok) return { error: res.error };
+                  setAdded((prev) => [...prev, name]);
+                  toast.success(`Payment method “${name}” added`);
+                  return { value: name };
+                }}
               />
             </div>
             <Input

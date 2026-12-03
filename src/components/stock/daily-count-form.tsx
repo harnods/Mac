@@ -258,6 +258,7 @@ function TemplatePicker({
               setOpen((o) => !o);
             }}
             style={{ width: "var(--mp-sizes-56)", justifyContent: "space-between" }}
+            search={{ query, onQueryChange: setQuery, placeholder: "Load template", label: "Search templates" }}
           >
             <span style={{ color: "var(--mp-colors-text-placeholder)" }}>
               {templates.length === 0 ? "No templates yet" : "Load template"}
@@ -275,15 +276,6 @@ function TemplatePicker({
             padding: "0 var(--mp-spacing-3)",
           }}
         >
-          <Input
-            variant="search"
-            aria-label="Search templates"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onClear={() => setQuery("")}
-            autoFocus
-            isFullWidth
-          />
           {shown.length === 0 ? (
             <Text as="p" size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
               No templates found

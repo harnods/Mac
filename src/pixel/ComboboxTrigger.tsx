@@ -1,11 +1,28 @@
-import { type ButtonHTMLAttributes, type Ref } from 'react';
+import { type ButtonHTMLAttributes, type KeyboardEvent, type Ref } from 'react';
 import { cx } from './cx';
+import { X } from './icons';
+
+export interface ComboboxSearch {
+  query: string;
+  onQueryChange: (query: string) => void;
+  /** Shown in the empty search field: the current value, else the field's placeholder. */
+  placeholder?: string;
+  /** Accessible name of the search field. */
+  label?: string;
+  onKeyDown?: (e: KeyboardEvent<HTMLInputElement>) => void;
+}
 
 export interface ComboboxTriggerProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'disabled'> {
   isInvalid?: boolean;
   isDisabled?: boolean;
   ref?: Ref<HTMLButtonElement>;
+  /**
+   * Search in the field itself, like Autocomplete (owner rule: the search
+   * lives in the autocomplete, never inside the popover). While the menu is
+   * open (`aria-expanded`), the field turns into the search input.
+   */
+  search?: ComboboxSearch;
 }
 
 /**
@@ -20,9 +37,50 @@ export function ComboboxTrigger({
   className,
   children,
   type = 'button',
+  search,
+  style,
   ...rest
 }: ComboboxTriggerProps) {
   const open = rest['aria-expanded'] === true || rest['aria-expanded'] === 'true';
+
+  if (open && search) {
+    return (
+      <div
+        className={cx('pxl-autocomplete__control', className)}
+        data-open
+        data-invalid={isInvalid}
+        style={style}
+      >
+        <input
+          id={rest.id}
+          role="combobox"
+          aria-expanded
+          aria-autocomplete="list"
+          aria-label={search.label ?? rest['aria-label']}
+          className="pxl-autocomplete__search"
+          // The search takes focus as the menu opens.
+          autoFocus
+          value={search.query}
+          placeholder={search.placeholder}
+          onChange={(e) => search.onQueryChange(e.target.value)}
+          onKeyDown={search.onKeyDown}
+        />
+        <span className="pxl-autocomplete__icons">
+          <span
+            role="button"
+            tabIndex={-1}
+            className="pxl-autocomplete__clear"
+            aria-label="Reset search"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => search.onQueryChange('')}
+          >
+            <X size={16} aria-hidden="true" />
+          </span>
+        </span>
+      </div>
+    );
+  }
+
   return (
     <button
       type={type}
@@ -32,6 +90,7 @@ export function ComboboxTrigger({
       data-invalid={isInvalid}
       data-disabled={isDisabled}
       disabled={isDisabled}
+      style={style}
       {...rest}
     >
       {children}

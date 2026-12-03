@@ -3,7 +3,6 @@
 import { useState, useTransition } from "react";
 import {
   ComboboxTrigger,
-  Input,
   Popover,
   PopoverDivider,
   PopoverListItem,
@@ -18,7 +17,7 @@ type Option = { id: string; name: string };
 /**
  * A type-to-create picker for HR master data (department, job level, job
  * position). The closed field is the Pixel `ComboboxTrigger` (Autocomplete's
- * own control); the menu is a Pixel `Popover` with a search field, the
+ * own control, searched in place); the menu is a Pixel `Popover` with the
  * matching records and an "Add “…” as new …" row when nothing matches exactly.
  */
 export function MasterDataCombobox({
@@ -89,6 +88,21 @@ export function MasterDataCombobox({
               aria-label={entityLabel}
               isInvalid={isInvalid}
               onClick={() => (open ? close() : setOpen(true))}
+              search={{
+                query,
+                onQueryChange: setQuery,
+                placeholder: selected?.name ?? placeholder,
+                label: `Search ${noun}`,
+                onKeyDown: (e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (shown.length === 1 && exactMatch) {
+                      onChange(shown[0].id);
+                      close();
+                    } else handleCreate();
+                  }
+                },
+              }}
             >
               <span className="pxl-autocomplete__value" data-placeholder={!selected}>
                 {selected ? selected.name : placeholder}
@@ -100,26 +114,6 @@ export function MasterDataCombobox({
           </div>
         }
       >
-        <div style={{ width: "100%", padding: "0 var(--mp-spacing-3) var(--mp-spacing-2)" }}>
-          <Input
-            variant="search"
-            autoFocus
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onClear={() => setQuery("")}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                if (shown.length === 1 && exactMatch) {
-                  onChange(shown[0].id);
-                  close();
-                } else handleCreate();
-              }
-            }}
-            aria-label={`Search ${noun}`}
-            isFullWidth
-          />
-        </div>
         {trimmed && !exactMatch && (
           <PopoverListItem onClick={handleCreate} disabled={pending}>
             Add “{trimmed}” as new {noun}
