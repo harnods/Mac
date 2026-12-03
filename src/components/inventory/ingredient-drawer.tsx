@@ -175,8 +175,14 @@ export function IngredientDrawerTrigger({ itemId, itemName }: Props) {
                           alignItems: "center",
                           justifyContent: "space-between",
                           gap: "var(--mp-spacing-3)",
-                          padding: "6px 0",
-                          borderBottom: "var(--mp-border-widths-sm) solid var(--pxl-border-default)",
+                          // The first row: no top padding, so the title is 12px above its text.
+                          paddingTop: idx === 0 ? 0 : 6,
+                          paddingBottom: 6,
+                          // No line under the last one: the divider below would double it.
+                          borderBottom:
+                            idx < data.usedInRecipes.length - 1
+                              ? "var(--mp-border-widths-sm) solid var(--pxl-border-default)"
+                              : undefined,
                         }}
                       >
                         <Button variant="textLink" href={`/recipes/${r.id}`} onClick={close}>

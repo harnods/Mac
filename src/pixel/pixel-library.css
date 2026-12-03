@@ -6885,3 +6885,10 @@ section:has(.pxl-progressive[data-fill]) {
   padding-left: 0;
   padding-right: 0;
 }
+
+/* A section title (h2/h3) sits 12px above its content's TEXT (owner rule):
+   the first key/value row of a list drops its 6px top padding, so the row's
+   own padding isn't added to the 12px gap. */
+.pxl-content-list--horizontal:first-child {
+  padding-top: 0;
+}
