@@ -6627,6 +6627,10 @@ button.pxl-upload-list__name:hover {
 .pxl-datatable .pxl-datatable__row > .pxl-datatable__td.pxl-datatable__td--field-align {
   padding-top: calc(10px + (36px - 20px) / 2);
 }
+/* A one-line row holding a button is already centred (4px padding, middle). */
+.pxl-datatable .pxl-datatable__row:has(.pxl-btn):not(:has(.pxl-datatable__sub)) > .pxl-datatable__td.pxl-datatable__td--field-align {
+  padding-top: var(--mp-spacing-1);
+}
 
 /* Horizontally scrolling tables: a line on the side that is cut off. */
 .pxl-datatable-frame {
@@ -6808,4 +6812,19 @@ section:has(.pxl-progressive[data-fill]) {
   .pxl-row-hover-action {
     opacity: 1;
   }
+}
+
+/* A form with a StickyActionBar (new stock adjustment, new daily count): the
+   form takes at least the screen's height, so its actions sit at the bottom
+   of the screen even when the form is short, and stay pinned there while a
+   long form scrolls (owner, 2026-12-03). */
+.pxl-layout__stage:has(> .pxl-form > .pxl-sticky-actions) {
+  display: flex;
+  flex-direction: column;
+}
+.pxl-layout__stage:has(> .pxl-form > .pxl-sticky-actions) > .pxl-form {
+  flex: 1 0 auto;
+}
+.pxl-form > .pxl-sticky-actions {
+  margin-top: auto;
 }

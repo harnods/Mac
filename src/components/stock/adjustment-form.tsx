@@ -10,6 +10,7 @@ import {
   FormControl,
   FormLayout,
   FormSection,
+  StickyActionBar,
   Icon,
   Input,
   Radio,
@@ -225,9 +226,11 @@ export function AdjustmentForm({ items }: { items: Item[] }) {
               <TableHeaderCell aria-label="Reorder" />
               <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
               <TableHeaderCell>Item</TableHeaderCell>
+              {/* The qty field and its unit side by side, both narrow. */}
               <TableHeaderCell>Qty</TableHeaderCell>
-              <TableHeaderCell>Unit</TableHeaderCell>
               <TableHeaderCell align="right">New on hand</TableHeaderCell>
+              {/* Columns at their content width; the spacer takes the rest (packed). */}
+              <TableHeaderCell aria-hidden="true" style={{ width: "100%" }} />
               <TableHeaderCell aria-label="Remove" />
             </TableRow>
           </TableHead>
@@ -260,14 +263,17 @@ export function AdjustmentForm({ items }: { items: Item[] }) {
         {errors.items && <ErrorCaption>{errors.items}</ErrorCaption>}
       </FormSection>
 
-      <FormActions>
-        <Button type="button" variant="ghost" onClick={() => router.back()}>
-          Cancel
-        </Button>
-        <Button type="submit" isLoading={pending}>
-          Save
-        </Button>
-      </FormActions>
+      {/* Pinned to the bottom while the item list scrolls. */}
+      <StickyActionBar>
+        <FormActions>
+          <Button type="button" variant="ghost" onClick={() => router.back()}>
+            Cancel
+          </Button>
+          <Button type="submit" isLoading={pending}>
+            Save
+          </Button>
+        </FormActions>
+      </StickyActionBar>
     </FormLayout>
   );
 }
@@ -337,7 +343,7 @@ function AdjustmentRowField({
         ) : null}
       </TableCell>
 
-      <TableCell align="right" className="pxl-datatable__index">
+      <TableCell align="right" className="pxl-datatable__index pxl-datatable__td--field-align">
         <Muted>{index + 1}.</Muted>
       </TableCell>
 
@@ -352,35 +358,41 @@ function AdjustmentRowField({
       </TableCell>
 
       <TableCell>
-        <Input
-          aria-label={`Quantity ${index + 1}`}
-          inputMode="decimal"
-          autoComplete="off"
-          value={row.qty}
-          onChange={(e) => onQtyChange(cleanDecimal(e.target.value))}
-          isFullWidth
-        />
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+          {/* A number field: narrow, not a full text column. */}
+          <div style={{ width: 112, flexShrink: 0 }}>
+            <Input
+              aria-label={`Quantity ${index + 1}`}
+              inputMode="decimal"
+              autoComplete="off"
+              value={row.qty}
+              onChange={(e) => onQtyChange(cleanDecimal(e.target.value))}
+              isFullWidth
+            />
+          </div>
+          <div style={{ flexShrink: 0, width: "var(--mp-sizes-22)" }}>
+            <Select
+              aria-label={`Unit ${index + 1}`}
+              placeholder="Unit"
+              disabled={!selectedItem}
+              value={row.unit ?? ""}
+              onChange={(e) => onUnitChange(e.target.value)}
+              options={units.map((u) => ({ value: u, label: u }))}
+              isFullWidth
+            />
+          </div>
+        </div>
       </TableCell>
 
-      <TableCell>
-        <Select
-          aria-label={`Unit ${index + 1}`}
-          placeholder="Unit"
-          disabled={!selectedItem}
-          value={row.unit ?? ""}
-          onChange={(e) => onUnitChange(e.target.value)}
-          options={units.map((u) => ({ value: u, label: u }))}
-          isFullWidth
-        />
-      </TableCell>
-
-      <TableCell align="right" className="pxl-datatable__td--nowrap">
+      <TableCell align="right" className="pxl-datatable__td--nowrap pxl-datatable__td--field-align">
         {newOnHand != null && selectedItem ? (
           <ItemQty baseValue={newOnHand} unit={selectedItem.unit} conversions={selectedItem.item_unit_conversions} />
         ) : (
           "—"
         )}
       </TableCell>
+
+      <TableCell aria-hidden="true" />
 
       <TableCell>
         {onRemove ? (
