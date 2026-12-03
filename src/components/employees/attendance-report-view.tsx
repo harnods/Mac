@@ -201,13 +201,6 @@ export function AttendanceReportView({
         }
         right={
           <>
-            <Tooltip content="Export" placement="bottom">
-              <Button variant="ghost" iconOnly aria-label="Export" onClick={exportCsv}>
-                <Icon size="sm">
-                  <Download />
-                </Icon>
-              </Button>
-            </Tooltip>
             <Input
               variant="search"
               aria-label="Search crew"
@@ -217,6 +210,14 @@ export function AttendanceReportView({
               isClearable
               style={{ minWidth: 240, maxWidth: 320 }}
             />
+            {/* Buttons sit at the far right, after the search, in tertiary (owner rule). */}
+            <Tooltip content="Export" placement="bottom">
+              <Button variant="tertiary" iconOnly aria-label="Export" onClick={exportCsv}>
+                <Icon size="sm">
+                  <Download />
+                </Icon>
+              </Button>
+            </Tooltip>
           </>
         }
       />

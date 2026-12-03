@@ -211,7 +211,7 @@ function StockMovementsTable({
         label="Search movements"
         actions={
           showManualAdjust ? (
-            <Button variant="secondary" onClick={() => setAdjustOpen(true)}>
+            <Button variant="tertiary" onClick={() => setAdjustOpen(true)}>
               Manual stock in/out
             </Button>
           ) : undefined

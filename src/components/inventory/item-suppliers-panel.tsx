@@ -96,7 +96,7 @@ export function ItemSuppliersPanel({
         label="Search suppliers"
         actions={
           canEdit ? (
-            <Button variant="secondary" onClick={() => setAddOpen(true)}>
+            <Button variant="tertiary" onClick={() => setAddOpen(true)}>
               Add supplier
             </Button>
           ) : undefined

@@ -31,7 +31,6 @@ export function DetailTableToolbar({
         flexWrap: "wrap",
       }}
     >
-      {actions}
       <Input
         variant="search"
         value={query}
@@ -40,6 +39,8 @@ export function DetailTableToolbar({
         aria-label={label}
         style={{ minWidth: 240, maxWidth: 320 }}
       />
+      {/* Buttons sit at the far right, after the search (owner rule). */}
+      {actions}
     </div>
   );
 }

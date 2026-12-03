@@ -142,7 +142,7 @@ export function UnitConversionsPanel({
         label="Search conversions"
         actions={
           canEdit ? (
-            <Button variant="secondary" onClick={() => setOpen(true)}>
+            <Button variant="tertiary" onClick={() => setOpen(true)}>
               Add unit conversion
             </Button>
           ) : undefined
