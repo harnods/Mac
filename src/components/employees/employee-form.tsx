@@ -36,6 +36,7 @@ import {
   createEmploymentStatus,
 } from "@/app/actions/employees";
 import { createClient } from "@/lib/supabase/client";
+import { tenantUploadPath } from "@/lib/supabase/tenant-path";
 import { compressImage } from "@/lib/compress-image";
 import type { Department, JobPosition, EmploymentStatus, JobLevel, Employee, Allowance, EmployeeAllowance } from "@/lib/supabase/types";
 
@@ -161,7 +162,7 @@ export function EmployeeForm({
       // Center-cropped to a square, like the apply form: every avatar is a square crop shown round.
       const compressed = await compressImage(file, 512, 0.82, true);
       const supabase = createClient();
-      const path = `${employee?.id ?? crypto.randomUUID()}/${Date.now()}.jpg`;
+      const path = await tenantUploadPath(supabase, `${employee?.id ?? crypto.randomUUID()}/${Date.now()}.jpg`);
       const { error } = await supabase.storage
         .from("crew-photos")
         .upload(path, compressed, { upsert: true, contentType: "image/jpeg" });

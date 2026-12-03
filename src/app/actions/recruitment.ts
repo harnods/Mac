@@ -1,19 +1,13 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { createClient as createServiceClient } from "@supabase/supabase-js";
+import { tenantAdmin } from "@/lib/tenant";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
 import { createEmployee } from "@/app/actions/employees";
 import { HIRING_STAGES, type HiringStage } from "@/lib/recruitment";
 
 export type ActionResult<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
-
-function service() {
-  return createServiceClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-}
 
 export type Candidate = {
   id: string;
@@ -385,7 +379,7 @@ export async function deleteCandidate(candidateId: string): Promise<ActionResult
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
   if (!can(profile, P.EMPLOYEES_DELETE)) return { ok: false, error: "No permission" };
-  const db = service();
+  const db = await tenantAdmin();
   const { data: c } = await db.from("candidates").select("resume_path,photo_url").eq("id", candidateId).maybeSingle();
   if (c?.resume_path) await db.storage.from("resumes").remove([c.resume_path as string]);
   if (c?.photo_url) {
@@ -402,7 +396,7 @@ export async function getResumeSignedUrl(candidateId: string): Promise<ActionRes
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
   if (!can(profile, P.EMPLOYEES_READ)) return { ok: false, error: "No permission" };
-  const db = service();
+  const db = await tenantAdmin();
   const { data: c } = await db.from("candidates").select("resume_path").eq("id", candidateId).maybeSingle();
   const path = (c?.resume_path as string | null) ?? null;
   if (!path) return { ok: false, error: "Kandidat ini belum melampirkan resume." };
@@ -438,7 +432,7 @@ export async function setCandidateStage(candidateId: string, stage: HiringStage,
     // doesn't fill up the server, then clear the reference.
     const resumePath = (prev?.resume_path as string | null) ?? null;
     if (resumePath) {
-      await service().storage.from("resumes").remove([resumePath]);
+      await (await tenantAdmin()).storage.from("resumes").remove([resumePath]);
       patch.resume_path = null;
     }
   }

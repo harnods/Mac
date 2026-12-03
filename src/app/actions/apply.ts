@@ -1,24 +1,26 @@
 "use server";
 
-import { createClient as createServiceClient } from "@supabase/supabase-js";
+import { rawServiceClient } from "@/lib/supabase/tenant";
+import { getSoleTenantId, getTenant, tenantAdminFor } from "@/lib/tenant";
+import { hasModule } from "@/lib/modules";
 import {
   mintTicket, ticketOk, PHOTO_BUCKET, PHOTO_EXTS, RESUME_BUCKET, type PhotoExt,
 } from "@/lib/apply/upload-ticket";
 
 export type ApplyResult = { ok: true } | { ok: false; error: string };
 
-function service() {
-  return createServiceClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-}
+// This page is public: there is no signed-in user to take the tenant from.
+// Listing positions needs the tenant up front (only known on a single-tenant
+// deployment for now); an application takes it from the position applied for.
 
 export type OpenPosition = { id: string; title: string };
 
 /** Job positions open for application — excludes CEO and any position whose
  *  apply toggle is off (accepting_applications = false) in the admin index. */
 export async function getOpenPositions(): Promise<OpenPosition[]> {
-  const db = service();
+  const tenantId = await getSoleTenantId();
+  if (!tenantId || !(await recruitmentOn(tenantId))) return [];
+  const db = tenantAdminFor(tenantId);
   const { data } = await db
     .from("job_positions")
     .select("id,name")
@@ -103,16 +105,26 @@ function parseApplication(form: FormData): { ok: true; data: Application } | { o
 }
 
 /** The position has to exist AND still be accepting applications before we hand
- *  out upload slots or insert — guards against a crafted id for a closed position. */
-async function positionExists(db: ReturnType<typeof service>, positionId: string) {
-  const { data } = await db
+ *  out upload slots or insert — guards against a crafted id for a closed position.
+ *  Returns the tenant the position (and so the application) belongs to. */
+async function positionTenant(positionId: string): Promise<string | null> {
+  const { data } = await rawServiceClient()
     .from("job_positions")
-    .select("id")
+    .select("tenant_id")
     .eq("id", positionId)
     .eq("accepting_applications", true)
     .maybeSingle();
-  return Boolean(data);
+  const tenantId = (data?.tenant_id as string | undefined) ?? null;
+  return tenantId && (await recruitmentOn(tenantId)) ? tenantId : null;
 }
+
+/** Applications are only taken for tenants with the Recruitment module on. */
+async function recruitmentOn(tenantId: string): Promise<boolean> {
+  return hasModule((await getTenant(tenantId))?.modules, "recruitment");
+}
+
+/** Folder an application's files go in: <tenant>/<position>/. */
+const uploadFolder = (tenantId: string, positionId: string) => `${tenantId}/${positionId}/`;
 
 /** Slots the browser uploads straight into, skipping the server entirely. */
 export type UploadSlots =
@@ -130,10 +142,11 @@ export async function createUploadSlots(form: FormData, photoExt: PhotoExt): Pro
   if (!PHOTO_EXTS.includes(photoExt)) return { ok: false, error: "Format foto tidak didukung." };
   const { positionId } = parsed.data;
 
-  const db = service();
-  if (!(await positionExists(db, positionId))) return { ok: false, error: "Posisi tidak ditemukan." };
+  const tenantId = await positionTenant(positionId);
+  if (!tenantId) return { ok: false, error: "Posisi tidak ditemukan." };
+  const db = tenantAdminFor(tenantId);
 
-  const base = `${positionId}/${crypto.randomUUID()}`;
+  const base = `${uploadFolder(tenantId, positionId)}${crypto.randomUUID()}`;
   const resumePath = `${base}.pdf`;
   const photoPath = `${base}.${photoExt}`;
   const [resume, photo] = await Promise.all([
@@ -156,7 +169,7 @@ export async function createUploadSlots(form: FormData, photoExt: PhotoExt): Pro
  *  doesn't leave orphans in the buckets. */
 export async function discardUploadSlots(resumePath: string, photoPath: string, ticket: string): Promise<void> {
   if (!ticketOk(resumePath, photoPath, ticket)) return;
-  const db = service();
+  const db = rawServiceClient(); // storage only; the ticket proves we minted these paths
   await Promise.all([
     db.storage.from(RESUME_BUCKET).remove([resumePath]),
     db.storage.from(PHOTO_BUCKET).remove([photoPath]),
@@ -180,10 +193,11 @@ export async function submitApplication(form: FormData): Promise<ApplyResult> {
   // we only check the paths are ours and belong to the position applied for.
   const stale = { ok: false, error: "Sesi unggah kedaluwarsa. Muat ulang halaman lalu kirim lagi." } as const;
   if (!resumePath || !photoPath || !ticketOk(resumePath, photoPath, ticket)) return stale;
-  if (!resumePath.startsWith(`${app.positionId}/`) || !photoPath.startsWith(`${app.positionId}/`)) return stale;
-
-  const db = service();
-  if (!(await positionExists(db, app.positionId))) return { ok: false, error: "Posisi tidak ditemukan." };
+  const tenantId = await positionTenant(app.positionId);
+  if (!tenantId) return { ok: false, error: "Posisi tidak ditemukan." };
+  const folder = uploadFolder(tenantId, app.positionId);
+  if (!resumePath.startsWith(folder) || !photoPath.startsWith(folder)) return stale;
+  const db = tenantAdminFor(tenantId);
 
   const [resumeUploaded, photoUploaded] = await Promise.all([
     db.storage.from(RESUME_BUCKET).exists(resumePath),

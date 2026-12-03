@@ -2,18 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
+import { getTenant, tenantAdminFor } from "@/lib/tenant";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const DEFAULT_PASSWORD = "crew-2026";
-
-function serviceClient() {
-  return createServiceClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-}
 
 async function emailTaken(admin: SupabaseClient, email: string): Promise<boolean> {
   const { data } = await admin.from("profiles").select("id").eq("email", email).maybeSingle();
@@ -22,7 +16,7 @@ async function emailTaken(admin: SupabaseClient, email: string): Promise<boolean
 
 /**
  * Provision login accounts for every active crew without one:
- * email = <firstname>-crew@machimoto.local, password = crew-2026, role = crew,
+ * email = <firstname>-crew@<tenant slug>.local, password = crew-2026, role = crew,
  * forced password change on first login. Resigned/deleted crew are skipped.
  */
 export async function generateCrewLogins(): Promise<
@@ -33,7 +27,11 @@ export async function generateCrewLogins(): Promise<
   if (!can(profile, P.EMPLOYEES_ACCESS)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
-  const admin = serviceClient();
+  const tenant = await getTenant(profile.tenant_id);
+  if (!tenant) return { ok: false, error: "No tenant" };
+  const admin = tenantAdminFor(tenant.id);
+  // Login emails are unique across every tenant, so the domain carries the slug.
+  const domain = `${tenant.slug}.local`;
 
   const { data: crew } = await supabase
     .from("employees")
@@ -49,10 +47,10 @@ export async function generateCrewLogins(): Promise<
     if (c.user_id || c.termination_date) { skipped++; continue; } // already has login, or resigned
 
     const first = (c.name ?? "").trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9]/g, "") || "crew";
-    let email = `${first}-crew@machimoto.local`;
+    let email = `${first}-crew@${domain}`;
     let n = 1;
     while (used.has(email) || (await emailTaken(admin, email))) {
-      email = `${first}${n}-crew@machimoto.local`;
+      email = `${first}${n}-crew@${domain}`;
       n++;
     }
     used.add(email);

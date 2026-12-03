@@ -177,7 +177,7 @@ export async function runPayroll(anchorYear: number, anchorMonth: number): Promi
     .from("payroll_runs")
     .upsert(
       { anchor_year: anchorYear, anchor_month: anchorMonth, period_start: period.start, period_end: period.end, payday, status: "draft", created_by: profile.id, updated_at: new Date().toISOString() },
-      { onConflict: "anchor_year,anchor_month" },
+      { onConflict: "tenant_id,anchor_year,anchor_month" },
     )
     .select("id")
     .single();

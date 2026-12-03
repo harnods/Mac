@@ -7,8 +7,9 @@
     "build": "next build",
     "start": "next start -p 3006",
     "lint": "eslint",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "test": "vitest run --exclude tests/tenant-isolation.test.ts",
+    "test:watch": "vitest",
+    "test:tenants": "vitest run tests/tenant-isolation.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.3.0",

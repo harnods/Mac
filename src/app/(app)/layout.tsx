@@ -9,9 +9,8 @@ import { ViewAsBanner } from "@/components/view-as-banner";
 import { PerfBadge } from "@/components/perf-badge";
 import { PixelShell } from "@/components/shell/pixel-shell";
 import { getBusinessBrand } from "@/app/actions/business-settings";
-
-// Admin-side hosts where crew must be bounced to the crew app.
-const ADMIN_HOSTS = ["admin.machimoto.cafe", "machimoto.cafe", "www.machimoto.cafe"];
+import { crewAppUrl } from "@/lib/hosts";
+import { isPlatformAdmin } from "@/lib/platform";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const profile = await getCurrentProfile();
@@ -22,7 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!profile.access_backoffice) {
     if (profile.access_crew) {
       const host = ((await headers()).get("host") ?? "").toLowerCase();
-      redirect(ADMIN_HOSTS.includes(host) ? "https://me.machimoto.cafe" : "/me");
+      redirect(crewAppUrl(host));
     }
     return <NoAccessScreen />;
   }
@@ -48,7 +47,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     }
   }
 
-  const brand = await getBusinessBrand();
+  const [brand, platformAdmin] = await Promise.all([getBusinessBrand(), isPlatformAdmin()]);
 
   return (
     <>
@@ -56,6 +55,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         logoUrl={brand.logoUrl}
         businessName={brand.name}
         canHr={canHr}
+        modules={profile.modules}
+        isPlatformAdmin={platformAdmin}
         permissions={profile.permissions}
         pendingOvertime={pendingOvertime}
         banner={profile.viewingAsRole ? <ViewAsBanner role={profile.viewingAsRole} /> : undefined}

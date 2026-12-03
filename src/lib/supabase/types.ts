@@ -5,6 +5,7 @@ export type CategoryType = 'ingredient' | 'supply' | 'product';
 
 export type Profile = {
   id: string;
+  tenant_id: string;
   email: string;
   full_name: string | null;
   /** Set when access was revoked: the user is kept (history names them) but can't sign in. */

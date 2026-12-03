@@ -3,7 +3,7 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { createClient as createServiceClient } from "@supabase/supabase-js";
+import { tenantAdmin } from "@/lib/tenant";
 import { getCurrentProfile } from "@/lib/auth";
 import { findRevokedByEmail, reactivateLogin, revokeLogin } from "@/lib/user-access";
 import { can, P, ALL_PERMISSION_KEYS, isSuperRole, DEFAULT_CREW_PASSWORD, withImpliedView } from "@/lib/permissions";
@@ -11,12 +11,9 @@ import { crewHasLeft, type CrewTenure } from "@/lib/crew-access";
 
 type ActionResult = { ok: true } | { ok: false; error: string };
 
+// Service role, pinned to the signed-in user's tenant (it bypasses RLS).
 function serviceClient() {
-  return createServiceClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } },
-  );
+  return tenantAdmin();
 }
 
 export type RoleWithPermissions = {
@@ -160,7 +157,7 @@ export async function renameRole(
   if (error) return { ok: false, error: error.message };
 
   // Move the users holding it; put the old name back if that fails.
-  const { error: usersError } = await serviceClient().from("profiles").update({ role: name }).eq("role", role.name);
+  const { error: usersError } = await (await serviceClient()).from("profiles").update({ role: name }).eq("role", role.name);
   if (usersError) {
     await supabase.from("roles").update({ name: role.name }).eq("id", id);
     return { ok: false, error: usersError.message };
@@ -238,15 +235,6 @@ export async function getUsersWithRoles(): Promise<UserWithRole[]> {
     for (const a of (activity ?? []) as { user_id: string; last_active: string | null }[]) {
       lastActive[a.user_id] = a.last_active;
     }
-  } else {
-    // Function not deployed yet (e.g. production before the migration): fall
-    // back to the last password sign-in.
-    try {
-      const { data: list } = await serviceClient().auth.admin.listUsers({ page: 1, perPage: 1000 });
-      for (const u of list?.users ?? []) lastActive[u.id] = u.last_sign_in_at ?? null;
-    } catch {
-      // No service role either: leave it empty.
-    }
   }
 
   return profiles.map((p) => {
@@ -285,7 +273,7 @@ export async function createUser(
   const { data: roleRow } = await supabase.from("roles").select("name").eq("name", role).maybeSingle();
   if (!roleRow) return { ok: false, error: "Role not found", field: "role" };
 
-  const admin = serviceClient();
+  const admin = (await serviceClient());
   // A revoked user with this email gets their login back (same person, same history).
   const revoked = await findRevokedByEmail(admin, email);
   if (revoked) {
@@ -345,7 +333,7 @@ export async function resetUserPassword(
   if (target.is_owner)
     return { ok: false, error: "Cannot reset the account owner's password" };
 
-  const admin = serviceClient();
+  const admin = (await serviceClient());
   const { error } = await admin.auth.admin.updateUserById(userId, {
     password: DEFAULT_CREW_PASSWORD,
   });
@@ -403,11 +391,7 @@ export async function revokeUserAccess(userId: string): Promise<ActionResult> {
   // recorded; deleting them used to clear it everywhere (lib/user-access).
   await supabase.from("employees").update({ user_id: null, updated_by: profile.id }).eq("user_id", userId);
 
-  const admin = createServiceClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } },
-  );
+  const admin = await serviceClient();
   const { error } = await revokeLogin(admin, userId);
   if (error) return { ok: false, error };
 

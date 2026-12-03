@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
-import { createClient as createServiceClient } from "@supabase/supabase-js";
+import { tenantAdmin } from "@/lib/tenant";
 import { getCurrentProfile } from "@/lib/auth";
 import { clientIp, isIpAllowed } from "@/lib/ip";
 import { payrollPeriod, currentPeriodAnchor } from "@/lib/payroll";
@@ -22,10 +22,9 @@ export type LateInfo = {
 };
 export type ClockInResult = { ok: true; late: LateInfo | null } | { ok: false; error: string };
 
+// Service role, pinned to the signed-in user's tenant (it bypasses RLS).
 function serviceClient() {
-  return createServiceClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
+  return tenantAdmin();
 }
 
 function jakartaDate() {
@@ -342,7 +341,7 @@ export async function clockIn(geo?: PunchGeo): Promise<ClockInResult> {
   if (open) return { ok: false, error: "You're already clocked in." };
 
   const clockInT = jakartaTime();
-  const { error } = await serviceClient().from("attendance").insert({
+  const { error } = await (await serviceClient()).from("attendance").insert({
     employee_id: empId,
     work_date: today,
     shift_id: shiftId,
@@ -399,7 +398,7 @@ export async function clockOut(geo?: PunchGeo): Promise<ActionResult> {
     breaks.push({ start: open.break_start, end: now });
   }
 
-  const { error } = await serviceClient()
+  const { error } = await (await serviceClient())
     .from("attendance")
     .update({ clock_out: now, clock_out_ip: guard.ip, clock_out_lat: guard.lat, clock_out_lng: guard.lng, break_minutes: breakMin, break_start: null, breaks, updated_by: profile.id, updated_at: new Date().toISOString() })
     .eq("id", open.id);
@@ -420,7 +419,7 @@ export async function breakStart(): Promise<ActionResult> {
   if (!open) return { ok: false, error: "You haven't clocked in." };
   if (open.break_start) return { ok: false, error: "You're already on break." };
 
-  const { error } = await serviceClient()
+  const { error } = await (await serviceClient())
     .from("attendance")
     .update({ break_start: jakartaTime(), updated_by: profile.id, updated_at: new Date().toISOString() })
     .eq("id", open.id);
@@ -444,7 +443,7 @@ export async function breakEnd(): Promise<ActionResult> {
   const breakMin = (open.break_minutes ?? 0) + Math.max(0, toMin(now) - toMin(open.break_start));
   const breaks = (Array.isArray(open.breaks) ? open.breaks : []) as { start: string; end: string }[];
   breaks.push({ start: open.break_start, end: now });
-  const { error } = await serviceClient()
+  const { error } = await (await serviceClient())
     .from("attendance")
     .update({ break_minutes: breakMin, break_start: null, breaks, updated_by: profile.id, updated_at: new Date().toISOString() })
     .eq("id", open.id);
@@ -499,7 +498,7 @@ async function applyOvertimeTransition(empId: string, profileId: string) {
   // Only OT that began before the shift start and has now reached it.
   if (!(toMin(open.clock_in) < toMin(start) && toMin(now) >= toMin(start))) return;
 
-  const svc = serviceClient();
+  const svc = (await serviceClient());
   let breakMin = open.break_minutes ?? 0;
   const breaks = (Array.isArray(open.breaks) ? open.breaks : []) as { start: string; end: string }[];
   if (open.break_start) {
@@ -590,7 +589,7 @@ export async function clockInOvertime(reason: string, geo?: PunchGeo, opts?: { a
       breakMin += Math.max(0, toMin(now) - toMin(openShift.break_start));
       breaks.push({ start: openShift.break_start, end: now });
     }
-    const { error: coErr } = await serviceClient()
+    const { error: coErr } = await (await serviceClient())
       .from("attendance")
       .update({ clock_out: now, break_minutes: breakMin, break_start: null, breaks, updated_by: profile.id, updated_at: new Date().toISOString() })
       .eq("id", openShift.id);
@@ -599,7 +598,7 @@ export async function clockInOvertime(reason: string, geo?: PunchGeo, opts?: { a
 
   if (await openOvertimeRecord(empId)) return { ok: false, error: "Kamu sudah clock in overtime." };
 
-  const { error } = await serviceClient().from("overtime_requests").insert({
+  const { error } = await (await serviceClient()).from("overtime_requests").insert({
     employee_id: empId,
     work_date: today,
     clock_in: now,
@@ -634,7 +633,7 @@ export async function clockOutOvertime(reason: string, geo?: PunchGeo): Promise<
     breaks.push({ start: open.break_start, end: now });
   }
 
-  const { error } = await serviceClient()
+  const { error } = await (await serviceClient())
     .from("overtime_requests")
     .update({
       clock_out: now,
@@ -663,7 +662,7 @@ export async function overtimeBreakStart(): Promise<ActionResult> {
   if (!open) return { ok: false, error: "Kamu belum clock in overtime." };
   if (open.break_start) return { ok: false, error: "Kamu sudah break." };
 
-  const { error } = await serviceClient()
+  const { error } = await (await serviceClient())
     .from("overtime_requests")
     .update({ break_start: jakartaTime(), updated_at: new Date().toISOString() })
     .eq("id", open.id);
@@ -687,7 +686,7 @@ export async function overtimeBreakEnd(): Promise<ActionResult> {
   const breakMin = (open.break_minutes ?? 0) + Math.max(0, toMin(now) - toMin(open.break_start));
   const breaks = (Array.isArray(open.breaks) ? open.breaks : []) as { start: string; end: string }[];
   breaks.push({ start: open.break_start, end: now });
-  const { error } = await serviceClient()
+  const { error } = await (await serviceClient())
     .from("overtime_requests")
     .update({ break_minutes: breakMin, break_start: null, breaks, updated_at: new Date().toISOString() })
     .eq("id", open.id);
@@ -748,7 +747,7 @@ export type CrewDayShift = {
 export async function getAllSchedule(date: string): Promise<CrewDayShift[]> {
   const profile = await getCurrentProfile();
   if (!profile) return [];
-  const db = serviceClient();
+  const db = (await serviceClient());
 
 
   const crewQuery = db
@@ -789,7 +788,7 @@ export async function changeMyPassword(newPassword: string): Promise<ActionResul
   const { error } = await supabase.auth.updateUser({ password: newPassword });
   if (error) return { ok: false, error: error.message };
 
-  await serviceClient().from("profiles").update({ must_change_password: false }).eq("id", profile.id);
+  await (await serviceClient()).from("profiles").update({ must_change_password: false }).eq("id", profile.id);
   return { ok: true };
 }
 

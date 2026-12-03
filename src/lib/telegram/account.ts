@@ -25,7 +25,7 @@ export async function linkedAccount(telegramUserId: number): Promise<LinkedAccou
   if (!acct) return { error: LINK_HELP };
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, role, full_name, email, is_owner")
+    .select("id, role, full_name, email, is_owner, tenant_id")
     .eq("id", acct.profile_id)
     .maybeSingle();
   if (!profile) return { error: "Akun Machitori kamu tidak ditemukan." };
@@ -34,6 +34,6 @@ export async function linkedAccount(telegramUserId: number): Promise<LinkedAccou
     name: (profile.full_name as string | null) || String(profile.email ?? "").split("@")[0] || "Karyawan",
     role: profile.role as string,
     isOwner: !!profile.is_owner,
-    permissions: await permissionsForRole(profile.role as string),
+    permissions: await permissionsForRole(profile.tenant_id as string, profile.role as string),
   };
 }

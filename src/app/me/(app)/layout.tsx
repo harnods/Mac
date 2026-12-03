@@ -6,11 +6,9 @@ import { getMyIdentity } from "@/app/actions/crew-self";
 import { Avatar, Text } from "@/pixel";
 import { CrewNav } from "@/components/crew/crew-nav";
 import { NoAccessScreen } from "@/components/no-access-screen";
+import { adminAppUrl } from "@/lib/hosts";
 
 export const dynamic = "force-dynamic";
-
-// Crew-app hosts where a back-office-only user should be bounced to the office.
-const CREW_HOSTS = ["me.machimoto.cafe"];
 
 /* Mobile-first frame: a phone-width column centred on a subtle ground. */
 const ground: CSSProperties = {
@@ -36,7 +34,7 @@ export default async function MeLayout({ children }: { children: ReactNode }) {
   if (!profile.access_crew) {
     if (profile.access_backoffice) {
       const host = ((await headers()).get("host") ?? "").toLowerCase();
-      redirect(CREW_HOSTS.includes(host) ? "https://admin.machimoto.cafe" : "/");
+      redirect(adminAppUrl(host));
     }
     return <NoAccessScreen />;
   }

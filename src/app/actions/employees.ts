@@ -3,7 +3,8 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { createClient as createServiceClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { tenantAdmin } from "@/lib/tenant";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
 import { randomBytes } from "crypto";
@@ -19,12 +20,9 @@ function genPassword() {
   return randomBytes(12).toString("base64url");
 }
 
+// Service role, pinned to the signed-in user's tenant (it bypasses RLS).
 function serviceClient() {
-  return createServiceClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } },
-  );
+  return tenantAdmin();
 }
 
 // ─── Schemas ─────────────────────────────────────────────────────────────────
@@ -156,7 +154,7 @@ export async function setCrewLogin(employeeId: string, emailRaw: unknown): Promi
     .maybeSingle();
   if (!emp) return { ok: false, error: "Crew not found" };
 
-  const res = await provisionCrewLogin(supabase, serviceClient(), emp as { id: string; name: string; user_id: string | null }, email, profile.id);
+  const res = await provisionCrewLogin(supabase, (await serviceClient()), emp as { id: string; name: string; user_id: string | null }, email, profile.id);
   if (!res.ok) return res;
   revalidatePath("/hr", "layout");
   return { ok: true };
@@ -179,7 +177,7 @@ export async function createEmployee(input: unknown): Promise<ActionResult> {
   // Every crew is a user (lib/crew-access): a new crew comes with a login.
   if (!loginEmail) return { ok: false, error: "You must fill in login email" };
   {
-    const { data: existing } = await serviceClient().from("profiles").select("id").eq("email", loginEmail).maybeSingle();
+    const { data: existing } = await (await serviceClient()).from("profiles").select("id").eq("email", loginEmail).maybeSingle();
     if (existing) return { ok: false, error: "That login email is already in use." };
   }
 
@@ -215,7 +213,7 @@ export async function createEmployee(input: unknown): Promise<ActionResult> {
   if (error) return { ok: false, error: error.message };
 
   if (loginEmail) {
-    const res = await provisionCrewLogin(supabase, serviceClient(), { id: data.id, name: d.name, user_id: null }, loginEmail, profile.id);
+    const res = await provisionCrewLogin(supabase, (await serviceClient()), { id: data.id, name: d.name, user_id: null }, loginEmail, profile.id);
     if (!res.ok) return { ok: false, error: `Crew created, but login setup failed: ${res.error}` };
   }
 
@@ -817,7 +815,7 @@ export async function grantEmployeeAccess(
   if (!email?.trim()) return { ok: false, error: "Email is required to grant access" };
 
   const supabase = await createClient();
-  const admin = serviceClient();
+  const admin = (await serviceClient());
   const password = genPassword();
 
   // Check the employee exists and has no user yet
@@ -886,7 +884,7 @@ export async function revokeEmployeeAccess(employeeId: string): Promise<ActionRe
   if (!can(profile, P.EMPLOYEES_ACCESS)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
-  const admin = serviceClient();
+  const admin = (await serviceClient());
 
   const { data: emp } = await supabase
     .from("employees")

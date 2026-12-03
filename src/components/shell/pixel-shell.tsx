@@ -17,7 +17,7 @@ import {
   type SidebarNavItem,
 } from "@/pixel";
 import type { SidebarNavSection } from "@/pixel/patterns/SidebarNavLevel2";
-import { MENU, HR_MENU, ORDERS_MENU, filterMenu, type MenuNode } from "./nav-menu";
+import { MENU, HR_MENU, ORDERS_MENU, PLATFORM_MENU, filterMenu, type MenuNode } from "./nav-menu";
 import { OrderShiftSidebar } from "@/components/orders/order-shift-sidebar";
 import { APPS, APP_ICON, type AppKey } from "./apps";
 
@@ -41,6 +41,7 @@ const MENU_ICON = "url(/pixel-icons/text-editor-align-justify.svg)";
 function appFor(pathname: string): AppKey {
   if (pathname.startsWith("/orders")) return "orders";
   if (pathname.startsWith("/hr")) return "hr";
+  if (pathname.startsWith("/platform")) return "platform";
   return "store";
 }
 
@@ -134,6 +135,8 @@ function useMediaQuery(query: string) {
 
 export function PixelShell({
   canHr,
+  modules,
+  isPlatformAdmin = false,
   permissions,
   pendingOvertime,
   userSlot,
@@ -143,6 +146,10 @@ export function PixelShell({
   children,
 }: {
   canHr: boolean;
+  /** Modules the tenant has on (lib/modules). */
+  modules: string[];
+  /** Shows the Platform app (every tenant, module switches). */
+  isPlatformAdmin?: boolean;
   permissions: string[];
   pendingOvertime: number;
   userSlot: ReactNode;
@@ -155,9 +162,13 @@ export function PixelShell({
   const pathname = usePathname();
   const router = useRouter();
   const app = appFor(pathname);
-  const apps = APPS.filter((a) => !a.hidden && (a.key !== "hr" || canHr));
-  const raw = app === "orders" ? ORDERS_MENU : app === "hr" ? HR_MENU : MENU;
-  const menu = filterMenu(raw, permissions);
+  const apps = APPS.filter(
+    (a) =>
+      !a.hidden &&
+      (a.key === "platform" ? isPlatformAdmin : a.key === "hr" ? canHr : modules.includes(a.key)),
+  );
+  const raw = app === "orders" ? ORDERS_MENU : app === "hr" ? HR_MENU : app === "platform" ? PLATFORM_MENU : MENU;
+  const menu = filterMenu(raw, permissions, modules);
   const current = activeHref(pathname, menu);
   const activeNode = menu.find((n) => current !== undefined && leaves(n).includes(current));
   const panelHiddenByWidth = useMediaQuery(PANEL_HIDDEN_QUERY);

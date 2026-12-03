@@ -1,17 +1,19 @@
 import { P, type PermissionKey } from "@/lib/permissions";
+import { hasModule, type ModuleKey } from "@/lib/modules";
 
 /*
  * The back-office menus (Orders, Store, HR) the Pixel shell renders. `icon` is
  * a Pixel icon base name: public/pixel-icons/{icon}-{outline|fill}.svg.
- * Leaves with `perm` are hidden from roles without that permission.
+ * Leaves with `perm` are hidden from roles without that permission; items with
+ * `module` are hidden from tenants that don't have that module on.
  */
 
 /** `also`: other routes that belong to this item (e.g. a sibling tab's route). */
-type Leaf = { label: string; href: string; perm?: PermissionKey; also?: string[] };
+type Leaf = { label: string; href: string; perm?: PermissionKey; module?: ModuleKey; also?: string[] };
 type Heading = { heading: string };
 type Child = Leaf | "divider" | Heading;
 export type MenuNode =
-  | { label: string; icon: string; href: string; perm?: PermissionKey; children?: undefined }
+  | { label: string; icon: string; href: string; perm?: PermissionKey; module?: ModuleKey; children?: undefined }
   | { label: string; icon: string; href?: undefined; children: Child[] };
 
 export const MENU: MenuNode[] = [
@@ -38,7 +40,7 @@ export const MENU: MenuNode[] = [
       { label: "Purchase requests", href: "/purchasing/requests" },
       { label: "Purchases", href: "/purchasing/purchases" },
       { label: "Suppliers", href: "/purchasing/suppliers" },
-      { label: "Telegram", href: "/purchasing/telegram", perm: P.PURCHASING_PURCHASE },
+      { label: "Telegram", href: "/purchasing/telegram", perm: P.PURCHASING_PURCHASE, module: "telegram" },
     ],
   },
   { label: "Sales", icon: "sales", href: "/sales" },
@@ -57,8 +59,8 @@ export const MENU: MenuNode[] = [
       { label: "General", href: "/settings/general" },
       "divider",
       { label: "Payment methods", href: "/settings/payment-methods", perm: P.SALES_READ },
-      { label: "Tables & QR", href: "/settings/tables" },
-      { label: "Loyalty points", href: "/settings/loyalty" },
+      { label: "Tables & QR", href: "/settings/tables", module: "orders" },
+      { label: "Loyalty points", href: "/settings/loyalty", module: "orders" },
       "divider",
       { label: "Ingredients categories", href: "/settings/categories/ingredients", perm: P.CATEGORIES_READ },
       { label: "Asset categories", href: "/settings/categories/supplies", perm: P.CATEGORIES_READ },
@@ -77,7 +79,7 @@ export const HR_MENU: MenuNode[] = [
   { label: "Overtime", icon: "time", href: "/hr/overtime" },
   { label: "Time off", icon: "calendar", href: "/hr/time-off" },
   { label: "Payroll", icon: "wallet", href: "/hr/payroll" },
-  { label: "Recruitment", icon: "id-card", href: "/hr/recruitment" },
+  { label: "Recruitment", icon: "id-card", href: "/hr/recruitment", module: "recruitment" },
   {
     label: "Reports",
     icon: "reports",
@@ -133,19 +135,29 @@ function cleanChildren(children: Child[]): Child[] {
   return out;
 }
 
-/** Hide leaves the role can't read; drop groups left with no visible leaf. */
-export function filterMenu(menu: MenuNode[], permissions: string[]): MenuNode[] {
+/** The platform console: only for the operator of the installation. */
+export const PLATFORM_MENU: MenuNode[] = [
+  { label: "Tenants", icon: "globe", href: "/platform/tenants" },
+  { label: "Users", icon: "profile", href: "/platform/users" },
+];
+
+/**
+ * Hide leaves the role can't read or the tenant doesn't have; drop groups left
+ * with no visible leaf.
+ */
+export function filterMenu(menu: MenuNode[], permissions: string[], modules: readonly string[]): MenuNode[] {
+  const on = (m?: ModuleKey) => !m || hasModule(modules, m);
   const result: MenuNode[] = [];
   for (const node of menu) {
     if (node.children) {
       const kids = node.children.filter((c) =>
-        c === "divider" || "heading" in c ? true : allowedLeaf(c.perm, permissions),
+        c === "divider" || "heading" in c ? true : on(c.module) && allowedLeaf(c.perm, permissions),
       );
       const cleaned = cleanChildren(kids);
       if (cleaned.some((c) => c !== "divider" && !("heading" in c))) {
         result.push({ ...node, children: cleaned });
       }
-    } else if (allowedLeaf(node.perm, permissions)) {
+    } else if (on(node.module) && allowedLeaf(node.perm, permissions)) {
       result.push(node);
     }
   }

@@ -80,7 +80,7 @@ export async function updatePayrollSettings(input: unknown): Promise<ActionResul
     .from("payroll_settings_versions")
     .upsert(
       { ...parsed.data, cutoff_end_day: cutoffEndDay(parsed.data.cutoff_start_day), created_by: profile.id },
-      { onConflict: "effective_date" },
+      { onConflict: "tenant_id,effective_date" },
     );
 
   if (error) return { ok: false, error: error.message };

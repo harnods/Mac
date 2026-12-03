@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { createServiceClient } from "@/lib/supabase/service";
+import { getTenantId, tenantAdminFor } from "@/lib/tenant";
 import { getCurrentProfile } from "@/lib/auth";
 
 export type BusinessSettings = {
@@ -44,10 +44,13 @@ export async function getBusinessSettings(): Promise<BusinessSettings> {
 /**
  * The name and logo shown in the header and on the login page. Read with the
  * service client because the login page has no session yet; both are public.
+ * A shared login page (multi-tenant, nobody signed in) has no tenant, so no brand.
  */
 export async function getBusinessBrand(): Promise<{ name: string; logoUrl: string | null }> {
   try {
-    const { data } = await createServiceClient()
+    const tenantId = await getTenantId();
+    if (!tenantId) return { name: "", logoUrl: null };
+    const { data } = await tenantAdminFor(tenantId)
       .from("business_settings")
       .select("name, logo_url")
       .eq("id", 1)

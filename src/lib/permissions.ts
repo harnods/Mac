@@ -251,9 +251,11 @@ export const HR_BLOCKED_EMAILS = ["ian@machimoto.local"];
 
 /** Whether a profile may access the HR module. */
 export function canAccessHr(
-  profile: { email: string; is_owner: boolean; permissions: string[] } | null | undefined,
+  profile: { email: string; is_owner: boolean; permissions: string[]; modules?: string[] } | null | undefined,
 ): boolean {
   if (!profile) return false;
+  // The tenant must have the HR app at all.
+  if (profile.modules && !profile.modules.includes("hr")) return false; // see lib/modules
   if (HR_BLOCKED_EMAILS.includes(profile.email)) return false;
   return !!profile.is_owner || can(profile, P.EMPLOYEES_READ) || can(profile, P.EMPLOYEES_CREATE);
 }

@@ -103,7 +103,7 @@ export async function createItemUnitConversion(input: unknown): Promise<ActionRe
 
   const { error: unitError } = await supabase
     .from("units")
-    .upsert({ code: from_unit, is_system: false }, { onConflict: "code", ignoreDuplicates: true });
+    .upsert({ code: from_unit, is_system: false }, { onConflict: "tenant_id,code", ignoreDuplicates: true });
 
   if (unitError) return { ok: false, error: unitError.message };
 
@@ -171,7 +171,7 @@ async function syncPurchaseUnitConversion(
     await supabase.from("item_unit_conversions").delete().eq("item_id", itemId).eq("from_unit", prevPurchaseUnit);
   }
   if (purchaseUnit && purchaseUnitQty && purchaseUnitQty > 0 && purchaseUnit !== baseUnit) {
-    await supabase.from("units").upsert({ code: purchaseUnit, is_system: false }, { onConflict: "code", ignoreDuplicates: true });
+    await supabase.from("units").upsert({ code: purchaseUnit, is_system: false }, { onConflict: "tenant_id,code", ignoreDuplicates: true });
     await supabase.from("item_unit_conversions").upsert(
       { item_id: itemId, from_unit: purchaseUnit, factor: purchaseUnitQty, to_unit: baseUnit, updated_by: profileId },
       { onConflict: "item_id,from_unit" },

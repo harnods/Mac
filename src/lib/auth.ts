@@ -15,26 +15,30 @@ export type ProfileWithPermissions = Profile & {
   crewLeft?: boolean;
   /** Non-null when a Super admin is previewing the app as another role. */
   viewingAsRole?: string | null;
+  /** Apps the user's tenant can use (see components/shell/apps.ts). */
+  modules: string[];
 };
 
 // Cookie holding the role a Super admin is currently previewing the app as.
 export const VIEW_AS_COOKIE = "view_as_role";
 
-// Permissions are a pure function of the role (see get_my_permissions SQL:
-// profiles.role -> roles.name -> role_permissions). Cache per role in the Next
+// Permissions are a pure function of the tenant's role (see get_my_permissions
+// SQL: profiles.role -> roles.name -> role_permissions; a role name exists once
+// per tenant). Cache per tenant + role in the Next
 // Data Cache (shared across all users/requests) so we don't run the RPC on
 // every navigation. A short TTL means a role's permission changes propagate
 // within ~60s automatically — acceptable for a rarely-edited admin setting.
 // Uses the cookie-less admin client because unstable_cache forbids cookies().
 const getPermissionsForRole = unstable_cache(
-  async (role: string): Promise<string[]> => {
+  async (tenantId: string, role: string): Promise<string[]> => {
     // The admin role always has every permission, regardless of DB rows.
     if (isSuperRole(role)) return [...ALL_PERMISSION_KEYS];
     const admin = createAdminClient();
     const { data } = await admin
       .from("role_permissions")
-      .select("permission_key, roles!inner(name)")
-      .eq("roles.name", role);
+      .select("permission_key, roles!inner(name, tenant_id)")
+      .eq("roles.name", role)
+      .eq("roles.tenant_id", tenantId);
     return ((data ?? []) as { permission_key: string }[]).map((r) => r.permission_key);
   },
   ["role-permissions"],
@@ -45,8 +49,8 @@ const getPermissionsForRole = unstable_cache(
  * Permissions for a role, for callers without a web session (e.g. the Telegram
  * bot, which resolves the Telegram user → profile → role itself).
  */
-export async function permissionsForRole(role: string): Promise<string[]> {
-  return getPermissionsForRole(role);
+export async function permissionsForRole(tenantId: string, role: string): Promise<string[]> {
+  return getPermissionsForRole(tenantId, role);
 }
 
 // The signed-in user's real profile, ignoring any "view as" preview.
@@ -62,13 +66,14 @@ export const getRealProfile = cache(async (): Promise<ProfileWithPermissions | n
 
   const { data: profileData } = await supabase
     .from("profiles")
-    .select("*")
+    .select("*, tenant:tenants(modules)")
     .eq("id", userId)
     .maybeSingle();
   if (!profileData) return null;
 
-  const profile = profileData as Profile;
-  const permissions = await getPermissionsForRole(profile.role);
+  const { tenant, ...profileRow } = profileData as Profile & { tenant: { modules: string[] } | null };
+  const profile = { ...(profileRow as Profile), modules: tenant?.modules ?? [] };
+  const permissions = await getPermissionsForRole(profile.tenant_id, profile.role);
 
   const [{ data: crew }, { data: roleRow }] = await Promise.all([
     supabase
@@ -100,7 +105,8 @@ export const getRealProfile = cache(async (): Promise<ProfileWithPermissions | n
     ...profile,
     permissions,
     access_backoffice: profile.is_owner || isSuperRole(profile.role) || !!roleRow?.access_backoffice,
-    access_crew: !!crew,
+    // The crew app is part of the HR app.
+    access_crew: !!crew && profile.modules.includes("hr"),
   };
 });
 
@@ -114,7 +120,7 @@ export const getCurrentProfile = cache(async (): Promise<ProfileWithPermissions 
   if (isSuperRole(real.role)) {
     const viewAs = (await cookies()).get(VIEW_AS_COOKIE)?.value;
     if (viewAs && !isSuperRole(viewAs)) {
-      const permissions = await getPermissionsForRole(viewAs);
+      const permissions = await getPermissionsForRole(real.tenant_id, viewAs);
       return {
         ...real,
         role: viewAs,

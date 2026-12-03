@@ -103,7 +103,7 @@ export async function createCustomerOrder(raw: unknown): Promise<CreateOrderResu
     phoneNorm = normalisePhone(phone);
     const { data: customer, error: custError } = await supabase
       .from("customers")
-      .upsert({ phone: phoneNorm, name: name || null }, { onConflict: "phone" })
+      .upsert({ phone: phoneNorm, name: name || null }, { onConflict: "tenant_id,phone" })
       .select("id")
       .single();
     if (custError) return { ok: false, error: custError.message };

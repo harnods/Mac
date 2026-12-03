@@ -1,12 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isCrewHost as hostIsCrew } from "@/lib/hosts";
 
 export async function updateSession(request: NextRequest) {
   const url = request.nextUrl;
   const { pathname } = url;
   const host = (request.headers.get("host") ?? "").toLowerCase();
-  // Crew subdomain (me.machimoto.cafe) serves the /me/* app; every other host
-  // (admin.machimoto.cafe, *.vercel.app, apex) serves the back-office.
-  const isCrewHost = host.startsWith("me.");
+  // Crew subdomain (me.machimoto.cafe, crew.superp.app) serves the /me/* app;
+  // every other host (admin.*, *.vercel.app, apex) serves the back-office.
+  const isCrewHost = hostIsCrew(host);
   // Public take-away storefront (order.machimoto.cafe) → /takeaway/*.
   // (Dine-in lives at /order/* on the myorder host and is left untouched.)
   const isOrderHost = host.startsWith("order.");

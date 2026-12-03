@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Dropzone, FormControl, Text, Upload } from "@/pixel";
 import { createClient } from "@/lib/supabase/client";
+import { tenantUploadPath } from "@/lib/supabase/tenant-path";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -66,7 +67,14 @@ export function ItemPhotoField({
     setBusy(true);
     const supabase = createClient();
     const ext = file.name.split(".").pop() || "jpg";
-    const path = `${folder}/${Date.now()}.${ext}`;
+    let path: string;
+    try {
+      path = await tenantUploadPath(supabase, `${folder}/${Date.now()}.${ext}`);
+    } catch (err) {
+      setBusy(false);
+      setError(err instanceof Error ? err.message : "Could not upload the image");
+      return;
+    }
     const { error: uploadError } = await supabase.storage
       .from("product-images")
       .upload(path, file, { upsert: true });

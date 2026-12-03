@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { createServiceClient } from "@/lib/supabase/service";
+import { tenantAdmin } from "@/lib/tenant";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
 
@@ -100,7 +100,7 @@ export async function createStationQuick(raw: unknown): Promise<{ ok: true; id: 
 
   // The permission is checked above; the insert itself bypasses the
   // Settings-only RLS policy.
-  const admin = createServiceClient();
+  const admin = await tenantAdmin();
   const { data, error } = await admin
     .from("stations")
     .insert({ name: parsed.data.name, updated_by: profile.id })
