@@ -6791,3 +6791,15 @@ section:has(.pxl-progressive[data-fill]) {
 .pxl-reaction-pick:hover {
   background: var(--pxl-interactive-hover-bg);
 }
+
+/* A one-line textarea that grows with its text (Enter for new lines): a table
+   cell note. 36px like an input, up to 160px, then it scrolls. */
+.pxl-textarea.pxl-textarea--grow {
+  min-height: 36px;
+  height: auto;
+  max-height: 160px;
+  field-sizing: content;
+  resize: none;
+  padding-top: 7px;
+  padding-bottom: 7px;
+}

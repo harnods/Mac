@@ -7,6 +7,7 @@ import {
   Banner,
   Button,
   ButtonGroup,
+  StickyActionBar,
   Input,
   Select,
   Table,
@@ -344,13 +345,21 @@ export function CountWorkspace({ count, items, canEdit, viewOnly = false, summar
         commentCount={commentCount}
         toolbar={
           readOnly ? undefined : (
-            <Input
-              variant="search"
-              aria-label="Search items"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              onClear={() => setQ("")}
-            />
+            // Search, then the button at the far right in tertiary (owner rule).
+            <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-3)" }}>
+              <Input
+                variant="search"
+                aria-label="Search items"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                onClear={() => setQ("")}
+              />
+              {hasActions && (
+                <Button type="button" variant="tertiary" onClick={() => setAddOpen(true)}>
+                  Add items
+                </Button>
+              )}
+            </div>
           )
         }
       >
@@ -361,8 +370,7 @@ export function CountWorkspace({ count, items, canEdit, viewOnly = false, summar
             No matching items.
           </Text>
         ) : (
-          <div>
-            {progressive(
+          progressive(
 <Table>
               <TableHead>
                 <TableRow>
@@ -448,6 +456,8 @@ export function CountWorkspace({ count, items, canEdit, viewOnly = false, summar
                             disabled={!canInput}
                             maxLength={300}
                             rows={1}
+                            // One line; grows as lines are added (owner).
+                            className="pxl-textarea--grow"
                             isFullWidth
                           />
                         </div>
@@ -457,27 +467,25 @@ export function CountWorkspace({ count, items, canEdit, viewOnly = false, summar
                 })}
               </TableBody>
             </Table>,
-            )}
-          </div>
+          )
         )}
       </ItemsCommentsSection>
 
       {(!readOnly || canStart) && (
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "var(--mp-spacing-2)" }}>
+        // Pinned to the bottom of the screen (like the daily count).
+        <StickyActionBar>
           {showMissing && missingCount && (
             <ErrorCaption>You must enter the counted qty for every item before finishing</ErrorCaption>
           )}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", alignSelf: "stretch", gap: "var(--mp-spacing-3)" }}>
+            <div>
+              {!readOnly && (
+                <Button type="button" variant="ghost" onClick={() => window.print()}>
+                  Print stock cards
+                </Button>
+              )}
+            </div>
           <ButtonGroup>
-            {!readOnly && (
-              <Button type="button" variant="secondary" onClick={() => window.print()}>
-                Print stock cards
-              </Button>
-            )}
-            {hasActions && (
-              <Button type="button" variant="secondary" onClick={() => setAddOpen(true)}>
-                Add items
-              </Button>
-            )}
             {canInput && (
               <Button type="button" variant="secondary" onClick={handleSave} isLoading={pending}>
                 Save draft
@@ -494,7 +502,8 @@ export function CountWorkspace({ count, items, canEdit, viewOnly = false, summar
               </Button>
             )}
           </ButtonGroup>
-        </div>
+          </div>
+        </StickyActionBar>
       )}
 
       {hasActions && (
