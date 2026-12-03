@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, useProgressiveRows } from "@/pixel";
-import { Qty } from "@/components/shared/qty";
+import { formatNum } from "@/lib/units";
 import { ItemsCommentsSection } from "@/components/shared/items-comments-section";
 import { ITEM_TYPE_LABEL, SubLine } from "@/components/stock/stock-ui";
 
@@ -41,6 +41,8 @@ export function AdjustmentItems({
               <TableHeaderCell style={{ minWidth: 320 }}>Item</TableHeaderCell>
               {/* The direction is known: Qty in / Qty out, no sign on the number. */}
               <TableHeaderCell align="right">{direction === "in" ? "Qty in" : "Qty out"}</TableHeaderCell>
+              {/* The unit in its own column (owner). */}
+              <TableHeaderCell>Unit</TableHeaderCell>
               {hasNotes && <TableHeaderCell>Note</TableHeaderCell>}
             </TableRow>
           </TableHead>
@@ -53,8 +55,9 @@ export function AdjustmentItems({
                   {line.item && <SubLine>{ITEM_TYPE_LABEL[line.item.type] ?? line.item.type}</SubLine>}
                 </TableCell>
                 <TableCell align="right" className="pxl-datatable__td--nowrap">
-                  <Qty value={Number(line.qty)} unit={line.unit} />
+                  {formatNum(Number(line.qty))}
                 </TableCell>
+                <TableCell className="pxl-datatable__td--nowrap">{line.unit}</TableCell>
                 {hasNotes && <TableCell>{line.note || "—"}</TableCell>}
               </TableRow>
             ))}

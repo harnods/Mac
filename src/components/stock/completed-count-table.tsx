@@ -30,7 +30,7 @@ import {
   useProgressiveRows,
 } from "@/pixel";
 import { Pencil } from "@/pixel/icons";
-import { Qty } from "@/components/shared/qty";
+import { formatNum } from "@/lib/units";
 import { ITEM_TYPE_LABEL, Muted, SignedText, SubLine } from "@/components/stock/stock-ui";
 import { updateCountItemNote } from "@/app/actions/stock";
 
@@ -183,6 +183,8 @@ export function CompletedCountTable({ items, canEdit }: { items: CompletedCountI
               <TableRow>
                 <TableHeaderCell>Item</TableHeaderCell>
                 <TableHeaderCell>Category</TableHeaderCell>
+                {/* Numbers and their unit apart (owner): one unit per row. */}
+                <TableHeaderCell>Unit</TableHeaderCell>
                 <TableHeaderCell align="right">System qty</TableHeaderCell>
                 <TableHeaderCell align="right">Counted qty</TableHeaderCell>
                 <TableHeaderCell align="right">Variance</TableHeaderCell>
@@ -201,18 +203,19 @@ export function CompletedCountTable({ items, canEdit }: { items: CompletedCountI
                       {row.item?.brand && <SubLine>{row.item.brand}</SubLine>}
                     </TableCell>
                     <TableCell>{ITEM_TYPE_LABEL[row.item?.type ?? ""] ?? "—"}</TableCell>
+                    <TableCell className="pxl-datatable__td--nowrap">{row.unit}</TableCell>
                     <TableCell align="right" className="pxl-datatable__td--nowrap">
-                      <Qty value={row.qty_system} unit={row.unit} />
+                      {formatNum(row.qty_system)}
                     </TableCell>
                     <TableCell align="right" className="pxl-datatable__td--nowrap">
-                      {counted != null ? <Qty value={counted} unit={row.unit} /> : <Muted>—</Muted>}
+                      {counted != null ? formatNum(counted) : <Muted>—</Muted>}
                     </TableCell>
                     <TableCell align="right" className="pxl-datatable__td--nowrap">
                       {variance == null ? (
                         <Muted>—</Muted>
                       ) : (
                         <SignedText value={variance}>
-                          <Qty value={variance} unit={row.unit} />
+                          {formatNum(variance)}
                         </SignedText>
                       )}
                     </TableCell>
