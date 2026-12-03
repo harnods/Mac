@@ -1,0 +1,32 @@
+[
+  {
+    "file": "categories-units-stations-01-product-categories.png",
+    "path": "/settings/categories/products",
+    "description": "The Product categories page with a few categories (Coffee, Non coffee, Pastry) plus the default Uncategorized row, the Name and Items columns, the search field and the New category button.",
+    "highlight": "New category"
+  },
+  {
+    "file": "categories-units-stations-02-new-category.png",
+    "path": "/settings/categories/products",
+    "description": "Click New category and wait for the New category dialog. Type Pastry in the Name field. The Cancel and Save buttons must be visible.",
+    "highlight": "Name"
+  },
+  {
+    "file": "categories-units-stations-03-units.png",
+    "path": "/settings/units",
+    "description": "The Units page with the system units (including g, kg, ml and l) and at least one custom unit (bag), showing the Code, Type and Conversion columns and the New unit button.",
+    "highlight": "New unit"
+  },
+  {
+    "file": "categories-units-stations-04-unit-conversion.png",
+    "path": "/inventory/ingredients",
+    "description": "Click the ingredient Espresso beans to open its page, click the Unit conversions tab, then click Add unit conversion. In the dialog choose bag as Conversion unit, type 1.000 in Quantity and choose g in Unit, so the line '1 bag = 1.000 g' shows.",
+    "highlight": "Conversion unit"
+  },
+  {
+    "file": "categories-units-stations-05-stations.png",
+    "path": "/settings/stations",
+    "description": "The Stations page listing Bar and Kitchen with the Name and Items columns, the search field and the New station button.",
+    "highlight": "New station"
+  }
+]

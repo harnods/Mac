@@ -408,7 +408,7 @@ export function ShiftsManager({
           </ModalHeader>
           <ModalBody>
             <Text>
-              Crew won&rsquo;t see this shift when clocking in on me.machimoto. Existing attendance already using it stays
+              Crew won&rsquo;t see this shift when clocking in on the crew app. Existing attendance already using it stays
               unchanged, and you can reactivate it anytime.
             </Text>
           </ModalBody>

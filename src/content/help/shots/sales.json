@@ -1,0 +1,20 @@
+[
+  {
+    "file": "sales-01-list.png",
+    "path": "/sales",
+    "description": "The Sales list with several entries showing the Number, Date, Products sold, Qty sold, Net sales and Recorded by columns, the search field and the New sales entry button.",
+    "highlight": "New sales entry"
+  },
+  {
+    "file": "sales-02-form.png",
+    "path": "/sales/new",
+    "description": "The New sales entry form. Type 'Morning' in Shift, open the Product field in row 1 and tick 'Kopi Susu Aren' and 'Croissant Butter', close the picker, then type a qty for each row. The Details, Products sold and Sales summary sections (Gross sales, Total discount, Service charge (5%), Tax (PB1 10%), Net sales) must be visible.",
+    "highlight": "Net sales"
+  },
+  {
+    "file": "sales-03-payment-split.png",
+    "path": "/sales/new",
+    "description": "Same form, scrolled to the Payment section. With 10 'Kopi Susu Aren' entered so net sales is Rp288.750, pick 'Cash' with amount 100.000 in the first row, click 'Add payment method', then pick 'QRIS' with amount 188.750. Net sales in the Sales summary and both payment rows must be visible.",
+    "highlight": "Add payment method"
+  }
+]

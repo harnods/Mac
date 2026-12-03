@@ -1,0 +1,997 @@
+/* ── Help Center (/help-center, /help-center/<slug>) ─────────────────────────
+   Ported from Mekari Envoy's public Help Center (ai-gateway-fe
+   src/pages/HelpCenterPage.css) so both read the same. Loaded only by the
+   help-center route.
+
+   The source app defines a few short aliases this app does not have; they are
+   declared here, scoped to the help pages, pointing at Pixel tokens. */
+.help-page {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --text-body-sm: var(--pxl-type-body-size);
+  --text-body-md: var(--pxl-type-body-size);
+  --text-body-lg: var(--pxl-type-h3-size);
+  --text-heading-sm: var(--pxl-type-h3-size);
+  --text-heading-lg: var(--pxl-type-h1-size);
+  --text-primary: var(--mp-colors-text-default);
+  --text-secondary: var(--mp-colors-text-secondary);
+  --text-tertiary: var(--mp-colors-icon-default);
+  --weight-regular: 400;
+  --weight-semibold: 600;
+  --warning-fg: var(--mp-colors-text-warning);
+  --warning-border: var(--mp-colors-icon-warning);
+  --warning-bg: var(--mp-colors-background-warning);
+  --info-fg: var(--mp-colors-text-link);
+  --info-border: var(--mp-colors-icon-information);
+  --info-bg: var(--mp-colors-background-information);
+  --radius-xs: 4px;
+  --radius-lg: var(--pxl-radius-md);
+  --bg-panel: var(--mp-colors-background-stage);
+  --border-color: var(--mp-colors-border-default);
+  --pxl-border-default: var(--mp-colors-border-default);
+  --accent: var(--mp-colors-text-link);
+  --dur-base: 150ms;
+  --ease-out: ease-out;
+}
+
+/* ── Public Help Center (/help, /help/:slug) ────────────────────────────────
+   Loaded with the lazy HelpCenterPage chunk, never with the shell, so it
+   costs signed-in users nothing and stays out of the stylesheet budget.
+
+   Like .legal-page, this <main> is a direct child of `#root` (a flex row) under
+   a `body` with `overflow: hidden`, so it has to take the width itself
+   (`flex: 1; min-width: 0`) and be its own scroll container
+   (`height: 100%; overflow-y: auto`). See the long note on .legal-page in
+   index.css for what broke without each of those. */
+.help-page {
+  min-width: 0;
+  height: 100dvh;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  /* White base, not the app's off-white --bg-primary: long-form reading. */
+  background: var(--mp-colors-background-neutral);
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .help-page {
+    scroll-behavior: auto;
+  }
+}
+
+.help-page__header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--mp-colors-background-neutral);
+  border-bottom: 1px solid var(--pxl-border-default);
+}
+
+.help-page__header-inner,
+.help-page__inner,
+.help-page__footer-inner {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding-left: var(--space-5);
+  padding-right: var(--space-5);
+}
+
+.help-page__header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 56px;
+}
+
+.help-page__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-body-lg);
+  line-height: 24px;
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  text-decoration: none;
+  min-width: 0;
+}
+
+/* The lockup's wordmark is black; dark mode swaps in the white copy, the same
+   way the sign-in card does (.auth-card__logo--dark). */
+.help-page__logo {
+  display: block;
+  height: 24px;
+  width: auto;
+}
+
+.help-page__logo--dark {
+  display: none;
+}
+
+html[data-color-mode='dark'] .help-page__logo--light {
+  display: none;
+}
+
+html[data-color-mode='dark'] .help-page__logo--dark {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-color-mode='light']) .help-page__logo--light {
+    display: none;
+  }
+
+  html:not([data-color-mode='light']) .help-page__logo--dark {
+    display: block;
+  }
+}
+
+.help-page__brand-suffix {
+  font-weight: var(--weight-regular);
+  color: var(--text-secondary);
+}
+
+.help-page__footer a {
+  font-size: var(--text-body-sm);
+  line-height: 20px;
+  color: var(--mp-colors-text-link);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.help-page__footer a:hover {
+  text-decoration: underline;
+}
+
+/* The brand lockup is the header's home link, not a text link: no underline. */
+.help-page__brand:hover {
+  text-decoration: none;
+}
+
+.help-page__inner {
+  flex: 1;
+  padding-top: var(--space-8);
+  padding-bottom: var(--space-16);
+}
+
+.help-page__footer {
+  border-top: 1px solid var(--pxl-border-default);
+  padding: var(--space-5) 0;
+  font-size: var(--text-body-sm);
+  line-height: 20px;
+  color: var(--text-secondary);
+}
+
+.help-page__footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.help-page__footer-links {
+  display: flex;
+  gap: var(--space-4);
+}
+
+/* ── Hub ── */
+.help-hero {
+  max-width: 720px;
+  margin: 0 auto var(--space-10);
+  text-align: center;
+}
+
+.help-hero__title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-heading-lg);
+  line-height: 36px;
+  font-weight: var(--weight-semibold);
+}
+
+.help-hero__subtitle {
+  margin: 0 0 var(--space-6);
+  font-size: var(--text-body-lg);
+  color: var(--text-secondary);
+  line-height: 24px;
+}
+
+.help-hero__search {
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.help-section {
+  margin-bottom: var(--space-10);
+}
+
+.help-section__title {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-heading-sm);
+  line-height: 24px;
+  font-weight: var(--weight-semibold);
+}
+
+.help-section__meta {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-body-sm);
+  line-height: 20px;
+  color: var(--text-secondary);
+}
+
+/* .skills-cell is a <button>-styled block there; here it is a link, so it
+   needs the link reset and a stacked layout for the two lines. */
+.help-cell {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Same mask technique and size as the rail icon (.pxl-nav1__icon). */
+.help-icon {
+  flex-shrink: 0;
+  width: var(--mp-sizes-5);
+  height: var(--mp-sizes-5);
+  background-color: var(--mp-colors-icon-default);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+/* A topic is a cell of the same hairline grid, but holds several links, so it
+   is not itself clickable. */
+.help-topic {
+  min-width: 0;
+  padding: var(--space-4);
+  border-right: 1px solid var(--pxl-border-default);
+  border-bottom: 1px solid var(--pxl-border-default);
+}
+
+.help-topic__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-body-lg);
+  line-height: 24px;
+  font-weight: var(--weight-semibold);
+}
+
+.help-topic__description {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-body-sm);
+  line-height: 20px;
+  color: var(--text-secondary);
+}
+
+.help-topic__links {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-body-sm);
+  line-height: 20px;
+}
+
+.help-topic__links a,
+.help-support a,
+.help-breadcrumb a,
+.help-empty__action {
+  color: var(--mp-colors-text-link);
+  text-decoration: none;
+}
+
+.help-topic__links a:hover,
+.help-support a:hover,
+.help-breadcrumb a:hover,
+.help-empty__action:hover {
+  text-decoration: underline;
+}
+
+.help-support {
+  padding: var(--space-5);
+  border-radius: var(--pxl-radius-lg);
+  background: var(--mp-colors-background-neutral-subtle);
+}
+
+.help-support__title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-body-lg);
+  line-height: 24px;
+  font-weight: var(--weight-semibold);
+}
+
+.help-support__caption {
+  margin: 0;
+  font-size: var(--text-body-sm);
+  line-height: 20px;
+  color: var(--text-secondary);
+}
+
+/* Empty search / unknown article: icon + title + caption (+ action). */
+.help-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 480px;
+  margin: var(--space-8) auto var(--space-10);
+  text-align: center;
+}
+
+.help-empty__icon {
+  width: 40px;
+  height: 40px;
+  color: var(--text-tertiary);
+}
+
+.help-empty__title {
+  margin: 0;
+  font-size: var(--text-body-lg);
+  line-height: 24px;
+  font-weight: var(--weight-semibold);
+}
+
+.help-empty__caption {
+  margin: 0;
+  font-size: var(--text-body-sm);
+  line-height: 20px;
+  color: var(--text-secondary);
+}
+
+/* ── Article ── */
+.help-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-bottom: var(--space-5);
+  font-size: var(--text-body-sm);
+  line-height: 20px;
+  color: var(--text-secondary);
+}
+
+.help-page__lang {
+  flex-shrink: 0;
+}
+
+/* Article: the category nav runs down the left edge of the page, full height
+   under the header (like Notion's help center); the article and its "On this
+   page" column sit in the remaining width. */
+.help-page--wide .help-page__header-inner,
+.help-page--wide .help-page__footer-inner {
+  max-width: none;
+}
+
+.help-article {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+  align-items: start;
+}
+
+/* Sticks under the 56px header + its 1px border and scrolls on its own. */
+.help-sidebar {
+  position: sticky;
+  top: 57px;
+  height: calc(100vh - 57px);
+  overflow-y: auto;
+  border-right: 1px solid var(--pxl-border-default);
+}
+
+/* The level-2 nav is sized for the app shell (188px). Here it is the page's
+   left column, so it takes the column's width. */
+.help-sidebar .help-sidebar__nav {
+  width: 100%;
+  padding: var(--space-3) var(--space-4) var(--space-8);
+}
+
+/* One line per entry: the column is wide enough for the longest title in
+   either language; a longer one is clipped rather than wrapped. */
+.help-sidebar .pxl-nav2__item {
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* The nav sits on the page's white ground, not the shell's warm one, so it
+   takes the neutral-subtle fills. Only -hovered is defined in index.css;
+   -selected is the same #EBF0F1 in DT 2.4, hence the fallback. */
+.help-sidebar .pxl-nav2__item:hover:not(.pxl-nav2__item--active) {
+  background: var(--mp-colors-background-neutral-subtle-hovered);
+}
+
+.help-sidebar .pxl-nav2__item--active {
+  background: var(
+    --mp-colors-background-neutral-subtle-selected,
+    var(--mp-colors-background-neutral-subtle-hovered)
+  );
+}
+
+.help-article__content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  gap: var(--space-10);
+  align-items: start;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-8) var(--space-16);
+}
+
+.help-article__main {
+  min-width: 0;
+  max-width: 72ch;
+}
+
+.help-article__main .help-breadcrumb {
+  margin-bottom: var(--space-4);
+}
+
+.help-article__title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-heading-lg);
+  line-height: 36px;
+  font-weight: var(--weight-semibold);
+}
+
+.help-article__lede {
+  margin: 0 0 var(--space-8);
+  font-size: var(--text-body-lg);
+  color: var(--text-secondary);
+  line-height: 24px;
+}
+
+/* .prose sizes headings in em for chat bubbles; a standalone article needs a
+   real scale, same as .legal-page__body. */
+.help-article__body {
+  overflow-x: auto;
+  font-size: var(--text-body-md);
+  line-height: 20px;
+}
+
+.help-article__body h2 {
+  font-size: 1.25rem;
+  line-height: 28px;
+  margin-top: var(--space-10);
+  scroll-margin-top: 72px;
+}
+
+.help-article__body h3 {
+  font-size: 16px;
+  line-height: 24px;
+  margin-top: var(--space-6);
+}
+
+.help-article__body a {
+  color: var(--mp-colors-text-link);
+  word-break: break-word;
+}
+
+.help-article__body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: var(--space-4) 0;
+  font-size: var(--text-body-sm);
+  line-height: 20px;
+}
+
+.help-article__body th,
+.help-article__body td {
+  border: 1px solid var(--pxl-border-default);
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  vertical-align: top;
+}
+
+.help-article__body th {
+  background: var(--mp-colors-background-neutral-subtle);
+  font-weight: var(--weight-semibold);
+}
+
+.help-article__body code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  background: var(--mp-colors-background-neutral-subtle);
+  border-radius: var(--radius-xs);
+  padding: 1px 5px;
+}
+
+.help-media {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: var(--space-4) 0;
+  border: 1px solid var(--pxl-border-default);
+  border-radius: var(--pxl-radius-lg);
+}
+
+.help-callout {
+  display: flex;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--info-border);
+  border-radius: var(--pxl-radius-md);
+  background: var(--info-bg);
+}
+
+.help-callout--warning {
+  border-color: var(--warning-border);
+  background: var(--warning-bg);
+}
+
+.help-callout__icon {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--info-fg);
+}
+
+.help-callout--warning .help-callout__icon {
+  color: var(--warning-fg);
+}
+
+.help-callout__body {
+  min-width: 0;
+}
+
+.help-callout__body > :first-child {
+  margin-top: 0;
+}
+
+.help-callout__body > :last-child {
+  margin-bottom: 0;
+}
+
+.help-related {
+  margin-top: var(--space-12);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--pxl-border-default);
+}
+
+.help-related__title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-body-lg);
+  line-height: 24px;
+  font-weight: var(--weight-semibold);
+}
+
+.help-related__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.help-related__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--mp-colors-text-link);
+  text-decoration: none;
+}
+
+.help-related__link:hover {
+  text-decoration: underline;
+}
+
+.help-toc {
+  position: sticky;
+  top: 80px;
+  font-size: var(--text-body-sm);
+  line-height: 20px;
+}
+
+.help-toc__title {
+  margin: 0 0 var(--space-2);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+}
+
+.help-toc__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 0 0 var(--space-3);
+  list-style: none;
+  border-left: 1px solid var(--pxl-border-default);
+}
+
+.help-toc__list a {
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.help-toc__list a:hover {
+  color: var(--mp-colors-text-link);
+}
+
+/* Pressed state, same as the Pixel TextLink (.pxl-textlink--primary:active). */
+.help-page a:active {
+  color: var(--pxl-text-link-pressed);
+}
+
+/* Below ~1200px the "On this page" column goes; below ~900px the category nav
+   goes too (the breadcrumb and related articles still lead back) and the jump
+   links sit above the article instead. */
+@media (max-width: 1200px) {
+  .help-article__content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .help-toc {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .help-article {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .help-article__content {
+    padding: var(--space-6) var(--space-5) var(--space-16);
+  }
+
+  .help-sidebar {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .help-page__inner {
+    padding-top: var(--space-6);
+  }
+
+  .help-hero {
+    text-align: left;
+  }
+
+  .help-hero__title,
+  .help-article__title {
+    font-size: var(--text-heading-lg);
+    line-height: 36px;
+  }
+}
+
+/* "Last updated" under the hub's subtitle and each article's title (help-center
+   SOP: every change to the product updates the Help Center, dated). */
+.help-updated {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-body-sm);
+  line-height: 20px;
+  color: var(--text-secondary);
+}
+
+/* The change notice on an article: a badge naming the kind of change and one
+   line on what changed. A note, not the Pixel Banner, which is role="alert". */
+.help-change {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--pxl-border-default);
+  border-radius: var(--radius-md);
+  background: var(--mp-colors-background-neutral-subtle);
+  font-size: var(--text-body-sm);
+  line-height: 20px;
+}
+
+.help-change__badge {
+  flex-shrink: 0;
+}
+
+.skills-cell__head .help-change__badge {
+  margin-left: auto;
+}
+
+
+/* ── Card grid and prose, from the source app's shared stylesheet ─────────── */
+/* ── Prose (Markdown) ── */
+.prose {
+  line-height: 1.7;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.prose p {
+  margin: 0 0 12px;
+}
+
+.prose p:last-child {
+  margin-bottom: 0;
+}
+
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4 {
+  margin: 20px 0 8px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.prose h1 {
+  font-size: 1.4em;
+}
+
+.prose h2 {
+  font-size: 1.25em;
+}
+
+.prose h3 {
+  font-size: 1.1em;
+}
+
+/* The Pixel reset layer sets `list-style: none` on every ul/ol, which strips
+   the markers from Markdown lists. */
+.prose ul {
+  list-style-type: disc;
+}
+
+.prose ol {
+  list-style-type: decimal;
+}
+
+.prose ul ul {
+  list-style-type: circle;
+}
+
+.prose ul ul ul {
+  list-style-type: square;
+}
+
+.prose :is(ul, ol) :is(ul, ol) {
+  margin-top: 4px;
+  margin-bottom: 4px;
+}
+
+.prose li {
+  margin-bottom: 4px;
+}
+
+/* A checklist (`- [ ]` / `- [x]`): the checkbox is the marker, so no bullet
+   and no bullet indent (EVO-183). */
+.prose li.task-list-item {
+  position: relative;
+  /* A hanging indent: the box in its own column, every wrapped line starting where the text
+     starts, not under the box (owner, 2026-11-02, EVO-419). */
+  padding-left: calc(16px + var(--mp-spacing-2));
+  list-style: none;
+}
+
+/* Only an all-checkbox list loses the indent; a mixed one keeps it for its
+   plain bullets. */
+.prose ul.contains-task-list:not(:has(> li:not(.task-list-item))) {
+  margin-left: 0;
+}
+
+.prose li.task-list-item .task-list-checkbox {
+  display: inline-flex;
+  position: absolute;
+  /* Centred on the first line: `lh` is the item's line height, inherited. */
+  top: calc(0.5lh - 8px);
+  left: 0;
+  line-height: inherit;
+  /* Read-only: it reports the state, it is not a control. */
+  pointer-events: none;
+}
+
+.prose li::marker {
+  color: var(--text-secondary);
+}
+
+/* A brief's Sources accordion (EVO-419) is a Pixel Accordion, built from a list and a heading,
+   so prose would give it a bullet and the h3 size. It reads as a quiet fold under the text:
+   no bullet, a 14px semibold title, tight spacing (owner, 2026-11-03). The Sources list inside
+   keeps its own bullets. */
+.prose ul.brief-sources {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+}
+
+.prose .brief-sources > .pxl-accordion__item {
+  margin: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.prose .brief-sources .pxl-accordion__header {
+  padding-top: 0;
+}
+
+.prose .brief-sources .pxl-accordion__heading {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.prose .brief-sources .pxl-accordion__header-title {
+  gap: var(--space-1);
+  padding: 0;
+  font-size: var(--mp-font-sizes-md);
+  font-weight: var(--mp-font-weights-semi-bold);
+  line-height: 20px;
+}
+
+.prose .brief-sources .pxl-accordion__chevron {
+  width: 16px;
+  height: 16px;
+}
+
+.prose .brief-sources .pxl-accordion__panel {
+  padding-left: calc(16px + var(--space-1));
+  animation: fadeIn 0.2s ease-out;
+}
+
+.prose strong {
+  font-weight: 600;
+}
+
+.prose em,
+.prose i {
+  /* No italic anywhere — emphasis keeps its semantics but renders upright. */
+  font-style: normal;
+}
+
+.prose del {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+.prose a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.prose a:hover {
+  opacity: 0.8;
+}
+
+/* EVO-183: a quote is treated exactly like a code block — it reuses the
+   `.code-block-wrapper` / header / footer card (below); only its body differs:
+   prose text on the card's grey instead of monospace code. */
+.prose blockquote.quote-block {
+  padding: 0;
+  color: var(--text-primary);
+}
+
+.prose hr {
+  border: none;
+  border-top: 1px solid var(--border-color);
+  margin: 16px 0;
+}
+
+/* The outer box. `overflow: hidden` is what lets the cells' own hairlines stop
+   at the rounded corners instead of crossing them. */
+.conn-clip {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--bg-panel);
+}
+
+.skills-grid {
+  --cols: 1;
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  align-items: stretch;
+  background-image: linear-gradient(
+    to right,
+    transparent calc(100% - 1px),
+    var(--border-color) calc(100% - 1px)
+  );
+  background-size: calc(100% / var(--cols)) 100%;
+  margin: 0 -1px -1px 0;
+}
+
+@media (min-width: 768px) {
+  .skills-grid {
+    --cols: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .skills-grid {
+    --cols: 3;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.skills-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  min-width: 0;
+  border-right: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-color);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-base) var(--ease-out);
+}
+
+.skills-cell:hover {
+  background: var(--mp-colors-background-neutral-hovered);
+}
+
+.skills-cell:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.skills-cell__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.skills-cell__name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-body-md);
+  line-height: 20px;
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  /* SK-20: single line, ellipsis — the full name lives in the title tooltip. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.skills-cell__desc {
+  margin: 0;
+  font-size: var(--text-body-sm);
+  line-height: 20px;
+  color: var(--text-secondary);
+  /* Two-line clamp with a trailing ellipsis — the full text lives on the
+     skill's detail view. -webkit-line-clamp is supported in every engine we
+     ship to (Chromium, Safari, Firefox 68+). */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* This app's reset removes list markers everywhere; article steps and bullets
+   need them back. */
+.help-article__body ol {
+  list-style: decimal outside;
+  padding-left: var(--space-6);
+}
+
+.help-article__body ul {
+  list-style: disc outside;
+  padding-left: var(--space-6);
+}
+
+.help-article__body ul ul {
+  list-style-type: circle;
+}
+
+.help-article__body li {
+  display: list-item;
+  margin: var(--space-1) 0;
+}
+
+.help-article__body li > p {
+  margin: 0;
+}

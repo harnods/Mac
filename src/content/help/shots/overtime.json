@@ -1,0 +1,26 @@
+[
+  {
+    "file": "overtime-01-requests.png",
+    "path": "/hr/overtime",
+    "description": "The Overtime list with the Status and Crew filters and at least three requests: one Pending for Dimas Pratama showing the Approve and Reject buttons, one Approved and one Rejected. The Reason column shows 'In:' and 'Out:' lines.",
+    "highlight": "Approve"
+  },
+  {
+    "file": "overtime-02-new-overtime.png",
+    "path": "/hr/overtime",
+    "description": "Click New overtime and wait for the dialog. Show the New overtime dialog with Crew set to Budi Santoso, a Date, Status Pending, Clock in 15:00, Clock out 17:00 and both reason fields filled in.",
+    "highlight": "Save"
+  },
+  {
+    "file": "overtime-03-new-setting.png",
+    "path": "/hr/overtime-settings",
+    "description": "Click New overtime and wait for the 'New overtime compensation' panel. Show it with Name 'Barista overtime', the four Applies to lists (job position set to Barista, the others on their All choice), Amount per hour 25.000, Cap overtime hours counted on, Max overtime 4.5 and an Effective date.",
+    "highlight": "Applies to"
+  },
+  {
+    "file": "overtime-04-setting-detail.png",
+    "path": "/hr/overtime-settings",
+    "description": "Click the row of the 'Barista overtime' setting to open it. Show the detail page with the tabs 'Overtime compensation details' and 'Changelog', the Compensation and Applies to sections, and the Actions button.",
+    "highlight": "Changelog"
+  }
+]

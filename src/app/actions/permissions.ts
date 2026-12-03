@@ -313,7 +313,7 @@ export async function createUser(
  * Reset a user's password back to the default (`crew-2026`).
  * When [forceChange] is true the user must set their own password on their next
  * login (must_change_password); when false they keep signing in with the
- * default password. Crew can change their own password anytime in me.machimoto.
+ * default password. Crew can change their own password anytime in the crew app.
  */
 export async function resetUserPassword(
   userId: string,

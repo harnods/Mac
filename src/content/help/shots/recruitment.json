@@ -1,0 +1,24 @@
+[
+  {
+    "file": "recruitment-01-positions.png",
+    "path": "/hr/recruitment",
+    "description": "The Recruitment page (the recruitment module must be on for the tenant): the 'Apply link (all positions)' line with its copy icon, the candidate search, and the positions table with the Open toggle, Job position (Barista, Cashier, Cook), Candidates, New, Screening, Interview, Offer and Hired columns. Note: the apply link text shows the deployment's own domain; crop or mask it if it is not a Superp address.",
+    "highlight": "Open"
+  },
+  {
+    "file": "recruitment-02-pipeline.png",
+    "path": "/hr/recruitment",
+    "description": "The hiring pipeline of one position: from the Recruitment page click the 'Barista' row. The board columns Applied, Screening, Interview, Offer, Hired and Rejected must be visible, with a few fictional candidate cards showing name, expected salary, experience and the WhatsApp link."
+  },
+  {
+    "file": "recruitment-03-candidate.png",
+    "path": "/hr/recruitment",
+    "description": "A candidate page: from the Recruitment page click 'Barista', then click a candidate card. The 'Candidate info' section, the Comments section with the 'New comment' field, the résumé preview on the right and the 'Actions' button in the title bar must be visible. Use a fictional candidate and résumé.",
+    "highlight": "Actions"
+  },
+  {
+    "file": "recruitment-04-move-stage.gif",
+    "path": "/hr/recruitment",
+    "description": "Short recording on the 'Barista' pipeline: drag one candidate card from the Screening column and drop it on the Interview column, then wait for the 'Moved to Interview' message."
+  }
+]

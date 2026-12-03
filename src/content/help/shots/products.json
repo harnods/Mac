@@ -1,0 +1,32 @@
+[
+  {
+    "file": "products-01-list.png",
+    "path": "/inventory/products",
+    "description": "The Products list with several products (Kopi Susu Aren, Americano, Croissant Butter, Matcha Latte), the Category and Status filters, Column settings, the search field, and the Menu book, Import and New product buttons in the title bar.",
+    "highlight": "Search products"
+  },
+  {
+    "file": "products-02-new-product.png",
+    "path": "/inventory/products/new",
+    "description": "The New product form filled in for Kopi Susu Aren: Type Ala carte, Name, SKU, Unit, Category, Station Bar, Show on the order menu turned on, Selling price 25.000, and the Photo field on the right. The Cancel, Save as draft and Save buttons must be visible.",
+    "highlight": "Save"
+  },
+  {
+    "file": "products-03-add-on.png",
+    "path": "/inventory/products/new",
+    "description": "On the New product form, turn on the Add-on toggle and wait for the Add-on price section. Choose Same price for all products, fill in Price, and pick Americano in the Product field. Scroll so the toggle, the Add-on price radios, Price, Product and the Add product button are visible.",
+    "highlight": "Add-on"
+  },
+  {
+    "file": "products-04-import.png",
+    "path": "/inventory/products",
+    "description": "Click Import, choose Paste from spreadsheet, paste three rows with a header (Name, Category, Unit), click Continue, and wait for the Map step showing the Name, Category and Unit column fields and the Preview button.",
+    "highlight": "Name"
+  },
+  {
+    "file": "products-05-menu-book.png",
+    "path": "/menu-book",
+    "description": "The menu book page with its cover sheet and the toolbar above it. Click Save as PDF so the menu shows Small, to send and Full size.",
+    "highlight": "Save as PDF"
+  }
+]

@@ -1,0 +1,37 @@
+[
+  {
+    "file": "crew-app-01-sign-in.png",
+    "path": "/me/login",
+    "description": "The crew app sign-in screen, signed out: the Kopi Senja name or logo, the line 'Sign in to clock in and view your payslip.', the Email field filled with rina-crew@kopi-senja.local, the Password field and the Sign in button.",
+    "highlight": "Sign in",
+    "viewport": "mobile"
+  },
+  {
+    "file": "crew-app-02-clock-in.png",
+    "path": "/me",
+    "description": "Signed in as Rina Kartika on a day she is scheduled for Morning and has not clocked in yet. Show the header 'Hi, Rina Kartika', the 'Not clocked in' panel, the 'Jadwal hari ini: Morning' box, the Clock in button, the History list and the bottom tab bar.",
+    "highlight": "Clock in",
+    "viewport": "mobile"
+  },
+  {
+    "file": "crew-app-03-overtime.png",
+    "path": "/me",
+    "description": "Signed in as a crew member who is eligible for overtime and not clocked in. Select Overtime in the Shift / Overtime switch so the 'Alasan overtime (clock in)' field and the Clock in overtime button are visible. Type 'bantu event' in the reason field.",
+    "highlight": "Clock in overtime",
+    "viewport": "mobile"
+  },
+  {
+    "file": "crew-app-04-all-schedule.png",
+    "path": "/me/schedule",
+    "description": "Tap the All schedule tab. Show the month selector, the row of days with Today selected, and the list of crew scheduled that day (Rina Kartika, Budi Santoso, Sari Dewi, Dimas Pratama) with their shift names and hours.",
+    "highlight": "All schedule",
+    "viewport": "mobile"
+  },
+  {
+    "file": "crew-app-05-payslip.png",
+    "path": "/me/payslip",
+    "description": "The Payslip tab with at least one payslip: the period dates, 'Paid' date, the Take home amount, and the earning and deduction lines (deductions with a minus sign).",
+    "highlight": "Take home",
+    "viewport": "mobile"
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "file": "purchase-requests-01-list.png",
+    "path": "/purchasing/requests",
+    "description": "The Purchase requests list with several requests in different statuses (Draft, Pending, Partial, Approved), the Status filter, Column settings and search on the filter bar, and the New purchase request button in the title bar.",
+    "highlight": "New purchase request"
+  },
+  {
+    "file": "purchase-requests-02-form.png",
+    "path": "/purchasing/requests/new",
+    "description": "The New purchase request form. Open the Item field in row 1, tick 'Espresso beans' and 'Fresh milk', click 'Add 2 items', then fill a qty and unit for each row so the 'On hand · Reserved · Available' line shows under both rows. The Note field and the Cancel, Save as draft and Submit request buttons must be visible.",
+    "highlight": "Submit request"
+  },
+  {
+    "file": "purchase-requests-03-approve-items.png",
+    "path": "/purchasing/requests",
+    "description": "Signed in as a user who can approve: click a Pending request row to expand it. The inner table must show the Item, Requested, Available at request, Supplier and Status columns, with 'CV Sumber Kopi' picked as supplier on one item and the Approve and Reject buttons visible.",
+    "highlight": "Approve"
+  }
+]

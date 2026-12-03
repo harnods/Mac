@@ -1,0 +1,14 @@
+[
+  {
+    "file": "time-off-01-coming-soon.png",
+    "path": "/hr/time-off",
+    "description": "The Time off page with the HR menu on the left (Time off selected) and the empty state 'Time off is coming soon' with 'This section is not available yet.'",
+    "highlight": "Time off is coming soon"
+  },
+  {
+    "file": "time-off-02-crew-tab.png",
+    "path": "/hr/crew",
+    "description": "Click the row for Rina Kartika to open her profile, then click the Time off tab. Show the tabs with Time off selected and the empty state 'No time off'.",
+    "highlight": "Time off"
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "file": "suppliers-01-list.png",
+    "path": "/purchasing/suppliers",
+    "description": "The Suppliers list with a few suppliers including 'CV Sumber Kopi' (PIC 'Pak Hendra' with a WhatsApp number), showing the Supplier, PIC & WhatsApp and Ingredients columns, the search field and the New supplier button.",
+    "highlight": "New supplier"
+  },
+  {
+    "file": "suppliers-02-new-supplier.png",
+    "path": "/purchasing/suppliers",
+    "description": "Click New supplier and wait for the 'New supplier' modal. Type 'CV Sumber Kopi' in Supplier name, 'Pak Hendra' in the first PIC field and '0812 3456 7890' in the WhatsApp field. The Add PIC, Cancel and Save buttons must be visible. Do not save.",
+    "highlight": "Add PIC"
+  },
+  {
+    "file": "suppliers-03-detail.png",
+    "path": "/purchasing/suppliers",
+    "description": "Click the 'CV Sumber Kopi' row to open its detail page (/purchasing/suppliers/[id]). Show the Supplier info section with the PIC, and the Ingredients table with 'Espresso beans' and 'Palm sugar syrup', at least one row with the Primary badge, and the Add ingredients button.",
+    "highlight": "Add ingredients"
+  }
+]

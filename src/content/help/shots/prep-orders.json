@@ -1,0 +1,20 @@
+[
+  {
+    "file": "prep-orders-01-new-prep-order.png",
+    "path": "/prep-orders/new",
+    "description": "The New prep order form. Choose the recipe for 'Cold brew concentrate', keep 'Set prep count' and type 2 in Preps, so the Ingredients table shows Per prep, Needed, Available and the Sufficient / Insufficient badges.",
+    "highlight": "Preps"
+  },
+  {
+    "file": "prep-orders-02-from-ingredient.png",
+    "path": "/prep-orders/new",
+    "description": "Choose the recipe for 'Cold brew concentrate', select 'From ingredient' under Prep by, choose the ingredient 'Espresso beans' and type a Qty. Capture the result box that shows how much it produces and what else is needed.",
+    "highlight": "From ingredient"
+  },
+  {
+    "file": "prep-orders-03-complete-dialog.png",
+    "path": "/prep-orders",
+    "description": "Click the number of a prep order with status Pending to open it, click 'Complete' and wait for the 'Complete prep order' dialog. Type an Actual yield a little below the target so the Waste message and the Reason field appear.",
+    "highlight": "Actual yield"
+  }
+]

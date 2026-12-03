@@ -1,0 +1,32 @@
+[
+  {
+    "file": "payroll-01-settings-panel.png",
+    "path": "/hr/payroll-settings",
+    "description": "The Payroll settings page with the 'Edit payroll settings' drawer open. Click Edit in the title bar and wait for the drawer. Effective date, Cutoff start day (21st), Payday (27th) and the 'Deduct absence from basic salary' toggle (turned on, so the deduction formula box shows) must be visible.",
+    "highlight": "Cutoff start day"
+  },
+  {
+    "file": "payroll-02-new-component.png",
+    "path": "/hr/allowances",
+    "description": "The Payroll components page with the 'New payroll component' drawer open. Click New payroll component, type 'Late penalty' in Name, choose Type 'Deduction', choose Formula 'Late days' and type 30000 in Amount per unit. The list behind should show 'Meal allowance' and 'Transport allowance'.",
+    "highlight": "Formula"
+  },
+  {
+    "file": "payroll-03-run-preview.png",
+    "path": "/hr/payroll",
+    "description": "The Payroll page after clicking Run payroll for the current period: the warning 'Preview' banner, the table with Crew, Present, Absent, Earnings, Deductions and Take home pay for Rina Kartika, Budi Santoso, Sari Dewi and Dimas Pratama, and the 'Re-run preview' and 'Confirm payroll' buttons in the title bar.",
+    "highlight": "Confirm payroll"
+  },
+  {
+    "file": "payroll-04-payslip-lines.png",
+    "path": "/hr/payroll",
+    "description": "The Payroll page in preview with the first crew row (Rina Kartika) expanded: click the row. 'Earning components' and 'Deduction components' with their lines, details and amounts, and the 'Add component' links must be visible.",
+    "highlight": "Add component"
+  },
+  {
+    "file": "payroll-05-crew-payslip.png",
+    "path": "/hr/crew",
+    "description": "A crew detail page on the Payroll tab, after payroll has been confirmed. From the Crew list click Rina Kartika, then click the Payroll tab. The period select, the 'Download PDF' button, the Take home pay, Earnings, Deductions, Present and Overtime figures and the Earnings table must be visible.",
+    "highlight": "Download PDF"
+  }
+]

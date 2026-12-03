@@ -1,0 +1,26 @@
+[
+  {
+    "file": "attendance-01-day.png",
+    "path": "/hr/attendance",
+    "description": "The Attendance page for a day with records: the month selector, the row of days with Today selected, the filter bar, and table rows for Rina Kartika, Budi Santoso, Sari Dewi and Dimas Pratama showing Shift, Clock in, Clock out, Break, Duration, Status (at least one Present and one Late), Source and Recorded by.",
+    "highlight": "New attendance"
+  },
+  {
+    "file": "attendance-02-new-attendance.png",
+    "path": "/hr/attendance",
+    "description": "Click New attendance and wait for the dialog. Show the New attendance dialog with Crew set to Sari Dewi, a Date, Shift set to Morning, Clock in 07:00 and Clock out 15:00.",
+    "highlight": "Save"
+  },
+  {
+    "file": "attendance-03-settings.png",
+    "path": "/hr/attendance-settings",
+    "description": "The Attendance settings page with the Attendance rules list: Working days per week, Late tolerance, Early clock-out tolerance, Allowed network (store wifi), Store location (geofence) and Clock-in time window. The Edit button is visible in the title bar.",
+    "highlight": "Edit"
+  },
+  {
+    "file": "attendance-04-edit-settings.png",
+    "path": "/hr/attendance-settings",
+    "description": "Click Edit and wait for the 'Edit attendance settings' panel. Tick Allowed network and GPS location so their fields (IP address or CIDR range; Latitude, Longitude, Radius) are visible, using the documentation IP 203.0.113.10 and example coordinates.",
+    "highlight": "Allowed network"
+  }
+]

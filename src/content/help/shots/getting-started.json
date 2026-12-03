@@ -1,0 +1,20 @@
+[
+  {
+    "file": "getting-started-01-create-account.png",
+    "path": "/signup",
+    "description": "The public sign-up page (only available when sign-up is enabled on the deployment), signed out: the Superp logo, 'Create your account', and the form filled with Business name 'Kopi Senja', Your name 'Ayu Lestari', Email 'ayu@kopisenja.example' and a masked password. Do not submit.",
+    "highlight": "Create account"
+  },
+  {
+    "file": "getting-started-02-sign-in.png",
+    "path": "/login",
+    "description": "The sign-in page, signed out: the logo, 'Welcome back', the Email and Password fields and the 'Sign in' button. The 'Demo accounts' box that shows on non-production builds must NOT be in the picture (capture on a production build or crop it out).",
+    "highlight": "Sign in"
+  },
+  {
+    "file": "getting-started-03-layout.png",
+    "path": "/inventory/products",
+    "description": "The back office signed in as Ayu Lestari on the Products page at desktop width: the rail on the far left with Store and HR, the left menu (Products, Recipes, Inventory, Prep orders, Purchasing, Sales, Reports, Settings) and the account menu open in the header showing 'View as' and 'Sign out'.",
+    "highlight": "HR"
+  }
+]

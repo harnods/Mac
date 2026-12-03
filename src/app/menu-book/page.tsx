@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { itemPerms } from "@/lib/permissions";
 import { formatRp } from "@/lib/format";
+import { getBusinessBrand } from "@/app/actions/business-settings";
+import { getTenant } from "@/lib/tenant";
 import { MenuBookToolbar } from "./toolbar";
 
 export const dynamic = "force-dynamic";
@@ -101,6 +103,11 @@ export default async function MenuBookPage({ searchParams }: { searchParams: Pro
 
   const today = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" }).format(new Date());
 
+  // The cover carries the cafe's own logo (General settings), or its name when
+  // it has none. Machimoto keeps the mark its printed menu has always used.
+  const [brand, tenant] = await Promise.all([getBusinessBrand(), getTenant(profile.tenant_id)]);
+  const coverLogo = tenant?.slug === "machimoto" ? "/logo-machimoto.svg" : brand.logoUrl;
+
   return (
     <div className="menu-book">
       {/* Exception to "no hand-written CSS": an A4 print layout needs @page and
@@ -111,6 +118,7 @@ export default async function MenuBookPage({ searchParams }: { searchParams: Pro
         .menu-book .sheet { width: 210mm; margin: 0 auto 24px; background: #fff; padding: 14mm 12mm; box-sizing: border-box; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
         .menu-book .cover { min-height: 297mm; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 12px; }
         .menu-book .cover-logo { width: 140px; height: auto; margin-bottom: 28px; }
+        .menu-book .cover-name { font-size: 28px; font-weight: 700; margin-bottom: 28px; }
         .menu-book .cover h1 { font-size: 44px; font-weight: 500; letter-spacing: .12em; margin: 0; text-transform: uppercase; }
         .menu-book .cover p { margin: 0; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: #6b6b6b; }
         .menu-book .section-title { font-size: 22px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; margin: 0 0 18px; padding-bottom: 8px; border-bottom: 1px solid #1c1c1c; }
@@ -138,7 +146,7 @@ export default async function MenuBookPage({ searchParams }: { searchParams: Pro
 
       <section className="sheet cover">
         {/* eslint-disable-next-line @next/next/no-img-element -- printed as-is */}
-        <img src="/logo-machimoto.svg" alt="Machimoto" className="cover-logo" />
+        {coverLogo ? <img src={coverLogo} alt={brand.name || "Logo"} className="cover-logo" /> : <p className="cover-name">{brand.name}</p>}
         <h1>Menu</h1>
         <p>{today}</p>
       </section>

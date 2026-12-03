@@ -1,0 +1,20 @@
+[
+  {
+    "file": "daily-stock-count-01-edit-formula.png",
+    "path": "/settings/daily-stock-count",
+    "description": "Click 'Edit' in the page header and wait for the 'Edit daily stock count formula' drawer. It must show the Effective date, the Attributes list with Name and Effect columns (for example Purchase · Add and Waste · Subtract), the 'Add attribute' button and the formula preview.",
+    "highlight": "Add attribute"
+  },
+  {
+    "file": "daily-stock-count-02-new-daily-count.png",
+    "path": "/stock/daily-counts/new",
+    "description": "The New daily stock count form with Count date, the Item template field ('Load template' and 'Save as template') and the 'Items to count' table with a few items ticked (Espresso beans, Fresh milk, Cold brew concentrate).",
+    "highlight": "Save as template"
+  },
+  {
+    "file": "daily-stock-count-03-counting.png",
+    "path": "/stock/daily-counts",
+    "description": "Open a daily count with status Counting (row actions, 'Continue'). Fill Counted qty for a few rows so Variance shows, and type a Reason on one row with a variance. The sticky bar with 'Refresh sold', 'Save draft' and 'Finish counting' must be visible.",
+    "highlight": "Finish counting"
+  }
+]

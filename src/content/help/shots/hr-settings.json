@@ -1,0 +1,20 @@
+[
+  {
+    "file": "hr-settings-01-departments.png",
+    "path": "/hr/departments",
+    "description": "The Departments page with a few departments (for example Bar, Kitchen, Service) in the table with the Name and Crew columns, the search field and the 'New department' button in the title bar.",
+    "highlight": "New department"
+  },
+  {
+    "file": "hr-settings-02-new-job-position.png",
+    "path": "/hr/job-positions",
+    "description": "The Job positions page with the 'New job position' dialog open: click New job position, type 'Barista' in Name and open the Department picker so its options show.",
+    "highlight": "Department"
+  },
+  {
+    "file": "hr-settings-03-employment-type.png",
+    "path": "/hr/employment-statuses",
+    "description": "The Employment type page showing Permanent, Contract and Part-time with their 'Default' badges and no row menu, plus one added type (for example 'Internship') that has a row actions menu.",
+    "highlight": "Default"
+  }
+]

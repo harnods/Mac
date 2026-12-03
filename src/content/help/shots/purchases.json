@@ -1,0 +1,25 @@
+[
+  {
+    "file": "purchases-01-list.png",
+    "path": "/purchasing/purchases",
+    "description": "The Purchases list with a few purchases showing the Number, From request, Items, Transaction date and Note columns, and the New purchase button in the title bar. Sign in as a user with the Record purchases permission.",
+    "highlight": "New purchase"
+  },
+  {
+    "file": "purchases-02-select-request.png",
+    "path": "/purchasing/purchases/new",
+    "description": "Click the 'From purchase request' field to open the 'Select purchase request' modal, then tick one approved request. The modal table (Number, Request date, Approved date, Item, Requested, Purchased / left) and the 'Confirm (1 selected)' button must be visible.",
+    "highlight": "Confirm (1 selected)"
+  },
+  {
+    "file": "purchases-03-form.png",
+    "path": "/purchasing/purchases/new",
+    "description": "The New purchase form after picking one approved request and confirming: the request tag under 'From purchase request', Transaction date, Supplier set to 'CV Sumber Kopi', and the Items purchased table with 'Espresso beans' and 'Fresh milk' lines, Qty purchased, Unit and Cost filled, with the Per unit / Total switch visible.",
+    "highlight": "Cost"
+  },
+  {
+    "file": "purchases-04-detail.png",
+    "path": "/purchasing/purchases",
+    "description": "Click a purchase row to open its detail page (/purchasing/purchases/[id]). Show the summary (Transaction date, Supplier, From request, Created, Total cost) and the Purchased items table. Sign in as Super admin so the Cost column shows."
+  }
+]

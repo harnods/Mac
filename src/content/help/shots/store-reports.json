@@ -1,0 +1,25 @@
+[
+  {
+    "file": "store-reports-01-date-range.png",
+    "path": "/reports/sales",
+    "description": "The top of the Sales report: the page title, the From and To date pickers in the filter bar, and the first row of headline figures. Click the From date so its calendar is open.",
+    "highlight": "From"
+  },
+  {
+    "file": "store-reports-02-sales-report.png",
+    "path": "/reports/sales",
+    "description": "The Sales report for a range with sales on several days: the headline figures (Net sales, Gross sales, Discount, Service charge, Tax (PB1), Entries) and the 'Net sales by day' line chart. Sign in as Super admin so Est. COGS, Est. gross profit and Est. margin also show."
+  },
+  {
+    "file": "store-reports-03-payment-and-products.png",
+    "path": "/reports/sales",
+    "description": "Scroll down the Sales report to the 'Payment reconciliation' table (Cash, QRIS, Total collected) and the 'Top products' table (Kopi Susu Aren, Americano, Croissant Butter, Matcha Latte with Qty sold and Revenue). Both tables must be visible.",
+    "highlight": "Payment reconciliation"
+  },
+  {
+    "file": "store-reports-04-service-charge.png",
+    "path": "/reports/service-charge",
+    "description": "The Service charge report for a range with sales on several days: the From and To dates, the figures (Total service charge, Days with sales, Entries), the 'Service charge by day' chart and the 'By day' table.",
+    "highlight": "Total service charge"
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "file": "stock-adjustments-01-new-adjustment.png",
+    "path": "/stock/adjustments/new",
+    "description": "The New stock adjustment form. Choose Direction 'Stock out', Reason 'Wastage / spoilage', then in the Items table pick 'Fresh milk' and 'Palm sugar syrup' and type a Qty for each, so the On hand and New on hand columns show numbers.",
+    "highlight": "New on hand"
+  },
+  {
+    "file": "stock-adjustments-02-adjust-stock-dialog.png",
+    "path": "/inventory/ingredients",
+    "description": "Click the ingredient 'Fresh milk' to open it, stay on the 'Stock movements' tab, click 'Manual stock in/out', wait for the 'Adjust stock' dialog. Choose 'Stock out', type a Quantity and pick the Reason 'Expired' so 'New on hand' is visible.",
+    "highlight": "Reason"
+  },
+  {
+    "file": "stock-adjustments-03-list.png",
+    "path": "/stock/adjustments",
+    "description": "The Stock adjustments list with several rows, showing the Direction filter, the search field and the columns Number, Adjustment date, Items, Direction, Reason and Created.",
+    "highlight": "New stock adjustment"
+  }
+]

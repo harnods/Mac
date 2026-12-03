@@ -1,0 +1,20 @@
+[
+  {
+    "file": "hr-reports-01-turnover.png",
+    "path": "/hr/reports/turnover",
+    "description": "The Turnover report for the current year: the year select, the four figures (Active crew, Joined, Left, Turnover rate), the 'Headcount at month end' line chart and the top of the monthly breakdown table (Month, Start, Joined, Left, End, Turnover).",
+    "highlight": "Turnover rate"
+  },
+  {
+    "file": "hr-reports-02-attendance.png",
+    "path": "/hr/reports/attendance",
+    "description": "The Attendance report for the current period with no filters: the month select, the Department filter, the search field, the Period line, 'Crew in report' and 'Attendance rate', and the table with rows for Rina Kartika, Budi Santoso, Sari Dewi and Dimas Pratama.",
+    "highlight": "Attendance rate"
+  },
+  {
+    "file": "hr-reports-03-attendance-filter.png",
+    "path": "/hr/reports/attendance",
+    "description": "The Attendance report filtered to one department: click the Department filter and choose a department (for example 'Bar'). The filtered rows, the updated 'Crew in report' figure and the Export icon button at the far right of the filter bar must be visible.",
+    "highlight": "Export"
+  }
+]

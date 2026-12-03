@@ -168,7 +168,7 @@ export function useStageMove(hireComponents: HireComponent[]) {
                 isRequired
                 isInvalid={!!loginError}
                 errorMessage={loginError ?? undefined}
-                helpText="Every crew is a user: they sign in to me.machimoto.cafe with this email. First password crew-2026."
+                helpText="Every crew is a user: they sign in to the crew app with this email. First password crew-2026."
               >
                 <Input
                   id="hire-login"

@@ -62,7 +62,7 @@ export function CrewLoginButton({ employeeId, currentEmail }: { employeeId: stri
             <ModalBody>
               <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
                 <Text>
-                  The email this crew uses to sign in to the crew app (me.machimoto.cafe). Their password is reset to
+                  The email this crew uses to sign in to the crew app. Their password is reset to
                   crew-2026, and they must change it the next time they sign in.
                 </Text>
                 <FormControl

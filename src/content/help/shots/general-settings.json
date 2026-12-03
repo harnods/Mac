@@ -1,0 +1,20 @@
+[
+  {
+    "file": "general-settings-01-business-profile.png",
+    "path": "/settings/general",
+    "description": "Signed in as Super admin, the General page with the Business profile section filled in for Kopi Senja: Business name, Address, Phone number, Email, Website and the Logo field, plus the Cancel and Save changes buttons.",
+    "highlight": "Business name"
+  },
+  {
+    "file": "general-settings-02-logo.png",
+    "path": "/settings/general",
+    "description": "Scroll to the Logo field. A PNG logo has been chosen with Choose file, the file name shows in the field and the 120px preview shows under it, with the help text 'PNG or SVG, up to 5MB.'",
+    "highlight": "Logo"
+  },
+  {
+    "file": "general-settings-03-new-payment-method.png",
+    "path": "/settings/payment-methods",
+    "description": "The Payment methods page listing Cash, QRIS and EDC Bank Mandiri. Click New payment method and wait for the dialog with the Name field and the Cancel and Save buttons.",
+    "highlight": "New payment method"
+  }
+]

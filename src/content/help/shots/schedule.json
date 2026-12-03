@@ -1,0 +1,26 @@
+[
+  {
+    "file": "schedule-01-shifts.png",
+    "path": "/hr/shifts",
+    "description": "The Shifts page listing the default shifts (Day off, Unpaid, No schedule, each with the Default label) and the shifts Morning (07:00 to 15:00) and Evening (14:00 to 22:00) with their Break and Status columns. The New shift button is visible in the title bar.",
+    "highlight": "New shift"
+  },
+  {
+    "file": "schedule-02-build-pattern.gif",
+    "path": "/hr/schedule/new",
+    "description": "Animated: on the New shift schedule page, pick an Effective date, type the Name 'December roster', then in the weekly grid pick Morning for Rina Kartika on Mon to Fri and Day off on Sat and Sun, pick Evening for Budi Santoso on a few days, and click Save.",
+    "highlight": "Save"
+  },
+  {
+    "file": "schedule-03-apply-changes.png",
+    "path": "/hr/schedule-patterns",
+    "description": "Open the row actions menu of a schedule pattern and click Edit, change one shift in the grid, click Save changes, and wait for the 'Apply these changes' dialog. Show the dialog with the two choices 'Whole schedule (from <date>)' and 'From a specific date onward'.",
+    "highlight": "From a specific date onward"
+  },
+  {
+    "file": "schedule-04-grid.png",
+    "path": "/hr/schedule",
+    "description": "The Schedule page with the payroll period selector at the top, the Manage schedules button, and the grid: crew names with job positions down the left (Rina Kartika, Budi Santoso, Sari Dewi, Dimas Pratama), days across the top with the current day reading Today, and shift hours or Day off in the cells.",
+    "highlight": "Manage schedules"
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "file": "recipes-01-list.png",
+    "path": "/recipes",
+    "description": "The Recipes list with several recipes (Kopi Susu Aren, Americano, Matcha Latte, Palm sugar syrup), the Type and Station filters, Column settings, the search field and the New recipe button.",
+    "highlight": "New recipe"
+  },
+  {
+    "file": "recipes-02-new-recipe.png",
+    "path": "/recipes/new",
+    "description": "The New recipe form with Recipe type set to Product, Station Bar, Kopi Susu Aren picked under 'What are you making this recipe for?', Yield per prep 1, and three ingredient rows: Espresso beans 18 g, Fresh milk 120 ml, Palm sugar syrup 20 ml.",
+    "highlight": "What are you making this recipe for?"
+  },
+  {
+    "file": "recipes-03-add-ingredients.gif",
+    "path": "/recipes/new",
+    "description": "Record the flow: pick Kopi Susu Aren as the output, in the first ingredient row click Select item, tick Espresso beans and Fresh milk, click Add 2 items, fill in the quantities 18 and 120, then under Fresh milk click Add substitute, pick another milk item and set its quantity.",
+    "highlight": "Add substitute"
+  },
+  {
+    "file": "recipes-04-detail-cost.png",
+    "path": "/recipes",
+    "description": "Signed in as Super admin, click the recipe Kopi Susu Aren in the list and wait for its page. The Recipe info, Ingredients (with the Cost column) and Cost sections (Total COGS, Sell price, COGS %) must be visible, plus the Actions button.",
+    "highlight": "Total COGS"
+  }
+]

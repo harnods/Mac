@@ -424,7 +424,7 @@ export function EmployeeForm({
               isRequired
               isInvalid={!!errors.loginEmail}
               errorMessage={errors.loginEmail}
-              helpText="Every crew is a user: they sign in to me.machimoto.cafe with this email. First password crew-2026, changed on first login."
+              helpText="Every crew is a user: they sign in to the crew app with this email. First password crew-2026, changed on first login."
             >
               <Input
                 id="login-email"

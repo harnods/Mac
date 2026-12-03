@@ -1,0 +1,20 @@
+[
+  {
+    "file": "users-and-roles-01-roles-list.png",
+    "path": "/hr/settings/roles",
+    "description": "The Roles & permissions page: the table with Role (Super admin and Crew with the 'Default' badge, plus 'Manager' and 'Cashier'), Back office (Allowed / Not allowed), Users and Permissions columns, and the 'New role' button in the title bar.",
+    "highlight": "New role"
+  },
+  {
+    "file": "users-and-roles-02-permission-grid.png",
+    "path": "/hr/settings/roles",
+    "description": "A custom role's page: from the Roles & permissions list click 'Manager'. The Role name field, the 'Back office' toggle (on) and the Permissions section with the Store table (Module, View, Add, Edit, Delete, Other) must be visible, with a few boxes ticked.",
+    "highlight": "Back office"
+  },
+  {
+    "file": "users-and-roles-03-users.png",
+    "path": "/hr/settings/users",
+    "description": "The Users page: Ayu Lestari (ayu@kopisenja.example) with the 'Account owner' badge, crew users such as Rina Kartika and Sari Dewi linked in the Crew column, one user marked 'Not crew', the Role select on each row, and one row's actions menu open showing 'Reset password' and 'Revoke access'. Real emails must not appear.",
+    "highlight": "Revoke access"
+  }
+]
