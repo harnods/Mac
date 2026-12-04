@@ -28,7 +28,7 @@ export type MenuCategory = { id: string; name: string; items: MenuItem[] };
 export async function getMenu(): Promise<MenuCategory[]> {
   const db = service();
   const [{ data: items }, { data: cats }] = await Promise.all([
-    db.from("items").select("id,name,description,sell_price,image_url,category_id,is_sellable,is_addon,deleted_at,status").eq("is_sellable", true).is("deleted_at", null),
+    db.from("items").select("id,name,description,sell_price,image_url,category_id,is_sellable,is_addon,deleted_at,status").eq("type", "product").eq("is_sellable", true).is("deleted_at", null),
     db.from("categories").select("id,name,type"),
   ]);
   const catName = new Map((((cats ?? []) as { id: string; name: string }[]).map((c) => [c.id, c.name])));
@@ -77,7 +77,7 @@ export async function createOnlineOrder(input: {
 
   const db = service();
   const ids = [...new Set(wanted.map((i) => i.itemId))];
-  const { data: prods } = await db.from("items").select("id,name,sell_price,is_sellable,deleted_at,status").in("id", ids);
+  const { data: prods } = await db.from("items").select("id,name,sell_price,is_sellable,deleted_at,status").eq("type", "product").in("id", ids);
   const valid = new Map((((prods ?? []) as { id: string; name: string; sell_price: number | null; is_sellable: boolean; deleted_at: string | null; status: string | null }[])
     .filter((p) => p.is_sellable && !p.deleted_at && (p.status ?? "active") === "active").map((p) => [p.id, p])));
 

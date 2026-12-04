@@ -311,7 +311,7 @@ export function proposalTools(account: LinkedAccount, telegramUserId: number, ou
         const { data } = await db()
           .from("items")
           .select("id, name, sell_price, type, is_sellable")
-          .or("type.eq.product,and(type.eq.prep_item,is_sellable.eq.true)")
+          .eq("type", "product")
           .is("deleted_at", null)
           .limit(5000);
         const products = (data ?? []) as { id: string; name: string; sell_price: number | null }[];

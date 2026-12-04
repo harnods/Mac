@@ -22,6 +22,8 @@ export async function loadMenu(): Promise<{ categories: MenuCategory[]; addons: 
   const { data } = await supabase
     .from("items")
     .select("id, name, unit, sell_price, image_url, description, is_addon, categories(name)")
+    // Only products are sold (prep items are made into products, owner 2026-12-04).
+    .eq("type", "product")
     .eq("is_sellable", true)
     .is("deleted_at", null)
     // Draft products are never on the menu, whatever On menu says.

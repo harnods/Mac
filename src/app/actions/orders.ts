@@ -73,7 +73,7 @@ export async function createCustomerOrder(raw: unknown): Promise<CreateOrderResu
 
   // Re-read the products: must be sellable, not deleted, not draft. Snapshot name + price.
   const [{ data: products, error: prodError }, { data: addonPrices }] = await Promise.all([
-    supabase.from("items").select("id, name, sell_price, is_sellable, is_addon, deleted_at, status").in("id", itemIds),
+    supabase.from("items").select("id, name, sell_price, is_sellable, is_addon, deleted_at, status").eq("type", "product").in("id", itemIds),
     addonLines.length
       ? supabase.from("product_addons").select("addon_id, product_id, price").in("addon_id", addonLines.map((a) => a.item_id))
       : Promise.resolve({ data: [] as { addon_id: string; product_id: string; price: number }[] }),

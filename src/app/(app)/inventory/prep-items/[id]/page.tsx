@@ -4,7 +4,6 @@ import { getCurrentProfile } from "@/lib/auth";
 import { can, P, modulePerms, canAccessRecipeStation } from "@/lib/permissions";
 import { LinkedRecipeIngredientsTable } from "@/components/inventory/linked-recipe-ingredients-table";
 import { ItemDetailActions } from "@/components/inventory/item-detail-actions";
-import { PrepItemSaleSection } from "@/components/inventory/prep-item-sale-section";
 import { RecipeDrawerTrigger } from "@/components/recipes/recipe-drawer";
 import { Button, DetailBody, DetailSection, InfoList, Page, Text } from "@/pixel";
 import { Qty } from "@/components/shared/qty";
@@ -12,7 +11,6 @@ import { formatDate, updaterName } from "@/lib/format";
 import { PrepOrderHistoryTable } from "@/components/inventory/prep-order-history-table";
 import { ItemUsageTabs, type LedgerRow, type UsedInRecipeRow } from "@/components/inventory/item-usage-tabs";
 import type { Updater } from "@/lib/supabase/types";
-import { getStations } from "@/lib/stations-server";
 import { loadItemChangelog } from "@/lib/item-changelog";
 import { ItemChangelog } from "@/components/inventory/product-detail-tabs";
 
@@ -42,7 +40,7 @@ export default async function PrepItemDetailPage({
   const changelog = await loadItemChangelog(id);
   const supabase = await createClient();
 
-  const [{ data: itemData, error }, { data: ordersData }, { data: recipeData }, { data: catData }, { data: unitData }, { data: ledgerData }, { data: usageData }] =
+  const [{ data: itemData, error }, { data: ordersData }, { data: recipeData }, { data: ledgerData }, { data: usageData }] =
     await Promise.all([
       supabase
         .from("items")
@@ -60,8 +58,6 @@ export default async function PrepItemDetailPage({
         .select("id, name, station, recipe_items(id, quantity, unit, item:items!item_id(id, name, deleted_at))")
         .eq("product_id", id)
         .maybeSingle(),
-      supabase.from("categories").select("id, name").eq("type", "product").order("name"),
-      supabase.from("units").select("code").order("is_system", { ascending: false }).order("code"),
       supabase
         .from("stock_ledger")
         .select("id, type, ref_id, qty_delta, on_hand_after, reserved_after, note, created_at")
@@ -87,8 +83,6 @@ export default async function PrepItemDetailPage({
   const orders = (ordersData ?? []) as PrepOrder[];
   type RecipeIngredient = { id: string; quantity: number; unit: string; item: { id: string; name: string; deleted_at: string | null } | null };
   const recipe = recipeData as unknown as { id: string; name: string; recipe_items: RecipeIngredient[] } | null;
-  const productCategories = (catData ?? []) as { id: string; name: string }[];
-  const unitList = (unitData ?? []).map((u: { code: string }) => u.code);
   const ledger = (ledgerData ?? []) as LedgerRow[];
   const usedInRecipes = ((usageData ?? []) as unknown as {
     quantity: number;
@@ -125,7 +119,8 @@ export default async function PrepItemDetailPage({
       }
     >
       <DetailBody>
-        <DetailSection title="Prep item info">
+        {/* The info, without a section title (owner, 2026-12-04). */}
+        <DetailSection>
           <InfoList
             rows={[
               { label: "On hand", value: <Qty value={available} unit={item.unit} /> },
@@ -150,25 +145,6 @@ export default async function PrepItemDetailPage({
             Last updated by {updaterName(item.updater)} on {formatDate(item.updated_at)}
           </Text>
         </DetailSection>
-
-        {/* Available for sale — sits under the info, before the tabs. */}
-        {perms.edit && (
-          <PrepItemSaleSection
-            item={{
-              id: item.id,
-              is_sellable: item.is_sellable,
-              sell_price: item.sell_price,
-              station: item.station,
-              description: item.description,
-              category_id: item.category_id,
-              image_url: item.image_url,
-              unit: item.unit,
-            }}
-            categories={productCategories}
-            units={unitList}
-            stations={await getStations()}
-          />
-        )}
 
         {/* Tabs: Prep orders · Stock movements · Used in recipes · Changelog */}
         <ItemUsageTabs
