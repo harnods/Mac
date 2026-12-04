@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Autocomplete, DetailSection, InfoList, Text, TextLink, type InfoRow } from "@/pixel";
 import { convertToItemUnit, formatNum, rollupItemQty, unitOptionsForItem } from "@/lib/units";
 import { formatDate, formatRp } from "@/lib/format";
@@ -119,12 +119,20 @@ export function ItemStockSection({
       label: addons?.label ?? "Add-ons",
       hidden: !addons,
       value: addons?.rows.length ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-1)" }}>
+        // Two aligned columns, name and +price, so the list reads like a table.
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "max-content max-content",
+            columnGap: "var(--mp-spacing-6)",
+            rowGap: "var(--mp-spacing-1)",
+          }}
+        >
           {addons.rows.map((r) => (
-            <span key={r.id}>
+            <Fragment key={r.id}>
               <TextLink href={`/inventory/products/${r.id}`}>{r.name}</TextLink>
-              <Text as="span" style={{ color: "var(--mp-colors-text-secondary)" }}>{` +${formatRp(r.price)}`}</Text>
-            </span>
+              <Text as="span" style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{`+${formatRp(r.price)}`}</Text>
+            </Fragment>
           ))}
         </div>
       ) : null,
