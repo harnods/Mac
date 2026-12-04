@@ -711,34 +711,38 @@ function IngredientRowField({
     onSubstitutesChange(row.substitutes.map((s) => s.item_id === itemId ? { ...s, ...patch } : s));
   }
 
-  // Every cell sits at the top, level with the ingredient's name (substitutes grow downward).
+  // Every cell sits at the top, level with the ingredient's name.
   const cellPad: CSSProperties = { paddingTop: "var(--mp-spacing-2)", paddingBottom: "var(--mp-spacing-2)", verticalAlign: "top" };
+  // The ingredient, its substitutes and "Add substitute" read as one block: no lines between them.
+  const joined: CSSProperties = { ...cellPad, borderBottom: "none" };
+  const nameCell: CSSProperties = { paddingLeft: "var(--mp-spacing-2)" };
+  const handleCell: CSSProperties = { paddingLeft: "var(--mp-spacing-2)", paddingRight: 0 };
+  const lineHeight: CSSProperties = { minHeight: "var(--mp-sizes-9)", display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" };
 
   return (
-    <TableRow ref={setNodeRef} style={style}>
-      {/* A narrow handle column: no more room than the handle needs. */}
-      <TableCell style={{ ...cellPad, paddingLeft: "var(--mp-spacing-2)", paddingRight: 0 }}>
-        <Tooltip content="Drag to reorder">
-          <Button
-            type="button"
-            variant="ghost"
-            iconOnly
-            aria-label={`Drag ${name} to reorder`}
-            style={{ cursor: "grab", touchAction: "none" }}
-            {...attributes}
-            {...listeners}
-            tabIndex={-1}
-          >
-            <Icon size="sm">
-              <GripVertical />
-            </Icon>
-          </Button>
-        </Tooltip>
-      </TableCell>
-
-      <TableCell style={{ ...cellPad, paddingLeft: "var(--mp-spacing-2)" }}>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--mp-spacing-2)" }}>
-          <div style={{ minHeight: "var(--mp-sizes-9)", display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+    <>
+      <TableRow ref={setNodeRef} style={style}>
+        {/* A narrow handle column: no more room than the handle needs. */}
+        <TableCell style={{ ...joined, ...handleCell }}>
+          <Tooltip content="Drag to reorder">
+            <Button
+              type="button"
+              variant="ghost"
+              iconOnly
+              aria-label={`Drag ${name} to reorder`}
+              style={{ cursor: "grab", touchAction: "none" }}
+              {...attributes}
+              {...listeners}
+              tabIndex={-1}
+            >
+              <Icon size="sm">
+                <GripVertical />
+              </Icon>
+            </Button>
+          </Tooltip>
+        </TableCell>
+        <TableCell style={{ ...joined, ...nameCell }}>
+          <div style={lineHeight}>
             <Text as="span" size="body">{name}</Text>
             {selectedItem && (
               <Text as="span" size="body-small" style={secondary}>
@@ -746,47 +750,91 @@ function IngredientRowField({
               </Text>
             )}
           </div>
-          {/* Used when this one runs out: each with its own quantity. */}
-          {row.substitutes.map((sub) => {
-            const subItem = items.find((i) => i.id === sub.item_id);
-            const subUnits: string[] = subItem ? compatibleUnits(subItem.unit) : sub.unit ? [sub.unit] : [];
-            const unitOptions = [
-              ...subUnits.map((u) => ({ value: u, label: u })),
-              ...(sub.unit && !subUnits.includes(sub.unit) ? [{ value: sub.unit, label: sub.unit }] : []),
-            ];
-            return (
-              <div key={sub.item_id} style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+        </TableCell>
+        <TableCell style={joined}>
+          <Input
+            aria-label={`Quantity of ${name}`}
+            isFullWidth
+            inputMode="decimal"
+            isInvalid={isInvalid && !(parseDecimal(row.quantity) > 0)}
+            value={row.quantity}
+            onChange={(e) => onQtyChange(cleanDecimal(e.target.value))}
+          />
+        </TableCell>
+        <TableCell style={joined}>
+          <Select
+            aria-label={`Unit of ${name}`}
+            isFullWidth
+            placeholder="Unit"
+            value={row.unit ?? ""}
+            onChange={(e) => onUnitChange(e.target.value as UnitCode)}
+            options={units.map((u) => ({ value: u, label: UNITS.find((x) => x.code === u)?.label ?? u }))}
+          />
+        </TableCell>
+        <TableCell style={joined}>
+          <Tooltip content="Remove ingredient">
+            <Button type="button" variant="ghost" iconOnly aria-label={`Remove ${name}`} onClick={onRemove}>
+              <Icon size="sm">
+                <CircleMinus />
+              </Icon>
+            </Button>
+          </Tooltip>
+        </TableCell>
+      </TableRow>
+
+      {/* Substitutes: used when the ingredient runs out, each in the same Qty and Unit columns. */}
+      {row.substitutes.map((sub) => {
+        const subItem = items.find((i) => i.id === sub.item_id);
+        const subName = subItem?.name ?? "item";
+        const subUnits: string[] = subItem ? compatibleUnits(subItem.unit) : sub.unit ? [sub.unit] : [];
+        const unitOptions = [
+          ...subUnits.map((u) => ({ value: u, label: UNITS.find((x) => x.code === u)?.label ?? u })),
+          ...(sub.unit && !subUnits.includes(sub.unit) ? [{ value: sub.unit, label: sub.unit }] : []),
+        ];
+        return (
+          <TableRow key={sub.item_id} style={style}>
+            <TableCell style={{ ...joined, ...handleCell }} />
+            <TableCell style={{ ...joined, ...nameCell }}>
+              <div style={lineHeight}>
                 <Text as="span" size="body" style={secondary}>
-                  or {subItem?.name ?? "item"}
+                  or {subName}
                 </Text>
-                <div style={{ width: "var(--mp-sizes-20)" }}>
-                  <Input
-                    aria-label={`Substitute quantity for ${subItem?.name ?? "item"}`}
-                    isFullWidth
-                    inputMode="decimal"
-                    value={sub.quantity}
-                    onChange={(e) => updateSub(sub.item_id, { quantity: cleanDecimal(e.target.value) })}
-                  />
-                </div>
-                <div style={{ width: "var(--mp-sizes-20)" }}>
-                  <Select
-                    aria-label={`Substitute unit for ${subItem?.name ?? "item"}`}
-                    isFullWidth
-                    value={sub.unit}
-                    onChange={(e) => updateSub(sub.item_id, { unit: e.target.value })}
-                    options={unitOptions}
-                  />
-                </div>
-                <Tooltip content="Remove substitute">
-                  <Button type="button" variant="ghost" iconOnly aria-label={`Remove substitute ${subItem?.name ?? "item"}`} onClick={() => removeSub(sub.item_id)}>
-                    <Icon size="sm">
-                      <CircleMinus />
-                    </Icon>
-                  </Button>
-                </Tooltip>
               </div>
-            );
-          })}
+            </TableCell>
+            <TableCell style={joined}>
+              <Input
+                aria-label={`Quantity of substitute ${subName}`}
+                isFullWidth
+                inputMode="decimal"
+                value={sub.quantity}
+                onChange={(e) => updateSub(sub.item_id, { quantity: cleanDecimal(e.target.value) })}
+              />
+            </TableCell>
+            <TableCell style={joined}>
+              <Select
+                aria-label={`Unit of substitute ${subName}`}
+                isFullWidth
+                value={sub.unit}
+                onChange={(e) => updateSub(sub.item_id, { unit: e.target.value })}
+                options={unitOptions}
+              />
+            </TableCell>
+            <TableCell style={joined}>
+              <Tooltip content="Remove substitute">
+                <Button type="button" variant="ghost" iconOnly aria-label={`Remove substitute ${subName}`} onClick={() => removeSub(sub.item_id)}>
+                  <Icon size="sm">
+                    <CircleMinus />
+                  </Icon>
+                </Button>
+              </Tooltip>
+            </TableCell>
+          </TableRow>
+        );
+      })}
+
+      <TableRow style={style}>
+        <TableCell style={{ ...cellPad, ...handleCell, paddingTop: 0 }} />
+        <TableCell colSpan={4} style={{ ...cellPad, ...nameCell, paddingTop: 0 }}>
           <SearchPicker
             isOpen={subOpen}
             onOpenChange={(o) => { setSubOpen(o); if (!o) setSubSearch(""); }}
@@ -812,40 +860,8 @@ function IngredientRowField({
               </Button>
             }
           />
-        </div>
-      </TableCell>
-
-      <TableCell style={cellPad}>
-        <Input
-          aria-label={`Quantity of ${name}`}
-          isFullWidth
-          inputMode="decimal"
-          isInvalid={isInvalid && !(parseDecimal(row.quantity) > 0)}
-          value={row.quantity}
-          onChange={(e) => onQtyChange(cleanDecimal(e.target.value))}
-        />
-      </TableCell>
-
-      <TableCell style={cellPad}>
-        <Select
-          aria-label={`Unit of ${name}`}
-          isFullWidth
-          placeholder="Unit"
-          value={row.unit ?? ""}
-          onChange={(e) => onUnitChange(e.target.value as UnitCode)}
-          options={units.map((u) => ({ value: u, label: UNITS.find((x) => x.code === u)?.label ?? u }))}
-        />
-      </TableCell>
-
-      <TableCell style={cellPad}>
-        <Tooltip content="Remove ingredient">
-          <Button type="button" variant="ghost" iconOnly aria-label={`Remove ${name}`} onClick={onRemove}>
-            <Icon size="sm">
-              <CircleMinus />
-            </Icon>
-          </Button>
-        </Tooltip>
-      </TableCell>
-    </TableRow>
+        </TableCell>
+      </TableRow>
+    </>
   );
 }
