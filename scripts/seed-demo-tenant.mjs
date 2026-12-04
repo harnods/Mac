@@ -495,10 +495,10 @@ const PRODUCTS = [
   { key: "lecitea", name: "Es Teh Leci", sku: "CP007", cat: "Non-coffee", station: "Bar", price: 22000, qty: [6, 10], desc: "Iced black tea with lychee" },
   { key: "tehtawar", name: "Teh Tawar Hangat", sku: "CP008", cat: "Non-coffee", station: "Bar", price: 12000, qty: [3, 6], desc: "Hot unsweetened tea" },
   { key: "croissant", name: "Croissant Butter", sku: "CP009", cat: "Pastry", station: "Kitchen", price: 25000, qty: [5, 9], desc: "Baked every morning" },
-  { key: "burger", name: "Beef Burger", sku: "CP013", cat: "Main course", station: "Kitchen", price: 65000, qty: [3, 6], desc: "Beef patty, cheddar and lettuce in a toasted bun, with fries" },
+  { key: "burger", name: "Beef Burger", sku: "CP013", cat: "Main course", station: "Kitchen", price: 65000, qty: [3, 6], desc: "Beef patty, cheddar, tomato and lettuce in a sesame brioche bun" },
   { key: "carbonara", name: "Spaghetti Carbonara", sku: "CP014", cat: "Main course", station: "Kitchen", price: 58000, qty: [3, 6], desc: "Creamy carbonara with smoked beef and parmesan" },
-  { key: "chickensteak", name: "Chicken Steak", sku: "CP015", cat: "Main course", station: "Kitchen", price: 62000, qty: [3, 6], desc: "Grilled chicken thigh, mashed potato and black pepper sauce" },
-  { key: "fishchips", name: "Fish and Chips", sku: "CP016", cat: "Main course", station: "Kitchen", price: 60000, qty: [3, 6], desc: "Battered dory fillet with fries" },
+  { key: "chickensteak", name: "Chicken Steak", sku: "CP015", cat: "Main course", station: "Kitchen", price: 62000, qty: [3, 6], desc: "Grilled chicken thigh, potato wedges, green beans and black pepper sauce" },
+  { key: "fishchips", name: "Fish and Chips", sku: "CP016", cat: "Main course", station: "Kitchen", price: 60000, qty: [3, 6], desc: "Battered dory fillet with chunky fries and lemon" },
   { key: "bananabread", name: "Banana Bread", sku: "CP010", cat: "Pastry", station: "Kitchen", price: 23000, qty: [4, 8], desc: "One slice, baked in house" },
 ];
 
@@ -629,9 +629,9 @@ const RECIPES = [
   { name: "Croissant Butter", product: "croissant", station: "Kitchen", yield: 1, items: [["flour", 60, "g"], ["butter", 35, "g"], ["sugar", 5, "g"], ["milk", 20, "ml"]] },
   // One loaf = 8 slices.
   { name: "Banana Bread", product: "bananabread", station: "Kitchen", yield: 8, items: [["flour", 320, "g"], ["banana", 400, "g"], ["butter", 120, "g"], ["sugar", 120, "g"]] },
-  { name: "Beef Burger", product: "burger", station: "Kitchen", yield: 1, items: [["bun", 1, "pcs"], ["patty", 1, "pcs"], ["cheese", 20, "g"], ["lettuce", 15, "g"], ["fries", 120, "g"], ["oil", 60, "ml"]] },
+  { name: "Beef Burger", product: "burger", station: "Kitchen", yield: 1, items: [["bun", 1, "pcs"], ["patty", 1, "pcs"], ["cheese", 20, "g"], ["lettuce", 15, "g"], ["oil", 20, "ml"]] },
   { name: "Spaghetti Carbonara", product: "carbonara", station: "Kitchen", yield: 1, items: [["spaghetti", 120, "g"], ["smokedbeef", 40, "g"], ["cream", 100, "ml"], ["parmesan", 15, "g"], ["egg", 1, "pcs"]] },
-  { name: "Chicken Steak", product: "chickensteak", station: "Kitchen", yield: 1, items: [["chicken", 200, "g"], ["potato", 150, "g"], ["butter", 10, "g"], ["milk", 30, "ml"], ["bpsauce", 50, "ml"], ["oil", 20, "ml"]] },
+  { name: "Chicken Steak", product: "chickensteak", station: "Kitchen", yield: 1, items: [["chicken", 200, "g"], ["potato", 150, "g"], ["bpsauce", 50, "ml"], ["oil", 30, "ml"]] },
   { name: "Fish and Chips", product: "fishchips", station: "Kitchen", yield: 1, items: [["dory", 180, "g"], ["flour", 50, "g"], ["egg", 1, "pcs"], ["fries", 150, "g"], ["oil", 120, "ml"]] },
   // Add-ons: the milk that replaces the drink's fresh milk.
   { name: "Susu Oat", product: "addoat", station: "Bar", yield: 1, items: [["oatmilk", 150, "ml"]] },
