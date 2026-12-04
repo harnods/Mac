@@ -367,8 +367,9 @@ export function RecipeForm({
 
         {/* Output item — this item's name becomes the recipe's name */}
         <FormControl
-          label="What are you making this recipe for?"
+          label="Recipe for"
           htmlFor="recipe-output"
+          helpText={errors.output ? undefined : "The product or prep item this recipe makes. Its name becomes the recipe's name."}
           isRequired
           isInvalid={!!errors.output}
           errorMessage={errors.output}
