@@ -6791,6 +6791,18 @@ button.pxl-upload-list__name:hover {
   opacity: 1;
 }
 
+/* A boxed table (not full bleed, e.g. inside a form column; owner,
+   2026-12-04): a border and rounded corners around it. The last row drops
+   its own bottom line, the box draws it. */
+.pxl-datatable-frame[data-boxed] {
+  border: 1px solid var(--mp-colors-border-default);
+  border-radius: var(--mp-radii-md);
+  overflow: hidden;
+}
+.pxl-datatable-frame[data-boxed] .pxl-datatable__body > .pxl-datatable__row:last-child > .pxl-datatable__td {
+  border-bottom: 0;
+}
+
 /* Progressive pagination (ErpPagination.md): a table that loads more rows as
    it is scrolled. Over one batch it is a bordered panel scrolling inside
    itself (sticky header); otherwise borderless. */

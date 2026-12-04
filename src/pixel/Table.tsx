@@ -58,6 +58,12 @@ export interface TableProps extends HTMLAttributes<HTMLTableElement> {
    * column (…) at the far right.
    */
   packed?: boolean | 'beforeLast';
+  /**
+   * A table that does not take the stage's full width (inside a form column):
+   * a border and rounded corners around it, so it reads as its own block
+   * (owner, 2026-12-04). A full-bleed table stays unboxed.
+   */
+  boxed?: boolean;
 }
 
 type Packed = false | 'end' | 'beforeLast';
@@ -73,7 +79,7 @@ const spacerShare = (columns: number) => Math.max(25, 60 - 10 * Math.max(columns
 const PackedContext = createContext<Packed>(false);
 const SectionContext = createContext<'head' | 'body'>('body');
 
-export function Table({ children, className, packed = false, ...rest }: TableProps) {
+export function Table({ children, className, packed = false, boxed = false, ...rest }: TableProps) {
   const mode: Packed = packed === 'beforeLast' ? 'beforeLast' : packed ? 'end' : false;
   // A table wider than its box shows a line on the cut side(s), so it reads
   // as scrollable (owner rule): right while there is more to the right, left
@@ -100,7 +106,7 @@ export function Table({ children, className, packed = false, ...rest }: TablePro
   }, []);
   return (
     <PackedContext.Provider value={mode}>
-      <div className="pxl-datatable-frame" data-cut-left={cut.left || undefined} data-cut-right={cut.right || undefined}>
+      <div className="pxl-datatable-frame" data-boxed={boxed || undefined} data-cut-left={cut.left || undefined} data-cut-right={cut.right || undefined}>
         <div ref={scrollRef} className="pxl-datatable-scroll">
           <table className={cx('pxl-datatable', className)} {...rest}>
             {children}

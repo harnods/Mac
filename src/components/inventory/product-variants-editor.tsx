@@ -211,14 +211,15 @@ export function ProductVariantsEditor({
           </FormControl>
 
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-2)" }}>
-            <Table aria-label="Variants">
+            <Table aria-label="Variants" boxed>
               <TableHead>
                 <TableRow>
                   {options.map((o, i) => (
                     <TableHeaderCell key={o.id}>{o.name || `Attribute ${i + 1}`}</TableHeaderCell>
                   ))}
                   {priceEach && <TableHeaderCell>Price</TableHeaderCell>}
-                  <TableHeaderCell aria-label="Sold" />
+                  {/* The toggle hugs the right edge. */}
+                  <TableHeaderCell aria-label="Sold" style={{ width: "1%" }} />
                 </TableRow>
               </TableHead>
               <TableBody>
