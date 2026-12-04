@@ -1,7 +1,45 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { isCrewHost as hostIsCrew } from "@/lib/hosts";
 
+/**
+ * Refresh an expiring session here, where cookies can be written. The access
+ * token lasts an hour; Server Components refresh it too but cannot save the
+ * new cookies, and with refresh token rotation the old refresh token then
+ * stops working, which signed people out. getClaims() verifies locally and
+ * only calls Auth when the token needs refreshing. Returns the cookies to set.
+ */
+async function refreshSession(request: NextRequest) {
+  const out: { name: string; value: string; options: CookieOptions }[] = [];
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll: () => request.cookies.getAll(),
+        setAll(toSet) {
+          // Later reads in this request (Server Components) see the new tokens.
+          toSet.forEach(({ name, value }) => request.cookies.set(name, value));
+          out.push(...toSet);
+        },
+      },
+    },
+  );
+  await supabase.auth.getClaims();
+  return out;
+}
+
 export async function updateSession(request: NextRequest) {
+  const response = await route(request);
+  for (const { name, value, options } of pendingCookies.get(request) ?? []) {
+    response.cookies.set(name, value, options);
+  }
+  return response;
+}
+
+const pendingCookies = new WeakMap<NextRequest, Awaited<ReturnType<typeof refreshSession>>>();
+
+async function route(request: NextRequest) {
   const url = request.nextUrl;
   const { pathname } = url;
   const host = (request.headers.get("host") ?? "").toLowerCase();
@@ -26,7 +64,7 @@ export async function updateSession(request: NextRequest) {
   if (isApexHost && !isInfraEarly) {
     const rw = url.clone();
     rw.pathname = "/landing";
-    return NextResponse.rewrite(rw);
+    return NextResponse.rewrite(rw, { request: { headers: request.headers } });
   }
 
   // Determine auth state purely from the Supabase session cookie — zero
@@ -41,6 +79,8 @@ export async function updateSession(request: NextRequest) {
   const isInfra =
     pathname.startsWith("/_next") || pathname.startsWith("/api/") || pathname === "/favicon.ico" || isMeta;
 
+  if (hasSession && !isInfra) pendingCookies.set(request, await refreshSession(request));
+
   // --- Order subdomain: map the root onto /order/*, fully public (no auth) ---
   if (isOrderHost && !isInfra) {
     const target = pathname.startsWith("/takeaway")
@@ -51,7 +91,7 @@ export async function updateSession(request: NextRequest) {
     if (target !== pathname) {
       const rw = url.clone();
       rw.pathname = target;
-      return NextResponse.rewrite(rw);
+      return NextResponse.rewrite(rw, { request: { headers: request.headers } });
     }
     return NextResponse.next({ request });
   }
@@ -66,7 +106,7 @@ export async function updateSession(request: NextRequest) {
     if (target !== pathname) {
       const rw = url.clone();
       rw.pathname = target;
-      return NextResponse.rewrite(rw);
+      return NextResponse.rewrite(rw, { request: { headers: request.headers } });
     }
     return NextResponse.next({ request });
   }
@@ -91,7 +131,7 @@ export async function updateSession(request: NextRequest) {
     if (target !== pathname) {
       const rw = url.clone();
       rw.pathname = target;
-      return NextResponse.rewrite(rw);
+      return NextResponse.rewrite(rw, { request: { headers: request.headers } });
     }
     return NextResponse.next({ request });
   }
