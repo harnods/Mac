@@ -29,7 +29,11 @@ export type ItemLogRow = {
 
 type Tab = "sales" | "variants" | "recipe" | "set" | "changelog";
 
-export type VariantRow = { id: string; name: string; price: number; ownPrice: boolean; isActive: boolean };
+export type VariantTable = {
+  /** Column headers: the attribute names (Temperature, Size). */
+  attributes: string[];
+  rows: { id: string; values: string[]; price: number; isActive: boolean }[];
+};
 
 /**
  * Below a product's info: its Sales (from the sales entries) and its Recipe,
@@ -45,8 +49,8 @@ export function ProductDetailTabs({
   today,
 }: {
   sales: ProductSaleRow[];
-  /** Only when the product has options. */
-  variants?: VariantRow[];
+  /** Only when the product has variants. */
+  variants?: VariantTable;
   recipeSlot: ReactNode;
   /** Only for a set product. */
   setSlot?: ReactNode;
@@ -58,7 +62,7 @@ export function ProductDetailTabs({
   const [tab, setTab] = useState<Tab>("sales");
   const items = [
     { value: "sales", label: "Sales" },
-    ...(variants?.length ? [{ value: "variants", label: "Variants" }] : []),
+    ...(variants?.rows.length ? [{ value: "variants", label: "Variants" }] : []),
     { value: "recipe", label: "Recipe" },
     ...(setSlot ? [{ value: "set", label: "Included products" }] : []),
     { value: "changelog", label: "Changelog" },
@@ -71,7 +75,7 @@ export function ProductDetailTabs({
       {tab === "sales" ? (
         <ProductSales rows={sales} today={today} />
       ) : tab === "variants" ? (
-        <ProductVariants rows={variants ?? []} />
+        <ProductVariants table={variants ?? { attributes: [], rows: [] }} />
       ) : tab === "recipe" ? (
         recipeSlot
       ) : tab === "set" ? (
@@ -83,16 +87,18 @@ export function ProductDetailTabs({
   );
 }
 
-/** Each combination of the product's options: its price and whether it is sold. */
-function ProductVariants({ rows }: { rows: VariantRow[] }) {
-  const { pageRows, pagination } = useLocalPagedRows(rows);
+/** Each combination of the product's attributes: its price and whether it is sold. */
+function ProductVariants({ table }: { table: VariantTable }) {
+  const { pageRows, pagination } = useLocalPagedRows(table.rows);
   const secondary = { color: "var(--mp-colors-text-secondary)" };
   return (
     <div>
       <Table packed>
         <TableHead>
           <TableRow>
-            <TableHeaderCell>Variant</TableHeaderCell>
+            {table.attributes.map((a) => (
+              <TableHeaderCell key={a}>{a}</TableHeaderCell>
+            ))}
             <TableHeaderCell align="right">Price</TableHeaderCell>
             <TableHeaderCell>Sold</TableHeaderCell>
           </TableRow>
@@ -100,7 +106,11 @@ function ProductVariants({ rows }: { rows: VariantRow[] }) {
         <TableBody>
           {pageRows.map((v) => (
             <TableRow key={v.id}>
-              <TableCell className="pxl-datatable__td--nowrap">{v.name}</TableCell>
+              {v.values.map((n, i) => (
+                <TableCell key={i} className="pxl-datatable__td--nowrap">
+                  {n}
+                </TableCell>
+              ))}
               <TableCell align="right" className="pxl-datatable__td--nowrap">
                 {formatRp(v.price)}
               </TableCell>

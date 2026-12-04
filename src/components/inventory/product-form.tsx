@@ -39,14 +39,13 @@ import { createProductItem, updateProductItem } from "@/app/actions/inventory";
 import {
   ProductVariantsEditor,
   optionDrafts,
-  toOptions,
-  validateOptions,
+  validateVariants,
   variantDrafts,
   type OptionDraft,
   type VariantDraft,
   type VariantErrors,
 } from "./product-variants-editor";
-import { computedPrice, type ProductOption, type ProductVariant } from "@/lib/product-variants";
+import type { ProductOption, ProductVariant } from "@/lib/product-variants";
 import type { Item } from "@/lib/supabase/types";
 import type { SetProductEntry, ProductFormData } from "@/app/actions/inventory";
 
@@ -70,6 +69,8 @@ type Props = {
   /** Variants: the product's options and saved combinations. */
   options?: ProductOption[];
   variants?: ProductVariant[];
+  /** Attribute names used on other products. */
+  attributeNames?: string[];
   stations: Station[];
   unitLocked?: boolean;
   onSuccess?: () => void;
@@ -86,6 +87,7 @@ export function ProductForm({
   addonProducts: initialAddonProducts = [],
   options: initialOptions = [],
   variants: initialVariants = [],
+  attributeNames = [],
   stations,
   unitLocked = false,
   onSuccess,
@@ -141,8 +143,13 @@ export function ProductForm({
   const [options, setOptions] = useState<OptionDraft[]>(() => optionDrafts(initialOptions));
   const [variants, setVariants] = useState<VariantDraft[]>(() => variantDrafts(initialVariants));
   const [variantErrors, setVariantErrors] = useState<VariantErrors>({});
+  const [hasVariantsOn, setHasVariantsOn] = useState(initialOptions.length > 0);
+  const [priceEach, setPriceEach] = useState(!!item?.variant_price_each);
   // Variants are for an à la carte product only (not a set, not an add-on).
-  const showVariants = productKind === "ala_carte" && !isAddon;
+  const canHaveVariants = productKind === "ala_carte" && !isAddon;
+  const showVariants = canHaveVariants && hasVariantsOn;
+  // With a price per variant the table holds the prices; no selling price field.
+  const pricedPerVariant = showVariants && priceEach && variants.length > 0;
 
   const [errors, setErrors] = useState<{ name?: string; setProducts?: string; addon?: string }>({});
   const [serverError, setServerError] = useState<string | null>(null);
@@ -180,7 +187,7 @@ export function ProductForm({
         next.addon = "You must select at least one product";
       }
       setErrors(next);
-      const vErrors = showVariants ? validateOptions(options) : {};
+      const vErrors = showVariants ? validateVariants(options, variants, pricedPerVariant) : {};
       setVariantErrors(vErrors);
       if (next.name || next.setProducts || next.addon || Object.keys(vErrors).length) return;
     }
@@ -188,21 +195,17 @@ export function ProductForm({
     setSubmitting(targetStatus);
 
     start(async () => {
-      // A typed price equal to the computed one is no price of its own.
-      const base = sellPrice.trim() ? parseDecimal(sellPrice) : 0;
-      const shared = toOptions(options).filter((o) => o.name && o.values.length);
+      const kept = showVariants ? options.filter((o) => o.name.trim() && o.values.length) : [];
       const payload = {
-        options: showVariants ? shared : [],
+        options: kept.map((o) => ({ id: o.id, name: o.name.trim(), values: o.values })),
         variants: showVariants
-          ? variants.map((v) => {
-              const own = v.price != null && v.price.trim() ? parseDecimal(v.price) : null;
-              return {
-                value_ids: v.value_ids,
-                price: own != null && own !== computedPrice(base, shared, v.value_ids) ? own : null,
-                is_active: v.is_active,
-              };
-            })
+          ? variants.map((v) => ({
+              value_ids: v.value_ids,
+              price: v.price.trim() ? parseDecimal(v.price) : null,
+              is_active: v.is_active,
+            }))
           : [],
+        variant_price_each: pricedPerVariant,
         name: name.trim(),
         category_id: categoryId,
         product_kind: productKind,
@@ -376,6 +379,7 @@ export function ProductForm({
             onChange={(e) => setIsSellable(e.target.checked)}
           />
           {/* The price is the product's own, on the menu or not (sales entries use it too). */}
+          {!pricedPerVariant && (
           <FormRow>
             <FormControl label="Selling price" htmlFor="sell-price">
               <Input
@@ -389,7 +393,25 @@ export function ProductForm({
               />
             </FormControl>
           </FormRow>
+          )}
           </>
+        )}
+
+        {canHaveVariants && (
+          <Toggle
+            id="has-variants"
+            label="Variants"
+            description="Sell this product in more than one way, like hot or iced, or in sizes."
+            checked={hasVariantsOn}
+            onChange={(e) => {
+              setHasVariantsOn(e.target.checked);
+              setVariantErrors({});
+              // Turned on with nothing yet: start the first attribute.
+              if (e.target.checked && options.length === 0) {
+                setOptions([{ id: crypto.randomUUID(), name: "", values: [] }]);
+              }
+            }}
+          />
         )}
 
         {isAddon && (
@@ -505,19 +527,23 @@ export function ProductForm({
         )}
 
         {showVariants && (
-          <FormControl label="Variants">
-            <ProductVariantsEditor
-              options={options}
-              variants={variants}
-              basePrice={sellPrice.trim() ? parseDecimal(sellPrice) : 0}
-              errors={variantErrors}
-              onChange={(o, v) => {
-                setOptions(o);
-                setVariants(v);
-                setVariantErrors({});
-              }}
-            />
-          </FormControl>
+          <ProductVariantsEditor
+            options={options}
+            variants={variants}
+            priceEach={priceEach}
+            sellPrice={sellPrice}
+            attributeNames={attributeNames}
+            errors={variantErrors}
+            onChange={(o, v) => {
+              setOptions(o);
+              setVariants(v);
+              setVariantErrors({});
+            }}
+            onPriceEachChange={(each) => {
+              setPriceEach(each);
+              setVariantErrors({});
+            }}
+          />
         )}
 
         {productKind === "set" && (

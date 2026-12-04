@@ -13,9 +13,9 @@ import { ItemUsageTabs, type LedgerRow, type UsedInRecipeRow } from "@/component
 import type { UnitConversionRow } from "@/components/inventory/unit-conversions-panel";
 import { ItemSuppliersPanel, type ItemSupplierRow } from "@/components/inventory/item-suppliers-panel";
 import type { ItemWithCategory, Updater } from "@/lib/supabase/types";
-import { ItemChangelog, ProductDetailTabs, type ItemLogRow, type ProductSaleRow, type VariantRow } from "@/components/inventory/product-detail-tabs";
+import { ItemChangelog, ProductDetailTabs, type ItemLogRow, type ProductSaleRow, type VariantTable } from "@/components/inventory/product-detail-tabs";
 import { getProductVariants } from "@/lib/product-variants-server";
-import { variantName, variantPrice } from "@/lib/product-variants";
+import { variantPrice, variantValues } from "@/lib/product-variants";
 
 export const dynamic = "force-dynamic";
 
@@ -162,18 +162,22 @@ export default async function ItemDetailPage({
       .sort((a, b) => a.name.localeCompare(b.name));
     if (isAddon || rows.length) addonLinks = { label: isAddon ? "Add-on for" : "Add-ons", rows };
   }
-  // Variants: each combination of the product's options, with its price.
-  let variantRows: VariantRow[] | undefined;
+  // Variants: each combination of the product's attributes, with its price.
+  let variantTable: VariantTable | undefined;
   if (isProduct) {
     const { options, variants } = await getProductVariants(supabase, id);
     const base = Number(item.sell_price ?? 0);
-    variantRows = variants.map((v) => ({
-      id: v.id,
-      name: variantName(options, v.value_ids),
-      price: variantPrice(base, options, v),
-      ownPrice: v.price != null,
-      isActive: v.is_active,
-    }));
+    const priceEach = !!(item as { variant_price_each?: boolean }).variant_price_each;
+    if (variants.length)
+      variantTable = {
+        attributes: options.map((o) => o.name),
+        rows: variants.map((v) => ({
+          id: v.id,
+          values: variantValues(options, v.value_ids),
+          price: variantPrice(base, priceEach, v),
+          isActive: v.is_active,
+        })),
+      };
   }
   const [{ data: saleData }, { data: logData }, { data: catNames }, { data: locNames }] = await Promise.all([
     isProduct
@@ -337,7 +341,7 @@ export default async function ItemDetailPage({
       {isProduct && (
         <ProductDetailTabs
           sales={productSales}
-          variants={variantRows}
+          variants={variantTable}
           logs={itemLogs}
           names={logNames}
           today={todayJakarta}

@@ -1,9 +1,10 @@
 /**
- * Product variants (owner, 2026-12-04). A product has up to three options
- * (Temperature: Hot / Iced, Size: Kids / Regular / Large); every combination
- * of their values is a variant. Price: the product's selling price plus each
- * value's difference, unless the variant has its own price. All optional: a
- * product without options sells as before.
+ * Product variants (owner, 2026-12-04). A product has up to three attributes
+ * (Temperature: Hot / Iced, Size: Small / Large); every combination of their
+ * options is a variant (Hot Small, Hot Large, Iced Small, Iced Large). Price:
+ * one price for every variant (the product's selling price), or a price per
+ * variant. A variant can be switched off. All optional: a product without
+ * attributes sells as before.
  *
  * Shared by the product form, the server actions and (later) ordering, so
  * the price and the variant name are worked out in one place.
@@ -12,23 +13,25 @@
 export const MAX_OPTIONS = 3;
 export const MAX_VALUES = 10;
 
-export type OptionValue = { id: string; name: string; price_delta: number };
+/** One option of an attribute (Hot). */
+export type OptionValue = { id: string; name: string };
+/** An attribute (Temperature) and its options. */
 export type ProductOption = { id: string; name: string; values: OptionValue[] };
 export type ProductVariant = {
   id?: string;
-  /** One value per option, in option order. */
+  /** One option per attribute, in attribute order. */
   value_ids: string[];
-  /** Null: the product's price plus the values' differences. */
+  /** Its own price, used when the product prices per variant. */
   price: number | null;
   is_active: boolean;
 };
 
-/** The stored key of a combination: its value ids, sorted. */
+/** The stored key of a combination: its option ids, sorted. */
 export function variantKey(valueIds: string[]): string {
   return [...valueIds].sort().join("|");
 }
 
-/** Every combination of the options' values, in option order (Hot·Regular, Hot·Large, Iced·Regular…). */
+/** Every combination of the attributes' options, in attribute order (Hot·Small, Hot·Large, Iced·Small…). */
 export function combinations(options: ProductOption[]): string[][] {
   const usable = options.filter((o) => o.values.length > 0);
   if (usable.length === 0) return [];
@@ -38,34 +41,27 @@ export function combinations(options: ProductOption[]): string[][] {
   );
 }
 
-function valueIndex(options: ProductOption[]) {
-  const byId = new Map<string, OptionValue>();
-  for (const o of options) for (const v of o.values) byId.set(v.id, v);
-  return byId;
+/** The option names of a variant, one per attribute, in attribute order. */
+export function variantValues(options: ProductOption[], valueIds: string[]): string[] {
+  const byId = new Map<string, string>();
+  for (const o of options) for (const v of o.values) byId.set(v.id, v.name);
+  return valueIds.map((id) => byId.get(id) ?? "");
 }
 
-/** "Iced, Large": the variant's value names in option order. */
+/** "Iced, Large". */
 export function variantName(options: ProductOption[], valueIds: string[]): string {
-  const byId = valueIndex(options);
-  return valueIds.map((id) => byId.get(id)?.name ?? "").filter(Boolean).join(", ");
+  return variantValues(options, valueIds).filter(Boolean).join(", ");
 }
 
-/** The product's price plus the values' differences (never below zero). */
-export function computedPrice(basePrice: number, options: ProductOption[], valueIds: string[]): number {
-  const byId = valueIndex(options);
-  const sum = valueIds.reduce((s, id) => s + (byId.get(id)?.price_delta ?? 0), basePrice);
-  return Math.max(0, sum);
-}
-
-/** What the variant sells for: its own price, else the computed one. */
-export function variantPrice(basePrice: number, options: ProductOption[], v: Pick<ProductVariant, "value_ids" | "price">): number {
-  return v.price ?? computedPrice(basePrice, options, v.value_ids);
+/** What the variant sells for: its own price when the product prices per variant, else the product's. */
+export function variantPrice(basePrice: number, priceEach: boolean, v: Pick<ProductVariant, "price">): number {
+  return priceEach && v.price != null ? v.price : basePrice;
 }
 
 /**
- * The variants for the current options: one per combination, keeping what an
- * existing combination already had (its id, own price, on/off). New
- * combinations start on, at the computed price.
+ * The variants for the current attributes: one per combination, keeping what
+ * an existing combination already had (its id, price, on/off). New
+ * combinations start on, with no price of their own.
  */
 export function syncVariants(options: ProductOption[], existing: ProductVariant[]): ProductVariant[] {
   const byKey = new Map(existing.map((v) => [variantKey(v.value_ids), v]));

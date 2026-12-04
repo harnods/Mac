@@ -45,6 +45,7 @@ export default async function EditItemPage({
           item={productFormData.item}
           setProducts={productFormData.setProducts}
           addonProducts={productFormData.addonProducts}
+          attributeNames={productFormData.attributeNames}
           options={productFormData.options}
           variants={productFormData.variants}
           unitLocked={productFormData.unitLocked}

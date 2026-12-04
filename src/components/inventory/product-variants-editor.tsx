@@ -6,6 +6,8 @@ import {
   FormRow,
   Icon,
   Input,
+  InputTag,
+  Radio,
   Table,
   TableBody,
   TableCell,
@@ -16,285 +18,252 @@ import {
   Toggle,
   Tooltip,
 } from "@/pixel";
-import { CircleMinus } from "@/pixel/icons";
+import { CircleMinus, Plus } from "@/pixel/icons";
 import { cleanDecimal } from "@/components/shared/decimal";
-import { parseDecimal } from "@/lib/units";
+import { CreatableCombobox } from "./creatable-combobox";
 import {
   MAX_OPTIONS,
   MAX_VALUES,
-  computedPrice,
   syncVariants,
-  variantName,
+  variantKey,
+  variantValues,
   type ProductOption,
   type ProductVariant,
 } from "@/lib/product-variants";
 
-/** What the form edits: prices as typed text. */
-export type OptionDraft = { id: string; name: string; values: { id: string; name: string; delta: string }[] };
-export type VariantDraft = { id?: string; value_ids: string[]; price: string | null; is_active: boolean };
+/** What the form edits: an attribute and its options, and each combination's price as typed text. */
+export type OptionDraft = { id: string; name: string; values: { id: string; name: string }[] };
+export type VariantDraft = { id?: string; value_ids: string[]; price: string; is_active: boolean };
 export type VariantErrors = Record<string, string>;
 
-const newValue = () => ({ id: crypto.randomUUID(), name: "", delta: "" });
-const newOption = (): OptionDraft => ({ id: crypto.randomUUID(), name: "", values: [newValue()] });
-
-/** A price difference: digits, one decimal separator, and a leading minus (Kids is cheaper). */
-function cleanSigned(raw: string) {
-  const neg = raw.trim().startsWith("-");
-  return (neg ? "-" : "") + cleanDecimal(raw);
-}
-
-const toNumber = (s: string) => (s.trim() && s.trim() !== "-" ? parseDecimal(s) : 0);
-
-/** The options as the shared variant logic reads them (blank values left out). */
-export function toOptions(drafts: OptionDraft[]): ProductOption[] {
-  return drafts.map((o) => ({
-    id: o.id,
-    name: o.name.trim(),
-    values: o.values.filter((v) => v.name.trim()).map((v) => ({ id: v.id, name: v.name.trim(), price_delta: toNumber(v.delta) })),
-  }));
-}
+const newOption = (): OptionDraft => ({ id: crypto.randomUUID(), name: "", values: [] });
 
 export function optionDrafts(options: ProductOption[]): OptionDraft[] {
-  return options.map((o) => ({
-    id: o.id,
-    name: o.name,
-    values: o.values.map((v) => ({ id: v.id, name: v.name, delta: v.price_delta ? String(v.price_delta) : "" })),
-  }));
+  return options.map((o) => ({ id: o.id, name: o.name, values: o.values.map((v) => ({ id: v.id, name: v.name })) }));
 }
 
 export function variantDrafts(variants: ProductVariant[]): VariantDraft[] {
-  return variants.map((v) => ({ ...v, price: v.price == null ? null : String(v.price) }));
+  return variants.map((v) => ({ ...v, price: v.price == null ? "" : String(v.price) }));
 }
 
-/** The variants for the current options, keeping each combination's price and on/off. */
-export function syncDrafts(options: OptionDraft[], variants: VariantDraft[]): VariantDraft[] {
-  const synced = syncVariants(
-    toOptions(options),
-    variants.map((v) => ({ ...v, price: v.price == null ? null : toNumber(v.price) })),
-  );
-  const byKey = new Map(variants.map((v) => [[...v.value_ids].sort().join("|"), v]));
-  return synced.map((v) => {
-    const prev = byKey.get([...v.value_ids].sort().join("|"));
-    return { ...v, price: prev?.price ?? null };
-  });
+/** The variants for the current attributes, keeping each combination's price and on/off. */
+export function syncDrafts(options: OptionDraft[], variants: VariantDraft[], newPrice: string): VariantDraft[] {
+  const prices = new Map(variants.map((v) => [variantKey(v.value_ids), v.price]));
+  return syncVariants(
+    options,
+    variants.map((v) => ({ ...v, price: null })),
+  ).map((v) => ({ ...v, price: prices.get(variantKey(v.value_ids)) ?? newPrice }));
 }
 
-/** Required fields: every option has a name and at least one named value. */
-export function validateOptions(options: OptionDraft[]): VariantErrors {
+/** Required: every attribute has a name and an option; with a price per variant, every sold variant has one. */
+export function validateVariants(options: OptionDraft[], variants: VariantDraft[], priceEach: boolean): VariantErrors {
   const errors: VariantErrors = {};
   for (const o of options) {
-    if (!o.name.trim()) errors[o.id] = "You must fill in option name";
-    for (const v of o.values) if (!v.name.trim()) errors[v.id] = "You must fill in value";
+    if (!o.name.trim()) errors[o.id] = "You must fill in attribute name";
+    if (o.values.length === 0) errors[`${o.id}:values`] = "You must add at least one option";
+  }
+  if (priceEach) {
+    for (const v of variants) if (v.is_active && !v.price.trim()) errors[variantKey(v.value_ids)] = "You must fill in price";
   }
   return errors;
 }
 
 /**
- * Variants in the product form: up to three options (Temperature, Size), each
- * with its values and their price difference, then every combination with its
- * price (the computed one until a price is typed) and whether it is sold.
+ * Variants in the product form (owner, 2026-12-04): up to three attributes
+ * (Temperature, Size), each with its options as tags, then every combination
+ * in a table, one column per attribute, with its price (when priced per
+ * variant) and whether it is sold.
  */
 export function ProductVariantsEditor({
   options,
   variants,
-  basePrice,
+  priceEach,
+  sellPrice,
+  attributeNames,
   errors,
   onChange,
+  onPriceEachChange,
 }: {
   options: OptionDraft[];
   variants: VariantDraft[];
-  basePrice: number;
+  priceEach: boolean;
+  /** The product's selling price as typed: a new variant's starting price. */
+  sellPrice: string;
+  /** Attribute names used on other products. */
+  attributeNames: string[];
   errors: VariantErrors;
   onChange: (options: OptionDraft[], variants: VariantDraft[]) => void;
+  onPriceEachChange: (each: boolean) => void;
 }) {
-  const setOptions = (next: OptionDraft[]) => onChange(next, syncDrafts(next, variants));
-  const patchOption = (id: string, patch: (o: OptionDraft) => OptionDraft) =>
-    setOptions(options.map((o) => (o.id === id ? patch(o) : o)));
-  const shared = toOptions(options);
+  const setOptions = (next: OptionDraft[]) => onChange(next, syncDrafts(next, variants, sellPrice));
+  const patchOption = (id: string, patch: Partial<OptionDraft>) =>
+    setOptions(options.map((o) => (o.id === id ? { ...o, ...patch } : o)));
+  const nameChoices = [...new Set([...attributeNames, ...options.map((o) => o.name).filter(Boolean)])].map((n) => ({
+    value: n,
+    label: n,
+  }));
+  const priceErrors = variants.some((v) => errors[variantKey(v.value_ids)]);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
-      {options.length === 0 && (
-        <Text style={{ color: "var(--mp-colors-text-secondary)" }}>
-          Sell this product in more than one way, like hot or iced, or in sizes. Each combination gets its own price.
-        </Text>
-      )}
-
       {options.map((o, oi) => (
-        <div key={o.id} style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
-          <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--mp-spacing-2)" }}>
-            <div style={{ flex: "0 1 calc((100% - var(--mp-spacing-6)) / 2)", minWidth: 0 }}>
+        <div key={o.id} style={{ display: "flex", alignItems: "flex-start", gap: "var(--mp-spacing-2)" }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <FormRow>
               <FormControl
-                label={`Option ${oi + 1}`}
-                htmlFor={`option-${o.id}`}
+                label="Attribute name"
+                htmlFor={`attribute-${o.id}`}
                 isRequired
                 isInvalid={!!errors[o.id]}
                 errorMessage={errors[o.id]}
-                helpText={oi === 0 ? "For example Temperature or Size." : undefined}
               >
-                <Input
-                  id={`option-${o.id}`}
-                  isFullWidth
-                  maxLength={60}
+                <CreatableCombobox
+                  id={`attribute-${o.id}`}
+                  options={nameChoices.filter((c) => c.value === o.name || !options.some((x) => x.name === c.value))}
+                  value={o.name || null}
+                  onChange={(v) => patchOption(o.id, { name: v ?? "" })}
+                  onCreate={async (text) => ({ value: text.trim() })}
+                  createLabel={(text) => `Add “${text}”`}
+                  placeholder="Select attribute"
                   isInvalid={!!errors[o.id]}
-                  value={o.name}
-                  onChange={(e) => patchOption(o.id, (x) => ({ ...x, name: e.target.value }))}
                 />
               </FormControl>
-            </div>
-            {/* Level with the input, under its label. */}
-            <div style={{ paddingTop: "var(--mp-spacing-6)" }}>
-              <Tooltip content="Remove option">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  iconOnly
-                  aria-label={`Remove ${o.name || `option ${oi + 1}`}`}
-                  onClick={() => setOptions(options.filter((x) => x.id !== o.id))}
-                >
-                  <Icon size="sm">
-                    <CircleMinus />
-                  </Icon>
-                </Button>
-              </Tooltip>
-            </div>
+              <FormControl
+                label="Options"
+                htmlFor={`options-${o.id}`}
+                isRequired
+                isInvalid={!!errors[`${o.id}:values`]}
+                errorMessage={errors[`${o.id}:values`]}
+                helpText={oi === 0 && !errors[`${o.id}:values`] ? "Press Enter after each option." : undefined}
+              >
+                <InputTag
+                  id={`options-${o.id}`}
+                  tagSize="md"
+                  isInvalid={!!errors[`${o.id}:values`]}
+                  value={o.values.map((v) => v.name)}
+                  onChange={(names) =>
+                    patchOption(o.id, {
+                      // An option keeps its id while its name stays, so its variants keep theirs.
+                      values: names
+                        .slice(0, MAX_VALUES)
+                        .map((n) => o.values.find((v) => v.name === n) ?? { id: crypto.randomUUID(), name: n }),
+                    })
+                  }
+                />
+              </FormControl>
+            </FormRow>
           </div>
-
-          {o.values.map((v, vi) => (
-            <div key={v.id} style={{ display: "flex", alignItems: "flex-start", gap: "var(--mp-spacing-2)" }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <FormRow>
-                  <FormControl
-                    label="Value"
-                    htmlFor={`value-${v.id}`}
-                    isRequired
-                    isInvalid={!!errors[v.id]}
-                    errorMessage={errors[v.id]}
-                  >
-                    <Input
-                      id={`value-${v.id}`}
-                      isFullWidth
-                      maxLength={60}
-                      isInvalid={!!errors[v.id]}
-                      value={v.name}
-                      onChange={(e) =>
-                        patchOption(o.id, (x) => ({
-                          ...x,
-                          values: x.values.map((y) => (y.id === v.id ? { ...y, name: e.target.value } : y)),
-                        }))
-                      }
-                    />
-                  </FormControl>
-                  <FormControl label="Price difference" htmlFor={`delta-${v.id}`} helpText={vi === 0 ? "Added to the selling price. 0 keeps the same price." : undefined}>
-                    <Input
-                      id={`delta-${v.id}`}
-                      inputMode="decimal"
-                      autoComplete="off"
-                      prefix="Rp"
-                      isFullWidth
-                      value={v.delta}
-                      onChange={(e) =>
-                        onChange(
-                          options.map((x) =>
-                            x.id === o.id
-                              ? { ...x, values: x.values.map((y) => (y.id === v.id ? { ...y, delta: cleanSigned(e.target.value) } : y)) }
-                              : x,
-                          ),
-                          variants,
-                        )
-                      }
-                    />
-                  </FormControl>
-                </FormRow>
-              </div>
-              {/* Level with the inputs, under their labels. */}
-              <div style={{ paddingTop: "var(--mp-spacing-6)" }}>
-                <Tooltip content="Remove value">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    iconOnly
-                    aria-label={`Remove ${v.name || "value"}`}
-                    isDisabled={o.values.length === 1}
-                    onClick={() => patchOption(o.id, (x) => ({ ...x, values: x.values.filter((y) => y.id !== v.id) }))}
-                  >
-                    <Icon size="sm">
-                      <CircleMinus />
-                    </Icon>
-                  </Button>
-                </Tooltip>
-              </div>
-            </div>
-          ))}
-
-          {o.values.length < MAX_VALUES && (
-            <div>
+          {/* Level with the inputs, under their labels. */}
+          <div style={{ paddingTop: "var(--mp-spacing-6)" }}>
+            <Tooltip content="Remove attribute">
               <Button
                 type="button"
-                variant="secondary"
-                onClick={() => patchOption(o.id, (x) => ({ ...x, values: [...x.values, newValue()] }))}
+                variant="ghost"
+                iconOnly
+                aria-label={`Remove ${o.name || "attribute"}`}
+                onClick={() => setOptions(options.filter((x) => x.id !== o.id))}
               >
-                Add value
+                <Icon size="sm">
+                  <CircleMinus />
+                </Icon>
               </Button>
-            </div>
-          )}
+            </Tooltip>
+          </div>
         </div>
       ))}
 
       {options.length < MAX_OPTIONS && (
         <div>
-          <Button type="button" variant="secondary" onClick={() => setOptions([...options, newOption()])}>
-            Add option
+          <Button
+            type="button"
+            variant="ghost"
+            leftIcon={<Plus size={20} aria-hidden="true" />}
+            onClick={() => setOptions([...options, newOption()])}
+          >
+            Add variant
           </Button>
         </div>
       )}
 
       {variants.length > 0 && (
-        <Table aria-label="Variants">
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell>Variant</TableHeaderCell>
-              <TableHeaderCell>Price</TableHeaderCell>
-              <TableHeaderCell>Sold</TableHeaderCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {variants.map((v, i) => {
-              const name = variantName(shared, v.value_ids);
-              const computed = computedPrice(basePrice, shared, v.value_ids);
-              const patch = (p: Partial<VariantDraft>) => onChange(options, variants.map((x, j) => (j === i ? { ...x, ...p } : x)));
-              return (
-                <TableRow key={v.value_ids.join("|")}>
-                  <TableCell className="pxl-datatable__td--nowrap" style={{ verticalAlign: "middle" }}>
-                    {name}
-                  </TableCell>
-                  <TableCell style={{ paddingTop: "var(--mp-spacing-1)", paddingBottom: "var(--mp-spacing-1)" }}>
-                    <Input
-                      aria-label={`Price of ${name}`}
-                      inputMode="decimal"
-                      autoComplete="off"
-                      prefix="Rp"
-                      value={v.price ?? String(computed)}
-                      // Back to the computed price when cleared.
-                      onChange={(e) => {
-                        const typed = cleanDecimal(e.target.value);
-                        patch({ price: typed.trim() ? typed : null });
-                      }}
-                      style={{ maxWidth: "var(--mp-sizes-40, 160px)" }}
-                    />
-                  </TableCell>
-                  <TableCell style={{ verticalAlign: "middle" }}>
-                    <Toggle
-                      aria-label={`Sell ${name}`}
-                      checked={v.is_active}
-                      onChange={(e) => patch({ is_active: e.target.checked })}
-                    />
-                  </TableCell>
+        <>
+          <FormControl label="Price">
+            <div style={{ display: "flex", gap: "var(--mp-spacing-6)" }}>
+              <Radio
+                name="variant_price_mode"
+                value="same"
+                label="Same price for all variants"
+                checked={!priceEach}
+                onChange={() => onPriceEachChange(false)}
+              />
+              <Radio
+                name="variant_price_mode"
+                value="each"
+                label="Price per variant"
+                checked={priceEach}
+                onChange={() => {
+                  onPriceEachChange(true);
+                  // Start each variant from the selling price.
+                  onChange(options, variants.map((v) => (v.price.trim() ? v : { ...v, price: sellPrice })));
+                }}
+              />
+            </div>
+          </FormControl>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-2)" }}>
+            <Table aria-label="Variants">
+              <TableHead>
+                <TableRow>
+                  {options.map((o, i) => (
+                    <TableHeaderCell key={o.id}>{o.name || `Attribute ${i + 1}`}</TableHeaderCell>
+                  ))}
+                  {priceEach && <TableHeaderCell>Price</TableHeaderCell>}
+                  <TableHeaderCell aria-label="Sold" />
                 </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+              </TableHead>
+              <TableBody>
+                {variants.map((v, i) => {
+                  const names = variantValues(options, v.value_ids);
+                  const label = names.join(", ");
+                  const key = variantKey(v.value_ids);
+                  const patch = (p: Partial<VariantDraft>) =>
+                    onChange(options, variants.map((x, j) => (j === i ? { ...x, ...p } : x)));
+                  return (
+                    <TableRow key={key}>
+                      {names.map((n, j) => (
+                        <TableCell key={j} className="pxl-datatable__td--nowrap" style={{ verticalAlign: "middle" }}>
+                          {n}
+                        </TableCell>
+                      ))}
+                      {priceEach && (
+                        <TableCell style={{ paddingTop: "var(--mp-spacing-1)", paddingBottom: "var(--mp-spacing-1)" }}>
+                          <Input
+                            aria-label={`Price of ${label}`}
+                            inputMode="decimal"
+                            autoComplete="off"
+                            prefix="Rp"
+                            isInvalid={!!errors[key]}
+                            value={v.price}
+                            onChange={(e) => patch({ price: cleanDecimal(e.target.value) })}
+                            style={{ maxWidth: "var(--mp-sizes-40, 160px)" }}
+                          />
+                        </TableCell>
+                      )}
+                      <TableCell align="right" style={{ verticalAlign: "middle" }}>
+                        <Toggle aria-label={`Sell ${label}`} checked={v.is_active} onChange={(e) => patch({ is_active: e.target.checked })} />
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+            {priceErrors && (
+              <Text size="body-small" style={{ color: "var(--mp-colors-text-danger)" }}>
+                You must fill in the price of every variant that is sold.
+              </Text>
+            )}
+          </div>
+        </>
       )}
     </div>
   );

@@ -52,6 +52,7 @@ export default async function NewItemPage({
           units={productFormData.units}
           products={productFormData.products}
           stations={productFormData.stations}
+          attributeNames={productFormData.attributeNames}
         />
       ) : (
         <ItemForm

@@ -11,18 +11,18 @@ export async function getProductVariants(
   const [{ data: optionRows }, { data: variantRows }] = await Promise.all([
     supabase
       .from("product_options")
-      .select("id, name, position, values:product_option_values(id, name, price_delta, position)")
+      .select("id, name, position, values:product_option_values(id, name, position)")
       .eq("product_id", productId)
       .order("position"),
     supabase.from("product_variants").select("id, value_ids, price, is_active, position").eq("product_id", productId).order("position"),
   ]);
-  type Row = { id: string; name: string; position: number; values: { id: string; name: string; price_delta: number; position: number }[] };
+  type Row = { id: string; name: string; position: number; values: { id: string; name: string; position: number }[] };
   const options: ProductOption[] = ((optionRows ?? []) as Row[]).map((o) => ({
     id: o.id,
     name: o.name,
     values: [...(o.values ?? [])]
       .sort((a, b) => a.position - b.position)
-      .map((v) => ({ id: v.id, name: v.name, price_delta: Number(v.price_delta) })),
+      .map((v) => ({ id: v.id, name: v.name })),
   }));
   // Stored keys are sorted; hand them back in option order (Hot before Large).
   const order = new Map<string, number>();

@@ -58,6 +58,8 @@ export type Item = {
   is_sellable: boolean;
   sell_price: number | null;
   is_addon: boolean;
+  /** With variants: one price for all (false) or a price per variant (true). */
+  variant_price_each?: boolean;
   image_url: string | null;
   description: string | null;
   location_id: string | null;

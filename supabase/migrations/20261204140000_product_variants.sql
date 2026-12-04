@@ -1,10 +1,11 @@
 -- Product variants (owner, 2026-12-04): a product can have up to three
--- options (Temperature: Hot / Iced, Size: Kids / Regular / Large), and every
--- combination of their values is a variant, so one product is sold in many
--- ways without separate SKUs. All of it is optional per product:
+-- attributes (Temperature: Hot / Iced, Size: Small / Large), and every
+-- combination of their options is a variant (Hot Small, Hot Large, Iced
+-- Small, Iced Large), so one product is sold in many ways without separate
+-- SKUs. All of it is optional per product:
 --
---   * price: the product's selling price plus each value's price difference
---     (0 = same price), or a price typed for one variant;
+--   * price: one price for every variant (the product's selling price), or a
+--     price per variant (items.variant_price_each);
 --   * a variant can be switched off (Hot Kids is not sold);
 --   * a variant's own recipe comes later (recipes.variant_id); without one it
 --     uses the product's recipe.
@@ -27,8 +28,6 @@ create table if not exists public.product_option_values (
   tenant_id uuid not null default public.current_tenant_id() references public.tenants(id),
   option_id uuid not null references public.product_options(id) on delete cascade,
   name text not null check (length(trim(name)) > 0),
-  -- Added to the product's price; negative for a cheaper value (Kids).
-  price_delta numeric(14, 2) not null default 0,
   position int not null default 0,
   created_at timestamptz not null default now()
 );
@@ -41,7 +40,7 @@ create table if not exists public.product_variants (
   tenant_id uuid not null default public.current_tenant_id() references public.tenants(id),
   product_id uuid not null references public.items(id) on delete cascade,
   value_ids uuid[] not null check (cardinality(value_ids) between 1 and 3),
-  -- Null: the product's price plus the values' differences.
+  -- Its own price, used when the product prices per variant.
   price numeric(14, 2) check (price is null or price >= 0),
   is_active boolean not null default true,
   position int not null default 0,
@@ -50,6 +49,9 @@ create table if not exists public.product_variants (
   constraint product_variants_combination_key unique (product_id, value_ids)
 );
 create index if not exists product_variants_tenant_id_idx on public.product_variants (tenant_id);
+
+-- One price for every variant (false), or a price per variant (true).
+alter table public.items add column if not exists variant_price_each boolean not null default false;
 
 alter table public.product_options enable row level security;
 alter table public.product_option_values enable row level security;

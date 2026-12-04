@@ -457,21 +457,22 @@ const productSchema = z.object({
     .array(
       z.object({
         id: z.string().uuid(),
-        name: z.string().trim().min(1, "Option name is required").max(60),
+        name: z.string().trim().min(1, "Attribute name is required").max(60),
         values: z
           .array(
             z.object({
               id: z.string().uuid(),
-              name: z.string().trim().min(1, "Option value is required").max(60),
-              price_delta: z.coerce.number(),
+              name: z.string().trim().min(1, "Option is required").max(60),
             }),
           )
-          .min(1, "An option needs at least one value")
-          .max(MAX_VALUES, `An option can have up to ${MAX_VALUES} values`),
+          .min(1, "An attribute needs at least one option")
+          .max(MAX_VALUES, `An attribute can have up to ${MAX_VALUES} options`),
       }),
     )
-    .max(MAX_OPTIONS, `A product can have up to ${MAX_OPTIONS} options`)
+    .max(MAX_OPTIONS, `A product can have up to ${MAX_OPTIONS} attributes`)
     .optional(),
+  /** One price for every variant (false), or a price per variant (true). */
+  variant_price_each: z.boolean().default(false),
   variants: z
     .array(
       z.object({
@@ -496,9 +497,11 @@ export type ProductFormData = {
   setProducts: SetProductEntry[];
   /** For an add-on: the products it goes on, and its +price on each. */
   addonProducts: { id: string; price: number }[];
-  /** Variants: the product's options and its saved combinations. */
+  /** Variants: the product's attributes and its saved combinations. */
   options: ProductOption[];
   variants: ProductVariant[];
+  /** Attribute names used on other products, offered when adding one. */
+  attributeNames: string[];
   stations: Station[];
   unitLocked: boolean;
 };
@@ -509,13 +512,17 @@ export async function getProductFormData(itemId?: string): Promise<ProductFormDa
 
   const supabase = await createClient();
 
-  const [categoryResult, unitResult, productResult, sellablePrepResult, stationResult] = await Promise.all([
+  const [categoryResult, unitResult, productResult, sellablePrepResult, stationResult, attributeResult] = await Promise.all([
     supabase.from("categories").select("id,name").eq("type", "product").order("name"),
     supabase.from("units").select("code").order("is_system", { ascending: false }).order("code"),
     supabase.from("items").select("id,name,is_addon").eq("type", "product").is("deleted_at", null).neq("status", "archived").order("name"),
     supabase.from("items").select("id,name").eq("type", "prep_item").eq("is_sellable", true).is("deleted_at", null).order("name"),
     supabase.from("stations").select("id, name, code").order("name"),
+    supabase.from("product_options").select("name"),
   ]);
+  const attributeNames = [...new Set((attributeResult.data ?? []).map((r: { name: string }) => r.name))].sort((a, b) =>
+    a.localeCompare(b),
+  );
 
   const stations = (stationResult.data ?? []) as Station[];
   const categories = (categoryResult.data ?? []) as { id: string; name: string }[];
@@ -530,7 +537,7 @@ export async function getProductFormData(itemId?: string): Promise<ProductFormDa
     ...(sellablePrepResult.data ?? []).map((p: { id: string; name: string }) => ({ ...p, itemType: "prep_item" as const })),
   ].sort((a, b) => a.name.localeCompare(b.name));
 
-  if (!itemId) return { categories, units, products, item: null, setProducts: [], addonProducts: [], options: [], variants: [], stations, unitLocked: false };
+  if (!itemId) return { categories, units, products, item: null, setProducts: [], addonProducts: [], options: [], variants: [], attributeNames, stations, unitLocked: false };
 
   const [itemResult, setItemsResult, r1, addonResult, { options, variants }] = await Promise.all([
     supabase.from("items").select("*").eq("id", itemId).maybeSingle(),
@@ -553,10 +560,16 @@ export async function getProductFormData(itemId?: string): Promise<ProductFormDa
   // Exclude self from available products (can't be inside its own set)
   const filteredProducts = products.filter((p) => p.id !== itemId);
 
-  return { categories, units, products: filteredProducts, item, setProducts, addonProducts, options, variants, stations, unitLocked };
+  return { categories, units, products: filteredProducts, item, setProducts, addonProducts, options, variants, attributeNames, stations, unitLocked };
 }
 
 type Db = Awaited<ReturnType<typeof createClient>>;
+
+/** With a price per variant, the product's selling price is the lowest sold variant's (lists and menus show it). */
+function lowestPrice(variants: { price: number | null; is_active: boolean }[]): number | null {
+  const prices = variants.filter((v) => v.is_active && v.price != null).map((v) => v.price as number);
+  return prices.length ? Math.min(...prices) : null;
+}
 
 /**
  * Save a product's options and variants: options and values keep their ids
@@ -576,10 +589,10 @@ async function saveProductVariants(
   if (new Set(optionIds).size !== optionIds.length || new Set(valueIds).size !== valueIds.length) return "Duplicate option";
   for (const o of options) {
     const names = o.values.map((v) => v.name.toLowerCase());
-    if (new Set(names).size !== names.length) return `${o.name} has the same value twice`;
+    if (new Set(names).size !== names.length) return `${o.name} has the same option twice`;
   }
   const optionNames = options.map((o) => o.name.toLowerCase());
-  if (new Set(optionNames).size !== optionNames.length) return "Two options have the same name";
+  if (new Set(optionNames).size !== optionNames.length) return "Two attributes have the same name";
 
   if (optionIds.length) {
     const { data: foreign } = await supabase.from("product_options").select("id").in("id", optionIds).neq("product_id", productId);
@@ -610,7 +623,7 @@ async function saveProductVariants(
     }
     const { error: valueError } = await supabase.from("product_option_values").upsert(
       options.flatMap((o) =>
-        o.values.map((v, i) => ({ id: v.id, option_id: o.id, name: v.name, price_delta: v.price_delta, position: i })),
+        o.values.map((v, i) => ({ id: v.id, option_id: o.id, name: v.name, position: i })),
       ),
     );
     if (valueError) return valueError.message;
@@ -656,13 +669,17 @@ export async function createProductItem(input: unknown): Promise<ActionResult> {
 
   const parsed = productSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
-  const { name, category_id, product_kind, unit, status, is_sellable, sell_price, is_addon, station, image_url, description, sku, set_products = [], addon_products = [], options = [], variants = [] } = parsed.data;
+  const { name, category_id, product_kind, unit, status, is_sellable, is_addon, station, image_url, description, sku, set_products = [], addon_products = [], options = [], variants = [], variant_price_each } = parsed.data;
+  // Variants are for an à la carte product only (not a set, not an add-on).
+  const hasVariants = product_kind === "ala_carte" && !is_addon && options.length > 0;
+  const priceEach = hasVariants && variant_price_each;
+  const sell_price = priceEach ? lowestPrice(variants) ?? parsed.data.sell_price : parsed.data.sell_price;
 
   const supabase = await createClient();
 
   const { data, error } = await supabase
     .from("items")
-    .insert({ name, category_id, unit, type: "product", product_kind, status, is_sellable, sell_price: sell_price ?? null, is_addon, station: station ?? null, image_url: image_url ?? null, description: description || null, sku: sku || null, updated_by: profile.id })
+    .insert({ name, category_id, unit, type: "product", product_kind, status, is_sellable, sell_price: sell_price ?? null, is_addon, station: station ?? null, image_url: image_url ?? null, description: description || null, sku: sku || null, variant_price_each: priceEach, updated_by: profile.id })
     .select("id")
     .single();
 
@@ -678,8 +695,6 @@ export async function createProductItem(input: unknown): Promise<ActionResult> {
   const addonError = await saveAddonProducts(supabase, data.id, is_addon ? addon_products : []);
   if (addonError) return { ok: false, error: addonError };
 
-  // Variants are for an à la carte product only (not a set, not an add-on).
-  const hasVariants = product_kind === "ala_carte" && !is_addon;
   const variantError = await saveProductVariants(supabase, data.id, hasVariants ? options : [], hasVariants ? variants : []);
   if (variantError) return { ok: false, error: variantError };
 
@@ -710,13 +725,17 @@ export async function updateProductItem(id: string, input: unknown): Promise<Act
 
   const parsed = productSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
-  const { name, category_id, product_kind, unit, status, is_sellable, sell_price, is_addon, station, image_url, description, sku, set_products = [], addon_products = [], options = [], variants = [] } = parsed.data;
+  const { name, category_id, product_kind, unit, status, is_sellable, is_addon, station, image_url, description, sku, set_products = [], addon_products = [], options = [], variants = [], variant_price_each } = parsed.data;
+  // Variants are for an à la carte product only (not a set, not an add-on).
+  const hasVariants = product_kind === "ala_carte" && !is_addon && options.length > 0;
+  const priceEach = hasVariants && variant_price_each;
+  const sell_price = priceEach ? lowestPrice(variants) ?? parsed.data.sell_price : parsed.data.sell_price;
 
   const supabase = await createClient();
 
   const { error } = await supabase
     .from("items")
-    .update({ name, category_id, unit, product_kind, status, is_sellable, sell_price: sell_price ?? null, is_addon, station: station ?? null, image_url: image_url ?? null, description: description || null, sku: sku || null, updated_by: profile.id })
+    .update({ name, category_id, unit, product_kind, status, is_sellable, sell_price: sell_price ?? null, is_addon, station: station ?? null, image_url: image_url ?? null, description: description || null, sku: sku || null, variant_price_each: priceEach, updated_by: profile.id })
     .eq("id", id);
 
   if (error) return { ok: false, error: skuError(error) ?? error.message };
@@ -733,8 +752,6 @@ export async function updateProductItem(id: string, input: unknown): Promise<Act
   const addonError = await saveAddonProducts(supabase, id, is_addon ? addon_products : []);
   if (addonError) return { ok: false, error: addonError };
 
-  // Variants are for an à la carte product only (not a set, not an add-on).
-  const hasVariants = product_kind === "ala_carte" && !is_addon;
   const variantError = await saveProductVariants(supabase, id, hasVariants ? options : [], hasVariants ? variants : []);
   if (variantError) return { ok: false, error: variantError };
 
