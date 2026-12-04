@@ -86,6 +86,16 @@ async function ins(table, rows, select = "*") {
 async function ins1(table, row, select = "*") {
   return (await ins(table, row, select))[0];
 }
+/**
+ * Insert rows for the demo tenant, or take over the ones create_tenant's
+ * starter data already made (same tenant + key), and return them all.
+ */
+async function put(table, rows, key, select = "*") {
+  const list = rows.map((r) => ({ ...r, tenant_id: T }));
+  const { data, error } = await db.from(table).upsert(list, { onConflict: `tenant_id,${key}` }).select(select);
+  if (error) fail(`upsert ${table}`, error);
+  return data;
+}
 /** Update rows of the demo tenant matching `match`. */
 async function upd(table, patch, match) {
   let q = db.from(table).update(patch).eq("tenant_id", T);
@@ -391,10 +401,10 @@ const cat = Object.fromEntries(catRows.map((c) => [c.name, c.id]));
 
 await ins("units", ["bag", "pack", "bottle", "karton", "sleeve"].map((code) => ({ code, is_system: false, updated_by: AYU })), "code");
 
-const stationRows = await ins("stations", [{ name: "Bar", updated_by: AYU }, { name: "Kitchen", updated_by: AYU }]);
+const stationRows = await put("stations", [{ name: "Bar", updated_by: AYU }, { name: "Kitchen", updated_by: AYU }], "name");
 const station = Object.fromEntries(stationRows.map((s) => [s.name, s.code]));
 
-await ins("payment_methods", [{ name: "Cash", updated_by: AYU }, { name: "QRIS", updated_by: AYU }], "id");
+await put("payment_methods", [{ name: "Cash", updated_by: AYU }, { name: "QRIS", updated_by: AYU }], "name", "id");
 
 // Ingredients: stock unit, purchase unit ("1 bag = 1000 g") and the usual price per purchase unit.
 const INGREDIENTS = [
@@ -890,7 +900,7 @@ const posRows = await ins("job_positions", [
 const pos = Object.fromEntries(posRows.map((p) => [p.name, p.id]));
 const levelRows = await ins("job_levels", [["Staff", 1], ["Senior staff", 2], ["Supervisor", 3]].map(([name, sort_order]) => ({ name, sort_order, ...hrStamp })));
 const level = Object.fromEntries(levelRows.map((l) => [l.name, l.id]));
-const typeRows = await ins("employment_statuses", ["Permanent", "Contract", "Probation"].map((name) => ({ name, ...hrStamp })));
+const typeRows = await put("employment_statuses", ["Permanent", "Contract", "Probation"].map((name) => ({ name, ...hrStamp })), "name");
 const empType = Object.fromEntries(typeRows.map((t) => [t.name, t.id]));
 
 // Payroll: settings, components and the overtime rate.
@@ -960,11 +970,11 @@ const RINA_USER = await createLogin({ email: "rina-crew@kopi-senja.local", fullN
 await upd("employees", { user_id: RINA_USER, updated_by: AYU }, { id: E.rina });
 
 // Shifts and roster
-const shiftRows = await ins("shifts", [
+const shiftRows = await put("shifts", [
   { name: "Morning", start_time: "07:00", end_time: "15:00", break_minutes: 60 },
   { name: "Evening", start_time: "14:00", end_time: "22:00", break_minutes: 60 },
   { name: "Day off", start_time: null, end_time: null, break_minutes: 0 },
-].map((s) => ({ ...s, ...hrStamp })));
+].map((s) => ({ ...s, ...hrStamp })), "name");
 const SHIFT = { M: shiftRows.find((s) => s.name === "Morning"), E: shiftRows.find((s) => s.name === "Evening"), O: shiftRows.find((s) => s.name === "Day off") };
 
 // The payroll period that just closed; attendance covers it and everything since.
