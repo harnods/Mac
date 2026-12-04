@@ -1143,3 +1143,25 @@ function skuError(error: { code?: string; message: string } | null): string | nu
     : null;
 }
 
+
+/**
+ * Set or remove an item's photo from its detail page (no trip through the edit
+ * form). The upload itself goes straight to storage from the browser; this
+ * saves the URL.
+ */
+export async function setItemPhoto(id: string, imageUrl: string | null): Promise<ActionResult> {
+  const profile = await getCurrentProfile();
+  if (!profile) return { ok: false, error: "Not authenticated" };
+  const url = z.string().url().nullable().safeParse(imageUrl);
+  if (!url.success) return { ok: false, error: "Invalid photo" };
+
+  const supabase = await createClient();
+  const { data: item } = await supabase.from("items").select("type").eq("id", id).maybeSingle();
+  if (!item) return { ok: false, error: "Item not found" };
+  if (!itemPerms(profile, item.type).edit) return { ok: false, error: "No permission" };
+
+  const { error } = await supabase.from("items").update({ image_url: url.data, updated_by: profile.id }).eq("id", id);
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/inventory", "layout");
+  return { ok: true };
+}

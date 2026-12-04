@@ -298,7 +298,7 @@ export default async function ItemDetailPage({
         station={config.dbType === "product" ? (logNames[item.station ?? "bar"] ?? item.station ?? "Bar") : null}
         updatedAt={item.updated_at}
         updaterLabel={item.updater ? updaterName(item.updater) : null}
-        photo={config.showPhoto ? { src: item.image_url, name: item.name } : undefined}
+        photo={config.showPhoto ? { src: item.image_url, name: item.name, editItemId: perms.edit ? item.id : undefined } : undefined}
       />
 
       {isProduct && (

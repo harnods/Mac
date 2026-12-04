@@ -40,7 +40,8 @@ type Props = {
   updatedAt: string;
   updaterLabel: string | null;
   /** Shown 240×240 left of the info (products). */
-  photo?: { src: string | null; name: string };
+  /** `editItemId`: the user may edit the item, so the photo can be changed in place. */
+  photo?: { src: string | null; name: string; editItemId?: string };
 };
 
 /**
@@ -183,7 +184,7 @@ export function ItemStockSection({
             maxWidth: "calc((100% + var(--mp-spacing-6)) * 2 / 3 - var(--mp-spacing-6))",
           }}
         >
-          {photo && <ItemPhoto src={photo.src} name={photo.name} />}
+          {photo && <ItemPhoto src={photo.src} name={photo.name} editItemId={photo.editItemId} />}
           <div
             style={{
               flex: "1 1 240px",

@@ -6,6 +6,34 @@ import { createClient } from "@/lib/supabase/client";
 import { tenantUploadPath } from "@/lib/supabase/tenant-path";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const IMAGE_TYPES = "image/png,image/jpeg,image/webp";
+const IMAGE_HELP = "PNG, JPEG, or WebP, up to 5MB.";
+
+/**
+ * Check and upload an item image to the "product-images" bucket (in the
+ * tenant's folder). Returns the public URL, or the error to show.
+ */
+export async function uploadItemImage(
+  file: File,
+  folder: string,
+  accept = IMAGE_TYPES,
+  helpText = IMAGE_HELP,
+): Promise<{ url: string } | { error: string }> {
+  if (!file.type.startsWith("image/")) return { error: "Select an image file" };
+  if (!accept.split(",").includes(file.type)) return { error: `This file type is not supported. ${helpText}` };
+  if (file.size > MAX_IMAGE_BYTES) return { error: "Image must be under 5MB" };
+  const supabase = createClient();
+  const ext = file.name.split(".").pop() || "jpg";
+  let path: string;
+  try {
+    path = await tenantUploadPath(supabase, `${folder}/${Date.now()}.${ext}`);
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : "Could not upload the image" };
+  }
+  const { error } = await supabase.storage.from("product-images").upload(path, file, { upsert: true });
+  if (error) return { error: error.message };
+  return { url: supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl };
+}
 
 /**
  * The photo field of the item forms: a Pixel Dropzone that uploads the picked
@@ -16,8 +44,8 @@ export function ItemPhotoField({
   imageUrl,
   onChange,
   folder,
-  accept = "image/png,image/jpeg,image/webp",
-  helpText = "PNG, JPEG, or WebP, up to 5MB.",
+  accept = IMAGE_TYPES,
+  helpText = IMAGE_HELP,
   onUploadingChange,
   compact = false,
   plain = false,
@@ -52,38 +80,14 @@ export function ItemPhotoField({
     const file = files[0];
     if (!file) return;
     setError(null);
-    if (!file.type.startsWith("image/")) {
-      setError("Select an image file");
-      return;
-    }
-    if (!accept.split(",").includes(file.type)) {
-      setError(`This file type is not supported. ${helpText}`);
-      return;
-    }
-    if (file.size > MAX_IMAGE_BYTES) {
-      setError("Image must be under 5MB");
-      return;
-    }
     setBusy(true);
-    const supabase = createClient();
-    const ext = file.name.split(".").pop() || "jpg";
-    let path: string;
-    try {
-      path = await tenantUploadPath(supabase, `${folder}/${Date.now()}.${ext}`);
-    } catch (err) {
-      setBusy(false);
-      setError(err instanceof Error ? err.message : "Could not upload the image");
-      return;
-    }
-    const { error: uploadError } = await supabase.storage
-      .from("product-images")
-      .upload(path, file, { upsert: true });
+    const result = await uploadItemImage(file, folder, accept, helpText);
     setBusy(false);
-    if (uploadError) {
-      setError(uploadError.message);
+    if ("error" in result) {
+      setError(result.error);
       return;
     }
-    onChange(supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl);
+    onChange(result.url);
   }
 
   if (plain) {
