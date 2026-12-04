@@ -8,7 +8,7 @@ import { Drawer, DrawerBody, DrawerCloseButton, DrawerFooter, DrawerHeader } fro
 import { Input } from '../Input';
 import { Text } from '../Text';
 import { Tooltip } from '../Tooltip';
-import { Minus, Plus } from '../icons';
+import { CircleMinus, Plus } from '../icons';
 import { EmptyState } from './EmptyState';
 
 /** One thing that can be assigned: a person, usually. */
@@ -243,7 +243,7 @@ export function AssignDrawer({
   }
 
   return (
-    <Drawer isOpen={isOpen} onClose={onClose} size="xl" isCloseOnEsc={false} isCloseOnOverlayClick={false}>
+    <Drawer isOpen={isOpen} onClose={onClose} size={quantity ? '2xl' : 'xl'} isCloseOnEsc={false} isCloseOnOverlayClick={false}>
       <DrawerHeader>
         {title}
         <DrawerCloseButton onClose={onClose} />
@@ -296,7 +296,7 @@ export function AssignDrawer({
               searchLabel={`${searchLabel}: ${assignedTitle}`}
               bulkLabel={assigned.length > 0 ? 'Clear selection' : undefined}
               onBulk={() => setDraft([])}
-              rowIcon={<Minus size={20} aria-hidden="true" />}
+              rowIcon={<CircleMinus size={20} aria-hidden="true" />}
               rowTooltip="Remove"
               rowLabel={(i) => `Remove ${i.name}`}
               onRow={(id) => setDraft((d) => d.filter((x) => x !== id))}
@@ -304,7 +304,7 @@ export function AssignDrawer({
               rowExtra={
                 quantity
                   ? (item) => (
-                      <div style={{ width: 'var(--mp-sizes-28)', flexShrink: 0 }}>
+                      <div style={{ width: 'calc(var(--mp-sizes-22) + var(--mp-sizes-6))', flex: 'none' }}>
                         <Input
                           aria-label={`Quantity of ${item.name}`}
                           inputMode="decimal"

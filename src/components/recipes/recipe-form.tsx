@@ -80,6 +80,9 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 const secondary: CSSProperties = { color: "var(--mp-colors-text-secondary)" };
+// Ingredient table: Qty and Unit stay narrow (cell padding included), the name takes the rest.
+const QTY_COL = "calc(var(--mp-sizes-22) + var(--mp-spacing-8))";
+const UNIT_COL = "calc(var(--mp-sizes-22) + var(--mp-spacing-10))";
 
 function newRow(): IngredientRow {
   return { key: crypto.randomUUID(), item_id: null, quantity: "", unit: null, substitutes: [] };
@@ -539,9 +542,10 @@ export function RecipeForm({
                 <TableHead>
                   <TableRow>
                     <TableHeaderCell aria-label="Order" style={{ width: "1%", paddingLeft: "var(--mp-spacing-2)", paddingRight: 0 }} />
-                    <TableHeaderCell style={{ paddingLeft: "var(--mp-spacing-2)" }}>Ingredient</TableHeaderCell>
-                    <TableHeaderCell style={{ width: "var(--mp-sizes-28)" }}>Qty</TableHeaderCell>
-                    <TableHeaderCell style={{ width: "var(--mp-sizes-28)" }}>Unit</TableHeaderCell>
+                    {/* The name takes the room; Qty and Unit stay narrow. */}
+                    <TableHeaderCell style={{ paddingLeft: "var(--mp-spacing-2)", width: "100%" }}>Ingredient</TableHeaderCell>
+                    <TableHeaderCell style={{ minWidth: QTY_COL, width: QTY_COL }}>Qty</TableHeaderCell>
+                    <TableHeaderCell style={{ minWidth: UNIT_COL, width: UNIT_COL }}>Unit</TableHeaderCell>
                     <TableHeaderCell aria-label="Remove" style={{ width: "1%" }} />
                   </TableRow>
                 </TableHead>
