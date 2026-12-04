@@ -758,11 +758,6 @@ function IngredientRowField({
         <TableCell style={{ ...joined, ...nameCell }}>
           <div style={lineHeight}>
             <Text as="span" size="body">{name}</Text>
-            {selectedItem && (
-              <Text as="span" size="body-small" style={secondary}>
-                {TYPE_LABEL[selectedItem.type] ?? selectedItem.type}
-              </Text>
-            )}
           </div>
         </TableCell>
         <TableCell style={joined}>
