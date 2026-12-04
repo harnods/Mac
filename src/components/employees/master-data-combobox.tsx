@@ -76,6 +76,7 @@ export function MasterDataCombobox({
     // A grid cell stretches the Popover's inline-block wrapper to the field width.
     <div style={{ display: "grid" }}>
       <Popover
+        matchTriggerWidth
         isOpen={open}
         onClose={close}
         placement="bottom-start"

@@ -236,6 +236,7 @@ function TemplatePicker({
   return (
     <>
       <Popover
+        matchTriggerWidth
         isOpen={open}
         onClose={() => setOpen(false)}
         minWidth={288}

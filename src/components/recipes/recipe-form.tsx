@@ -374,11 +374,11 @@ export function RecipeForm({
             onQueryChange={setProductSearch}
             isInvalid={!!errors.output}
             isSelected={(v) => v === productId}
-            options={filteredOutputItems.map((p) => ({
-              value: p.id,
-              label: p.name,
-              meta: p.type === "prep_item" ? "Prep item" : "Product",
-            }))}
+            // Products first, then prep items, each under its section title.
+            options={[
+              ...filteredOutputItems.filter((p) => p.type === "product").map((p) => ({ value: p.id, label: p.name, group: "Product" })),
+              ...filteredOutputItems.filter((p) => p.type !== "product").map((p) => ({ value: p.id, label: p.name, group: "Prep item" })),
+            ]}
             leading={
               productId ? (
                 <PopoverListItem

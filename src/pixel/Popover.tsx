@@ -47,6 +47,11 @@ export interface PopoverProps {
   side?: 'bottom' | 'top';
   /** Wider than the 160px default, e.g. 200 for a menu with icons and submenus. */
   minWidth?: number;
+  /**
+   * The menu is exactly as wide as its trigger (owner, 2026-12-04: a field's
+   * menu is always as wide as the field, like Autocomplete's). Overrides minWidth.
+   */
+  matchTriggerWidth?: boolean;
 }
 
 /**
@@ -64,8 +69,10 @@ export function Popover({
   children,
   placement = 'bottom-start',
   side = 'bottom',
-  minWidth,
+  minWidth: minWidthProp,
+  matchTriggerWidth = false,
 }: PopoverProps) {
+  const minWidth = matchTriggerWidth ? undefined : minWidthProp;
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
   // Measured at opacity 0, not `visibility: hidden`: a hidden field can't take focus, so an
@@ -102,6 +109,7 @@ export function Popover({
     // anchored near an edge (e.g. notifications in the mobile header) spills off
     // the other side. Only bites when the menu is wider than the screen.
     next.maxWidth = window.innerWidth - gap * 2;
+    if (matchTriggerWidth) next.width = r.width;
     const menuW = menu.offsetWidth;
     if (placement === 'center') {
       // Centred over the trigger, clamped inside the viewport.
@@ -120,7 +128,7 @@ export function Popover({
       next.left = Math.max(gap, Math.min(r.left, window.innerWidth - menuW - gap));
     }
     setStyle(next);
-  }, [placement, side]);
+  }, [placement, side, matchTriggerWidth]);
 
   // Measure-then-place before paint. The menu unmounts on close, so there is no
   // stale-position state to reset — the next open re-measures synchronously here

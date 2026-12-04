@@ -1,10 +1,11 @@
 "use client";
 
-import { type ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { ComboboxTrigger, Popover, PopoverDivider, PopoverListItem, Text } from "@/pixel";
 import { ChevronDown } from "@/pixel/icons";
 
-export type PickerOption = { value: string; label: string; meta?: string };
+/** `group`: options are listed under their group's title (PRODUCT, PREP ITEM), in first-seen order. */
+export type PickerOption = { value: string; label: string; meta?: string; group?: string };
 
 const fill = { alignSelf: "stretch" } as const;
 const secondary = { color: "var(--mp-colors-text-secondary)" } as const;
@@ -66,7 +67,10 @@ export function SearchPicker({
   trigger?: ReactNode;
 }) {
   const q = query.trim().toLowerCase();
-  const visible = q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options;
+  const matching = q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options;
+  // Grouped options stay together under their title, groups in first-seen order.
+  const groupOrder = [...new Set(options.map((o) => o.group ?? ""))];
+  const visible = [...matching].sort((a, b) => groupOrder.indexOf(a.group ?? "") - groupOrder.indexOf(b.group ?? ""));
   const exact = options.some((o) => o.label.toLowerCase() === q);
   const canCreate = !!onCreate && !!q && !exact;
 
@@ -76,6 +80,8 @@ export function SearchPicker({
       onClose={() => onOpenChange(false)}
       placement="bottom-start"
       minWidth={minWidth}
+      // A field's menu is exactly as wide as the field; a link trigger keeps minWidth.
+      matchTriggerWidth={!trigger}
       trigger={
         // A custom trigger (e.g. an "Add substitute" link) turns into the search
         // field while open: the search is always typed in the field itself.
@@ -116,8 +122,12 @@ export function SearchPicker({
             <PopoverDivider />
           </>
         )}
-        {visible.map((o) => (
-          <PopoverListItem key={o.value} isActive={isSelected?.(o.value) ?? false} onClick={() => onPick(o.value)}>
+        {visible.map((o, i) => (
+          <Fragment key={o.value}>
+          {o.group && o.group !== visible[i - 1]?.group && (
+            <div className="pxl-popover-section-title">{o.group}</div>
+          )}
+          <PopoverListItem isActive={isSelected?.(o.value) ?? false} onClick={() => onPick(o.value)}>
             <span style={{ display: "flex", justifyContent: "space-between", gap: "var(--mp-spacing-3)" }}>
               <span>{o.label}</span>
               {o.meta && (
@@ -127,6 +137,7 @@ export function SearchPicker({
               )}
             </span>
           </PopoverListItem>
+          </Fragment>
         ))}
         {visible.length === 0 && !canCreate && (
           <div style={{ padding: "var(--mp-spacing-2) var(--mp-spacing-3)" }}>

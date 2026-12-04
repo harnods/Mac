@@ -57,6 +57,7 @@ export function ChecklistPicker({
   return (
     <div style={{ display: "grid" }}>
       <Popover
+        matchTriggerWidth
         isOpen={isOpen}
         onClose={() => setOpen(false)}
         placement="bottom-start"

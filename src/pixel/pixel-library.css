@@ -7027,3 +7027,18 @@ section:has(.pxl-progressive[data-fill]) {
 .pxl-content-list--horizontal:first-child {
   padding-top: 0;
 }
+
+/* A section title inside a popover menu (owner, 2026-12-04): PRODUCT, PREP ITEM. */
+.pxl-popover-section-title {
+  align-self: stretch;
+  padding: var(--mp-spacing-3) var(--mp-spacing-3) var(--mp-spacing-1);
+  font-size: var(--mp-font-sizes-sm);
+  line-height: var(--mp-line-heights-sm, 1rem);
+  font-weight: var(--mp-font-weights-semi-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--mp-colors-text-secondary);
+}
+.pxl-popover-section-title:first-child {
+  padding-top: var(--mp-spacing-1);
+}

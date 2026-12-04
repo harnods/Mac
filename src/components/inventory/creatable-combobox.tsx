@@ -107,6 +107,7 @@ export function CreatableCombobox({
   return (
     <div style={{ display: "grid" }}>
       <Popover
+        matchTriggerWidth
         isOpen={open}
         onClose={close}
         minWidth={width}
