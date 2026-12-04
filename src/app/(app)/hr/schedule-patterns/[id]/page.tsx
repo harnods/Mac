@@ -29,7 +29,7 @@ export default async function EditSchedulePatternPage({ params }: { params: Prom
 
   const [{ data: crewData }, { data: shiftRows }] = await Promise.all([
     crewQuery,
-    supabase.from("shifts").select("id,name,start_time,end_time,active").order("start_time", { nullsFirst: true }),
+    supabase.from("shifts").select("id,name,start_time,end_time,active,color").order("start_time", { nullsFirst: true }),
   ]);
 
   const crew = (crewData ?? []) as { id: string; name: string; photo_url: string | null }[];

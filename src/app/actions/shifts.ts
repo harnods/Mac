@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
+import { SHIFT_COLOR_VALUES } from "@/lib/shift-color";
 
 export type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
 
@@ -17,6 +18,8 @@ const shiftSchema = z
     start_time: z.string().trim().min(1, "Start time is required"),
     end_time: z.string().trim().min(1, "End time is required"),
     break_minutes: z.coerce.number().int().min(0, "Break can't be negative").default(0),
+    // Left out (the schedule builder's quick add): the database picks the least-used one.
+    color: z.enum(SHIFT_COLOR_VALUES).optional(),
   })
   .refine((d) => d.start_time !== d.end_time, {
     message: "End time must differ from start time",
@@ -51,6 +54,7 @@ export async function createShift(
       start_time: parsed.data.start_time,
       end_time: parsed.data.end_time,
       break_minutes: parsed.data.break_minutes,
+      ...(parsed.data.color ? { color: parsed.data.color } : {}),
       updated_by: profile.id,
     })
     .select("id")
@@ -85,6 +89,7 @@ export async function updateShift(id: string, input: unknown): Promise<ActionRes
       start_time: parsed.data.start_time,
       end_time: parsed.data.end_time,
       break_minutes: parsed.data.break_minutes,
+      ...(parsed.data.color ? { color: parsed.data.color } : {}),
       updated_by: profile.id,
       updated_at: new Date().toISOString(),
     })

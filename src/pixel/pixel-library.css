@@ -2877,6 +2877,12 @@ html[data-color-mode='dark'] {
 .pxl-accordion--h3 .pxl-accordion__panel {
   padding-top: var(--mp-spacing-3);
 }
+/* A section accordion with its chevron in front of the title (owner,
+   2026-12-04): the panel stays at the stage's full width, so a table in it
+   is not indented under the title. */
+.pxl-accordion--h3[data-icon-position='start'] .pxl-accordion__panel {
+  padding-left: 0;
+}
 
 /* ── Popover ───────────────────────────────────────────────────────────
    `@mekari/pixel3-theme/src/recipes/popover.ts`, `isDark=false` variant,
@@ -6240,14 +6246,112 @@ button.pxl-upload-list__name:hover {
    styling inside, a subtle gray on hover, the focus ring on keyboard focus. */
 .pxl-datatable__td--interactive {
   cursor: pointer;
+  /* The hover tint is a rounded box 4px inside the cell, not the whole cell
+     (owner, 2026-12-04). Its own stacking context keeps the box above the
+     cell's ground and below its text. */
+  position: relative;
+  z-index: 0;
+  outline: none;
+}
+.pxl-datatable__td--interactive::before {
+  content: "";
+  position: absolute;
+  inset: var(--mp-spacing-1);
+  z-index: -1;
+  border-radius: var(--mp-radii-md);
+  pointer-events: none;
   transition: background 100ms;
 }
-.pxl-datatable__td--interactive:hover {
+.pxl-datatable__td--interactive:hover::before {
   background: var(--pxl-interactive-subtle-hover-bg);
 }
-.pxl-datatable__td--interactive:focus-visible {
+.pxl-datatable__td--interactive:focus-visible::before {
   outline: 2px solid var(--pxl-focus-ring-color);
   outline-offset: -2px;
+}
+
+/* A day cell holding a coloured shift (owner, 2026-12-04): the same rounded
+   box 4px inside the cell, tinted with the shift's colour, its text a dark
+   shade of that colour, so each shift reads at a glance. --pxl-shift-hue is a
+   chart category token, set per cell (src/lib/shift-color.ts). */
+.pxl-datatable__td--shift {
+  position: relative;
+  z-index: 0;
+  color: color-mix(in srgb, var(--pxl-shift-hue) 35%, var(--mp-colors-text-default));
+}
+.pxl-datatable__td--shift .pxl-shift-sub {
+  color: color-mix(in srgb, var(--pxl-shift-hue) 45%, var(--mp-colors-text-default));
+}
+.pxl-datatable__td--shift::before {
+  content: "";
+  position: absolute;
+  inset: var(--mp-spacing-1);
+  z-index: -1;
+  border-radius: var(--mp-radii-md);
+  pointer-events: none;
+  transition: background 100ms;
+  background: color-mix(in srgb, var(--pxl-shift-hue) 12%, var(--mp-colors-background-stage));
+}
+.pxl-datatable__td--shift.pxl-datatable__td--interactive:hover::before {
+  background: color-mix(in srgb, var(--pxl-shift-hue) 22%, var(--mp-colors-background-stage));
+}
+
+/* A shift's colour as a small dot (the shift list, the colour picker). */
+.pxl-shift-dot {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--pxl-shift-hue);
+}
+
+/* The shift form's colour picker: a row of round swatches, one radio each. */
+.pxl-shift-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mp-spacing-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.pxl-shift-swatch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--pxl-shift-hue);
+  cursor: pointer;
+}
+.pxl-shift-swatch input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.pxl-shift-swatch:has(input:checked) {
+  box-shadow: 0 0 0 2px var(--mp-colors-background-stage), 0 0 0 4px var(--pxl-shift-hue);
+}
+.pxl-shift-swatch:has(input:focus-visible) {
+  outline: 2px solid var(--pxl-focus-ring-color);
+  outline-offset: 4px;
+}
+.pxl-shift-swatch svg {
+  color: var(--mp-colors-text-inverse);
+  pointer-events: none;
+}
+
+/* A grid table (a schedule: crew × days): a line between columns, so each
+   day reads as its own column. The sticky first column already draws its own
+   line, so the cell after it gets none. */
+.pxl-datatable--grid :is(.pxl-datatable__th, .pxl-datatable__td):not(:first-child):not(.pxl-datatable__sticky-col + *) {
+  border-left: 1px solid var(--mp-colors-border-default);
 }
 
 /* Links inside the table read at the body weight (regular), never bold. */

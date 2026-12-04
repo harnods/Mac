@@ -26,6 +26,7 @@ export function ScheduleChangelog({ logs }: { logs: ScheduleLog[] }) {
   return (
     <Accordion
       headingLevel={3}
+      iconPosition="start"
       className="pxl-accordion--h3"
       items={[
         {

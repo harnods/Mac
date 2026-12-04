@@ -234,7 +234,7 @@ export function RosterBuilder({
           Set each crew&rsquo;s weekly shifts. It repeats every week from the effective date until the next schedule.
         </Text>
 
-        <Table aria-label="Weekly shifts">
+        <Table aria-label="Weekly shifts" className="pxl-datatable--grid">
           <TableHead>
             <TableRow>
               <TableHeaderCell className="pxl-datatable__sticky-col">Crew</TableHeaderCell>

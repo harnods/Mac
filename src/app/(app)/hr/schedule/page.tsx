@@ -42,7 +42,7 @@ export default async function SchedulePage() {
 
   const [{ data: crewData }, { data: shiftRows }, scheduleLogs] = await Promise.all([
     crewQuery,
-    supabase.from("shifts").select("id,name,start_time,end_time,active").order("start_time", { nullsFirst: true }),
+    supabase.from("shifts").select("id,name,start_time,end_time,active,color").order("start_time", { nullsFirst: true }),
     getScheduleLogs(),
   ]);
 

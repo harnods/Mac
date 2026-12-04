@@ -345,6 +345,8 @@ export type Shift = {
   end_time: string | null;
   break_minutes: number;
   active: boolean;
+  /** One of SHIFT_COLORS (src/lib/shift-color.ts); null for Day off / Unpaid / No schedule. */
+  color: string | null;
   updated_by: string | null;
   updated_at: string;
 };

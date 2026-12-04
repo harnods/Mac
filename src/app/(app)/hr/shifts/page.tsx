@@ -11,11 +11,10 @@ export const dynamic = "force-dynamic";
 export default async function ShiftsPage() {
   const profile = await getCurrentProfile();
   const perms = modulePerms(profile, "employees");
-  const newButton = perms.create ? <NewShiftButton /> : undefined;
   // Add without View: no list, just the way to add.
   if (!perms.view) {
     return (
-      <Page title="Shifts" actions={newButton}>
+      <Page title="Shifts" actions={perms.create ? <NewShiftButton /> : undefined}>
         <NoViewState />
       </Page>
     );
@@ -24,12 +23,12 @@ export default async function ShiftsPage() {
 
   const { data } = await supabase
     .from("shifts")
-    .select("id,name,start_time,end_time,break_minutes,active,updated_by,updated_at")
+    .select("id,name,start_time,end_time,break_minutes,active,color,updated_by,updated_at")
     .order("start_time");
   const shifts = (data ?? []) as Shift[];
 
   return (
-    <Page title="Shifts" actions={newButton}>
+    <Page title="Shifts" actions={perms.create ? <NewShiftButton usedColors={shifts.map((s) => s.color)} /> : undefined}>
       <ShiftsManager shifts={shifts} canCreate={perms.create} canEdit={perms.edit} canDelete={perms.delete} />
     </Page>
   );

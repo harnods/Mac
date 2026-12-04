@@ -17,8 +17,13 @@ import { ChevronLeft, ChevronRight } from "@/pixel/icons";
 import { ShiftEditDialog } from "@/components/employees/shift-edit-dialog";
 import { getScheduleRange, setSchedule } from "@/app/actions/schedule";
 import { CrewAvatarName } from "@/components/shared/crew-name";
+import { shiftColorToken } from "@/lib/shift-color";
 
-type ShiftOpt = { id: string; name: string; start_time: string | null; end_time: string | null; active: boolean };
+type ShiftOpt = {
+  id: string; name: string; start_time: string | null; end_time: string | null; active: boolean;
+  /** A SHIFT_COLORS key; null for Day off / Unpaid / No schedule. */
+  color?: string | null;
+};
 
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -69,7 +74,13 @@ function ShiftCellLabel({ shift }: { shift: ShiftOpt | undefined }) {
     <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center" }}>
       <span style={hours ? undefined : danger}>{shift.name}</span>
       {hours && (
-        <Text as="span" size="body-small" style={{ ...secondary, fontVariantNumeric: "tabular-nums" }}>
+        <Text
+          as="span"
+          size="body-small"
+          className="pxl-shift-sub"
+          // A coloured shift's hours take a shade of its colour (pixel-library.css).
+          style={{ ...(shift.color ? {} : secondary), fontVariantNumeric: "tabular-nums" }}
+        >
           {hours}
         </Text>
       )}
@@ -169,7 +180,7 @@ export function ScheduleGrid({
       </div>
 
       <div style={{ opacity: pending ? 0.6 : 1 }}>
-        <Table aria-label="Shift schedule">
+        <Table aria-label="Shift schedule" className="pxl-datatable--grid">
           <TableHead>
             <TableRow>
               <TableHeaderCell className="pxl-datatable__sticky-col">Crew</TableHeaderCell>
@@ -212,11 +223,14 @@ export function ScheduleGrid({
                   }
                   const sid = cells.get(`${c.id}|${day}`) ?? null;
                   const s = sid ? shiftById.get(sid) : undefined;
+                  const hue = shiftColorToken(s?.color);
                   return (
                     <TableCell
                       key={day}
                       align="center"
-                      className="pxl-datatable__td--nowrap"
+                      className={hue ? "pxl-datatable__td--nowrap pxl-datatable__td--shift" : "pxl-datatable__td--nowrap"}
+                      // A one-line cell (Day off, —) sits in the middle of the two-line ones.
+                      style={{ verticalAlign: "middle", ...(hue ? ({ "--pxl-shift-hue": hue } as CSSProperties) : {}) }}
                       interactive={canEdit}
                       aria-label={canEdit ? `${c.name}, ${day}: ${s?.name ?? "No shift"}. Change shift` : undefined}
                       onClick={canEdit ? () => setEdit({ employeeId: c.id, day, shiftId: sid }) : undefined}

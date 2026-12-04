@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type FormEvent, type MouseEvent } from "react";
+import { useState, useTransition, type CSSProperties, type FormEvent, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   Autocomplete,
@@ -32,10 +32,34 @@ import {
   toast,
   usePagedRows,
 } from "@/pixel";
-import { Plus } from "@/pixel/icons";
+import { Check, Plus } from "@/pixel/icons";
 import { cleanDecimal } from "@/components/shared/decimal";
 import { createShift, updateShift, deleteShift, setShiftActive } from "@/app/actions/shifts";
 import type { Shift } from "@/lib/supabase/types";
+import { SHIFT_COLORS, nextShiftColor, shiftColorToken, type ShiftColor } from "@/lib/shift-color";
+
+const hue = (token: string) => ({ "--pxl-shift-hue": token }) as CSSProperties;
+
+/** The shift's colour: a row of round swatches, one radio each. */
+function ShiftColorPicker({ value, onChange }: { value: ShiftColor; onChange: (c: ShiftColor) => void }) {
+  return (
+    <fieldset className="pxl-shift-swatches" aria-label="Color">
+      {SHIFT_COLORS.map((c) => (
+        <label key={c.value} className="pxl-shift-swatch" style={hue(c.token)} title={c.label}>
+          <input
+            type="radio"
+            name="shift-color"
+            value={c.value}
+            aria-label={c.label}
+            checked={value === c.value}
+            onChange={() => onChange(c.value)}
+          />
+          {value === c.value && <Check size={16} aria-hidden="true" />}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
 
 const LOCKED_SHIFTS = ["Day off", "Unpaid", "No schedule"];
 
@@ -60,7 +84,18 @@ function breakLabel(min: number) {
 }
 
 /** Create (no `shift`) or edit a shift: name, start, end, break. */
-function ShiftFormModal({ shift, open, onClose }: { shift?: Shift; open: boolean; onClose: () => void }) {
+function ShiftFormModal({
+  shift,
+  open,
+  onClose,
+  usedColors = [],
+}: {
+  shift?: Shift;
+  open: boolean;
+  onClose: () => void;
+  /** The other shifts' colours, so a new shift starts with the least-used one. */
+  usedColors?: (string | null)[];
+}) {
   const router = useRouter();
   const isEdit = !!shift;
   const [pending, start] = useTransition();
@@ -68,6 +103,7 @@ function ShiftFormModal({ shift, open, onClose }: { shift?: Shift; open: boolean
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
   const [breakMinutes, setBreakMinutes] = useState("0");
+  const [color, setColor] = useState<ShiftColor>(SHIFT_COLORS[0].value);
   const [errors, setErrors] = useState<{ name?: string; start?: string; end?: string }>({});
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -80,6 +116,9 @@ function ShiftFormModal({ shift, open, onClose }: { shift?: Shift; open: boolean
       setStartTime(hhmm(shift?.start_time ?? null));
       setEndTime(hhmm(shift?.end_time ?? null));
       setBreakMinutes(String(shift?.break_minutes ?? 0));
+      setColor(
+        SHIFT_COLORS.some((c) => c.value === shift?.color) ? (shift!.color as ShiftColor) : nextShiftColor(usedColors),
+      );
       setErrors({});
       setServerError(null);
     }
@@ -94,7 +133,7 @@ function ShiftFormModal({ shift, open, onClose }: { shift?: Shift; open: boolean
     setErrors(next);
     if (next.name || next.start || next.end) return;
     start(async () => {
-      const input = { name: name.trim(), start_time: startTime, end_time: endTime, break_minutes: Number(breakMinutes) || 0 };
+      const input = { name: name.trim(), start_time: startTime, end_time: endTime, break_minutes: Number(breakMinutes) || 0, color };
       const res = shift ? await updateShift(shift.id, input) : await createShift(input);
       if (!res.ok) {
         setServerError(res.error);
@@ -162,6 +201,9 @@ function ShiftFormModal({ shift, open, onClose }: { shift?: Shift; open: boolean
                   onChange={(e) => setBreakMinutes(cleanDecimal(e.target.value, true))}
                 />
               </FormControl>
+              <FormControl label="Color" isRequired>
+                <ShiftColorPicker value={color} onChange={setColor} />
+              </FormControl>
             </div>
           </ModalBody>
           <ModalFooter>
@@ -181,14 +223,20 @@ function ShiftFormModal({ shift, open, onClose }: { shift?: Shift; open: boolean
 }
 
 /** "New shift": the title bar's create button with its own form modal. */
-export function NewShiftButton({ variant = "primary" }: { variant?: "primary" | "secondary" }) {
+export function NewShiftButton({
+  variant = "primary",
+  usedColors,
+}: {
+  variant?: "primary" | "secondary";
+  usedColors?: (string | null)[];
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button variant={variant} leftIcon={<Plus size={20} aria-hidden="true" />} onClick={() => setOpen(true)}>
         New shift
       </Button>
-      <ShiftFormModal open={open} onClose={() => setOpen(false)} />
+      <ShiftFormModal open={open} onClose={() => setOpen(false)} usedColors={usedColors} />
     </>
   );
 }
@@ -265,7 +313,7 @@ export function ShiftsManager({
       <EmptyState
         title="No shifts"
         description="Shifts will appear here."
-        action={canCreate ? <NewShiftButton variant="secondary" /> : undefined}
+        action={canCreate ? <NewShiftButton variant="secondary" usedColors={[]} /> : undefined}
       />
     );
   }
@@ -333,6 +381,9 @@ export function ShiftsManager({
                   <TableRow key={shift.id}>
                     <TableCell>
                       <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                        {shiftColorToken(shift.color) && (
+                          <span className="pxl-shift-dot" style={hue(shiftColorToken(shift.color)!)} aria-hidden="true" />
+                        )}
                         {shift.name}
                         {locked && <Badge color={badgeColor("default")}>Default</Badge>}
                       </span>
@@ -379,6 +430,7 @@ export function ShiftsManager({
       <ShiftFormModal
         shift={modal?.type === "edit" ? modal.shift : undefined}
         open={modal?.type === "edit"}
+        usedColors={shifts.map((s) => s.color)}
         onClose={() => setModal(null)}
       />
 
