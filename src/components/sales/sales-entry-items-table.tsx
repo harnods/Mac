@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  Button,
   EmptyState,
   Input,
   Table,
@@ -50,22 +51,28 @@ export function SalesEntryItemsTable({ items }: { items: SalesEntryItem[] }) {
           <Table packed>
             <TableHead>
               <TableRow>
-                <TableHeaderCell align="right">No.</TableHeaderCell>
-                <TableHeaderCell>Product</TableHeaderCell>
-                <TableHeaderCell align="right">Qty sold</TableHeaderCell>
+                <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
+                <TableHeaderCell style={{ minWidth: 240 }}>Product</TableHeaderCell>
+                <TableHeaderCell align="right">Qty</TableHeaderCell>
                 {/* The unit in its own column, after the qty (owner). */}
-                <TableHeaderCell>Unit</TableHeaderCell>
+                <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {pageRows.map((item) => (
                 <TableRow key={item.id}>
-                  <TableCell align="right">{filtered.indexOf(item) + 1}</TableCell>
-                  <TableCell>{item.product?.name ?? "—"}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__index">{filtered.indexOf(item) + 1}</TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap">
+                    {item.product ? (
+                      <Button variant="textLink" href={`/inventory/products/${item.product.id}`}>{item.product.name}</Button>
+                    ) : (
+                      "—"
+                    )}
+                  </TableCell>
                   <TableCell align="right" className="pxl-datatable__td--nowrap">
                     {formatNum(Number(item.qty))}
                   </TableCell>
-                  <TableCell className="pxl-datatable__td--nowrap">{item.unit}</TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{item.unit}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

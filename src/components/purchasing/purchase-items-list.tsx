@@ -62,7 +62,7 @@ export function PurchaseItemsList({ items, showCost = true }: { items: PurchaseI
           <Table packed>
             <TableHead>
               <TableRow>
-                <TableHeaderCell align="right">No.</TableHeaderCell>
+                <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
                 <TableHeaderCell>Item</TableHeaderCell>
                 <TableHeaderCell align="right">Requested</TableHeaderCell>
                 <TableHeaderCell align="right">Purchased</TableHeaderCell>
@@ -86,7 +86,7 @@ export function PurchaseItemsList({ items, showCost = true }: { items: PurchaseI
                       : null;
                 return (
                   <TableRow key={pi.id}>
-                    <TableCell align="right">{filtered.indexOf(pi) + 1}</TableCell>
+                    <TableCell align="right" className="pxl-datatable__index">{filtered.indexOf(pi) + 1}</TableCell>
                     <TableCell>
                       <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
                         {pi.item?.name ?? "—"}
