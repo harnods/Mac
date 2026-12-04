@@ -168,10 +168,10 @@ export default async function ItemDetailPage({
   if (isProduct) {
     const [{ options, variants }, { data: variantRecipes }] = await Promise.all([
       getProductVariants(supabase, id),
-      supabase.from("recipes").select("id, variant_id").eq("product_id", id).not("variant_id", "is", null),
+      supabase.from("recipes").select("id, name, variant_id").eq("product_id", id).not("variant_id", "is", null),
     ]);
     const recipeOf = new Map(
-      ((variantRecipes ?? []) as { id: string; variant_id: string }[]).map((r) => [r.variant_id, r.id]),
+      ((variantRecipes ?? []) as { id: string; name: string; variant_id: string }[]).map((r) => [r.variant_id, r]),
     );
     const base = Number(item.sell_price ?? 0);
     const priceEach = !!(item as { variant_price_each?: boolean }).variant_price_each;
@@ -185,7 +185,7 @@ export default async function ItemDetailPage({
           values: variantValues(options, v.value_ids),
           price: variantPrice(base, priceEach, v),
           isActive: v.is_active,
-          recipeId: (v.id && recipeOf.get(v.id)) ?? null,
+          recipe: recipeOf.get(v.id) ?? null,
         })),
       };
   }

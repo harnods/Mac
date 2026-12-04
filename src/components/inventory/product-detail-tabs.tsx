@@ -35,8 +35,8 @@ export type VariantTable = {
   productId: string;
   /** Whether the viewer may add a variant's own recipe. */
   canAddRecipe: boolean;
-  /** recipeId: the variant's own recipe; null uses the product's recipe. */
-  rows: { id: string; values: string[]; price: number; isActive: boolean; recipeId: string | null }[];
+  /** recipe: the variant's own recipe; null uses the product's recipe. */
+  rows: { id: string; values: string[]; price: number; isActive: boolean; recipe: { id: string; name: string } | null }[];
 };
 
 /**
@@ -123,17 +123,14 @@ function ProductVariants({ table }: { table: VariantTable }) {
                 {v.isActive ? "Yes" : <span style={secondary}>No</span>}
               </TableCell>
               <TableCell className="pxl-datatable__td--nowrap">
-                {v.recipeId ? (
-                  <TextLink href={`/recipes/${v.recipeId}`}>Own recipe</TextLink>
+                {v.recipe ? (
+                  <TextLink href={`/recipes/${v.recipe.id}`}>{v.recipe.name}</TextLink>
+                ) : table.canAddRecipe ? (
+                  <TextLink href={`/recipes/new?productId=${table.productId}&variantId=${v.id}&type=product`}>
+                    Add recipe
+                  </TextLink>
                 ) : (
-                  <span style={{ display: "inline-flex", gap: "var(--mp-spacing-3)" }}>
-                    <span style={secondary}>Product recipe</span>
-                    {table.canAddRecipe && (
-                      <TextLink href={`/recipes/new?productId=${table.productId}&variantId=${v.id}&type=product`}>
-                        Add own
-                      </TextLink>
-                    )}
-                  </span>
+                  <span style={secondary}>-</span>
                 )}
               </TableCell>
             </TableRow>

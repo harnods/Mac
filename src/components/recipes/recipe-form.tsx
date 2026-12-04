@@ -183,8 +183,8 @@ export function RecipeForm({
       ]
     : [];
   const variantLabel = variantId ? choices?.variants.find((v) => v.id === variantId)?.name : undefined;
-  // "Americano (Iced, Large)" for a variant's own recipe.
-  const name = selectedOutputItem ? (variantLabel ? `${selectedOutputItem.name} (${variantLabel})` : selectedOutputItem.name) : "";
+  // "Americano - Iced, Large" for a variant's own recipe.
+  const name = selectedOutputItem ? (variantLabel ? `${selectedOutputItem.name} - ${variantLabel}` : selectedOutputItem.name) : "";
   // WIP yield unit must be compatible with the produced item's own unit
   // (e.g. an ml-based prep item can only yield in ml/l, never g/kg) — a
   // mismatch here silently breaks that prep item's cost-per-unit math.
