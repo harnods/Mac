@@ -2,9 +2,10 @@
 import { StationCombobox } from "@/components/inventory/station-combobox";
 import type { Station } from "@/lib/stations";
 
-import { useState, useTransition, type CSSProperties, type FormEvent } from "react";
+import { useRef, useState, useTransition, type CSSProperties, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
+  AssignDrawer,
   Autocomplete,
   Banner,
   Button,
@@ -17,11 +18,19 @@ import {
   Input,
   PopoverListItem,
   Select,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
   Text,
+  Toggle,
   Tooltip,
   toast,
+  type AssignItem,
 } from "@/pixel";
-import { GripVertical, Trash2, X } from "@/pixel/icons";
+import { CircleMinus, GripVertical, Plus } from "@/pixel/icons";
 import { cleanDecimal } from "@/components/shared/decimal";
 import { compatibleUnits, convertToPieces, formatNum, parseDecimal } from "@/lib/units";
 import { UNITS } from "@/lib/units";
@@ -159,13 +168,15 @@ export function RecipeForm({
   const [quickCreateName, setQuickCreateName] = useState("");
   const [quickCreateRowKey, setQuickCreateRowKey] = useState<string | null>(null);
   const [quickCreateMode, setQuickCreateMode] = useState<"ingredient" | "substitute">("ingredient");
-  const [errors, setErrors] = useState<{ output?: string; yield?: string }>({});
+  const [errors, setErrors] = useState<{ output?: string; yield?: string; items?: string; weight?: string }>({});
   const [serverError, setServerError] = useState<string | null>(null);
 
   // Weight per pcs (optional)
   const weightSource = (recipe ?? template) as { weight_per_pcs?: number | null; weight_unit?: string | null } | undefined;
   const [weightPerPcs, setWeightPerPcs] = useState(weightSource?.weight_per_pcs ? String(weightSource.weight_per_pcs) : "");
   const [weightUnit, setWeightUnit] = useState<string>(weightSource?.weight_unit ?? "g");
+  // Piece weight: on when a weighed yield is stocked in pieces, or the other way around.
+  const [pieceWeightOn, setPieceWeightOn] = useState(!!weightSource?.weight_per_pcs);
 
   // Products and prep items alike: the recipe's type follows the item it makes.
   const filteredOutputItems = [...products, ...extraOutputItems];
@@ -224,64 +235,50 @@ export function RecipeForm({
     if (startItems && startItems.length > 0) {
       return [
         ...startItems.map((ri) => ({
-          key: ri.id,
+          key: crypto.randomUUID(),
           item_id: ri.item_id,
           quantity: String(ri.quantity),
           unit: ri.unit,
           substitutes: (ri as typeof ri & { substitutes?: { item_id: string; quantity: number; unit: string | null }[] })
             .substitutes?.map((s) => ({ item_id: s.item_id, quantity: String(s.quantity ?? 1), unit: s.unit ?? "" })) ?? [],
         })),
-        newRow(),
       ];
     }
-    return [newRow()];
+    return [];
   });
 
   function removeRow(key: string) {
-    setRows((prev) => {
-      const filtered = prev.filter((r) => r.key !== key);
-      // Always keep at least one row (trailing empty row)
-      if (filtered.length === 0) return [newRow()];
-      return filtered;
-    });
+    setRows((prev) => prev.filter((r) => r.key !== key));
   }
 
   function updateRow(key: string, patch: Partial<IngredientRow>) {
     setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   }
 
-  function handleMultiItemSelect(key: string, itemIds: string[]) {
-    if (itemIds.length === 0) return;
-    // Filter out items already used in other rows
-    const otherUsed = new Set(rows.filter((r) => r.key !== key && r.item_id).map((r) => r.item_id!));
-    const filtered = itemIds.filter((id) => !otherUsed.has(id));
-    if (filtered.length === 0) return;
-    const [first, ...rest] = filtered;
-    // Set first item on current row
-    const firstItem = filteredIngredients.find((i) => i.id === first);
-    updateRow(key, { item_id: first, unit: firstItem?.unit ?? null });
-    // Add new rows for remaining items
-    if (rest.length > 0) {
-      setRows((prev) => {
-        const idx = prev.findIndex((r) => r.key === key);
-        const newRows = rest.map((id) => {
-          const it = filteredIngredients.find((i) => i.id === id);
-          return { ...newRow(), item_id: id, unit: it?.unit ?? null } as IngredientRow;
-        });
-        const updated = [...prev.slice(0, idx + 1), ...newRows, ...prev.slice(idx + 1)];
-        // Ensure there's always a trailing empty row
-        const last = updated[updated.length - 1];
-        if (last.item_id) updated.push(newRow());
-        return updated;
-      });
-    } else {
-      // Single item, still ensure trailing empty row
-      setRows((prev) => {
-        const last = prev[prev.length - 1];
-        if (last.item_id) return [...prev, newRow()];
-        return prev;
-      });
-    }
+  // Ingredients are picked in the assign drawer: kept ones keep their qty, new ones start empty.
+  const [pickOpen, setPickOpen] = useState(false);
+  function applyPicked(ids: string[], quantities: Record<string, string>) {
+    setRows((prev) =>
+      ids.map((id) => {
+        const qty = quantities[id] ?? "";
+        const kept = prev.find((r) => r.item_id === id);
+        if (kept) return { ...kept, quantity: qty };
+        const it = filteredIngredients.find((i) => i.id === id);
+        return { ...newRow(), item_id: id, quantity: qty, unit: (it?.unit as UnitCode) ?? null };
+      }),
+    );
+    setErrors((e) => ({ ...e, items: undefined }));
+  }
+  // A name not in the list: create it (dialog), then it joins the drawer's selection.
+  const createResolve = useRef<((item: AssignItem | null) => void) | null>(null);
+  function createFromDrawer(n: string): Promise<AssignItem | null> {
+    setQuickCreateMode("ingredient");
+    setQuickCreateName(n);
+    setQuickCreateRowKey(null);
+    setQuickCreateOpen(true);
+    return new Promise((resolve) => {
+      createResolve.current = resolve;
+    });
   }
 
   // DnD setup
@@ -305,10 +302,13 @@ export function RecipeForm({
     if (!productId) nextErrors.output = "Choose what this recipe makes.";
     const yieldNum = parseDecimal(yieldQty);
     if (productId && !(yieldNum > 0)) nextErrors.yield = "Enter a yield greater than 0.";
+    if (rows.length === 0) nextErrors.items = "Select at least one ingredient.";
+    else if (rows.some((r) => !(parseDecimal(r.quantity) > 0) || !r.unit)) nextErrors.items = "Fill in the quantity of every ingredient.";
+    const weightNum = pieceWeightOn ? parseDecimal(weightPerPcs) : NaN;
+    if (pieceWeightOn && !(weightNum > 0)) nextErrors.weight = "You must fill in the weight of 1 pcs";
     setErrors(nextErrors);
-    if (nextErrors.output || nextErrors.yield) return;
+    if (nextErrors.output || nextErrors.yield || nextErrors.items || nextErrors.weight) return;
 
-    const weightNum = parseDecimal(weightPerPcs);
     const payload = {
       name,
       recipe_type: recipeType,
@@ -486,18 +486,33 @@ export function RecipeForm({
           )
         )}
 
-        {/* Weight per pcs (optional) */}
         {productId && (
+          <Toggle
+            id="recipe-piece-weight"
+            checked={pieceWeightOn}
+            onChange={(e) => {
+              setPieceWeightOn(e.target.checked);
+              setErrors((x) => ({ ...x, weight: undefined }));
+            }}
+            label="Piece weight"
+            description="Turn on when the result is weighed but stocked in pieces, or the other way around, such as 1 pcs of tamago = 210 g. A prep order then adds the right stock."
+          />
+        )}
+        {productId && pieceWeightOn && (
           <FormRow>
             <FormControl
-              label="Weight per pcs"
+              label="Weight of 1 pcs"
               htmlFor="recipe-weight"
-              helpText={pcs != null && isFinite(pcs) ? `= ${formatNum(pcs)} pcs` : undefined}
+              isRequired
+              isInvalid={!!errors.weight}
+              errorMessage={errors.weight}
+              helpText={!errors.weight && pcs != null && isFinite(pcs) ? `Yield = ${formatNum(pcs)} pcs` : undefined}
             >
               <Input
                 id="recipe-weight"
                 isFullWidth
                 inputMode="decimal"
+                isInvalid={!!errors.weight}
                 value={weightPerPcs}
                 onChange={(e) => setWeightPerPcs(cleanDecimal(e.target.value))}
               />
@@ -517,52 +532,105 @@ export function RecipeForm({
       </FormSection>
 
       <FormSection title="Ingredients">
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-          <SortableContext items={rows.map((r) => r.key)} strategy={verticalListSortingStrategy}>
-            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
-              {rows.map((row, idx) => {
-                const isTrailingEmpty = !row.item_id && idx === rows.length - 1;
-                return (
-                  <IngredientRowField
-                    key={row.key}
-                    id={row.key}
-                    row={row}
-                    index={idx}
-                    items={filteredIngredients}
-                    canDrag={!isTrailingEmpty}
-                    onMultiItemSelect={(ids) => handleMultiItemSelect(row.key, ids)}
-                    onQtyChange={(qty) => updateRow(row.key, { quantity: qty })}
-                    onUnitChange={(unit) => updateRow(row.key, { unit })}
-                    onSubstitutesChange={(subs) => updateRow(row.key, { substitutes: subs })}
-                    onRemove={rows.length > 1 && !isTrailingEmpty ? () => removeRow(row.key) : undefined}
-                    onQuickCreate={(n) => {
-                      setQuickCreateMode("ingredient");
-                      setQuickCreateName(n);
-                      setQuickCreateRowKey(row.key);
-                      setQuickCreateOpen(true);
-                    }}
-                    onQuickCreateSub={(n) => {
-                      setQuickCreateMode("substitute");
-                      setQuickCreateName(n);
-                      setQuickCreateRowKey(row.key);
-                      setQuickCreateOpen(true);
-                    }}
-                  />
-                );
-              })}
-            </div>
-          </SortableContext>
-        </DndContext>
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+          {rows.length > 0 && (
+            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+              <Table aria-label="Ingredients" boxed>
+                <TableHead>
+                  <TableRow>
+                    <TableHeaderCell aria-label="Order" style={{ width: "1%", paddingLeft: "var(--mp-spacing-2)", paddingRight: 0 }} />
+                    <TableHeaderCell style={{ paddingLeft: "var(--mp-spacing-2)" }}>Ingredient</TableHeaderCell>
+                    <TableHeaderCell style={{ width: "var(--mp-sizes-28)" }}>Qty</TableHeaderCell>
+                    <TableHeaderCell style={{ width: "var(--mp-sizes-28)" }}>Unit</TableHeaderCell>
+                    <TableHeaderCell aria-label="Remove" style={{ width: "1%" }} />
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  <SortableContext items={rows.map((r) => r.key)} strategy={verticalListSortingStrategy}>
+                    {rows.map((row) => (
+                      <IngredientRowField
+                        key={row.key}
+                        id={row.key}
+                        row={row}
+                        items={filteredIngredients}
+                        isInvalid={!!errors.items}
+                        onQtyChange={(qty) => updateRow(row.key, { quantity: qty })}
+                        onUnitChange={(unit) => updateRow(row.key, { unit })}
+                        onSubstitutesChange={(subs) => updateRow(row.key, { substitutes: subs })}
+                        onRemove={() => removeRow(row.key)}
+                        onQuickCreateSub={(n) => {
+                          setQuickCreateMode("substitute");
+                          setQuickCreateName(n);
+                          setQuickCreateRowKey(row.key);
+                          setQuickCreateOpen(true);
+                        }}
+                      />
+                    ))}
+                  </SortableContext>
+                </TableBody>
+              </Table>
+            </DndContext>
+          )}
+          {errors.items && (
+            <Text size="body-small" style={{ color: "var(--mp-colors-text-danger)" }}>
+              {errors.items}
+            </Text>
+          )}
+          <div>
+            <Button
+              type="button"
+              variant="secondary"
+              leftIcon={<Plus size={20} aria-hidden="true" />}
+              onClick={() => setPickOpen(true)}
+            >
+              Select item
+            </Button>
+          </div>
+        </div>
       </FormSection>
+
+      <AssignDrawer
+        isOpen={pickOpen}
+        onClose={() => setPickOpen(false)}
+        title="Select ingredients"
+        question={`What goes into ${name || "this recipe"}?`}
+        items={filteredIngredients.map((i) => ({ id: i.id, name: i.name, description: `${TYPE_LABEL[i.type] ?? i.type} · ${i.unit}` }))}
+        value={rows.map((r) => r.item_id).filter((x): x is string => !!x)}
+        onConfirm={applyPicked}
+        availableTitle="Items"
+        assignedTitle="Ingredients"
+        confirmLabel="Save"
+        searchLabel="Search items"
+        showAvatar={false}
+        onCreate={createFromDrawer}
+        // The quantity is typed right there, in the row's unit (the item's own for a new one).
+        quantity={{
+          initial: Object.fromEntries(rows.filter((r) => r.item_id).map((r) => [r.item_id!, r.quantity])),
+          unit: (it) => rows.find((r) => r.item_id === it.id)?.unit ?? [...items, ...extraIngredientItems].find((i) => i.id === it.id)?.unit ?? "",
+          clean: cleanDecimal,
+        }}
+      />
 
       <QuickCreateItemDialog
         open={quickCreateOpen}
-        onOpenChange={setQuickCreateOpen}
+        onOpenChange={(o) => {
+          setQuickCreateOpen(o);
+          // Closed without creating: the drawer gets nothing.
+          if (!o && createResolve.current) {
+            createResolve.current(null);
+            createResolve.current = null;
+          }
+        }}
         initialName={quickCreateName}
         allowedTypes={allowedIngredientTypes}
         units={units}
         onCreated={(newItem) => {
           setExtraIngredientItems((prev) => [...prev, newItem]);
+          if (createResolve.current) {
+            createResolve.current({ id: newItem.id, name: newItem.name, description: `${TYPE_LABEL[newItem.type] ?? newItem.type} · ${newItem.unit}` });
+            createResolve.current = null;
+            return;
+          }
           if (quickCreateRowKey) {
             if (quickCreateMode === "substitute") {
               setRows((prev) =>
@@ -591,49 +659,39 @@ export function RecipeForm({
   );
 }
 
+/** One ingredient in the table: its name (and substitutes), quantity, unit. */
 function IngredientRowField({
   id,
   row,
-  index,
   items,
-  canDrag,
-  onMultiItemSelect,
+  isInvalid,
   onQtyChange,
   onUnitChange,
   onSubstitutesChange,
   onRemove,
-  onQuickCreate,
   onQuickCreateSub,
 }: {
   id: string;
   row: IngredientRow;
-  index: number;
   items: PickItem[];
-  canDrag: boolean;
-  onMultiItemSelect: (ids: string[]) => void;
+  isInvalid: boolean;
   onQtyChange: (qty: string) => void;
   onUnitChange: (unit: UnitCode) => void;
   onSubstitutesChange: (substitutes: Substitute[]) => void;
-  onRemove?: () => void;
-  onQuickCreate: (name: string) => void;
+  onRemove: () => void;
   onQuickCreateSub: (name: string) => void;
 }) {
-  const [itemOpen, setItemOpen] = useState(false);
-  const [itemSearch, setItemSearch] = useState("");
-  const [pendingIds, setPendingIds] = useState<string[]>([]);
-
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
   const style: CSSProperties = {
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : 1,
-    display: "flex",
-    flexDirection: "column",
-    gap: "var(--mp-spacing-2)",
+    position: "relative",
   };
 
   const selectedItem = items.find((i) => i.id === row.item_id) ?? null;
-  const units = selectedItem ? compatibleUnits(selectedItem.unit) : [];
+  const name = selectedItem?.name ?? "Item";
+  const units = selectedItem ? compatibleUnits(selectedItem.unit) : row.unit ? [row.unit] : [];
 
   // Substitutes
   const [subOpen, setSubOpen] = useState(false);
@@ -653,127 +711,42 @@ function IngredientRowField({
     onSubstitutesChange(row.substitutes.map((s) => s.item_id === itemId ? { ...s, ...patch } : s));
   }
 
-  function handleOpenChange(open: boolean) {
-    // Opening starts from the row's current item; closing without "Add" discards the picks.
-    setPendingIds(open && row.item_id ? [row.item_id] : []);
-    if (!open) setItemSearch("");
-    setItemOpen(open);
-  }
-
-  function toggleItem(itemId: string) {
-    setPendingIds((prev) =>
-      prev.includes(itemId) ? prev.filter((x) => x !== itemId) : [...prev, itemId]
-    );
-  }
-
-  function confirmSelection() {
-    if (pendingIds.length > 0) onMultiItemSelect(pendingIds);
-    setPendingIds([]);
-    setItemSearch("");
-    setItemOpen(false);
-  }
+  // Every cell sits at the top, level with the ingredient's name (substitutes grow downward).
+  const cellPad: CSSProperties = { paddingTop: "var(--mp-spacing-2)", paddingBottom: "var(--mp-spacing-2)", verticalAlign: "top" };
 
   return (
-    <div ref={setNodeRef} style={style}>
-      <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
-        {/* Drag handle (kept in the layout, hidden on the trailing empty row) */}
-        <span style={{ visibility: canDrag ? "visible" : "hidden", flexShrink: 0 }}>
-          <Tooltip content="Drag to reorder">
-            <Button
-              type="button"
-              variant="ghost"
-              iconOnly
-              aria-label="Drag to reorder"
-              style={{ cursor: "grab", touchAction: "none" }}
-              {...attributes}
-              {...listeners}
-              tabIndex={-1}
-            >
-              <Icon size="sm">
-                <GripVertical />
-              </Icon>
-            </Button>
-          </Tooltip>
-        </span>
+    <TableRow ref={setNodeRef} style={style}>
+      {/* A narrow handle column: no more room than the handle needs. */}
+      <TableCell style={{ ...cellPad, paddingLeft: "var(--mp-spacing-2)", paddingRight: 0 }}>
+        <Tooltip content="Drag to reorder">
+          <Button
+            type="button"
+            variant="ghost"
+            iconOnly
+            aria-label={`Drag ${name} to reorder`}
+            style={{ cursor: "grab", touchAction: "none" }}
+            {...attributes}
+            {...listeners}
+            tabIndex={-1}
+          >
+            <Icon size="sm">
+              <GripVertical />
+            </Icon>
+          </Button>
+        </Tooltip>
+      </TableCell>
 
-        <Text as="span" size="body" style={{ ...secondary, minWidth: "var(--mp-sizes-5)", textAlign: "right", flexShrink: 0 }}>
-          {index + 1}.
-        </Text>
-
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <SearchPicker
-            ariaLabel={`Ingredient ${index + 1}`}
-            isOpen={itemOpen}
-            onOpenChange={handleOpenChange}
-            valueLabel={selectedItem?.name}
-            placeholder="Select item"
-            searchLabel="Search or create an item"
-            query={itemSearch}
-            onQueryChange={setItemSearch}
-            options={items.map((it) => ({ value: it.id, label: it.name, meta: TYPE_LABEL[it.type] ?? it.type }))}
-            isSelected={(v) => pendingIds.includes(v)}
-            onPick={toggleItem}
-            onCreate={(n) => {
-              handleOpenChange(false);
-              onQuickCreate(n);
-            }}
-            footer={
-              <Button type="button" onClick={confirmSelection}>
-                {pendingIds.length > 0
-                  ? `Add ${pendingIds.length} item${pendingIds.length > 1 ? "s" : ""}`
-                  : "Add items"}
-              </Button>
-            }
-          />
-        </div>
-
-        <div style={{ width: "var(--mp-sizes-22)", flexShrink: 0 }}>
-          <Input
-            aria-label={`Quantity ${index + 1}`}
-            isFullWidth
-            inputMode="decimal"
-            value={row.quantity}
-            onChange={(e) => onQtyChange(cleanDecimal(e.target.value))}
-          />
-        </div>
-
-        <div style={{ width: "var(--mp-sizes-22)", flexShrink: 0 }}>
-          <Select
-            aria-label={`Unit ${index + 1}`}
-            isFullWidth
-            disabled={!selectedItem}
-            placeholder="Unit"
-            value={row.unit ?? ""}
-            onChange={(e) => onUnitChange(e.target.value as UnitCode)}
-            options={units.map((u) => ({ value: u, label: UNITS.find((x) => x.code === u)?.label ?? u }))}
-          />
-        </div>
-
-        <span style={{ visibility: onRemove ? "visible" : "hidden", flexShrink: 0 }}>
-          <Tooltip content="Remove ingredient">
-            <Button type="button" variant="ghost" iconOnly aria-label="Remove ingredient" onClick={onRemove}>
-              <Icon size="sm">
-                <Trash2 />
-              </Icon>
-            </Button>
-          </Tooltip>
-        </span>
-      </div>
-
-      {/* Substitutes — only when an item is selected */}
-      {row.item_id && (
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "flex-start",
-            gap: "var(--mp-spacing-2)",
-            paddingLeft: "var(--mp-spacing-16)",
-          }}
-        >
-          <Text as="span" size="body-small" style={secondary}>
-            Substitutes
-          </Text>
+      <TableCell style={{ ...cellPad, paddingLeft: "var(--mp-spacing-2)" }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--mp-spacing-2)" }}>
+          <div style={{ minHeight: "var(--mp-sizes-9)", display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+            <Text as="span" size="body">{name}</Text>
+            {selectedItem && (
+              <Text as="span" size="body-small" style={secondary}>
+                {TYPE_LABEL[selectedItem.type] ?? selectedItem.type}
+              </Text>
+            )}
+          </div>
+          {/* Used when this one runs out: each with its own quantity. */}
           {row.substitutes.map((sub) => {
             const subItem = items.find((i) => i.id === sub.item_id);
             const subUnits: string[] = subItem ? compatibleUnits(subItem.unit) : sub.unit ? [sub.unit] : [];
@@ -783,10 +756,10 @@ function IngredientRowField({
             ];
             return (
               <div key={sub.item_id} style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
-                <Text as="span" size="body" style={{ minWidth: "var(--mp-sizes-56)" }}>
-                  {subItem?.name ?? sub.item_id}
+                <Text as="span" size="body" style={secondary}>
+                  or {subItem?.name ?? "item"}
                 </Text>
-                <div style={{ width: "var(--mp-sizes-22)" }}>
+                <div style={{ width: "var(--mp-sizes-20)" }}>
                   <Input
                     aria-label={`Substitute quantity for ${subItem?.name ?? "item"}`}
                     isFullWidth
@@ -795,7 +768,7 @@ function IngredientRowField({
                     onChange={(e) => updateSub(sub.item_id, { quantity: cleanDecimal(e.target.value) })}
                   />
                 </div>
-                <div style={{ width: "var(--mp-sizes-22)" }}>
+                <div style={{ width: "var(--mp-sizes-20)" }}>
                   <Select
                     aria-label={`Substitute unit for ${subItem?.name ?? "item"}`}
                     isFullWidth
@@ -805,9 +778,9 @@ function IngredientRowField({
                   />
                 </div>
                 <Tooltip content="Remove substitute">
-                  <Button type="button" variant="ghost" iconOnly aria-label="Remove substitute" onClick={() => removeSub(sub.item_id)}>
+                  <Button type="button" variant="ghost" iconOnly aria-label={`Remove substitute ${subItem?.name ?? "item"}`} onClick={() => removeSub(sub.item_id)}>
                     <Icon size="sm">
-                      <X />
+                      <CircleMinus />
                     </Icon>
                   </Button>
                 </Tooltip>
@@ -840,7 +813,39 @@ function IngredientRowField({
             }
           />
         </div>
-      )}
-    </div>
+      </TableCell>
+
+      <TableCell style={cellPad}>
+        <Input
+          aria-label={`Quantity of ${name}`}
+          isFullWidth
+          inputMode="decimal"
+          isInvalid={isInvalid && !(parseDecimal(row.quantity) > 0)}
+          value={row.quantity}
+          onChange={(e) => onQtyChange(cleanDecimal(e.target.value))}
+        />
+      </TableCell>
+
+      <TableCell style={cellPad}>
+        <Select
+          aria-label={`Unit of ${name}`}
+          isFullWidth
+          placeholder="Unit"
+          value={row.unit ?? ""}
+          onChange={(e) => onUnitChange(e.target.value as UnitCode)}
+          options={units.map((u) => ({ value: u, label: UNITS.find((x) => x.code === u)?.label ?? u }))}
+        />
+      </TableCell>
+
+      <TableCell style={cellPad}>
+        <Tooltip content="Remove ingredient">
+          <Button type="button" variant="ghost" iconOnly aria-label={`Remove ${name}`} onClick={onRemove}>
+            <Icon size="sm">
+              <CircleMinus />
+            </Icon>
+          </Button>
+        </Tooltip>
+      </TableCell>
+    </TableRow>
   );
 }

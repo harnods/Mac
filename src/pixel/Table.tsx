@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  type Ref,
   Children,
   cloneElement,
   createContext,
@@ -146,6 +147,8 @@ export interface TableRowProps extends HTMLAttributes<HTMLTableRowElement> {
   interactive?: boolean;
   /** Row is checked in a bulk-select table (tints the row). */
   selected?: boolean;
+  /** For a sortable row (drag to reorder). */
+  ref?: Ref<HTMLTableRowElement>;
 }
 
 export function TableRow({

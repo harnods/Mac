@@ -3,7 +3,7 @@ import "server-only";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { canAccessRecipeStation } from "@/lib/permissions";
-import { convert, convertToPieces } from "@/lib/units";
+import { convert, convertByPieceWeight } from "@/lib/units";
 import type { OpsResult } from "./stock-adjustment";
 
 /*
@@ -127,12 +127,12 @@ export async function completePrepOrderCore(
     order.unit === product.unit
       ? actualQty
       : convert(actualQty, order.unit, product.unit) ??
-        convertToPieces(actualQty, order.unit, recipe?.weight_per_pcs, recipe?.weight_unit);
+        convertByPieceWeight(actualQty, order.unit, product.unit, recipe?.weight_per_pcs, recipe?.weight_unit);
 
   if (outputQty == null) {
     return {
       ok: false,
-      error: `Can't convert ${order.unit} to ${product.unit} — set "Weight per pcs" on this recipe first.`,
+      error: `Can't convert ${order.unit} to ${product.unit} — turn on "Piece weight" on this recipe first.`,
     };
   }
 

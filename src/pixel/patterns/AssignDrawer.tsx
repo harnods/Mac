@@ -33,7 +33,7 @@ export interface AssignDrawerProps {
   /** The ids assigned when the drawer opens. */
   value: string[];
   /** Confirmed with the primary button. Cancel and × drop the changes. */
-  onConfirm: (ids: string[]) => void;
+  onConfirm: (ids: string[], quantities: Record<string, string>) => void;
   /** Left column title: "Crew". */
   availableTitle: string;
   /** Right column title, shown with the count: "Assigned crew". */
@@ -42,6 +42,23 @@ export interface AssignDrawerProps {
   confirmLabel?: string;
   /** aria-label of the two search fields. */
   searchLabel?: string;
+  /** Show each row's avatar (people); off for things like items. Default on. */
+  showAvatar?: boolean;
+  /**
+   * Make a new one from the left search when nothing matches it exactly
+   * (master data is added on the fly). Resolves to the new item, which is
+   * then selected, or null when cancelled.
+   */
+  onCreate?: (name: string) => Promise<AssignItem | null>;
+  /** A quantity for each assigned row, typed beside its remove button (a recipe's ingredients). */
+  quantity?: {
+    /** The quantities when the drawer opens, by id. */
+    initial: Record<string, string>;
+    /** The unit shown in the field ("g"). */
+    unit: (item: AssignItem) => string;
+    /** Cleans what is typed (decimal comma, thousands dots). */
+    clean?: (raw: string) => string;
+  };
 }
 
 const secondary = { color: 'var(--mp-colors-text-secondary)' };
@@ -65,6 +82,9 @@ function Column({
   onRow,
   emptyTitle,
   emptyDescription,
+  showAvatar,
+  extra,
+  rowExtra,
 }: {
   title: string;
   items: AssignItem[];
@@ -80,6 +100,11 @@ function Column({
   onRow: (id: string) => void;
   emptyTitle: string;
   emptyDescription: string;
+  showAvatar: boolean;
+  /** Below the title: a create action for the search. */
+  extra?: ReactNode;
+  /** Beside a row's button: its quantity field. */
+  rowExtra?: (item: AssignItem) => ReactNode;
 }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--mp-spacing-4)', minWidth: 0, minHeight: 0 }}>
@@ -109,6 +134,7 @@ function Column({
           </Button>
         )}
       </div>
+      {extra}
       {items.length === 0 ? (
         <EmptyState inline title={emptyTitle} description={emptyDescription} />
       ) : (
@@ -124,7 +150,7 @@ function Column({
                 borderBottom: 'var(--mp-border-widths-sm) solid var(--mp-colors-border-default)',
               }}
             >
-              <Avatar src={item.photoUrl ?? undefined} alt={item.name} fallback={item.name} />
+              {showAvatar && <Avatar src={item.photoUrl ?? undefined} alt={item.name} fallback={item.name} />}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <Text as="p" size="body" style={truncate}>
                   {item.name}
@@ -135,6 +161,7 @@ function Column({
                   </Text>
                 )}
               </div>
+              {rowExtra?.(item)}
               <Tooltip content={rowTooltip} placement="left">
                 <Button type="button" variant="ghost" iconOnly aria-label={rowLabel(item)} onClick={() => onRow(item.id)}>
                   {rowIcon}
@@ -169,7 +196,12 @@ export function AssignDrawer({
   assignedTitle,
   confirmLabel,
   searchLabel = 'Search',
+  showAvatar = true,
+  onCreate,
+  quantity,
 }: AssignDrawerProps) {
+  const [quantities, setQuantities] = useState<Record<string, string>>({});
+  const [creating, setCreating] = useState(false);
   const [draft, setDraft] = useState<string[]>([]);
   const [availableSearch, setAvailableSearch] = useState('');
   const [assignedSearch, setAssignedSearch] = useState('');
@@ -181,6 +213,7 @@ export function AssignDrawer({
     if (isOpen) {
       const known = new Set(items.map((i) => i.id));
       setDraft([...new Set(value)].filter((id) => known.has(id)));
+      setQuantities(quantity?.initial ?? {});
       setAvailableSearch('');
       setAssignedSearch('');
     }
@@ -196,6 +229,18 @@ export function AssignDrawer({
   const qAssigned = assignedSearch.trim().toLowerCase();
   const shownAvailable = available.filter((i) => matches(i, qAvailable));
   const shownAssigned = assigned.filter((i) => matches(i, qAssigned));
+  const createName = availableSearch.trim();
+  const canCreate = !!onCreate && !!createName && !items.some((i) => i.name.toLowerCase() === qAvailable);
+  async function create() {
+    if (!onCreate || creating) return;
+    setCreating(true);
+    const made = await onCreate(createName);
+    setCreating(false);
+    if (made) {
+      setDraft((d) => (d.includes(made.id) ? d : [...d, made.id]));
+      setAvailableSearch('');
+    }
+  }
 
   return (
     <Drawer isOpen={isOpen} onClose={onClose} size="xl" isCloseOnEsc={false} isCloseOnOverlayClick={false}>
@@ -229,6 +274,16 @@ export function AssignDrawer({
               rowTooltip="Add"
               rowLabel={(i) => `Add ${i.name}`}
               onRow={(id) => setDraft((d) => (d.includes(id) ? d : [...d, id]))}
+              showAvatar={showAvatar}
+              extra={
+                canCreate ? (
+                  <div>
+                    <Button type="button" variant="textLink" onClick={create} isDisabled={creating}>
+                      {creating ? 'Creating…' : `Create “${createName}”`}
+                    </Button>
+                  </div>
+                ) : undefined
+              }
               emptyTitle={available.length === 0 ? "You're all set" : 'No results found'}
               emptyDescription={available.length === 0 ? 'Nothing more to assign.' : 'Try another search.'}
             />
@@ -245,6 +300,27 @@ export function AssignDrawer({
               rowTooltip="Remove"
               rowLabel={(i) => `Remove ${i.name}`}
               onRow={(id) => setDraft((d) => d.filter((x) => x !== id))}
+              showAvatar={showAvatar}
+              rowExtra={
+                quantity
+                  ? (item) => (
+                      <div style={{ width: 'var(--mp-sizes-28)', flexShrink: 0 }}>
+                        <Input
+                          aria-label={`Quantity of ${item.name}`}
+                          inputMode="decimal"
+                          autoComplete="off"
+                          isFullWidth
+                          suffix={quantity.unit(item)}
+                          value={quantities[item.id] ?? ''}
+                          onChange={(e) => {
+                            const v = quantity.clean ? quantity.clean(e.target.value) : e.target.value;
+                            setQuantities((q) => ({ ...q, [item.id]: v }));
+                          }}
+                        />
+                      </div>
+                    )
+                  : undefined
+              }
               emptyTitle={assigned.length === 0 ? 'Nothing selected' : 'No results found'}
               emptyDescription={assigned.length === 0 ? 'Add from the list on the left.' : 'Try another search.'}
             />
@@ -259,7 +335,7 @@ export function AssignDrawer({
           <Button
             type="button"
             onClick={() => {
-              onConfirm(draft);
+              onConfirm(draft, quantities);
               onClose();
             }}
           >

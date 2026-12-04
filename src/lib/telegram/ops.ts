@@ -258,7 +258,7 @@ export function proposalTools(account: LinkedAccount, telegramUserId: number, ou
         const byId = new Map(((stockRows ?? []) as { id: string; name: string; unit: string; on_hand: number }[]).map((x) => [x.id, x]));
         const product = byId.get(r.product_id);
         if (product && product.unit !== yieldUnit && convert(1, yieldUnit as UnitCode, product.unit as UnitCode) == null && r.weight_per_pcs == null) {
-          return `Tidak bisa dicatat: resep ${r.name} menghasilkan ${yieldUnit}, tapi stok ${product.name} dalam ${product.unit}. Samakan satuannya di aplikasi (atau isi "Weight per pcs") dulu.`;
+          return `Tidak bisa dicatat: resep ${r.name} menghasilkan ${yieldUnit}, tapi stok ${product.name} dalam ${product.unit}. Samakan satuannya di aplikasi (atau nyalakan "Piece weight") dulu.`;
         }
         const short = r.recipe_items
           .map((ri) => {

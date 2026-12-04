@@ -71,6 +71,31 @@ export function convertToPieces(
   return inWeightUnit / weightPerPcs;
 }
 
+/**
+ * Converts between a weighed unit and pieces with a recipe's piece weight,
+ * either way: 1.200 g at 30 g a piece is 40 pcs, and 9 pcs of tamago at
+ * 210 g a piece is 1.890 g. `to` is the stock unit. Null when the piece
+ * weight is missing or neither side is a weight.
+ */
+export function convertByPieceWeight(
+  qty: number,
+  from: UnitCode,
+  to: UnitCode,
+  weightPerPcs: number | null | undefined,
+  weightUnit: UnitCode | null | undefined,
+): number | null {
+  if (!weightPerPcs || weightPerPcs <= 0 || !weightUnit) return null;
+  const isWeight = (u: UnitCode) => u === weightUnit || convert(1, u, weightUnit) != null;
+  // Weighed result, stocked in pieces.
+  if (isWeight(from) && !isWeight(to)) return convertToPieces(qty, from, weightPerPcs, weightUnit);
+  // Counted result, stocked by weight.
+  if (!isWeight(from) && isWeight(to)) {
+    const weight = qty * weightPerPcs;
+    return to === weightUnit ? weight : convert(weight, weightUnit, to);
+  }
+  return null;
+}
+
 export type ItemUnitConversion = {
   from_unit: UnitCode;
   factor: number;
