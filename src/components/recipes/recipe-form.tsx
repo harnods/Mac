@@ -260,14 +260,15 @@ export function RecipeForm({
 
   // Ingredients are picked in the assign drawer: kept ones keep their qty, new ones start empty.
   const [pickOpen, setPickOpen] = useState(false);
-  function applyPicked(ids: string[], quantities: Record<string, string>) {
+  function applyPicked(ids: string[], quantities: Record<string, string>, pickedUnits: Record<string, string>) {
     setRows((prev) =>
       ids.map((id) => {
         const qty = quantities[id] ?? "";
+        const unit = (pickedUnits[id] || null) as UnitCode | null;
         const kept = prev.find((r) => r.item_id === id);
-        if (kept) return { ...kept, quantity: qty };
+        if (kept) return { ...kept, quantity: qty, unit: unit ?? kept.unit };
         const it = filteredIngredients.find((i) => i.id === id);
-        return { ...newRow(), item_id: id, quantity: qty, unit: (it?.unit as UnitCode) ?? null };
+        return { ...newRow(), item_id: id, quantity: qty, unit: unit ?? (it?.unit as UnitCode) ?? null };
       }),
     );
     setErrors((e) => ({ ...e, items: undefined }));
@@ -611,6 +612,12 @@ export function RecipeForm({
         quantity={{
           initial: Object.fromEntries(rows.filter((r) => r.item_id).map((r) => [r.item_id!, r.quantity])),
           unit: (it) => rows.find((r) => r.item_id === it.id)?.unit ?? [...items, ...extraIngredientItems].find((i) => i.id === it.id)?.unit ?? "",
+          // Same choice as the table: the units the item converts to (g, kg).
+          units: (it) => {
+            const base = [...items, ...extraIngredientItems].find((i) => i.id === it.id)?.unit;
+            return base ? compatibleUnits(base) : [];
+          },
+          unitLabel: (u) => UNITS.find((x) => x.code === u)?.label ?? u,
           clean: cleanDecimal,
         }}
       />

@@ -6,6 +6,7 @@ import { Button } from '../Button';
 import { ButtonGroup } from '../ButtonGroup';
 import { Drawer, DrawerBody, DrawerCloseButton, DrawerFooter, DrawerHeader } from '../Drawer';
 import { Input } from '../Input';
+import { Select } from '../Select';
 import { Text } from '../Text';
 import { Tooltip } from '../Tooltip';
 import { CircleMinus, Plus } from '../icons';
@@ -33,7 +34,7 @@ export interface AssignDrawerProps {
   /** The ids assigned when the drawer opens. */
   value: string[];
   /** Confirmed with the primary button. Cancel and × drop the changes. */
-  onConfirm: (ids: string[], quantities: Record<string, string>) => void;
+  onConfirm: (ids: string[], quantities: Record<string, string>, units: Record<string, string>) => void;
   /** Left column title: "Crew". */
   availableTitle: string;
   /** Right column title, shown with the count: "Assigned crew". */
@@ -54,8 +55,12 @@ export interface AssignDrawerProps {
   quantity?: {
     /** The quantities when the drawer opens, by id. */
     initial: Record<string, string>;
-    /** The unit shown in the field ("g"). */
+    /** Each row's unit when the drawer opens or the row is added ("g"). */
     unit: (item: AssignItem) => string;
+    /** The units a row can switch to (g, kg); without it the unit shows as a suffix. */
+    units?: (item: AssignItem) => string[];
+    /** A unit's label in the list ("Pcs"). */
+    unitLabel?: (unit: string) => string;
     /** Cleans what is typed (decimal comma, thousands dots). */
     clean?: (raw: string) => string;
   };
@@ -201,6 +206,7 @@ export function AssignDrawer({
   quantity,
 }: AssignDrawerProps) {
   const [quantities, setQuantities] = useState<Record<string, string>>({});
+  const [unitDraft, setUnitDraft] = useState<Record<string, string>>({});
   const [creating, setCreating] = useState(false);
   const [draft, setDraft] = useState<string[]>([]);
   const [availableSearch, setAvailableSearch] = useState('');
@@ -214,6 +220,7 @@ export function AssignDrawer({
       const known = new Set(items.map((i) => i.id));
       setDraft([...new Set(value)].filter((id) => known.has(id)));
       setQuantities(quantity?.initial ?? {});
+      setUnitDraft({});
       setAvailableSearch('');
       setAssignedSearch('');
     }
@@ -303,22 +310,42 @@ export function AssignDrawer({
               showAvatar={showAvatar}
               rowExtra={
                 quantity
-                  ? (item) => (
-                      <div style={{ width: 'calc(var(--mp-sizes-22) + var(--mp-sizes-6))', flex: 'none' }}>
-                        <Input
-                          aria-label={`Quantity of ${item.name}`}
-                          inputMode="decimal"
-                          autoComplete="off"
-                          isFullWidth
-                          suffix={quantity.unit(item)}
-                          value={quantities[item.id] ?? ''}
-                          onChange={(e) => {
-                            const v = quantity.clean ? quantity.clean(e.target.value) : e.target.value;
-                            setQuantities((q) => ({ ...q, [item.id]: v }));
-                          }}
-                        />
-                      </div>
-                    )
+                  ? (item) => {
+                      const unit = unitDraft[item.id] ?? quantity.unit(item);
+                      // Always a unit list, so every row's fields line up (one unit is still shown).
+                      const listed = quantity.units?.(item) ?? [];
+                      const choices = listed.includes(unit) || !unit ? listed : [unit, ...listed];
+                      const canSwitch = choices.length > 0;
+                      return (
+                        <div style={{ display: 'flex', gap: 'var(--mp-spacing-2)', flex: 'none' }}>
+                          <div style={{ width: 'var(--mp-sizes-22)' }}>
+                            <Input
+                              aria-label={`Quantity of ${item.name}`}
+                              inputMode="decimal"
+                              autoComplete="off"
+                              isFullWidth
+                              suffix={canSwitch ? undefined : unit}
+                              value={quantities[item.id] ?? ''}
+                              onChange={(e) => {
+                                const v = quantity.clean ? quantity.clean(e.target.value) : e.target.value;
+                                setQuantities((q) => ({ ...q, [item.id]: v }));
+                              }}
+                            />
+                          </div>
+                          {canSwitch && (
+                            <div style={{ width: 'var(--mp-sizes-22)' }}>
+                              <Select
+                                aria-label={`Unit of ${item.name}`}
+                                isFullWidth
+                                value={unit}
+                                onChange={(e) => setUnitDraft((u) => ({ ...u, [item.id]: e.target.value }))}
+                                options={choices.map((c) => ({ value: c, label: quantity.unitLabel?.(c) ?? c }))}
+                              />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    }
                   : undefined
               }
               emptyTitle={assigned.length === 0 ? 'Nothing selected' : 'No results found'}
@@ -335,7 +362,14 @@ export function AssignDrawer({
           <Button
             type="button"
             onClick={() => {
-              onConfirm(draft, quantities);
+              // Each kept row's unit: what was picked here, else what it had.
+              const units = Object.fromEntries(
+                draft.map((id) => {
+                  const item = byId.get(id);
+                  return [id, unitDraft[id] ?? (item && quantity ? quantity.unit(item) : '')];
+                }),
+              );
+              onConfirm(draft, quantities, units);
               onClose();
             }}
           >
