@@ -435,7 +435,7 @@ const stamp = { created_by: AYU, updated_by: AYU, created_at: SETUP_AT };
 const catRows = await ins(
   "categories",
   [
-    ...["Coffee", "Non-coffee", "Pastry", "Food", "Add-on"].map((name) => ({ name, type: "product" })),
+    ...["Coffee", "Non-coffee", "Pastry", "Main course", "Add-on"].map((name) => ({ name, type: "product" })),
     ...["Coffee beans", "Dairy", "Syrups", "Dry goods", "Fresh produce", "Kitchen"].map((name) => ({ name, type: "ingredient" })),
     { name: "Packaging", type: "supply" },
   ].map((c) => ({ ...c, ...stamp })),
@@ -460,18 +460,25 @@ const INGREDIENTS = [
   { key: "lychee", name: "Lychee syrup", cat: "Syrups", unit: "ml", pu: "bottle", puq: 750, cost: 55000, opening: 2250 },
   { key: "tea", name: "Tea leaves", cat: "Dry goods", unit: "g", pu: "pack", puq: 250, cost: 38000, opening: 750 },
   { key: "sugar", name: "Sugar", cat: "Dry goods", unit: "g", pu: "bag", puq: 1000, cost: 16500, opening: 6000 },
-  { key: "banana", name: "Banana", cat: "Fresh produce", unit: "g", pu: "kg", puq: 1000, cost: 22000, opening: 14000 },
+  { key: "banana", name: "Banana", cat: "Fresh produce", unit: "g", pu: "kg", puq: 1000, cost: 22000, opening: 6000 },
   { key: "oatmilk", name: "Oat milk", cat: "Dairy", unit: "ml", pu: "pack", puq: 1000, cost: 42000, opening: 6000 },
   { key: "almondmilk", name: "Almond milk", cat: "Dairy", unit: "ml", pu: "pack", puq: 1000, cost: 55000, opening: 4000 },
   // Kitchen
-  { key: "bread", name: "White bread", cat: "Kitchen", unit: "pcs", pu: "pack", puq: 12, cost: 18000, opening: 180 },
   { key: "cheese", name: "Cheddar cheese", cat: "Dairy", unit: "g", pu: "pack", puq: 250, cost: 32000, opening: 2500 },
-  { key: "meses", name: "Chocolate sprinkles", cat: "Kitchen", unit: "g", pu: "pack", puq: 500, cost: 38000, opening: 2000 },
+  { key: "cream", name: "Cooking cream", cat: "Dairy", unit: "ml", pu: "pack", puq: 1000, cost: 68000, opening: 8000 },
+  { key: "parmesan", name: "Parmesan", cat: "Dairy", unit: "g", pu: "pack", puq: 250, cost: 95000, opening: 1500 },
+  { key: "egg", name: "Egg", cat: "Kitchen", unit: "pcs", pu: "pack", puq: 30, cost: 58000, opening: 160 },
   { key: "oil", name: "Cooking oil", cat: "Kitchen", unit: "ml", pu: "bottle", puq: 2000, cost: 36000, opening: 16000 },
-  { key: "fries", name: "Frozen fries", cat: "Kitchen", unit: "g", pu: "bag", puq: 1000, cost: 42000, opening: 16000 },
-  { key: "rice", name: "Rice", cat: "Kitchen", unit: "g", pu: "bag", puq: 5000, cost: 72000, opening: 20000 },
-  { key: "egg", name: "Egg", cat: "Kitchen", unit: "pcs", pu: "pack", puq: 30, cost: 58000, opening: 120 },
-  { key: "kecap", name: "Sweet soy sauce", cat: "Kitchen", unit: "ml", pu: "bottle", puq: 600, cost: 24000, opening: 2400 },
+  { key: "fries", name: "Frozen fries", cat: "Kitchen", unit: "g", pu: "bag", puq: 1000, cost: 42000, opening: 20000 },
+  { key: "bun", name: "Burger bun", cat: "Kitchen", unit: "pcs", pu: "pack", puq: 6, cost: 21000, opening: 80 },
+  { key: "patty", name: "Beef patty", cat: "Kitchen", unit: "pcs", pu: "pack", puq: 10, cost: 120000, opening: 80 },
+  { key: "spaghetti", name: "Spaghetti", cat: "Kitchen", unit: "g", pu: "pack", puq: 1000, cost: 32000, opening: 9000 },
+  { key: "smokedbeef", name: "Smoked beef", cat: "Kitchen", unit: "g", pu: "pack", puq: 500, cost: 85000, opening: 3000 },
+  { key: "chicken", name: "Chicken thigh", cat: "Kitchen", unit: "g", pu: "kg", puq: 1000, cost: 52000, opening: 15000 },
+  { key: "dory", name: "Dory fillet", cat: "Kitchen", unit: "g", pu: "pack", puq: 1000, cost: 65000, opening: 14000 },
+  { key: "potato", name: "Potato", cat: "Fresh produce", unit: "g", pu: "kg", puq: 1000, cost: 18000, opening: 12000 },
+  { key: "lettuce", name: "Lettuce", cat: "Fresh produce", unit: "g", pu: "kg", puq: 1000, cost: 30000, opening: 1500 },
+  { key: "bpsauce", name: "Black pepper sauce", cat: "Kitchen", unit: "ml", pu: "bottle", puq: 1000, cost: 45000, opening: 4000 },
 ];
 const ASSETS = [
   { key: "cup", name: "Paper cup 12oz", unit: "pcs", pu: "sleeve", puq: 50, cost: 32500, opening: 600 },
@@ -488,10 +495,10 @@ const PRODUCTS = [
   { key: "lecitea", name: "Es Teh Leci", sku: "CP007", cat: "Non-coffee", station: "Bar", price: 22000, qty: [6, 10], desc: "Iced black tea with lychee" },
   { key: "tehtawar", name: "Teh Tawar Hangat", sku: "CP008", cat: "Non-coffee", station: "Bar", price: 12000, qty: [3, 6], desc: "Hot unsweetened tea" },
   { key: "croissant", name: "Croissant Butter", sku: "CP009", cat: "Pastry", station: "Kitchen", price: 25000, qty: [5, 9], desc: "Baked every morning" },
-  { key: "rotibakar", name: "Roti Bakar Cokelat Keju", sku: "CP013", cat: "Food", station: "Kitchen", price: 22000, qty: [3, 6], desc: "Toasted bread with chocolate sprinkles and cheese" },
-  { key: "pisanggoreng", name: "Pisang Goreng", sku: "CP014", cat: "Food", station: "Kitchen", price: 18000, qty: [3, 6], desc: "Crispy fried banana, five pieces" },
-  { key: "kentang", name: "Kentang Goreng", sku: "CP015", cat: "Food", station: "Kitchen", price: 20000, qty: [4, 7], desc: "French fries with chili and tomato sauce" },
-  { key: "nasigoreng", name: "Nasi Goreng Kampung", sku: "CP016", cat: "Food", station: "Kitchen", price: 35000, qty: [4, 7], desc: "Village-style fried rice with a fried egg" },
+  { key: "burger", name: "Beef Burger", sku: "CP013", cat: "Main course", station: "Kitchen", price: 65000, qty: [3, 6], desc: "Beef patty, cheddar and lettuce in a toasted bun, with fries" },
+  { key: "carbonara", name: "Spaghetti Carbonara", sku: "CP014", cat: "Main course", station: "Kitchen", price: 58000, qty: [3, 6], desc: "Creamy carbonara with smoked beef and parmesan" },
+  { key: "chickensteak", name: "Chicken Steak", sku: "CP015", cat: "Main course", station: "Kitchen", price: 62000, qty: [3, 6], desc: "Grilled chicken thigh, mashed potato and black pepper sauce" },
+  { key: "fishchips", name: "Fish and Chips", sku: "CP016", cat: "Main course", station: "Kitchen", price: 60000, qty: [3, 6], desc: "Battered dory fillet with fries" },
   { key: "bananabread", name: "Banana Bread", sku: "CP010", cat: "Pastry", station: "Kitchen", price: 23000, qty: [4, 8], desc: "One slice, baked in house" },
 ];
 
@@ -597,8 +604,10 @@ await ins("supplier_pics", [
 const SUPPLIER_OF = {
   beans: "CV Sumber Kopi", matcha: "CV Sumber Kopi", tea: "CV Sumber Kopi", palm: "CV Sumber Kopi", lychee: "CV Sumber Kopi",
   milk: "Toko Susu Segar", oatmilk: "Toko Susu Segar", almondmilk: "Toko Susu Segar", butter: "Toko Susu Segar", flour: "Toko Susu Segar", sugar: "Toko Susu Segar", banana: "Toko Susu Segar",
-  bread: "Toko Susu Segar", cheese: "Toko Susu Segar", meses: "Toko Susu Segar", oil: "Toko Susu Segar",
-  fries: "Toko Susu Segar", rice: "Toko Susu Segar", egg: "Toko Susu Segar", kecap: "Toko Susu Segar",
+  cheese: "Toko Susu Segar", cream: "Toko Susu Segar", parmesan: "Toko Susu Segar", egg: "Toko Susu Segar",
+  oil: "Toko Susu Segar", fries: "Toko Susu Segar", bun: "Toko Susu Segar", patty: "Toko Susu Segar",
+  spaghetti: "Toko Susu Segar", smokedbeef: "Toko Susu Segar", chicken: "Toko Susu Segar", dory: "Toko Susu Segar",
+  potato: "Toko Susu Segar", lettuce: "Toko Susu Segar", bpsauce: "Toko Susu Segar",
   cup: "UD Kemasan Jaya", lid: "UD Kemasan Jaya", bag: "UD Kemasan Jaya",
 };
 // Primary supplier first, then a second source for two items.
@@ -620,10 +629,10 @@ const RECIPES = [
   { name: "Croissant Butter", product: "croissant", station: "Kitchen", yield: 1, items: [["flour", 60, "g"], ["butter", 35, "g"], ["sugar", 5, "g"], ["milk", 20, "ml"]] },
   // One loaf = 8 slices.
   { name: "Banana Bread", product: "bananabread", station: "Kitchen", yield: 8, items: [["flour", 320, "g"], ["banana", 400, "g"], ["butter", 120, "g"], ["sugar", 120, "g"]] },
-  { name: "Roti Bakar Cokelat Keju", product: "rotibakar", station: "Kitchen", yield: 1, items: [["bread", 2, "pcs"], ["butter", 10, "g"], ["meses", 15, "g"], ["cheese", 20, "g"]] },
-  { name: "Pisang Goreng", product: "pisanggoreng", station: "Kitchen", yield: 1, items: [["banana", 150, "g"], ["flour", 40, "g"], ["sugar", 10, "g"], ["oil", 50, "ml"]] },
-  { name: "Kentang Goreng", product: "kentang", station: "Kitchen", yield: 1, items: [["fries", 150, "g"], ["oil", 60, "ml"]] },
-  { name: "Nasi Goreng Kampung", product: "nasigoreng", station: "Kitchen", yield: 1, items: [["rice", 200, "g"], ["egg", 1, "pcs"], ["kecap", 15, "ml"], ["oil", 20, "ml"]] },
+  { name: "Beef Burger", product: "burger", station: "Kitchen", yield: 1, items: [["bun", 1, "pcs"], ["patty", 1, "pcs"], ["cheese", 20, "g"], ["lettuce", 15, "g"], ["fries", 120, "g"], ["oil", 60, "ml"]] },
+  { name: "Spaghetti Carbonara", product: "carbonara", station: "Kitchen", yield: 1, items: [["spaghetti", 120, "g"], ["smokedbeef", 40, "g"], ["cream", 100, "ml"], ["parmesan", 15, "g"], ["egg", 1, "pcs"]] },
+  { name: "Chicken Steak", product: "chickensteak", station: "Kitchen", yield: 1, items: [["chicken", 200, "g"], ["potato", 150, "g"], ["butter", 10, "g"], ["milk", 30, "ml"], ["bpsauce", 50, "ml"], ["oil", 20, "ml"]] },
+  { name: "Fish and Chips", product: "fishchips", station: "Kitchen", yield: 1, items: [["dory", 180, "g"], ["flour", 50, "g"], ["egg", 1, "pcs"], ["fries", 150, "g"], ["oil", 120, "ml"]] },
   // Add-ons: the milk that replaces the drink's fresh milk.
   { name: "Susu Oat", product: "addoat", station: "Bar", yield: 1, items: [["oatmilk", 150, "ml"]] },
   { name: "Susu Almond", product: "addalmond", station: "Bar", yield: 1, items: [["almondmilk", 150, "ml"]] },
