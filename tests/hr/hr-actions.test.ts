@@ -20,7 +20,7 @@ vi.mock("@/lib/auth", () => ({ getCurrentProfile: async () => session.profile, g
 import { createAttendance, deleteAttendance, updateAttendance, updateAttendanceSettings } from "@/app/actions/attendance";
 import { createShift, deleteShift, setShiftActive, updateShift } from "@/app/actions/shifts";
 import { setSchedule } from "@/app/actions/schedule";
-import { createOvertimeRequest, setOvertimeRequestStatus, updateOvertimeRequest } from "@/app/actions/overtime-request";
+import { createOvertimeRequest, deleteOvertimeRequest, setOvertimeRequestStatus, updateOvertimeRequest } from "@/app/actions/overtime-request";
 import { createDepartment, createEmployee, deleteDepartment, deleteEmployee, resignEmployee, setEmployeeActive, updateEmployee } from "@/app/actions/employees";
 import { updatePayrollSettings } from "@/app/actions/payroll";
 import { addPayrollAdjustment, confirmPayrollRun, runPayroll, sendPayslips } from "@/app/actions/payroll-run";
@@ -326,9 +326,19 @@ describe.skipIf(!isLocal)("HR server actions", () => {
       expect(await saved(r.id!)).toMatchObject({ status: "pending", reviewed_by: null, reviewed_at: null, source: "manual" });
       expect((await setOvertimeRequestStatus(r.id!, "approved")).ok).toBe(true);
       expect(await saved(r.id!)).toMatchObject({ status: "approved", reviewed_by: adminProfile.id });
-      expect((await setOvertimeRequestStatus(r.id!, "pending")).ok).toBe(true);
-      expect(await saved(r.id!)).toMatchObject({ status: "pending", reviewed_by: null, reviewed_at: null });
       expect((await setOvertimeRequestStatus(r.id!, "paid" as never)).ok).toBe(false);
+    });
+
+    it("is decided once: approved can only be cancelled, then it is final", async () => {
+      const r = track("overtime_requests", await createOvertimeRequest(base()));
+      expect((await setOvertimeRequestStatus(r.id!, "approved")).ok).toBe(true);
+      expect((await setOvertimeRequestStatus(r.id!, "pending" as never)).ok).toBe(false);
+      expect((await setOvertimeRequestStatus(r.id!, "rejected")).ok).toBe(false);
+      expect((await updateOvertimeRequest(r.id!, base())).ok).toBe(false);
+      expect((await deleteOvertimeRequest(r.id!)).ok).toBe(false);
+      expect((await setOvertimeRequestStatus(r.id!, "cancelled")).ok).toBe(true);
+      expect(await saved(r.id!)).toMatchObject({ status: "cancelled", reviewed_by: adminProfile.id });
+      expect((await setOvertimeRequestStatus(r.id!, "approved")).ok).toBe(false);
     });
 
     it("recomputes the hours on edit", async () => {

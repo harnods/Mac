@@ -374,6 +374,7 @@ export function TimeOffRequestManager({
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [editReq, setEditReq] = useState<TimeOffRequestWithRelations | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [cancelReq, setCancelReq] = useState<TimeOffRequestWithRelations | null>(null);
 
   // Who else is off on the same dates: a small team can't lose two people on one shift.
   const othersOff = useMemo(() => {
@@ -391,7 +392,7 @@ export function TimeOffRequestManager({
     return out;
   }, [requests]);
 
-  function review(id: string, next: Status) {
+  function review(id: string, next: "approved" | "rejected" | "cancelled") {
     if (pending) return;
     setReviewing(`${id}|${next}`);
     start(async () => {
@@ -402,7 +403,8 @@ export function TimeOffRequestManager({
         toast.error(res.error); // pixel-police-allow-toast-error
         return;
       }
-      toast.success(next === "approved" ? "Approved" : next === "rejected" ? "Rejected" : "Reset to pending");
+      toast.success(next === "approved" ? "Approved" : next === "rejected" ? "Rejected" : "Time off cancelled");
+      setCancelReq(null);
       router.refresh();
     });
   }
@@ -513,18 +515,28 @@ export function TimeOffRequestManager({
                     </TableCell>
                     {hasActions && (
                       <TableCell align="right" onClick={stop}>
-                        <RowActions
-                          label={`Actions for ${name}'s time off`}
-                          groups={[
-                            [
-                              { label: "Approve", onClick: () => review(r.id, "approved"), hidden: !canEdit || r.status === "approved" },
-                              { label: "Reject", onClick: () => review(r.id, "rejected"), hidden: !canEdit || r.status === "rejected" },
-                              { label: "Reset to pending", onClick: () => review(r.id, "pending"), hidden: !canEdit || r.status === "pending" },
-                            ],
-                            [{ label: "Edit", hidden: !canEdit, onClick: () => setEditReq(r) }],
-                            [{ label: "Delete", hidden: !canDelete, onClick: () => setDeleteId(r.id) }],
-                          ]}
-                        />
+                        {/* Decided once: pending can be approved, rejected, edited or
+                            deleted; approved can only be cancelled; rejected and
+                            cancelled are final (owner, 2026-12-04). */}
+                        {r.status === "pending" && (
+                          <RowActions
+                            label={`Actions for ${name}'s time off`}
+                            groups={[
+                              [
+                                { label: "Approve", onClick: () => review(r.id, "approved"), hidden: !canEdit },
+                                { label: "Reject", onClick: () => review(r.id, "rejected"), hidden: !canEdit },
+                              ],
+                              [{ label: "Edit", hidden: !canEdit, onClick: () => setEditReq(r) }],
+                              [{ label: "Delete", hidden: !canDelete, onClick: () => setDeleteId(r.id) }],
+                            ]}
+                          />
+                        )}
+                        {r.status === "approved" && canEdit && (
+                          <RowActions
+                            label={`Actions for ${name}'s time off`}
+                            groups={[[{ label: "Cancel time off", onClick: () => setCancelReq(r) }]]}
+                          />
+                        )}
                       </TableCell>
                     )}
                   </TableRow>
@@ -555,6 +567,31 @@ export function TimeOffRequestManager({
         object="time off request"
         confirmLabel="Delete time off request"
       />
+
+      <Modal isOpen={!!cancelReq} onClose={() => setCancelReq(null)} size="md" isCloseOnEsc={false} isCloseOnOverlayClick={false}>
+        <ModalContent>
+          <ModalHeader>
+            Cancel {cancelReq?.employees?.name ? `${cancelReq.employees.name}’s` : "this"} time off?
+            <ModalCloseButton />
+          </ModalHeader>
+          <ModalBody>
+            <Text>
+              The approved days go back to their balance. The request stays in the list as Cancelled and can&rsquo;t be
+              approved again; the crew can send a new request.
+            </Text>
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button variant="ghost" onClick={() => setCancelReq(null)}>
+                Keep time off
+              </Button>
+              <Button isLoading={pending} onClick={() => cancelReq && review(cancelReq.id, "cancelled")}>
+                Cancel time off
+              </Button>
+            </ButtonGroup>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
     </div>
   );
 }

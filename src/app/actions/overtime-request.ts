@@ -85,6 +85,24 @@ export async function createOvertimeRequest(input: unknown): Promise<ActionResul
   return { ok: true, id: data.id };
 }
 
+/**
+ * A request is decided once (owner, 2026-12-04): pending can be approved or
+ * rejected, an approved one can only be cancelled, and rejected or cancelled
+ * is final. Only a pending request can be edited or deleted.
+ */
+const NEXT_STATUS: Record<string, ("approved" | "rejected" | "cancelled")[]> = {
+  pending: ["approved", "rejected"],
+  approved: ["cancelled"],
+  rejected: [],
+  cancelled: [],
+};
+const DECIDED = "This request has already been decided, so it can't be changed.";
+
+async function requestStatus(supabase: Awaited<ReturnType<typeof createClient>>, id: string): Promise<string | null> {
+  const { data } = await supabase.from("overtime_requests").select("status").eq("id", id).maybeSingle();
+  return data?.status ?? null;
+}
+
 export async function updateOvertimeRequest(id: string, input: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
@@ -99,6 +117,9 @@ export async function updateOvertimeRequest(id: string, input: unknown): Promise
 
   const reviewed = d.status !== "pending";
   const supabase = await createClient();
+  const current = await requestStatus(supabase, id);
+  if (!current) return { ok: false, error: "Overtime request not found" };
+  if (current !== "pending") return { ok: false, error: DECIDED };
   const { error } = await supabase
     .from("overtime_requests")
     .update({
@@ -121,12 +142,15 @@ export async function updateOvertimeRequest(id: string, input: unknown): Promise
   return { ok: true };
 }
 
-export async function setOvertimeRequestStatus(id: string, status: "approved" | "rejected" | "pending"): Promise<ActionResult> {
+export async function setOvertimeRequestStatus(id: string, status: "approved" | "rejected" | "cancelled"): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
   if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
+  const current = await requestStatus(supabase, id);
+  if (!current) return { ok: false, error: "Overtime request not found" };
+  if (!NEXT_STATUS[current]?.includes(status)) return { ok: false, error: DECIDED };
   if (status === "approved") {
     const { data: req } = await supabase.from("overtime_requests").select("hours").eq("id", id).maybeSingle();
     if (req && !(Number(req.hours) > 0)) return { ok: false, error: NO_HOURS };
@@ -135,11 +159,12 @@ export async function setOvertimeRequestStatus(id: string, status: "approved" | 
     .from("overtime_requests")
     .update({
       status,
-      reviewed_by: status === "pending" ? null : profile.id,
-      reviewed_at: status === "pending" ? null : new Date().toISOString(),
+      reviewed_by: profile.id,
+      reviewed_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     })
-    .eq("id", id);
+    .eq("id", id)
+    .eq("status", current);
   if (error) return { ok: false, error: error.message };
   revalidatePath("/hr", "layout");
   return { ok: true };
@@ -151,7 +176,10 @@ export async function deleteOvertimeRequest(id: string): Promise<ActionResult> {
   if (!can(profile, P.EMPLOYEES_DELETE)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
-  const { error } = await supabase.from("overtime_requests").delete().eq("id", id);
+  const current = await requestStatus(supabase, id);
+  if (!current) return { ok: false, error: "Overtime request not found" };
+  if (current !== "pending") return { ok: false, error: DECIDED };
+  const { error } = await supabase.from("overtime_requests").delete().eq("id", id).eq("status", "pending");
   if (error) return { ok: false, error: error.message };
   revalidatePath("/hr", "layout");
   return { ok: true };

@@ -81,7 +81,7 @@ The page also shows their balance and the status of each request. A crew member 
 
 Under the dates, **Also off** lists other crew with time off on the same dates. Check it before you approve, so a shift is not left short.
 
-To change a decision, open the menu at the end of the row and select **Approve**, **Reject** or **Reset to pending**.
+A decision is final. Only a pending request can be edited or deleted. If approved time off is called off, open the menu at the end of the row and select **Cancel time off**: the days go back to the balance and the request stays as Cancelled. A rejected or cancelled request can't be changed; the crew sends a new request instead.
 
 ## Add time off by hand
 

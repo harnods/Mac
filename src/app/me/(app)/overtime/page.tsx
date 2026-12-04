@@ -12,6 +12,7 @@ const STATUS_LABEL: Record<MyOvertime["status"], string> = {
   pending: "Pending",
   approved: "Approved",
   rejected: "Rejected",
+  cancelled: "Cancelled",
 };
 
 export default async function MeOvertimePage() {

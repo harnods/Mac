@@ -866,7 +866,7 @@ export type MyOvertime = {
   id: string; work_date: string; hours: number;
   clock_in: string | null; clock_out: string | null; break_minutes: number;
   reason_in: string | null; reason_out: string | null; reason: string | null;
-  status: "pending" | "approved" | "rejected";
+  status: "pending" | "approved" | "rejected" | "cancelled";
 };
 
 /** The current crew's overtime requests (newest first). */

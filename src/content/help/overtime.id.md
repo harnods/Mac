@@ -39,7 +39,7 @@ Lihat [Aplikasi crew](/help-center/crew-app) untuk sisi crew.
 
 ![Daftar Overtime dengan satu permintaan pending yang menampilkan tombol Approve dan Reject](/help-media/overtime-01-requests.png)
 
-Untuk mengubah keputusan, buka menu aksi di ujung baris lalu pilih **Approve**, **Reject**, atau **Reset to pending**.
+Keputusan bersifat final. Hanya permintaan yang masih pending yang bisa diedit atau dihapus. Jika lembur yang sudah disetujui batal, buka menu aksi di ujung baris lalu pilih **Cancel overtime**: jamnya tidak dibayar dan permintaannya tetap tercatat sebagai Cancelled. Permintaan yang ditolak atau dibatalkan tidak bisa diubah; crew mengajukan permintaan baru.
 
 Hanya lembur yang disetujui yang dihitung sebagai jam lembur di [laporan absensi](/help-center/attendance).
 

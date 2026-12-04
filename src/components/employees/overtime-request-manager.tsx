@@ -28,6 +28,7 @@ import {
   TableHead,
   TableHeaderCell,
   TableRow,
+  Text,
   Textarea,
   badgeColor,
   toast,
@@ -99,7 +100,7 @@ function OvertimeFormModal({
       setBreakMinutes(String(req?.break_minutes ?? 0));
       setReasonIn(req?.reason_in ?? req?.reason ?? "");
       setReasonOut(req?.reason_out ?? "");
-      setStatus(req?.status ?? "pending");
+      setStatus(req && req.status !== "cancelled" ? req.status : "pending");
       setErrors({});
       setServerError(null);
     }
@@ -264,8 +265,9 @@ export function OvertimeRequestManager({
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [editReq, setEditReq] = useState<OvertimeRequestWithCrew | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [cancelReq, setCancelReq] = useState<OvertimeRequestWithCrew | null>(null);
 
-  function review(id: string, next: Status) {
+  function review(id: string, next: "approved" | "rejected" | "cancelled") {
     if (pending) return;
     setReviewing(`${id}|${next}`);
     start(async () => {
@@ -276,7 +278,8 @@ export function OvertimeRequestManager({
         toast.error(res.error); // pixel-police-allow-toast-error
         return;
       }
-      toast.success(next === "approved" ? "Approved" : next === "rejected" ? "Rejected" : "Reset to pending");
+      toast.success(next === "approved" ? "Approved" : next === "rejected" ? "Rejected" : "Overtime cancelled");
+      setCancelReq(null);
       router.refresh();
     });
   }
@@ -319,6 +322,7 @@ export function OvertimeRequestManager({
                 { value: "pending", label: "Pending" },
                 { value: "approved", label: "Approved" },
                 { value: "rejected", label: "Rejected" },
+                { value: "cancelled", label: "Cancelled" },
               ]}
             />
             <UrlFilterSelect param="crew" placeholder="Crew" options={crew.map((c) => ({ value: c.id, label: c.name }))} />
@@ -395,18 +399,28 @@ export function OvertimeRequestManager({
                   </TableCell>
                   {hasActions && (
                     <TableCell align="right" onClick={stop}>
-                      <RowActions
-                        label={`Actions for ${name}'s overtime`}
-                        groups={[
-                          [
-                            { label: "Approve", onClick: () => review(r.id, "approved"), hidden: !canEdit || r.status === "approved" },
-                            { label: "Reject", onClick: () => review(r.id, "rejected"), hidden: !canEdit || r.status === "rejected" },
-                            { label: "Reset to pending", onClick: () => review(r.id, "pending"), hidden: !canEdit || r.status === "pending" },
-                          ],
-                          [{ label: "Edit", hidden: !canEdit, onClick: () => setEditReq(r) }],
-                          [{ label: "Delete", hidden: !canDelete, onClick: () => setDeleteId(r.id) }],
-                        ]}
-                      />
+                      {/* Decided once: pending can be approved, rejected, edited or
+                          deleted; approved can only be cancelled; rejected and
+                          cancelled are final (owner, 2026-12-04). */}
+                      {r.status === "pending" && (
+                        <RowActions
+                          label={`Actions for ${name}'s overtime`}
+                          groups={[
+                            [
+                              { label: "Approve", onClick: () => review(r.id, "approved"), hidden: !canEdit },
+                              { label: "Reject", onClick: () => review(r.id, "rejected"), hidden: !canEdit },
+                            ],
+                            [{ label: "Edit", hidden: !canEdit, onClick: () => setEditReq(r) }],
+                            [{ label: "Delete", hidden: !canDelete, onClick: () => setDeleteId(r.id) }],
+                          ]}
+                        />
+                      )}
+                      {r.status === "approved" && canEdit && (
+                        <RowActions
+                          label={`Actions for ${name}'s overtime`}
+                          groups={[[{ label: "Cancel overtime", onClick: () => setCancelReq(r) }]]}
+                        />
+                      )}
                     </TableCell>
                   )}
                 </TableRow>
@@ -428,6 +442,31 @@ export function OvertimeRequestManager({
         object="overtime request"
         confirmLabel="Delete overtime request"
       />
+
+      <Modal isOpen={!!cancelReq} onClose={() => setCancelReq(null)} size="md" isCloseOnEsc={false} isCloseOnOverlayClick={false}>
+        <ModalContent>
+          <ModalHeader>
+            Cancel {cancelReq?.employees?.name ? `${cancelReq.employees.name}\u2019s` : "this"} overtime?
+            <ModalCloseButton />
+          </ModalHeader>
+          <ModalBody>
+            <Text>
+              These hours won&rsquo;t be paid in payroll. The request stays in the list as Cancelled and can&rsquo;t be
+              approved again; the crew can send a new request.
+            </Text>
+          </ModalBody>
+          <ModalFooter>
+            <ButtonGroup footer>
+              <Button variant="ghost" onClick={() => setCancelReq(null)}>
+                Keep overtime
+              </Button>
+              <Button isLoading={pending} onClick={() => cancelReq && review(cancelReq.id, "cancelled")}>
+                Cancel overtime
+              </Button>
+            </ButtonGroup>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
     </div>
   );
 }

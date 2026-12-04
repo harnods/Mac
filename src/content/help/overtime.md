@@ -39,7 +39,7 @@ See [The crew app](/help-center/crew-app) for the crew's side.
 
 ![The Overtime list with a pending request showing the Approve and Reject buttons](/help-media/overtime-01-requests.png)
 
-To change a decision, open the actions menu at the end of the row and select **Approve**, **Reject** or **Reset to pending**.
+A decision is final. Only a pending request can be edited or deleted. If approved overtime is called off, open the actions menu at the end of the row and select **Cancel overtime**: the hours are no longer paid and the request stays as Cancelled. A rejected or cancelled request can't be changed; the crew sends a new request instead.
 
 Only approved overtime is counted as overtime hours in the [attendance report](/help-center/attendance).
 

@@ -439,7 +439,7 @@ export type Payslip = {
   created_at: string;
 };
 
-export type OvertimeRequestStatus = 'pending' | 'approved' | 'rejected';
+export type OvertimeRequestStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
 
 export type OvertimeRequest = {
   id: string;

@@ -81,7 +81,7 @@ Halaman itu juga menampilkan saldo dan status setiap pengajuan. Crew bisa membat
 
 Di bawah tanggal, **Also off** menampilkan crew lain yang punya time off di tanggal yang sama. Periksa dulu sebelum menyetujui, agar shift tidak kekurangan orang.
 
-Untuk mengubah keputusan, buka menu di ujung baris lalu pilih **Approve**, **Reject**, atau **Reset to pending**.
+Keputusan bersifat final. Hanya permintaan yang masih pending yang bisa diedit atau dihapus. Jika time off yang sudah disetujui batal, buka menu di ujung baris lalu pilih **Cancel time off**: harinya kembali ke saldo dan permintaannya tetap tercatat sebagai Cancelled. Permintaan yang ditolak atau dibatalkan tidak bisa diubah; crew mengajukan permintaan baru.
 
 ## Menambahkan time off secara manual
 

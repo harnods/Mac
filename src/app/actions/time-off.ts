@@ -400,6 +400,28 @@ const requestSchema = z.object({
     .default("pending"),
 });
 
+/**
+ * A request is decided once (owner, 2026-12-04): pending can be approved or
+ * rejected, an approved one can only be cancelled (its balance comes back),
+ * and rejected or cancelled is final. Only a pending request can be edited
+ * or deleted.
+ */
+const NEXT_STATUS: Record<string, ("approved" | "rejected" | "cancelled")[]> = {
+  pending: ["approved", "rejected"],
+  approved: ["cancelled"],
+  rejected: [],
+  cancelled: [],
+};
+const DECIDED = "This request has already been decided, so it can't be changed.";
+
+async function requestStatus(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  id: string,
+): Promise<string | null> {
+  const { data } = await supabase.from("time_off_requests").select("status").eq("id", id).maybeSingle();
+  return data?.status ?? null;
+}
+
 const REQUEST_COLUMNS =
   "id,employee_id,policy_id,start_date,end_date,days,half_day,reason,status,review_note,requested_by,reviewed_by,reviewed_at,created_at,updated_at, employees(id,name,photo_url), policy:time_off_policies(id,name,code)";
 
@@ -482,6 +504,9 @@ export async function updateTimeOffRequest(
   const d = parsed.data;
 
   const supabase = await createClient();
+  const current = await requestStatus(supabase, id);
+  if (!current) return { ok: false, error: "Time off request not found" };
+  if (current !== "pending") return { ok: false, error: DECIDED };
   const check = await checkTimeOffRequest(supabase, {
     employeeId: d.employee_id,
     policyId: d.policy_id,
@@ -518,7 +543,7 @@ export async function updateTimeOffRequest(
 
 export async function setTimeOffRequestStatus(
   id: string,
-  status: "approved" | "rejected" | "pending",
+  status: "approved" | "rejected" | "cancelled",
 ): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile) return { ok: false, error: "Not authenticated" };
@@ -527,38 +552,22 @@ export async function setTimeOffRequestStatus(
     return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
-  // Bringing a rejected or cancelled request back takes balance again, so it
-  // goes through the same checks as a new one.
-  if (status !== "rejected") {
-    const { data: req } = await supabase
-      .from("time_off_requests")
-      .select("employee_id,policy_id,start_date,end_date,half_day,status")
-      .eq("id", id)
-      .maybeSingle();
-    if (!req) return { ok: false, error: "Time off request not found" };
-    if (req.status === "rejected" || req.status === "cancelled") {
-      const check = await checkTimeOffRequest(supabase, {
-        employeeId: req.employee_id,
-        policyId: req.policy_id,
-        start: req.start_date,
-        end: req.end_date,
-        halfDay: req.half_day,
-        excludeId: id,
-        selfService: false,
-      });
-      if (!check.ok) return check;
-    }
-  }
+  const current = await requestStatus(supabase, id);
+  if (!current) return { ok: false, error: "Time off request not found" };
+  if (!NEXT_STATUS[current]?.includes(status)) return { ok: false, error: DECIDED };
 
+  // A pending request already holds its balance, so approving needs no new
+  // check; rejecting or cancelling gives it back.
   const { error } = await supabase
     .from("time_off_requests")
     .update({
       status,
-      reviewed_by: status === "pending" ? null : profile.id,
-      reviewed_at: status === "pending" ? null : new Date().toISOString(),
+      reviewed_by: profile.id,
+      reviewed_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     })
-    .eq("id", id);
+    .eq("id", id)
+    .eq("status", current);
   if (error) return { ok: false, error: error.message };
   revalidatePath("/hr", "layout");
   return { ok: true };
@@ -572,10 +581,14 @@ export async function deleteTimeOffRequest(id: string): Promise<ActionResult> {
     return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
+  const current = await requestStatus(supabase, id);
+  if (!current) return { ok: false, error: "Time off request not found" };
+  if (current !== "pending") return { ok: false, error: DECIDED };
   const { error } = await supabase
     .from("time_off_requests")
     .delete()
-    .eq("id", id);
+    .eq("id", id)
+    .eq("status", "pending");
   if (error) return { ok: false, error: error.message };
   revalidatePath("/hr", "layout");
   return { ok: true };

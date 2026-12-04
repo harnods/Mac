@@ -26,13 +26,14 @@ export type CrewOvertimeRow = {
   reason_in: string | null;
   reason_out: string | null;
   reason: string | null;
-  status: "pending" | "approved" | "rejected";
+  status: "pending" | "approved" | "rejected" | "cancelled";
 };
 
 export const OVERTIME_STATUS_LABEL: Record<CrewOvertimeRow["status"], string> = {
   pending: "Pending",
   approved: "Approved",
   rejected: "Rejected",
+  cancelled: "Cancelled",
 };
 
 /** "In: …" / "Out: …" reason lines for an overtime row. */
