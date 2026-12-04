@@ -38,6 +38,7 @@ async function fetchProducingRecipe(supabase: Supabase, itemId: string): Promise
       "yield_qty, unit, recipe_items(quantity, unit, item:items(id,unit,type,last_purchase_cost,avg_purchase_cost,default_purchase_cost,default_purchase_cost_unit,purchase_unit,purchase_unit_qty))"
     )
     .eq("product_id", itemId)
+    .is("variant_id", null)
     .maybeSingle();
 
   if (!recipe || !recipe.recipe_items?.length) return null;

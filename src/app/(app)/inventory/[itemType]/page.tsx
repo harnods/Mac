@@ -116,6 +116,7 @@ export default async function ItemTypePage({
             .from("recipes")
             .select("product_id, station")
             .eq("recipe_type", "product")
+            .is("variant_id", null)
             .not("product_id", "is", null)
         ).data ?? [])
       : [];

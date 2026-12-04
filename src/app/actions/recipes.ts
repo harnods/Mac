@@ -26,6 +26,8 @@ const recipeSchema = z.object({
   recipe_type: z.enum(["wip", "product"]).default("wip"),
   station: z.string().trim().min(1).max(60).nullable().optional(),
   product_id: z.string().uuid().nullable().optional(),
+  /** A recipe for one variant of the product; null is the product's own recipe. */
+  variant_id: z.string().uuid().nullable().optional(),
   yield_qty: z.coerce.number().positive().default(1),
   unit: z.string().min(1).nullable().optional(),
   weight_per_pcs: z.coerce.number().positive().nullable().optional(),
@@ -36,6 +38,7 @@ const recipeSchema = z.object({
 type ActionResult = { ok: true } | { ok: false; error: string };
 
 const OUTPUT_TAKEN_MESSAGE = "This item is already the output of another recipe — an item can only be produced by one recipe.";
+const VARIANT_TAKEN_MESSAGE = "This variant already has its own recipe.";
 
 function isUniqueViolation(error: { code?: string } | null): boolean {
   return error?.code === "23505";
@@ -47,12 +50,20 @@ function isUniqueViolation(error: { code?: string } | null): boolean {
 async function checkOutputTaken(
   supabase: Awaited<ReturnType<typeof createClient>>,
   productId: string,
+  variantId: string | null,
   excludeRecipeId?: string,
 ): Promise<{ ok: false; error: string } | null> {
+  // A variant's own recipe (variants, 2026-12-04): the variant must be this
+  // product's, and have no other recipe.
+  if (variantId) {
+    const { data: variant } = await supabase.from("product_variants").select("product_id").eq("id", variantId).maybeSingle();
+    if (!variant || variant.product_id !== productId) return { ok: false, error: "This variant is not one of the product's" };
+  }
   let query = supabase.from("recipes").select("id").eq("product_id", productId);
+  query = variantId ? query.eq("variant_id", variantId) : query.is("variant_id", null);
   if (excludeRecipeId) query = query.neq("id", excludeRecipeId);
-  const { data } = await query.maybeSingle();
-  return data ? { ok: false, error: OUTPUT_TAKEN_MESSAGE } : null;
+  const { data } = await query.limit(1);
+  return data?.length ? { ok: false, error: variantId ? VARIANT_TAKEN_MESSAGE : OUTPUT_TAKEN_MESSAGE } : null;
 }
 
 type SubstituteEntry = { item_id: string; quantity: number; unit: string };
@@ -77,6 +88,7 @@ export async function createRecipe(raw: unknown): Promise<ActionResult> {
   const parsed = recipeSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const { name, recipe_type, station, yield_qty, unit, weight_per_pcs, weight_unit, items } = parsed.data;
+  const variant_id = recipe_type === "product" ? (parsed.data.variant_id ?? null) : null;
 
   if (!canAccessRecipeStation(profile, station ?? null))
     return { ok: false, error: "You don't have access to this station" };
@@ -95,18 +107,19 @@ export async function createRecipe(raw: unknown): Promise<ActionResult> {
     product_id = newProduct.id;
   }
 
+  if (variant_id && !product_id) return { ok: false, error: "Choose the product of this variant" };
   if (product_id) {
-    const conflictError = await checkOutputTaken(supabase, product_id);
+    const conflictError = await checkOutputTaken(supabase, product_id, variant_id);
     if (conflictError) return conflictError;
   }
 
   const { data: recipe, error } = await supabase
     .from("recipes")
-    .insert({ name, recipe_type, station: station ?? null, product_id: product_id ?? null, yield_qty, unit: unit ?? null, weight_per_pcs: weight_per_pcs ?? null, weight_unit: weight_unit ?? null, updated_by: profile.id })
+    .insert({ name, recipe_type, station: station ?? null, product_id: product_id ?? null, variant_id, yield_qty, unit: unit ?? null, weight_per_pcs: weight_per_pcs ?? null, weight_unit: weight_unit ?? null, updated_by: profile.id })
     .select("id")
     .single();
 
-  if (error || !recipe) return { ok: false, error: isUniqueViolation(error) ? OUTPUT_TAKEN_MESSAGE : (error?.message ?? "Failed to create recipe") };
+  if (error || !recipe) return { ok: false, error: isUniqueViolation(error) ? (variant_id ? VARIANT_TAKEN_MESSAGE : OUTPUT_TAKEN_MESSAGE) : (error?.message ?? "Failed to create recipe") };
 
   const { data: insertedItems, error: itemsError } = await supabase
     .from("recipe_items")
@@ -133,6 +146,7 @@ export async function updateRecipe(id: string, raw: unknown): Promise<ActionResu
   const parsed = recipeSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const { name, recipe_type, station, product_id, yield_qty, unit, weight_per_pcs, weight_unit, items } = parsed.data;
+  const variant_id = recipe_type === "product" && product_id ? (parsed.data.variant_id ?? null) : null;
 
   const supabase = await createClient();
 
@@ -144,16 +158,16 @@ export async function updateRecipe(id: string, raw: unknown): Promise<ActionResu
     return { ok: false, error: "You don't have access to this station" };
 
   if (product_id) {
-    const conflictError = await checkOutputTaken(supabase, product_id, id);
+    const conflictError = await checkOutputTaken(supabase, product_id, variant_id, id);
     if (conflictError) return conflictError;
   }
 
   const { error } = await supabase
     .from("recipes")
-    .update({ name, recipe_type, station: station ?? null, product_id: product_id ?? null, yield_qty, unit: unit ?? null, weight_per_pcs: weight_per_pcs ?? null, weight_unit: weight_unit ?? null, updated_by: profile.id })
+    .update({ name, recipe_type, station: station ?? null, product_id: product_id ?? null, variant_id, yield_qty, unit: unit ?? null, weight_per_pcs: weight_per_pcs ?? null, weight_unit: weight_unit ?? null, updated_by: profile.id })
     .eq("id", id);
 
-  if (error) return { ok: false, error: isUniqueViolation(error) ? OUTPUT_TAKEN_MESSAGE : error.message };
+  if (error) return { ok: false, error: isUniqueViolation(error) ? (variant_id ? VARIANT_TAKEN_MESSAGE : OUTPUT_TAKEN_MESSAGE) : error.message };
 
   // Cascade delete handles recipe_item_substitutes automatically
   await supabase.from("recipe_items").delete().eq("recipe_id", id);

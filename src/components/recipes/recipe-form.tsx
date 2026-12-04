@@ -31,6 +31,7 @@ import { createItem } from "@/app/actions/inventory";
 import { QuickCreateItemDialog } from "./quick-create-item-dialog";
 import { SearchPicker } from "./search-picker";
 import type { Item, Recipe, RecipeItemWithItem, UnitCode } from "@/lib/supabase/types";
+import type { RecipeVariantChoices } from "@/lib/recipe-outputs-server";
 import {
   DndContext,
   closestCenter,
@@ -76,6 +77,15 @@ function newRow(): IngredientRow {
   return { key: crypto.randomUUID(), item_id: null, quantity: "", unit: null, substitutes: [] };
 }
 
+/** A product recipe a new variant recipe starts from. */
+export type RecipeTemplate = {
+  yield_qty: number;
+  station: string | null;
+  weight_per_pcs: number | null;
+  weight_unit: string | null;
+  recipe_items: RecipeItemWithItem[];
+};
+
 function newSub(item: Pick<Item, "id" | "unit">): Substitute {
   return { item_id: item.id, quantity: "1", unit: item.unit };
 }
@@ -88,6 +98,9 @@ export function RecipeForm({
   units: initialUnits = [],
   initialProductId,
   initialRecipeType,
+  initialVariantId,
+  variantChoices = {},
+  template,
   stations,
 }: {
   items: PickItem[];
@@ -97,6 +110,12 @@ export function RecipeForm({
   units?: string[];
   initialProductId?: string;
   initialRecipeType?: "wip" | "product";
+  /** A new recipe for this variant of the initial product. */
+  initialVariantId?: string;
+  /** Per product with variants: whether its product recipe is free, and its variants still without a recipe. */
+  variantChoices?: RecipeVariantChoices;
+  /** A new variant recipe starts as a copy of the product's recipe. */
+  template?: RecipeTemplate;
   /** The stations this role may use. */
   stations: Station[];
 }) {
@@ -123,10 +142,14 @@ export function RecipeForm({
 
   const [recipeType, setRecipeType] = useState<"wip" | "product">(initialRecipeType ?? initialType);
   const [station, setStation] = useState<string>(
-    recipe?.station ?? (stations.length === 1 ? stations[0].code : ""),
+    recipe?.station ?? template?.station ?? (stations.length === 1 ? stations[0].code : ""),
   );
   const [productId, setProductId] = useState<string | null>(recipe?.product_id ?? initialProductId ?? null);
-  const [yieldQty, setYieldQty] = useState(String(recipe?.yield_qty ?? 1));
+  // A recipe for one variant of the product (Iced, Large); null is the product's own recipe.
+  const [variantId, setVariantId] = useState<string | null>(
+    (recipe as (Recipe & { variant_id?: string | null }) | undefined)?.variant_id ?? initialVariantId ?? null,
+  );
+  const [yieldQty, setYieldQty] = useState(String(recipe?.yield_qty ?? template?.yield_qty ?? 1));
   const [yieldUnit, setYieldUnit] = useState<string>(recipe?.unit ?? "pcs");
   const [units] = useState(initialUnits);
   const [productOpen, setProductOpen] = useState(false);
@@ -142,21 +165,26 @@ export function RecipeForm({
   const [serverError, setServerError] = useState<string | null>(null);
 
   // Weight per pcs (optional)
-  const [weightPerPcs, setWeightPerPcs] = useState(
-    recipe && (recipe as Recipe & { weight_per_pcs?: number | null }).weight_per_pcs
-      ? String((recipe as Recipe & { weight_per_pcs?: number | null }).weight_per_pcs)
-      : ""
-  );
-  const [weightUnit, setWeightUnit] = useState<string>(
-    (recipe as Recipe & { weight_unit?: string | null } | undefined)?.weight_unit ?? "g"
-  );
+  const weightSource = (recipe ?? template) as { weight_per_pcs?: number | null; weight_unit?: string | null } | undefined;
+  const [weightPerPcs, setWeightPerPcs] = useState(weightSource?.weight_per_pcs ? String(weightSource.weight_per_pcs) : "");
+  const [weightUnit, setWeightUnit] = useState<string>(weightSource?.weight_unit ?? "g");
 
   const filteredOutputItems = [
     ...products.filter((p) => recipeType === "wip" ? p.type === "prep_item" : p.type === "product"),
     ...extraOutputItems.filter((p) => recipeType === "wip" ? p.type === "prep_item" : p.type === "product"),
   ];
   const selectedOutputItem = filteredOutputItems.find((p) => p.id === productId);
-  const name = selectedOutputItem?.name ?? "";
+  // The selected product's variants a recipe can still be made for.
+  const choices = recipeType === "product" && productId ? variantChoices[productId] : undefined;
+  const variantOptions = choices
+    ? [
+        ...(choices.baseFree ? [{ value: "", label: "All variants" }] : []),
+        ...choices.variants.map((v) => ({ value: v.id, label: v.name })),
+      ]
+    : [];
+  const variantLabel = variantId ? choices?.variants.find((v) => v.id === variantId)?.name : undefined;
+  // "Americano (Iced, Large)" for a variant's own recipe.
+  const name = selectedOutputItem ? (variantLabel ? `${selectedOutputItem.name} (${variantLabel})` : selectedOutputItem.name) : "";
   // WIP yield unit must be compatible with the produced item's own unit
   // (e.g. an ml-based prep item can only yield in ml/l, never g/kg) — a
   // mismatch here silently breaks that prep item's cost-per-unit math.
@@ -190,9 +218,10 @@ export function RecipeForm({
     recipeType === "wip" ? ["ingredient", "prep_item"] : ["ingredient", "supply", "prep_item"];
 
   const [rows, setRows] = useState<IngredientRow[]>(() => {
-    if (recipeItems && recipeItems.length > 0) {
+    const startItems = recipeItems ?? template?.recipe_items;
+    if (startItems && startItems.length > 0) {
       return [
-        ...recipeItems.map((ri) => ({
+        ...startItems.map((ri) => ({
           key: ri.id,
           item_id: ri.item_id,
           quantity: String(ri.quantity),
@@ -270,6 +299,7 @@ export function RecipeForm({
   function changeRecipeType(t: "wip" | "product") {
     setRecipeType(t);
     setProductId(null);
+    setVariantId(null);
     setYieldQty("1");
     setProductSearch("");
     setExtraOutputItems([]);
@@ -291,6 +321,7 @@ export function RecipeForm({
       recipe_type: recipeType,
       station: station || null,
       product_id: productId ?? null,
+      variant_id: recipeType === "product" && productId && variantLabel ? variantId : null,
       yield_qty: yieldNum,
       unit: recipeType === "wip" ? yieldUnit : null,
       weight_per_pcs: !isNaN(weightNum) && weightNum > 0 ? weightNum : null,
@@ -383,7 +414,7 @@ export function RecipeForm({
             leading={
               productId ? (
                 <PopoverListItem
-                  onClick={() => { setProductId(null); setYieldQty("1"); setProductSearch(""); setProductOpen(false); }}
+                  onClick={() => { setProductId(null); setVariantId(null); setYieldQty("1"); setProductSearch(""); setProductOpen(false); }}
                 >
                   None
                 </PopoverListItem>
@@ -392,6 +423,9 @@ export function RecipeForm({
             onPick={(id) => {
               const p = filteredOutputItems.find((x) => x.id === id);
               setProductId(id);
+              // Its product recipe when that is free, else its first variant without a recipe.
+              const c = recipeType === "product" ? variantChoices[id] : undefined;
+              setVariantId(c && !c.baseFree ? (c.variants[0]?.id ?? null) : null);
               setErrors((e) => ({ ...e, output: undefined }));
               if (recipeType === "wip" && p) setYieldUnit(p.unit || "pcs");
               setProductSearch("");
@@ -401,6 +435,25 @@ export function RecipeForm({
             createLabel={(n) => (creatingOutput ? "Creating…" : `Create "${n}"`)}
           />
         </FormControl>
+
+        {/* A product with variants: the recipe is for all of them, or one has its own. */}
+        {variantOptions.length > 0 && (
+          <FormRow>
+            <FormControl
+              label="Variant"
+              htmlFor="recipe-variant"
+              helpText={variantId ? undefined : "Variants without their own recipe use this one."}
+            >
+              <Select
+                id="recipe-variant"
+                isFullWidth
+                value={variantId ?? ""}
+                onChange={(e) => setVariantId(e.target.value || null)}
+                options={variantOptions}
+              />
+            </FormControl>
+          </FormRow>
+        )}
 
         {/* Yield — WIP: qty + unit picker; Product: qty + the product's unit */}
         {productId && (

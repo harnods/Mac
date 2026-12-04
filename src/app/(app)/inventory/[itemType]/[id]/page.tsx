@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { canViewCost, itemPerms, canAccessRecipeStation, canManageItemSuppliers } from "@/lib/permissions";
+import { can, P, canViewCost, itemPerms, canAccessRecipeStation, canManageItemSuppliers } from "@/lib/permissions";
 import { ItemStockSection } from "@/components/inventory/item-stock-section";
 import { LinkedRecipeIngredientsTable } from "@/components/inventory/linked-recipe-ingredients-table";
 import { SetIncludedProductsTable } from "@/components/inventory/set-included-products-table";
@@ -71,6 +71,7 @@ export default async function ItemDetailPage({
           .select("id, name, station, recipe_items(id, quantity, unit, item:items!item_id(id, name, deleted_at))")
           .eq("product_id", id)
           .eq("recipe_type", "product")
+          .is("variant_id", null)
           .maybeSingle()
       : Promise.resolve({ data: null }),
     config.dbType === 'ingredient'
@@ -165,17 +166,26 @@ export default async function ItemDetailPage({
   // Variants: each combination of the product's attributes, with its price.
   let variantTable: VariantTable | undefined;
   if (isProduct) {
-    const { options, variants } = await getProductVariants(supabase, id);
+    const [{ options, variants }, { data: variantRecipes }] = await Promise.all([
+      getProductVariants(supabase, id),
+      supabase.from("recipes").select("id, variant_id").eq("product_id", id).not("variant_id", "is", null),
+    ]);
+    const recipeOf = new Map(
+      ((variantRecipes ?? []) as { id: string; variant_id: string }[]).map((r) => [r.variant_id, r.id]),
+    );
     const base = Number(item.sell_price ?? 0);
     const priceEach = !!(item as { variant_price_each?: boolean }).variant_price_each;
     if (variants.length)
       variantTable = {
         attributes: options.map((o) => o.name),
+        productId: id,
+        canAddRecipe: can(profile, P.RECIPES_CREATE),
         rows: variants.map((v) => ({
           id: v.id,
           values: variantValues(options, v.value_ids),
           price: variantPrice(base, priceEach, v),
           isActive: v.is_active,
+          recipeId: (v.id && recipeOf.get(v.id)) ?? null,
         })),
       };
   }

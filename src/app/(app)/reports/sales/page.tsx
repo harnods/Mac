@@ -126,6 +126,7 @@ export default async function SalesReportPage({
         .from("recipes")
         .select("product_id, yield_qty, recipe_type, recipe_items(item_id, quantity, unit, item:items(id, name, unit, type, avg_purchase_cost, last_purchase_cost, default_purchase_cost, default_purchase_cost_unit, purchase_unit, purchase_unit_qty))")
         .in("product_id", productIds)
+        .is("variant_id", null)
     : { data: [] };
   const recipeMap = new Map<string, Recipe>();
   for (const r of (recipeRows ?? []) as unknown as Recipe[]) recipeMap.set(r.product_id, r);

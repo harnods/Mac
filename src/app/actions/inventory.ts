@@ -902,6 +902,7 @@ export async function getProductDrawerData(productId: string): Promise<ProductDr
       .select("id, name, recipe_items(id, quantity, unit, item:items!item_id(id, name))")
       .eq("product_id", productId)
       .eq("recipe_type", "product")
+      .is("variant_id", null)
       .maybeSingle(),
   ]);
 

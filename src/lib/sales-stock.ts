@@ -42,7 +42,8 @@ export async function applySalesConsumption(
       product_id, yield_qty, recipe_type,
       recipe_items(item_id, quantity, unit, item:items(id, unit, type, on_hand, reserved))
     `)
-    .in("product_id", productIds);
+    .in("product_id", productIds)
+    .is("variant_id", null);
 
   const recipeMap = new Map<string, RecipeRow>();
   for (const r of (recipes ?? []) as unknown as RecipeRow[]) {

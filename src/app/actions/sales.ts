@@ -222,6 +222,7 @@ export async function deleteSalesEntry(id: string): Promise<ActionResult> {
           recipe_items(item_id, quantity, unit, item:items(id, unit, type, on_hand, reserved))
         `)
         .in("product_id", productIds)
+        .is("variant_id", null)
     : { data: [] };
 
   type RecipeRow = {

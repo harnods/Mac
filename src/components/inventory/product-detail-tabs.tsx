@@ -32,7 +32,11 @@ type Tab = "sales" | "variants" | "recipe" | "set" | "changelog";
 export type VariantTable = {
   /** Column headers: the attribute names (Serving, Size). */
   attributes: string[];
-  rows: { id: string; values: string[]; price: number; isActive: boolean }[];
+  productId: string;
+  /** Whether the viewer may add a variant's own recipe. */
+  canAddRecipe: boolean;
+  /** recipeId: the variant's own recipe; null uses the product's recipe. */
+  rows: { id: string; values: string[]; price: number; isActive: boolean; recipeId: string | null }[];
 };
 
 /**
@@ -75,7 +79,7 @@ export function ProductDetailTabs({
       {tab === "sales" ? (
         <ProductSales rows={sales} today={today} />
       ) : tab === "variants" ? (
-        <ProductVariants table={variants ?? { attributes: [], rows: [] }} />
+        <ProductVariants table={variants!} />
       ) : tab === "recipe" ? (
         recipeSlot
       ) : tab === "set" ? (
@@ -101,6 +105,7 @@ function ProductVariants({ table }: { table: VariantTable }) {
             ))}
             <TableHeaderCell align="right">Price</TableHeaderCell>
             <TableHeaderCell>Sold</TableHeaderCell>
+            <TableHeaderCell>Recipe</TableHeaderCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -116,6 +121,20 @@ function ProductVariants({ table }: { table: VariantTable }) {
               </TableCell>
               <TableCell className="pxl-datatable__td--nowrap">
                 {v.isActive ? "Yes" : <span style={secondary}>No</span>}
+              </TableCell>
+              <TableCell className="pxl-datatable__td--nowrap">
+                {v.recipeId ? (
+                  <TextLink href={`/recipes/${v.recipeId}`}>Own recipe</TextLink>
+                ) : (
+                  <span style={{ display: "inline-flex", gap: "var(--mp-spacing-3)" }}>
+                    <span style={secondary}>Product recipe</span>
+                    {table.canAddRecipe && (
+                      <TextLink href={`/recipes/new?productId=${table.productId}&variantId=${v.id}&type=product`}>
+                        Add own
+                      </TextLink>
+                    )}
+                  </span>
+                )}
               </TableCell>
             </TableRow>
           ))}

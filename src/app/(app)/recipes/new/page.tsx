@@ -3,7 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P, allowedRecipeStations } from "@/lib/permissions";
 import { Page } from "@/pixel";
-import { RecipeForm } from "@/components/recipes/recipe-form";
+import { RecipeForm, type RecipeTemplate } from "@/components/recipes/recipe-form";
+import { getRecipeOutputs } from "@/lib/recipe-outputs-server";
 import type { Item } from "@/lib/supabase/types";
 
 import { getStations } from "@/lib/stations-server";
@@ -13,24 +14,30 @@ export const dynamic = "force-dynamic";
 export default async function NewRecipePage({
   searchParams,
 }: {
-  searchParams: Promise<{ productId?: string; type?: string }>;
+  searchParams: Promise<{ productId?: string; variantId?: string; type?: string }>;
 }) {
-  const { productId: initialProductId, type: initialType } = await searchParams;
+  const { productId: initialProductId, variantId: initialVariantId, type: initialType } = await searchParams;
   const profile = await getCurrentProfile();
   if (!profile) redirect("/login");
   if (!can(profile, P.RECIPES_CREATE)) redirect("/recipes");
 
   const supabase = await createClient();
-  const [{ data: items }, { data: products }, { data: unitsData }, { data: takenProductIds }] = await Promise.all([
+  const [{ data: items }, outputs, { data: unitsData }, { data: productRecipe }] = await Promise.all([
     supabase.from("items").select("id, name, unit, type").in("type", ["ingredient", "prep_item"]).is("deleted_at", null).order("name"),
-    supabase.from("items").select("id, name, unit, type").in("type", ["product", "prep_item"]).is("deleted_at", null).order("name"),
+    // Each item makes one recipe, and each variant one more of its own.
+    getRecipeOutputs(supabase),
     supabase.from("units").select("code").order("is_system", { ascending: false }).order("code"),
-    supabase.from("recipes").select("product_id").not("product_id", "is", null),
+    // A variant's recipe starts as a copy of the product's recipe.
+    initialProductId && initialVariantId
+      ? supabase
+          .from("recipes")
+          .select("id, yield_qty, station, weight_per_pcs, weight_unit, recipe_items(id, item_id, quantity, unit, item:items(id,name,unit), substitutes:recipe_item_substitutes(item_id, quantity, unit))")
+          .eq("product_id", initialProductId)
+          .is("variant_id", null)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
-
-  // Each item can only be the output of one recipe — hide items already claimed.
-  const takenIds = new Set((takenProductIds ?? []).map((r: { product_id: string }) => r.product_id));
-  const availableProducts = (products ?? []).filter((p: { id: string }) => !takenIds.has(p.id));
+  const availableProducts = outputs.products;
 
   return (
     <Page title="New recipe" breadcrumb={[{ label: "Recipes", href: "/recipes" }]}>
@@ -39,6 +46,9 @@ export default async function NewRecipePage({
         products={availableProducts as Pick<Item, "id" | "name" | "unit" | "type">[]}
         units={(unitsData ?? []).map((u: { code: string }) => u.code)}
         initialProductId={initialProductId}
+        initialVariantId={initialVariantId}
+        variantChoices={outputs.variantChoices}
+        template={productRecipe ? (productRecipe as unknown as RecipeTemplate) : undefined}
         initialRecipeType={initialType === "product" ? "product" : initialType === "wip" ? "wip" : undefined}
         stations={(await getStations()).filter((st) => { const a = allowedRecipeStations(profile); return !a || a.includes(st.code); })}
       />

@@ -48,6 +48,7 @@ export default async function NewPrepOrderPage() {
        recipe_items(id, item_id, quantity, unit, item:items(id,name,unit,on_hand,reserved,deleted_at))`
     )
     .not("product_id", "is", null)
+    .is("variant_id", null)
     .order("name");
 
   // Filter: output must be a prep_item, must have at least one non-deleted recipe
