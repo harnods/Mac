@@ -19,7 +19,7 @@
 // Stock is simulated in time order, writing the same rows the app writes
 // (documents + stock_ledger + items.on_hand / costs).
 
-import { readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import ws from "ws";
@@ -435,8 +435,8 @@ const stamp = { created_by: AYU, updated_by: AYU, created_at: SETUP_AT };
 const catRows = await ins(
   "categories",
   [
-    ...["Coffee", "Non-coffee", "Pastry"].map((name) => ({ name, type: "product" })),
-    ...["Coffee beans", "Dairy", "Syrups", "Dry goods", "Fresh produce"].map((name) => ({ name, type: "ingredient" })),
+    ...["Coffee", "Non-coffee", "Pastry", "Food", "Add-on"].map((name) => ({ name, type: "product" })),
+    ...["Coffee beans", "Dairy", "Syrups", "Dry goods", "Fresh produce", "Kitchen"].map((name) => ({ name, type: "ingredient" })),
     { name: "Packaging", type: "supply" },
   ].map((c) => ({ ...c, ...stamp })),
 );
@@ -456,11 +456,22 @@ const INGREDIENTS = [
   { key: "palm", name: "Palm sugar syrup", cat: "Syrups", unit: "ml", pu: "bottle", puq: 750, cost: 48000, opening: 3000 },
   { key: "matcha", name: "Matcha powder", cat: "Dry goods", unit: "g", pu: "pack", puq: 500, cost: 210000, opening: 800 },
   { key: "butter", name: "Butter", cat: "Dairy", unit: "g", pu: "pack", puq: 500, cost: 62000, opening: 3000 },
-  { key: "flour", name: "Flour", cat: "Dry goods", unit: "g", pu: "bag", puq: 1000, cost: 14500, opening: 8000 },
+  { key: "flour", name: "Flour", cat: "Dry goods", unit: "g", pu: "bag", puq: 1000, cost: 14500, opening: 14000 },
   { key: "lychee", name: "Lychee syrup", cat: "Syrups", unit: "ml", pu: "bottle", puq: 750, cost: 55000, opening: 2250 },
   { key: "tea", name: "Tea leaves", cat: "Dry goods", unit: "g", pu: "pack", puq: 250, cost: 38000, opening: 750 },
-  { key: "sugar", name: "Sugar", cat: "Dry goods", unit: "g", pu: "bag", puq: 1000, cost: 16500, opening: 4000 },
-  { key: "banana", name: "Banana", cat: "Fresh produce", unit: "g", pu: "kg", puq: 1000, cost: 22000, opening: 3000 },
+  { key: "sugar", name: "Sugar", cat: "Dry goods", unit: "g", pu: "bag", puq: 1000, cost: 16500, opening: 6000 },
+  { key: "banana", name: "Banana", cat: "Fresh produce", unit: "g", pu: "kg", puq: 1000, cost: 22000, opening: 14000 },
+  { key: "oatmilk", name: "Oat milk", cat: "Dairy", unit: "ml", pu: "pack", puq: 1000, cost: 42000, opening: 6000 },
+  { key: "almondmilk", name: "Almond milk", cat: "Dairy", unit: "ml", pu: "pack", puq: 1000, cost: 55000, opening: 4000 },
+  // Kitchen
+  { key: "bread", name: "White bread", cat: "Kitchen", unit: "pcs", pu: "pack", puq: 12, cost: 18000, opening: 180 },
+  { key: "cheese", name: "Cheddar cheese", cat: "Dairy", unit: "g", pu: "pack", puq: 250, cost: 32000, opening: 2500 },
+  { key: "meses", name: "Chocolate sprinkles", cat: "Kitchen", unit: "g", pu: "pack", puq: 500, cost: 38000, opening: 2000 },
+  { key: "oil", name: "Cooking oil", cat: "Kitchen", unit: "ml", pu: "bottle", puq: 2000, cost: 36000, opening: 16000 },
+  { key: "fries", name: "Frozen fries", cat: "Kitchen", unit: "g", pu: "bag", puq: 1000, cost: 42000, opening: 16000 },
+  { key: "rice", name: "Rice", cat: "Kitchen", unit: "g", pu: "bag", puq: 5000, cost: 72000, opening: 20000 },
+  { key: "egg", name: "Egg", cat: "Kitchen", unit: "pcs", pu: "pack", puq: 30, cost: 58000, opening: 120 },
+  { key: "kecap", name: "Sweet soy sauce", cat: "Kitchen", unit: "ml", pu: "bottle", puq: 600, cost: 24000, opening: 2400 },
 ];
 const ASSETS = [
   { key: "cup", name: "Paper cup 12oz", unit: "pcs", pu: "sleeve", puq: 50, cost: 32500, opening: 600 },
@@ -477,7 +488,17 @@ const PRODUCTS = [
   { key: "lecitea", name: "Es Teh Leci", sku: "CP007", cat: "Non-coffee", station: "Bar", price: 22000, qty: [6, 10], desc: "Iced black tea with lychee" },
   { key: "tehtawar", name: "Teh Tawar Hangat", sku: "CP008", cat: "Non-coffee", station: "Bar", price: 12000, qty: [3, 6], desc: "Hot unsweetened tea" },
   { key: "croissant", name: "Croissant Butter", sku: "CP009", cat: "Pastry", station: "Kitchen", price: 25000, qty: [5, 9], desc: "Baked every morning" },
+  { key: "rotibakar", name: "Roti Bakar Cokelat Keju", sku: "CP013", cat: "Food", station: "Kitchen", price: 22000, qty: [3, 6], desc: "Toasted bread with chocolate sprinkles and cheese" },
+  { key: "pisanggoreng", name: "Pisang Goreng", sku: "CP014", cat: "Food", station: "Kitchen", price: 18000, qty: [3, 6], desc: "Crispy fried banana, five pieces" },
+  { key: "kentang", name: "Kentang Goreng", sku: "CP015", cat: "Food", station: "Kitchen", price: 20000, qty: [4, 7], desc: "French fries with chili and tomato sauce" },
+  { key: "nasigoreng", name: "Nasi Goreng Kampung", sku: "CP016", cat: "Food", station: "Kitchen", price: 35000, qty: [4, 7], desc: "Village-style fried rice with a fried egg" },
   { key: "bananabread", name: "Banana Bread", sku: "CP010", cat: "Pastry", station: "Kitchen", price: 23000, qty: [4, 8], desc: "One slice, baked in house" },
+];
+
+// Add-ons: not sold on their own; each carries its +price per drink (product_addons).
+const ADDONS = [
+  { key: "addoat", name: "Susu Oat", sku: "CP011", desc: "Swap the milk for oat milk", on: { ksa: 8000, cappuccino: 8000, matchalatte: 8000 } },
+  { key: "addalmond", name: "Susu Almond", sku: "CP012", desc: "Swap the milk for almond milk", on: { ksa: 10000, cappuccino: 10000, matchalatte: 10000 } },
 ];
 
 const itemRows = await ins("items", [
@@ -493,18 +514,23 @@ const itemRows = await ins("items", [
     name: p.name, type: "product", category_id: cat[p.cat], unit: "pcs", product_kind: "ala_carte", status: "active",
     is_sellable: true, sell_price: p.price, station: station[p.station], sku: p.sku, description: p.desc, ...stamp,
   })),
+  ...ADDONS.map((a) => ({
+    name: a.name, type: "product", category_id: cat["Add-on"], unit: "pcs", product_kind: "ala_carte", status: "active",
+    is_sellable: false, is_addon: true, station: station.Bar, sku: a.sku, description: a.desc, ...stamp,
+  })),
 ]);
 const byName = Object.fromEntries(itemRows.map((r) => [r.name, r]));
 /** key → item id */
 const I = {};
-for (const d of [...INGREDIENTS, ...ASSETS, ...PRODUCTS]) I[d.key] = byName[d.name].id;
+for (const d of [...INGREDIENTS, ...ASSETS, ...PRODUCTS, ...ADDONS]) I[d.key] = byName[d.name].id;
 I.concentrate = byName["Cold brew concentrate"].id;
 
 // Product photos: scripts/demo-assets/products/<key>.jpg (free-licensed, see
 // CREDITS.md there), uploaded to a fixed path per slug so a rerun overwrites
 // them instead of leaving copies behind.
-for (const p of PRODUCTS) {
+for (const p of [...PRODUCTS, ...ADDONS]) {
   const filePath = resolve(import.meta.dirname, "demo-assets/products", `${p.key}.jpg`);
+  if (!existsSync(filePath)) continue;
   const file = readFileSync(filePath);
   const path = `demo/${SLUG}/${p.key}.jpg`;
   const { error: upErr } = await db.storage.from("product-images").upload(path, file, { contentType: "image/jpeg", upsert: true });
@@ -570,7 +596,9 @@ await ins("supplier_pics", [
 ], "id");
 const SUPPLIER_OF = {
   beans: "CV Sumber Kopi", matcha: "CV Sumber Kopi", tea: "CV Sumber Kopi", palm: "CV Sumber Kopi", lychee: "CV Sumber Kopi",
-  milk: "Toko Susu Segar", butter: "Toko Susu Segar", flour: "Toko Susu Segar", sugar: "Toko Susu Segar", banana: "Toko Susu Segar",
+  milk: "Toko Susu Segar", oatmilk: "Toko Susu Segar", almondmilk: "Toko Susu Segar", butter: "Toko Susu Segar", flour: "Toko Susu Segar", sugar: "Toko Susu Segar", banana: "Toko Susu Segar",
+  bread: "Toko Susu Segar", cheese: "Toko Susu Segar", meses: "Toko Susu Segar", oil: "Toko Susu Segar",
+  fries: "Toko Susu Segar", rice: "Toko Susu Segar", egg: "Toko Susu Segar", kecap: "Toko Susu Segar",
   cup: "UD Kemasan Jaya", lid: "UD Kemasan Jaya", bag: "UD Kemasan Jaya",
 };
 // Primary supplier first, then a second source for two items.
@@ -592,6 +620,13 @@ const RECIPES = [
   { name: "Croissant Butter", product: "croissant", station: "Kitchen", yield: 1, items: [["flour", 60, "g"], ["butter", 35, "g"], ["sugar", 5, "g"], ["milk", 20, "ml"]] },
   // One loaf = 8 slices.
   { name: "Banana Bread", product: "bananabread", station: "Kitchen", yield: 8, items: [["flour", 320, "g"], ["banana", 400, "g"], ["butter", 120, "g"], ["sugar", 120, "g"]] },
+  { name: "Roti Bakar Cokelat Keju", product: "rotibakar", station: "Kitchen", yield: 1, items: [["bread", 2, "pcs"], ["butter", 10, "g"], ["meses", 15, "g"], ["cheese", 20, "g"]] },
+  { name: "Pisang Goreng", product: "pisanggoreng", station: "Kitchen", yield: 1, items: [["banana", 150, "g"], ["flour", 40, "g"], ["sugar", 10, "g"], ["oil", 50, "ml"]] },
+  { name: "Kentang Goreng", product: "kentang", station: "Kitchen", yield: 1, items: [["fries", 150, "g"], ["oil", 60, "ml"]] },
+  { name: "Nasi Goreng Kampung", product: "nasigoreng", station: "Kitchen", yield: 1, items: [["rice", 200, "g"], ["egg", 1, "pcs"], ["kecap", 15, "ml"], ["oil", 20, "ml"]] },
+  // Add-ons: the milk that replaces the drink's fresh milk.
+  { name: "Susu Oat", product: "addoat", station: "Bar", yield: 1, items: [["oatmilk", 150, "ml"]] },
+  { name: "Susu Almond", product: "addalmond", station: "Bar", yield: 1, items: [["almondmilk", 150, "ml"]] },
   { name: "Cold brew concentrate", product: "concentrate", station: "Bar", yield: 2000, unit: "ml", wip: true, items: [["beans", 200, "g"]] },
 ];
 const recipeByProduct = new Map();
@@ -608,6 +643,9 @@ for (const r of RECIPES) {
   }
   recipeByProduct.set(I[r.product], { id: rec.id, ...r });
 }
+
+await ins("product_addons", ADDONS.flatMap((a) =>
+  Object.entries(a.on).map(([product, price]) => ({ addon_id: I[a.key], product_id: I[product], price }))), "addon_id");
 
 // Daily stock count: formula in effect and the closing-count template.
 const formula = await ins1("daily_count_formulas", {
