@@ -39,6 +39,8 @@ type Props = {
   station?: string | null;
   updatedAt: string;
   updaterLabel: string | null;
+  /** "Add-on for" (an add-on's products) or "Add-ons" (a product's add-ons), each with its +price. */
+  addons?: { label: string; rows: { id: string; name: string; price: number }[] };
   /** Shown 240×240 left of the info (products). */
   /** `editItemId`: the user may edit the item, so the photo can be changed in place. */
   photo?: { src: string | null; name: string; editItemId?: string };
@@ -72,6 +74,7 @@ export function ItemStockSection({
   sellPrice = null,
   onMenu = null,
   station = null,
+  addons,
   updatedAt,
   updaterLabel,
   photo,
@@ -112,6 +115,20 @@ export function ItemStockSection({
     { label: "On menu", value: onMenu ? "Yes" : "No", hidden: onMenu == null },
     { label: "Selling price", value: sellPrice != null ? formatRp(sellPrice) : null, hidden: !showSellPrice },
     { label: "Station", value: station, hidden: !station },
+    {
+      label: addons?.label ?? "Add-ons",
+      hidden: !addons,
+      value: addons?.rows.length ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-1)" }}>
+          {addons.rows.map((r) => (
+            <span key={r.id}>
+              <TextLink href={`/inventory/products/${r.id}`}>{r.name}</TextLink>
+              <Text as="span" style={{ color: "var(--mp-colors-text-secondary)" }}>{` +${formatRp(r.price)}`}</Text>
+            </span>
+          ))}
+        </div>
+      ) : null,
+    },
     {
       label: "Recipe",
       hidden: recipe === undefined,

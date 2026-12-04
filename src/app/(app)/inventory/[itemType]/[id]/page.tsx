@@ -144,6 +144,22 @@ export default async function ItemDetailPage({
 
   // Product tabs: its sales. Every item type has a changelog (item_logs).
   const isProduct = config.dbType === "product";
+
+  // Add-ons: for an add-on, the products it goes on; for a product, the add-ons
+  // offered on it. Each with its +price on that product (product_addons).
+  type AddonLink = { id: string; name: string; price: number };
+  let addonLinks: { label: string; rows: AddonLink[] } | undefined;
+  if (isProduct) {
+    const isAddon = !!(item as { is_addon?: boolean | null }).is_addon;
+    const { data: links } = isAddon
+      ? await supabase.from("product_addons").select("price, other:items!product_id(id, name, deleted_at)").eq("addon_id", id)
+      : await supabase.from("product_addons").select("price, other:items!addon_id(id, name, deleted_at)").eq("product_id", id);
+    const rows = ((links ?? []) as unknown as { price: number; other: { id: string; name: string; deleted_at: string | null } | null }[])
+      .filter((l) => l.other && !l.other.deleted_at)
+      .map((l) => ({ id: l.other!.id, name: l.other!.name, price: Number(l.price) }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    if (isAddon || rows.length) addonLinks = { label: isAddon ? "Add-on for" : "Add-ons", rows };
+  }
   const [{ data: saleData }, { data: logData }, { data: catNames }, { data: locNames }] = await Promise.all([
     isProduct
       ? supabase
@@ -298,6 +314,7 @@ export default async function ItemDetailPage({
         station={config.dbType === "product" ? (logNames[item.station ?? "bar"] ?? item.station ?? "Bar") : null}
         updatedAt={item.updated_at}
         updaterLabel={item.updater ? updaterName(item.updater) : null}
+        addons={addonLinks}
         photo={config.showPhoto ? { src: item.image_url, name: item.name, editItemId: perms.edit ? item.id : undefined } : undefined}
       />
 
