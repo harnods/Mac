@@ -16,7 +16,6 @@ import {
   Icon,
   Input,
   PopoverListItem,
-  Radio,
   Select,
   Text,
   Tooltip,
@@ -140,7 +139,6 @@ export function RecipeForm({
     : recipe?.product_id                ? "product"
     : "wip";
 
-  const [recipeType, setRecipeType] = useState<"wip" | "product">(initialRecipeType ?? initialType);
   const [station, setStation] = useState<string>(
     recipe?.station ?? template?.station ?? (stations.length === 1 ? stations[0].code : ""),
   );
@@ -169,11 +167,12 @@ export function RecipeForm({
   const [weightPerPcs, setWeightPerPcs] = useState(weightSource?.weight_per_pcs ? String(weightSource.weight_per_pcs) : "");
   const [weightUnit, setWeightUnit] = useState<string>(weightSource?.weight_unit ?? "g");
 
-  const filteredOutputItems = [
-    ...products.filter((p) => recipeType === "wip" ? p.type === "prep_item" : p.type === "product"),
-    ...extraOutputItems.filter((p) => recipeType === "wip" ? p.type === "prep_item" : p.type === "product"),
-  ];
+  // Products and prep items alike: the recipe's type follows the item it makes.
+  const filteredOutputItems = [...products, ...extraOutputItems];
   const selectedOutputItem = filteredOutputItems.find((p) => p.id === productId);
+  const recipeType: "wip" | "product" = selectedOutputItem
+    ? selectedOutputItem.type === "product" ? "product" : "wip"
+    : initialRecipeType ?? initialType;
   // The selected product's variants a recipe can still be made for.
   const choices = recipeType === "product" && productId ? variantChoices[productId] : undefined;
   const variantOptions = choices
@@ -196,7 +195,6 @@ export function RecipeForm({
     const itemName = raw.trim();
     if (!itemName || creatingOutput) return;
     // Only a prep item is made here; a product is made in Products first (price, category, variants).
-    if (recipeType !== "wip") return;
     const itemType = "prep_item";
     startCreateOutput(async () => {
       const res = await createItem({ name: itemName, category_id: null, unit: "pcs", type: itemType });
@@ -205,7 +203,7 @@ export function RecipeForm({
       setExtraOutputItems((prev) => [...prev, newItem]);
       setProductId(res.id!);
       setErrors((e) => ({ ...e, output: undefined }));
-      if (recipeType === "wip") setYieldUnit("pcs");
+      setYieldUnit("pcs");
       setProductSearch("");
       setProductOpen(false);
       toast.success(`${itemName} created`);
@@ -300,15 +298,6 @@ export function RecipeForm({
     }
   }
 
-  function changeRecipeType(t: "wip" | "product") {
-    setRecipeType(t);
-    setProductId(null);
-    setVariantId(null);
-    setYieldQty("1");
-    setProductSearch("");
-    setExtraOutputItems([]);
-  }
-
   function submit(e: FormEvent) {
     e.preventDefault();
     // rule/btn-no-disabled-validation: Save stays clickable; say why inline.
@@ -360,27 +349,6 @@ export function RecipeForm({
       {serverError && <Banner variant="danger">{serverError}</Banner>}
 
       <FormSection title="Recipe info">
-        <FormControl
-          label="Recipe type"
-          helpText={
-            recipeType === "wip"
-              ? "Recipe for a prep item — ingredients can be raw ingredients or other prep items; output is a prep item."
-              : "Recipe for a finished product — ingredients can include prep items."
-          }
-        >
-          <div style={{ display: "flex", gap: "var(--mp-spacing-5)", flexWrap: "wrap" }}>
-            {(["wip", "product"] as const).map((t) => (
-              <Radio
-                key={t}
-                name="recipeType"
-                value={t}
-                checked={recipeType === t}
-                onChange={() => changeRecipeType(t)}
-                label={t === "wip" ? "For prep item" : "Product"}
-              />
-            ))}
-          </div>
-        </FormControl>
 
         {/* Which station makes this recipe (order pipeline, role scope). */}
         <FormControl label="Station" htmlFor="recipe-station">
@@ -407,7 +375,7 @@ export function RecipeForm({
             onOpenChange={setProductOpen}
             valueLabel={selectedOutputItem?.name}
             placeholder="Select item"
-            searchLabel={recipeType === "wip" ? "Search or create a prep item" : "Search products"}
+            searchLabel="Search an item or create a prep item"
             query={productSearch}
             onQueryChange={setProductSearch}
             isInvalid={!!errors.output}
@@ -430,16 +398,16 @@ export function RecipeForm({
               const p = filteredOutputItems.find((x) => x.id === id);
               setProductId(id);
               // Its product recipe when that is free, else its first variant without a recipe.
-              const c = recipeType === "product" ? variantChoices[id] : undefined;
+              const c = p?.type === "product" ? variantChoices[id] : undefined;
               setVariantId(c && !c.baseFree ? (c.variants[0]?.id ?? null) : null);
               setErrors((e) => ({ ...e, output: undefined }));
-              if (recipeType === "wip" && p) setYieldUnit(p.unit || "pcs");
+              if (p?.type === "prep_item") setYieldUnit(p.unit || "pcs");
               setProductSearch("");
               setProductOpen(false);
             }}
-            onCreate={recipeType === "wip" ? handleQuickAddOutputItem : undefined}
-            emptyText={recipeType === "wip" ? undefined : "No products found. Add the product in Products first."}
-            createLabel={(n) => (creatingOutput ? "Creating…" : `Create "${n}"`)}
+            // Only a prep item is made here; a product is made in Products first.
+            onCreate={handleQuickAddOutputItem}
+            createLabel={(n) => (creatingOutput ? "Creating…" : `Create prep item "${n}"`)}
           />
         </FormControl>
 
