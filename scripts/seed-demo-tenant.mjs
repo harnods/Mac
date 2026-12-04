@@ -19,7 +19,7 @@
 // Stock is simulated in time order, writing the same rows the app writes
 // (documents + stock_ledger + items.on_hand / costs).
 
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import ws from "ws";
@@ -504,11 +504,13 @@ I.concentrate = byName["Cold brew concentrate"].id;
 // CREDITS.md there), uploaded to a fixed path per slug so a rerun overwrites
 // them instead of leaving copies behind.
 for (const p of PRODUCTS) {
-  const file = readFileSync(resolve(import.meta.dirname, "demo-assets/products", `${p.key}.jpg`));
+  const filePath = resolve(import.meta.dirname, "demo-assets/products", `${p.key}.jpg`);
+  const file = readFileSync(filePath);
   const path = `demo/${SLUG}/${p.key}.jpg`;
   const { error: upErr } = await db.storage.from("product-images").upload(path, file, { contentType: "image/jpeg", upsert: true });
   if (upErr) fail(`upload ${path}`, upErr);
-  const image_url = db.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+  // The file's mtime busts browser caches when the photo changes at the same path.
+  const image_url = `${db.storage.from("product-images").getPublicUrl(path).data.publicUrl}?v=${Math.floor(statSync(filePath).mtimeMs)}`;
   const { error: imgErr } = await db.from("items").update({ image_url }).eq("id", I[p.key]);
   if (imgErr) fail(`image_url ${p.key}`, imgErr);
 }
