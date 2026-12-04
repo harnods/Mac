@@ -25,13 +25,13 @@ async function refreshSession(request: NextRequest) {
       },
     },
   );
-  await supabase.auth.getClaims();
-  return out;
+  const { data } = await supabase.auth.getClaims();
+  return { cookies: out, valid: !!data?.claims?.sub };
 }
 
 export async function updateSession(request: NextRequest) {
   const response = await route(request);
-  for (const { name, value, options } of pendingCookies.get(request) ?? []) {
+  for (const { name, value, options } of pendingCookies.get(request)?.cookies ?? []) {
     response.cookies.set(name, value, options);
   }
   return response;
@@ -73,13 +73,20 @@ async function route(request: NextRequest) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
   const projectRef = new URL(supabaseUrl).hostname.split(".")[0];
   const cookieName = `sb-${projectRef}-auth-token`;
-  const hasSession =
+  let hasSession =
     request.cookies.has(cookieName) || request.cookies.has(`${cookieName}.0`);
 
   const isInfra =
     pathname.startsWith("/_next") || pathname.startsWith("/api/") || pathname === "/favicon.ico" || isMeta;
 
-  if (hasSession && !isInfra) pendingCookies.set(request, await refreshSession(request));
+  if (hasSession && !isInfra) {
+    const session = await refreshSession(request);
+    pendingCookies.set(request, session);
+    // A session Auth no longer knows (signed out elsewhere, user deleted, token
+    // already used): its cookies are cleared above, so treat it as signed out
+    // and send the person to sign in instead of erroring in the browser.
+    if (!session.valid) hasSession = false;
+  }
 
   // --- Order subdomain: map the root onto /order/*, fully public (no auth) ---
   if (isOrderHost && !isInfra) {
