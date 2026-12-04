@@ -354,17 +354,6 @@ export function RecipeForm({
 
       <FormSection title="Recipe info">
 
-        {/* Which station makes this recipe (order pipeline, role scope). */}
-        <FormControl label="Station" htmlFor="recipe-station">
-          <StationCombobox
-            id="recipe-station"
-            stations={stations}
-            value={station || null}
-            onChange={(v) => setStation(v ?? "")}
-            isClearable
-          />
-        </FormControl>
-
         {/* Output item — this item's name becomes the recipe's name */}
         <FormControl
           label="Recipe for"
@@ -434,6 +423,17 @@ export function RecipeForm({
             </FormControl>
           </FormRow>
         )}
+
+        {/* Which station makes this recipe (order pipeline, role scope). */}
+        <FormControl label="Station" htmlFor="recipe-station">
+          <StationCombobox
+            id="recipe-station"
+            stations={stations}
+            value={station || null}
+            onChange={(v) => setStation(v ?? "")}
+            isClearable
+          />
+        </FormControl>
 
         {/* Yield — WIP: qty + unit picker; Product: qty + the product's unit */}
         {productId && (
