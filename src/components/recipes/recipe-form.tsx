@@ -188,12 +188,16 @@ export function RecipeForm({
   // WIP yield unit must be compatible with the produced item's own unit
   // (e.g. an ml-based prep item can only yield in ml/l, never g/kg) — a
   // mismatch here silently breaks that prep item's cost-per-unit math.
-  const yieldUnitOptions = selectedOutputItem ? compatibleUnits(selectedOutputItem.unit) : units;
+  // A prep item just made here has no unit of its own yet: any unit, and it takes the yield unit.
+  const isNewOutput = !!productId && extraOutputItems.some((p) => p.id === productId);
+  const yieldUnitOptions = selectedOutputItem && !isNewOutput ? compatibleUnits(selectedOutputItem.unit) : units;
 
   function handleQuickAddOutputItem(raw: string) {
     const itemName = raw.trim();
     if (!itemName || creatingOutput) return;
-    const itemType = recipeType === "wip" ? "prep_item" : "product";
+    // Only a prep item is made here; a product is made in Products first (price, category, variants).
+    if (recipeType !== "wip") return;
+    const itemType = "prep_item";
     startCreateOutput(async () => {
       const res = await createItem({ name: itemName, category_id: null, unit: "pcs", type: itemType });
       if (!res.ok) { setErrors((e) => ({ ...e, output: res.error })); return; }
@@ -324,6 +328,8 @@ export function RecipeForm({
       variant_id: recipeType === "product" && productId && variantLabel ? variantId : null,
       yield_qty: yieldNum,
       unit: recipeType === "wip" ? yieldUnit : null,
+      // A prep item made in this form takes the yield unit as its own.
+      output_unit: recipeType === "wip" && isNewOutput ? yieldUnit : null,
       weight_per_pcs: !isNaN(weightNum) && weightNum > 0 ? weightNum : null,
       weight_unit: !isNaN(weightNum) && weightNum > 0 ? weightUnit : null,
       items: rows
@@ -401,7 +407,7 @@ export function RecipeForm({
             onOpenChange={setProductOpen}
             valueLabel={selectedOutputItem?.name}
             placeholder="Select item"
-            searchLabel="Search or create an item"
+            searchLabel={recipeType === "wip" ? "Search or create a prep item" : "Search products"}
             query={productSearch}
             onQueryChange={setProductSearch}
             isInvalid={!!errors.output}
@@ -431,7 +437,8 @@ export function RecipeForm({
               setProductSearch("");
               setProductOpen(false);
             }}
-            onCreate={handleQuickAddOutputItem}
+            onCreate={recipeType === "wip" ? handleQuickAddOutputItem : undefined}
+            emptyText={recipeType === "wip" ? undefined : "No products found. Add the product in Products first."}
             createLabel={(n) => (creatingOutput ? "Creating…" : `Create "${n}"`)}
           />
         </FormControl>

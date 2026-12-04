@@ -32,6 +32,8 @@ const recipeSchema = z.object({
   unit: z.string().min(1).nullable().optional(),
   weight_per_pcs: z.coerce.number().positive().nullable().optional(),
   weight_unit: z.string().min(1).nullable().optional(),
+  /** A prep item just made in the recipe form takes the yield unit as its own. */
+  output_unit: z.string().min(1).nullable().optional(),
   items: z.array(recipeItemSchema).min(1),
 });
 
@@ -92,19 +94,21 @@ export async function createRecipe(raw: unknown): Promise<ActionResult> {
 
   if (!canAccessRecipeStation(profile, station ?? null))
     return { ok: false, error: "You don't have access to this station" };
-  let { product_id } = parsed.data;
+  const { product_id } = parsed.data;
 
   const supabase = await createClient();
 
-  // Auto-create a product item when creating a product-type recipe with no output item selected
-  if (recipe_type === "product" && !product_id) {
-    const { data: newProduct, error: productError } = await supabase
+  // A product is made in Products first (price, category, variants), then its recipe.
+  if (recipe_type === "product" && !product_id) return { ok: false, error: "Choose the product this recipe is for" };
+
+  // A prep item made in the recipe form (still without stock) takes the yield unit.
+  if (recipe_type === "wip" && product_id && parsed.data.output_unit) {
+    await supabase
       .from("items")
-      .insert({ name, type: "product", unit: "pcs", updated_by: profile.id })
-      .select("id")
-      .single();
-    if (productError || !newProduct) return { ok: false, error: productError?.message ?? "Failed to create product item" };
-    product_id = newProduct.id;
+      .update({ unit: parsed.data.output_unit, updated_by: profile.id })
+      .eq("id", product_id)
+      .eq("type", "prep_item")
+      .eq("on_hand", 0);
   }
 
   if (variant_id && !product_id) return { ok: false, error: "Choose the product of this variant" };
