@@ -32,6 +32,7 @@ const TYPE_LABEL: Record<string, string> = {
   prep_output: "Prep output",
   count_adjustment: "Stock count",
   daily_count_adjustment: "Daily stock count",
+  sales_consumption: "Sales",
   reservation: "Reservation",
   reservation_release: "Reservation release",
 };
@@ -42,6 +43,7 @@ const TYPE_HREF: Record<string, (refId: string) => string> = {
   pr_rejected: (id) => `/purchasing/requests/${id}`,
   prep_consumption: (id) => `/prep-orders/${id}`,
   prep_output: (id) => `/prep-orders/${id}`,
+  sales_consumption: (id) => `/sales/${id}`,
   count_adjustment: (id) => `/stock/counts/${id}`,
   daily_count_adjustment: (id) => `/stock/daily-counts/${id}`,
 };
@@ -243,6 +245,7 @@ function StockMovementsTable({
                 <TableHeaderCell align="right">On hand</TableHeaderCell>
                 {showReserved && <TableHeaderCell align="right">Reserved</TableHeaderCell>}
                 <TableHeaderCell align="right">Available</TableHeaderCell>
+                <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -274,19 +277,20 @@ function StockMovementsTable({
                       }}
                     >
                       {delta >= 0 ? "+" : "−"}
-                      <Qty value={Math.abs(delta)} unit={itemUnit} />
+                      <Qty value={Math.abs(delta)} unit={itemUnit} bare />
                     </TableCell>
                     <TableCell align="right" className="pxl-datatable__td--nowrap">
-                      <Qty value={Number(row.on_hand_after)} unit={itemUnit} />
+                      <Qty value={Number(row.on_hand_after)} unit={itemUnit} bare />
                     </TableCell>
                     {showReserved && (
                       <TableCell align="right" className="pxl-datatable__td--nowrap">
-                        <Qty value={Number(row.reserved_after)} unit={itemUnit} />
+                        <Qty value={Number(row.reserved_after)} unit={itemUnit} bare />
                       </TableCell>
                     )}
                     <TableCell align="right" className="pxl-datatable__td--nowrap">
-                      <Qty value={availableAfter} unit={itemUnit} />
+                      <Qty value={availableAfter} unit={itemUnit} bare />
                     </TableCell>
+                    <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{itemUnit}</TableCell>
                   </TableRow>
                 );
               })}
@@ -341,6 +345,7 @@ function UsedInRecipesTable({ recipes }: { recipes: UsedInRecipeRow[] }) {
                 <TableHeaderCell style={{ minWidth: 240 }}>Recipe</TableHeaderCell>
                 <TableHeaderCell>Type</TableHeaderCell>
                 <TableHeaderCell align="right">Qty</TableHeaderCell>
+                <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -360,8 +365,9 @@ function UsedInRecipesTable({ recipes }: { recipes: UsedInRecipeRow[] }) {
                   </TableCell>
                   <TableCell className="pxl-datatable__td--nowrap">{recipe.recipeType === "product" ? "Product" : "Prep item"}</TableCell>
                   <TableCell align="right" className="pxl-datatable__td--nowrap">
-                    <Qty value={recipe.quantity} unit={recipe.unit} />
+                    <Qty value={recipe.quantity} unit={recipe.unit} bare />
                   </TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{recipe.unit}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

@@ -50,14 +50,15 @@ export function PrepOrderTableRow({
       {showQty && (
         <TableCell align="right" className="pxl-datatable__td--nowrap">
           {order.qty_to_prep != null ? (
-            <Qty value={order.qty_to_prep} unit={order.unit ?? "pcs"} />
+            <Qty value={order.qty_to_prep} unit={order.unit ?? "pcs"} bare />
           ) : (
             <Muted>
-              — <Qty value={order.target_qty} unit={order.unit ?? "pcs"} /> target
+              — <Qty value={order.target_qty} unit={order.unit ?? "pcs"} bare /> target
             </Muted>
           )}
         </TableCell>
       )}
+      {showQty && <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{order.unit ?? "pcs"}</TableCell>}
       {showDate && <TableCell className="pxl-datatable__td--nowrap">{formatDate(order.planned_date)}</TableCell>}
       {showCreatedBy && <TableCell>{updaterName(order.creator)}</TableCell>}
       <TableCell align="right">

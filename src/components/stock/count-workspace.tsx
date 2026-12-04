@@ -390,7 +390,8 @@ export function CountWorkspace({ count, items, canEdit, viewOnly = false, summar
                         </SubLine>
                       </TableCell>
                       <TableCell align="right" className="pxl-datatable__td--nowrap pxl-datatable__td--field-align">
-                        <Qty value={systemQty} unit={row.unit} auto={false} />
+                        {/* The unit is the one chosen beside Counted qty. */}
+                        <Qty value={systemQty} unit={row.unit} auto={false} bare />
                       </TableCell>
                       <TableCell>
                         <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>

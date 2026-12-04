@@ -184,18 +184,22 @@ export function ItemTableRow({
               unit={viewUnit}
               onClick={canEdit ? () => setAdjustOpen(true) : undefined}
               label={`Adjust stock for ${item.name}`}
+              bare
             />
           </TableCell>
         )}
         {showReserved && (
           <TableCell align="right" className="pxl-datatable__td--nowrap">
-            <QtyText value={reserved} unit={viewUnit} />
+            <QtyText value={reserved} unit={viewUnit} bare />
           </TableCell>
         )}
         {showAvailable && (
           <TableCell align="right" className="pxl-datatable__td--nowrap">
-            <QtyText value={available} unit={viewUnit} />
+            <QtyText value={available} unit={viewUnit} bare />
           </TableCell>
+        )}
+        {(showOnHand || showReserved || showAvailable) && (
+          <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{viewUnit}</TableCell>
         )}
         {showLastCost && (
           <TableCell align="right" className="pxl-datatable__td--nowrap">

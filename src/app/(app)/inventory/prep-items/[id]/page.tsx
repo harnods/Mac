@@ -19,6 +19,7 @@ export const dynamic = "force-dynamic";
 
 type PrepOrder = {
   id: string;
+  number: number | null;
   status: string;
   target_qty: number | null;
   qty_to_prep: number | null;
@@ -50,7 +51,7 @@ export default async function PrepItemDetailPage({
         .maybeSingle(),
       supabase
         .from("prep_orders")
-        .select("id, status, target_qty, qty_to_prep, yield_variance_reason, planned_date")
+        .select("id, number, status, target_qty, qty_to_prep, yield_variance_reason, planned_date")
         .eq("product_id", id)
         .order("planned_date", { ascending: false }),
       supabase

@@ -66,6 +66,7 @@ export function PurchaseItemsList({ items, showCost = true }: { items: PurchaseI
                 <TableHeaderCell>Item</TableHeaderCell>
                 <TableHeaderCell align="right">Requested</TableHeaderCell>
                 <TableHeaderCell align="right">Purchased</TableHeaderCell>
+                <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
                 {showCost && <TableHeaderCell align="right">Cost</TableHeaderCell>}
               </TableRow>
             </TableHead>
@@ -98,11 +99,21 @@ export function PurchaseItemsList({ items, showCost = true }: { items: PurchaseI
                       )}
                     </TableCell>
                     <TableCell align="right" className="pxl-datatable__td--nowrap">
-                      {pi.qty_requested != null ? <Qty value={pi.qty_requested} unit={pi.requested_unit ?? pi.unit} /> : "—"}
+                      {/* Same unit as purchased: number only (the Unit column covers it). */}
+                      {pi.qty_requested == null ? (
+                        "—"
+                      ) : (
+                        <Qty
+                          value={pi.qty_requested}
+                          unit={pi.requested_unit ?? pi.unit}
+                          bare={(pi.requested_unit ?? pi.unit) === pi.unit}
+                        />
+                      )}
                     </TableCell>
                     <TableCell align="right" className="pxl-datatable__td--nowrap">
-                      <Qty value={pi.qty_purchased} unit={pi.unit} />
+                      <Qty value={pi.qty_purchased} unit={pi.unit} bare />
                     </TableCell>
+                    <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{pi.unit}</TableCell>
                     {showCost && (
                       <TableCell align="right" className="pxl-datatable__td--nowrap">
                         <Text as="span">{costDisplay ?? "—"}</Text>

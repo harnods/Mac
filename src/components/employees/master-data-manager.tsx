@@ -111,7 +111,7 @@ export function MasterDataManager({
   return (
     <>
       <div>
-        <Table>
+        <Table packed={hasActions ? "beforeLast" : true}>
           <TableHead>
             <TableRow>
               <TableHeaderCell>Name</TableHeaderCell>

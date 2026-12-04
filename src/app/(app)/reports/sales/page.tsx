@@ -194,6 +194,7 @@ export default async function SalesReportPage({
             <TableRow>
               <TableHeaderCell>Ingredient / prep item</TableHeaderCell>
               <TableHeaderCell align="right">Qty used</TableHeaderCell>
+              <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
               {viewCost && <TableHeaderCell align="right">Est. cost</TableHeaderCell>}
             </TableRow>
           </TableHead>
@@ -202,8 +203,9 @@ export default async function SalesReportPage({
             <TableRow key={u.name}>
               <TableCell>{u.name}</TableCell>
               <TableCell align="right" className="pxl-datatable__td--nowrap">
-                <Qty value={u.qty} unit={u.unit} />
+                <Qty value={u.qty} unit={u.unit} bare />
               </TableCell>
+              <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{u.unit}</TableCell>
               {viewCost && (
                 <TableCell align="right" className="pxl-datatable__td--nowrap">
                   {u.cost != null ? formatRp(u.cost) : "—"}
@@ -289,6 +291,7 @@ export default async function SalesReportPage({
                 <TableRow>
                   <TableHeaderCell>Product</TableHeaderCell>
                   <TableHeaderCell align="right">Qty sold</TableHeaderCell>
+                  <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
                   <TableHeaderCell align="right">Revenue</TableHeaderCell>
                 </TableRow>
               </TableHead>
@@ -297,8 +300,9 @@ export default async function SalesReportPage({
                   <TableRow key={p.name}>
                     <TableCell>{p.name}</TableCell>
                     <TableCell align="right" className="pxl-datatable__td--nowrap">
-                      <Qty value={p.qty} unit={p.unit} />
+                      <Qty value={p.qty} unit={p.unit} bare />
                     </TableCell>
+                    <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{p.unit}</TableCell>
                     <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(p.revenue)}</TableCell>
                   </TableRow>
                 ))}

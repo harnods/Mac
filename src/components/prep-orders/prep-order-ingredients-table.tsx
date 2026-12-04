@@ -68,6 +68,7 @@ export function PrepOrderIngredientsTable({
                 <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
                 <TableHeaderCell>Ingredient</TableHeaderCell>
                 <TableHeaderCell align="right">{columnLabel}</TableHeaderCell>
+                <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -78,8 +79,9 @@ export function PrepOrderIngredientsTable({
                   </TableCell>
                   <TableCell>{oi.item?.name ?? "—"}</TableCell>
                   <TableCell align="right" className="pxl-datatable__td--nowrap">
-                    <Qty value={oi.qty_needed} unit={oi.unit} />
+                    <Qty value={oi.qty_needed} unit={oi.unit} bare />
                   </TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{oi.unit}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

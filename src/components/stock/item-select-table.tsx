@@ -152,8 +152,8 @@ export function ItemSelectTable({
             </TableHeaderCell>
             <TableHeaderCell>Type</TableHeaderCell>
             <TableHeaderCell>Category</TableHeaderCell>
-            <TableHeaderCell>Unit</TableHeaderCell>
             <TableHeaderCell align="right">Current on hand</TableHeaderCell>
+            <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
             {showLastCounted && <TableHeaderCell>Last counted</TableHeaderCell>}
           </TableRow>
         </TableHead>
@@ -177,10 +177,10 @@ export function ItemSelectTable({
               </TableCell>
               <TableCell>{ITEM_TYPE_LABEL[item.type] ?? item.type}</TableCell>
               <TableCell>{item.categories?.name ?? <Muted>Uncategorized</Muted>}</TableCell>
-              <TableCell>{item.unit}</TableCell>
               <TableCell align="right" className="pxl-datatable__td--nowrap">
-                <Qty value={Number(item.on_hand)} unit={item.unit} />
+                <Qty value={Number(item.on_hand)} unit={item.unit} bare />
               </TableCell>
+              <TableCell className="pxl-datatable__unit">{item.unit}</TableCell>
               {showLastCounted && (
                 <TableCell className="pxl-datatable__td--nowrap">
                   {item.last_counted_at ? formatDateTime(item.last_counted_at) : <Muted>Never counted</Muted>}

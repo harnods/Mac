@@ -49,6 +49,7 @@ export function PrepItemsTable({ list, canEdit = false }: { list: PrepItemRow[];
         <TableRow>
           <TableHeaderCell>Name</TableHeaderCell>
           {isVisible("available") && <TableHeaderCell align="right">Available</TableHeaderCell>}
+          {isVisible("available") && <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>}
           {isVisible("lastUpdated") && <TableHeaderCell>Last updated</TableHeaderCell>}
           <TableHeaderCell aria-label="Actions" />
         </TableRow>
@@ -74,9 +75,10 @@ export function PrepItemsTable({ list, canEdit = false }: { list: PrepItemRow[];
               </TableCell>
               {isVisible("available") && (
                 <TableCell align="right" className="pxl-datatable__td--nowrap">
-                  <Qty value={available} unit={item.unit} />
+                  <Qty value={available} unit={item.unit} bare />
                 </TableCell>
               )}
+              {isVisible("available") && <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{item.unit}</TableCell>}
               {isVisible("lastUpdated") && (
                 <TableCell className="pxl-datatable__td--nowrap">
                   <Text as="span">{formatDate(item.updated_at)}</Text>

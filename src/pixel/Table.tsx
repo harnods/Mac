@@ -62,6 +62,13 @@ export interface TableProps extends HTMLAttributes<HTMLTableElement> {
 type Packed = false | 'end' | 'beforeLast';
 /** A packed table with more data columns than this fills the width instead. */
 const MAX_PACKED_COLUMNS = 4;
+/**
+ * How much of the table the empty spacer takes, by data column count (owner:
+ * not filled, but balanced): 1 column 50%, 2 40%, 3 30%, 4 25%. The rest goes
+ * to the data columns in proportion to their content, so a "#" column stays
+ * narrow while a name column gets room.
+ */
+const spacerShare = (columns: number) => Math.max(25, 60 - 10 * Math.max(columns, 1));
 const PackedContext = createContext<Packed>(false);
 const SectionContext = createContext<'head' | 'body'>('body');
 
@@ -146,8 +153,12 @@ export function TableRow({
   let cells: ReactNode = children;
   let isPacked = false;
   const all = packed ? Children.toArray(children).filter(Boolean) : [];
-  // Packing is for up to 4 data columns; wider tables fill the width.
-  const dataColumns = all.length - (packed === 'beforeLast' ? 1 : 0);
+  // Packing is for up to 4 data columns; wider tables fill the width. A Unit
+  // column (.pxl-datatable__unit) belongs to the qty before it, so it does not count.
+  const unitColumns = all.filter(
+    (c) => isValidElement(c) && String((c.props as { className?: string }).className ?? '').includes('pxl-datatable__unit'),
+  ).length;
+  const dataColumns = all.length - unitColumns - (packed === 'beforeLast' ? 1 : 0);
   if (packed && (dataColumns <= MAX_PACKED_COLUMNS || all.length === 1)) {
     isPacked = true;
     const list = all;
@@ -162,7 +173,7 @@ export function TableRow({
     } else {
       const spacer =
         section === 'head' ? (
-          <th key="pxl-spacer" aria-hidden="true" className="pxl-datatable__th" style={{ width: '100%' }} />
+          <th key="pxl-spacer" aria-hidden="true" className="pxl-datatable__th" style={{ width: `${spacerShare(dataColumns)}%` }} />
         ) : (
           <td key="pxl-spacer" aria-hidden="true" className="pxl-datatable__td" />
         );

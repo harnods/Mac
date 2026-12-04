@@ -194,6 +194,10 @@ export function ItemBulkTable({
     </span>
   );
 
+  // On hand / Reserved / Available show numbers only; their unit has its own column.
+  const hasStockColumn =
+    (stockMode === "full" && (isVisible("onHand") || isVisible("reserved"))) ||
+    (stockMode !== "none" && isVisible("available"));
   // Column count, for the bulk bar's full-width header cell.
   const visibleCount = [
     true, // name (with the select checkbox and photo)
@@ -205,6 +209,7 @@ export function ItemBulkTable({
     stockMode === "full" && isVisible("onHand"),
     stockMode === "full" && isVisible("reserved"),
     stockMode !== "none" && isVisible("available"),
+    hasStockColumn,
     showCost && isVisible("lastCost"),
     showCost && isVisible("avgCost"),
     showDefaultCost && isVisible("defaultCost"),
@@ -294,6 +299,7 @@ export function ItemBulkTable({
                 {stockMode === "full" && isVisible("onHand") && <TableHeaderCell align="right">On hand</TableHeaderCell>}
                 {stockMode === "full" && isVisible("reserved") && <TableHeaderCell align="right">Reserved</TableHeaderCell>}
                 {stockMode !== "none" && isVisible("available") && <TableHeaderCell align="right">Available</TableHeaderCell>}
+                {hasStockColumn && <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>}
                 {showCost && isVisible("lastCost") && <TableHeaderCell align="right">Last cost</TableHeaderCell>}
                 {showCost && isVisible("avgCost") && <TableHeaderCell align="right">Avg. cost</TableHeaderCell>}
                 {showDefaultCost && isVisible("defaultCost") && <TableHeaderCell align="right">Default cost</TableHeaderCell>}

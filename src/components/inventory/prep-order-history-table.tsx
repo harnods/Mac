@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { Button, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, useLocalPagedRows } from "@/pixel";
 import { Qty } from "@/components/shared/qty";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatNo } from "@/lib/format";
 import { VarianceIcon } from "@/components/prep-orders/variance-icon";
 import { DetailTableEmpty, DetailTableStack, DetailTableToolbar } from "./detail-table-parts";
 
 type PrepOrder = {
   id: string;
+  number: number | null;
   status: string;
   target_qty: number | null;
   qty_to_prep: number | null;
@@ -43,6 +44,7 @@ export function PrepOrderHistoryTable({ orders, itemUnit }: { orders: PrepOrder[
                 <TableHeaderCell>Number</TableHeaderCell>
                 <TableHeaderCell>Date</TableHeaderCell>
                 <TableHeaderCell align="right">Qty</TableHeaderCell>
+                <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -50,14 +52,14 @@ export function PrepOrderHistoryTable({ orders, itemUnit }: { orders: PrepOrder[
                 <TableRow key={order.id}>
                   <TableCell>
                     <Button variant="textLink" href={`/prep-orders/${order.id}`}>
-                      {order.id.slice(0, 8).toUpperCase()}
+                      {order.number != null ? formatNo(order.number) : order.id.slice(0, 8).toUpperCase()}
                     </Button>
                   </TableCell>
                   <TableCell className="pxl-datatable__td--nowrap">{formatDate(order.planned_date)}</TableCell>
                   <TableCell align="right" className="pxl-datatable__td--nowrap">
                     {order.qty_to_prep != null ? (
                       <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-1)" }}>
-                        <Qty value={order.qty_to_prep} unit={itemUnit} />
+                        <Qty value={order.qty_to_prep} unit={itemUnit} bare />
                         {order.target_qty != null && order.qty_to_prep !== order.target_qty && (
                           <VarianceIcon
                             targetQty={order.target_qty}
@@ -71,6 +73,7 @@ export function PrepOrderHistoryTable({ orders, itemUnit }: { orders: PrepOrder[
                       "—"
                     )}
                   </TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{itemUnit}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

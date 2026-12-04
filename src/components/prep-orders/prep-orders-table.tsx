@@ -38,6 +38,7 @@ export function PrepOrdersTable({ list }: { list: PrepOrderListItem[] }) {
           {isVisible("product") && <TableHeaderCell>Product</TableHeaderCell>}
           {isVisible("status") && <TableHeaderCell>Status</TableHeaderCell>}
           {isVisible("qty") && <TableHeaderCell align="right">Qty</TableHeaderCell>}
+          {isVisible("qty") && <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>}
           {isVisible("date") && <TableHeaderCell>Date</TableHeaderCell>}
           {isVisible("createdBy") && <TableHeaderCell>Created by</TableHeaderCell>}
           <TableHeaderCell aria-label="Actions" />

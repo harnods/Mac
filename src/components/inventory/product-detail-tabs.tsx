@@ -109,6 +109,7 @@ function ProductSales({ rows, today }: { rows: ProductSaleRow[]; today: string }
               <TableHeaderCell>Date</TableHeaderCell>
               <TableHeaderCell>Shift</TableHeaderCell>
               <TableHeaderCell align="right">Qty</TableHeaderCell>
+              <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -120,8 +121,9 @@ function ProductSales({ rows, today }: { rows: ProductSaleRow[]; today: string }
                 <TableCell className="pxl-datatable__td--nowrap">{formatDate(r.date)}</TableCell>
                 <TableCell className="pxl-datatable__td--nowrap">{r.shift ?? "—"}</TableCell>
                 <TableCell align="right" className="pxl-datatable__td--nowrap">
-                  {fmt(r.qty)}
+                  {r.qty.toLocaleString("id-ID")}
                 </TableCell>
+                <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{unit}</TableCell>
               </TableRow>
             ))}
           </TableBody>

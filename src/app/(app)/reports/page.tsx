@@ -38,7 +38,7 @@ export default async function ReportsPage() {
       {visible.length === 0 ? (
         <EmptyState title="No access" description="Your role can't view any report. Ask an admin for access." />
       ) : (
-        <Table>
+        <Table packed>
           <TableHead>
             <TableRow>
               <TableHeaderCell>Report</TableHeaderCell>
@@ -53,7 +53,7 @@ export default async function ReportsPage() {
                     {r.label}
                   </Button>
                 </TableCell>
-                <TableCell>{r.description}</TableCell>
+                <TableCell className="pxl-datatable__td--wrap">{r.description}</TableCell>
               </TableRow>
             ))}
           </TableBody>

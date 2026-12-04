@@ -15,9 +15,12 @@ export function QtyText({
   unit,
   onClick,
   label,
+  bare = false,
 }: {
   value: number;
   unit: string;
+  /** Number only, for a table whose unit sits in its own column (owner rule). */
+  bare?: boolean;
   onClick?: () => void;
   /** Accessible name for the button form, e.g. "Adjust stock for Butter". */
   label?: string;
@@ -40,7 +43,9 @@ export function QtyText({
     <span>{formatNum(value)}</span>
   );
 
-  const content = (
+  const content = bare ? (
+    number
+  ) : (
     <span>
       {number} {unit}
     </span>

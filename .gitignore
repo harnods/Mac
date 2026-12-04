@@ -53,3 +53,4 @@ next-env.d.ts
 # local DB dumps pulled from production (contain business data)
 scripts/.prod-*.sql
 .help-shots-tmp*
+.table-audit/

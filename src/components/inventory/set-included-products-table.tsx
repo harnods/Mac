@@ -31,6 +31,7 @@ export function SetIncludedProductsTable({ items }: { items: SetItem[] }) {
                 <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
                 <TableHeaderCell>Product</TableHeaderCell>
                 <TableHeaderCell align="right">Qty</TableHeaderCell>
+                <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -44,9 +45,8 @@ export function SetIncludedProductsTable({ items }: { items: SetItem[] }) {
                       "—"
                     )}
                   </TableCell>
-                  <TableCell align="right" className="pxl-datatable__td--nowrap">
-                    {si.qty} {si.product?.unit ?? "pcs"}
-                  </TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">{si.qty}</TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{si.product?.unit ?? "pcs"}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
