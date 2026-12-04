@@ -2,14 +2,14 @@
   {
     "file": "crew-app-01-sign-in.png",
     "path": "/me/login",
-    "description": "The crew app sign-in screen: the Kopi Senja name, the line 'Sign in to clock in and view your payslip.', the Email field filled with rina-crew@kopi-senja.local, the empty Password field and the Sign in button.",
+    "description": "The crew app sign-in screen: the Central Perk name, the line 'Sign in to clock in and view your payslip.', the Email field filled with rina-crew@central-perk.local, the empty Password field and the Sign in button.",
     "highlight": "Sign in",
     "viewport": "mobile",
     "steps": [
       {
         "fill": [
           "Email",
-          "rina-crew@kopi-senja.local"
+          "rina-crew@central-perk.local"
         ]
       }
     ]

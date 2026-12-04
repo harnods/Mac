@@ -6,7 +6,7 @@ description: Catat produk yang terjual, bagi pembayaran ke beberapa metode, dan 
 
 ## Apa itu entri penjualan
 
-Entri penjualan (sales entry) adalah catatan produk yang Anda jual, misalnya semua yang terjual di Kopi Senja dalam satu hari atau satu shift. Anda mengisi produk dan jumlahnya, lalu Superp menghitung penjualan kotor, service charge, pajak, dan penjualan bersih untuk Anda. Menyimpan entri juga mengurangi stok: bahan dalam resep tiap produk dipotong secara otomatis.
+Entri penjualan (sales entry) adalah catatan produk yang Anda jual, misalnya semua yang terjual di Central Perk dalam satu hari atau satu shift. Anda mengisi produk dan jumlahnya, lalu Superp menghitung penjualan kotor, service charge, pajak, dan penjualan bersih untuk Anda. Menyimpan entri juga mengurangi stok: bahan dalam resep tiap produk dipotong secara otomatis.
 
 Sales ada di aplikasi **Store**. Rail di sisi paling kiri berfungsi untuk berpindah antara **Store** dan **HR**.
 

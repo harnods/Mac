@@ -2,7 +2,7 @@
   {
     "file": "general-settings-01-business-profile.png",
     "path": "/settings/general",
-    "description": "Signed in as Super admin, the General page with the Business profile section filled in for Kopi Senja: Business name, Address, Phone number, Email, Website and the Logo field, plus the Cancel and Save changes buttons.",
+    "description": "Signed in as Super admin, the General page with the Business profile section filled in for Central Perk: Business name, Address, Phone number, Email, Website and the Logo field, plus the Cancel and Save changes buttons.",
     "highlight": "Business name *"
   },
   {
@@ -14,7 +14,7 @@
       {
         "upload": [
           "input[type=\"file\"]",
-          "kopi-senja-logo.svg"
+          "central-perk-logo.svg"
         ]
       },
       {

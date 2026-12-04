@@ -2,7 +2,7 @@
   {
     "file": "getting-started-01-create-account.png",
     "path": "/signup",
-    "description": "The public sign-up page (only available when sign-up is enabled on the deployment), signed out: the Superp logo, 'Create your account', and the form filled with Business name 'Kopi Senja', Your name 'Ayu Lestari', Email 'ayu@kopisenja.example' and a masked password. Do not submit.",
+    "description": "The public sign-up page (only available when sign-up is enabled on the deployment), signed out: the Superp logo, 'Create your account', and the form filled with Business name 'Central Perk', Your name 'Ayu Lestari', Email 'ayu@centralperk.example' and a masked password. Do not submit.",
     "highlight": "Create account",
     "public": true,
     "steps": [
@@ -10,7 +10,7 @@
         "clickSelector": "input >> nth=0"
       },
       {
-        "type": "Kopi Senja"
+        "type": "Central Perk"
       },
       {
         "clickSelector": "input >> nth=1"
@@ -22,13 +22,13 @@
         "clickSelector": "input[type=email]"
       },
       {
-        "type": "ayu@kopisenja.example"
+        "type": "ayu@centralperk.example"
       },
       {
         "clickSelector": "input[type=password]"
       },
       {
-        "type": "kopi-senja-demo"
+        "type": "central-perk-demo"
       },
       {
         "clickSelector": "h1"
@@ -40,12 +40,7 @@
     "path": "/login",
     "description": "The sign-in page, signed out: the logo, 'Welcome back', the Email and Password fields and the 'Sign in' button. The development-only 'Demo accounts' box is removed with a hide step before the capture.",
     "highlight": "Sign in",
-    "public": true,
-    "steps": [
-      {
-        "hide": "Demo accounts"
-      }
-    ]
+    "public": true
   },
   {
     "file": "getting-started-03-layout.png",

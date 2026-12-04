@@ -24,9 +24,9 @@ Superp has three parts:
 ## Create your account
 
 1. Go to backoffice.superp.app and select **Create an account** under the sign-in form.
-2. Fill in **Business name** (required), for example "Kopi Senja".
+2. Fill in **Business name** (required), for example "Central Perk".
 3. Fill in **Your name** (required), for example "Ayu Lestari".
-4. Fill in **Email** (required), for example ayu@kopisenja.example. You sign in with this email.
+4. Fill in **Email** (required), for example ayu@centralperk.example. You sign in with this email.
 5. Fill in **Password** (required). Use at least 8 characters.
 6. Select **Create account**.
 

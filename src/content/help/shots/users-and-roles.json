@@ -25,7 +25,7 @@
   {
     "file": "users-and-roles-03-users.png",
     "path": "/hr/settings/users",
-    "description": "The Users page with the demo tenant's three users: Ayu Lestari (ayu@kopisenja.example) with the 'Account owner' badge, Bima Saputra marked 'Not crew' with the Manager role, and Rina Kartika linked in the Crew column with the Crew role. The Role select shows on each row except the owner's, and Rina's actions menu is open showing 'Reset password' and 'Revoke access'. Only fictional emails appear.",
+    "description": "The Users page with the demo tenant's three users: Ayu Lestari (ayu@centralperk.example) with the 'Account owner' badge, Bima Saputra marked 'Not crew' with the Manager role, and Rina Kartika linked in the Crew column with the Crew role. The Role select shows on each row except the owner's, and Rina's actions menu is open showing 'Reset password' and 'Revoke access'. Only fictional emails appear.",
     "highlight": "Revoke access",
     "steps": [
       {

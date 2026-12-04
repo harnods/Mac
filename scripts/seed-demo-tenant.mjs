@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Seed the fictional demo tenant "Kopi Senja" (slug kopi-senja) used for Help
-// Center screenshots. LOCAL ONLY. Re-runnable: an existing kopi-senja tenant is
+// Seed the fictional demo tenant "Central Perk" (slug central-perk) used for Help
+// Center screenshots. LOCAL ONLY. Re-runnable: an existing central-perk tenant is
 // deleted and rebuilt. Every write is pinned to the demo tenant; no other
 // tenant is read for content or modified.
 //
@@ -51,9 +51,9 @@ if (host !== "127.0.0.1" && host !== "localhost") {
 
 const db = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
 
-const SLUG = "kopi-senja";
-const NAME = "Kopi Senja";
-const PASSWORD = "demo-Kopi-2026";
+const SLUG = "central-perk";
+const NAME = "Central Perk";
+const PASSWORD = "demo-Perk-2026";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 let T = null; // demo tenant id
@@ -367,8 +367,8 @@ async function createLogin({ email, fullName, role, isOwner = false }) {
   return id;
 }
 
-const AYU = await createLogin({ email: "ayu@kopisenja.example", fullName: "Ayu Lestari", role: "admin", isOwner: true });
-const BIMA = await createLogin({ email: "bima@kopisenja.example", fullName: "Bima Saputra", role: "Manager" });
+const AYU = await createLogin({ email: "ayu@centralperk.example", fullName: "Ayu Lestari", role: "admin", isOwner: true });
+const BIMA = await createLogin({ email: "bima@centralperk.example", fullName: "Bima Saputra", role: "Manager" });
 console.log("Created the owner and manager logins.");
 
 // ── 3. Business settings ─────────────────────────────────────────────────────
@@ -378,8 +378,8 @@ await upd(
     name: NAME,
     address: "Jl. Senopati No. 12, Jakarta Selatan",
     phone: "021-0000-0012",
-    email: "halo@kopisenja.example",
-    website: "https://kopisenja.example",
+    email: "halo@centralperk.example",
+    website: "https://centralperk.example",
     updated_by: AYU,
   },
   { id: 1 },
@@ -408,7 +408,7 @@ await put("payment_methods", [{ name: "Cash", updated_by: AYU }, { name: "QRIS",
 
 // Ingredients: stock unit, purchase unit ("1 bag = 1000 g") and the usual price per purchase unit.
 const INGREDIENTS = [
-  { key: "beans", name: "Espresso beans", brand: "Senja House Blend", cat: "Coffee beans", unit: "g", pu: "bag", puq: 1000, cost: 285000, opening: 6000 },
+  { key: "beans", name: "Espresso beans", brand: "Perk House Blend", cat: "Coffee beans", unit: "g", pu: "bag", puq: 1000, cost: 285000, opening: 6000 },
   { key: "milk", name: "Fresh milk", cat: "Dairy", unit: "ml", pu: "pack", puq: 1000, cost: 19500, opening: 36000 },
   { key: "palm", name: "Palm sugar syrup", cat: "Syrups", unit: "ml", pu: "bottle", puq: 750, cost: 48000, opening: 3000 },
   { key: "matcha", name: "Matcha powder", cat: "Dry goods", unit: "g", pu: "pack", puq: 500, cost: 210000, opening: 800 },
@@ -708,8 +708,11 @@ function salesEntry(dayOffset, time, by, { shift, discount = 0, cashShare, notes
   });
 }
 
-/** A completed stock count: counted becomes on hand (app/actions/stock.ts finishStockCount). */
-function stockCount(dayOffset, startTime, endTime, by, { note, lines }) {
+/**
+ * A stock count: counted becomes on hand (app/actions/stock.ts finishStockCount).
+ * `complete: false` leaves it in progress (no stock moves).
+ */
+function stockCount(dayOffset, startTime, endTime, by, { note, lines, complete = true }) {
   const date = day(dayOffset);
   const startAt = at(date, startTime);
   const endAt = at(date, endTime);
@@ -728,6 +731,7 @@ function stockCount(dayOffset, startTime, endTime, by, { note, lines }) {
     });
     await ins("stock_count_items", rows, "id");
   });
+  if (!complete) return;
   on(endAt, async () => {
     for (const r of rows) {
       const s = stock.get(r.item_id);
@@ -858,6 +862,12 @@ purchaseRequest("pr4", -1, "17:00", BIMA, {
 });
 dailyCount(-1, "21:50", "22:05", BIMA, { note: "Still counting the chiller", complete: false, lines: { beans: { diff: -10 }, milk: { diff: -60 } } });
 prepOrder(0, "07:45", BIMA, { batches: 2, notes: "For tomorrow, steep overnight" });
+// Still in progress, for the "continue counting" help shot (#10003).
+stockCount(0, "08:30", "09:00", BIMA, {
+  note: "Monthly count: bar",
+  complete: false,
+  lines: [["beans", -30], ["milk", -120], ["palm", 0], ["matcha", -5]],
+});
 
 events.sort((a, b) => (a.when < b.when ? -1 : a.when > b.when ? 1 : 0));
 for (const e of events) await e.run();
@@ -949,7 +959,7 @@ const CREW = [
 ];
 const empRows = await ins("employees", CREW.map((c, i) => ({
   name: c.name,
-  email: `${c.key}@kopisenja.example`,
+  email: `${c.key}@centralperk.example`,
   phone: `0812-0000-00${11 + i}`,
   birthdate: c.birth, gender: c.gender, marital_status: c.marital, address: c.address,
   department_id: dept[c.dept], job_position_id: pos[c.position], job_level_id: level[c.level], employment_status_id: empType[c.type],
@@ -966,7 +976,7 @@ for (const c of CREW) {
 }
 
 // Rina's crew login, linked to her crew record.
-const RINA_USER = await createLogin({ email: "rina-crew@kopi-senja.local", fullName: "Rina Kartika", role: "crew" });
+const RINA_USER = await createLogin({ email: "rina-crew@central-perk.local", fullName: "Rina Kartika", role: "crew" });
 await upd("employees", { user_id: RINA_USER, updated_by: AYU }, { id: E.rina });
 
 // Shifts and roster
@@ -1216,6 +1226,6 @@ for (const table of TABLES) {
   console.log(`  ${table.padEnd(32)} ${count}`);
 }
 console.log(`\nLogins (password for all three: ${PASSWORD})`);
-console.log("  ayu@kopisenja.example        owner, Super admin");
-console.log("  bima@kopisenja.example       Manager");
-console.log("  rina-crew@kopi-senja.local   crew app (Rina Kartika)");
+console.log("  ayu@centralperk.example        owner, Super admin");
+console.log("  bima@centralperk.example       Manager");
+console.log("  rina-crew@central-perk.local   crew app (Rina Kartika)");

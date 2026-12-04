@@ -35,7 +35,7 @@ Crew is the list of everyone who works at your cafe. Each crew member has a prof
 3. Select **New crew**.
 4. Under **Employee info**, fill in **Name**, **Email** and **WhatsApp no**. These three are required. You can also fill in **Birthdate**, **NIK**, **Gender** and **Address**.
 5. Under **Employment info**, fill in **Join date**, **Job position**, **Department**, **Job level** and **Employment status**. All five are required. When you pick a job position, the department follows that position.
-6. Under **Crew login**, fill in **Login email**, for example rina-crew@kopi-senja.local. This is required.
+6. Under **Crew login**, fill in **Login email**, for example rina-crew@central-perk.local. This is required.
 7. Under **Bank info**, fill in **Bank name**, **Bank account number** and **Account holder name**.
 8. Under **Compensation**, fill in **Basic salary**. It is counted per month. For a part-time employment status you can also choose **Salary basis**: **per day** or **per month**.
 9. To add an allowance or deduction, select **Add component**, choose the **Component**, then fill in **Amount** and **Rate** (**per day**, **per week** or **per month**). For a per day rate you can tick **Per attendance** so it is paid only for days the crew clocked in.

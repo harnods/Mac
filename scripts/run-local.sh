@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Bring up the full local stack for testing:
 #   1. local Supabase (Docker) — start if not already running
-#   2. sync admin/staff demo users — keeps login-page credentials stable
+#   2. sync the local admin/staff users (seed-users.mjs prints their logins)
 #   3. Next.js dev server on :4321 — restart fresh so it uses local .env.local
 #
 # Usage: bash scripts/run-local.sh

@@ -8,12 +8,6 @@ import { Banner, Button, ButtonGroup, FormControl, Input, Text, TextLink } from 
 import { crewAppUrl } from "@/lib/hosts";
 import { PasswordField } from "@/components/crew/password-field";
 
-const DEMO_ACCOUNTS = [
-  { label: "Admin", email: "admin@machimoto.local", password: "admin-mac-2026" },
-  { label: "Staff", email: "staff@machimoto.local", password: "mac-staff-2025" },
-  { label: "Ian", email: "ian@machimoto.local", password: "ian-2026" },
-];
-
 const muted: CSSProperties = { color: "var(--mp-colors-text-secondary)" };
 const surface: CSSProperties = {
   border: "var(--mp-border-widths-sm) solid var(--mp-colors-border-default)",
@@ -85,12 +79,6 @@ function LoginForm() {
     router.refresh();
   }
 
-  function fillDemoAccount(account: (typeof DEMO_ACCOUNTS)[number]) {
-    setEmail(account.email);
-    setPassword(account.password);
-    setErrors({});
-  }
-
   return (
     <>
       <form
@@ -138,49 +126,6 @@ function LoginForm() {
           </Button>
         </ButtonGroup>
       </form>
-
-      {process.env.NODE_ENV !== "production" && (
-        <div
-          style={{
-            ...surface,
-            background: "var(--mp-colors-background-neutral-subtle)",
-            padding: "var(--mp-spacing-3)",
-            display: "flex",
-            flexDirection: "column",
-            gap: "var(--mp-spacing-2)",
-          }}
-        >
-          <Text as="p" size="body-small" weight="semiBold" style={muted}>
-            Demo accounts
-          </Text>
-          {DEMO_ACCOUNTS.map((account) => (
-            <div
-              key={account.email}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "var(--mp-spacing-2)",
-              }}
-            >
-              <div style={{ minWidth: 0 }}>
-                <Text as="p" size="body-small" weight="semiBold">
-                  {account.label}
-                </Text>
-                <Text as="p" size="body-small" style={{ userSelect: "all" }}>
-                  {account.email}
-                </Text>
-                <Text as="p" size="body-small" style={{ ...muted, userSelect: "all" }}>
-                  {account.password}
-                </Text>
-              </div>
-              <Button type="button" variant="secondary" onClick={() => fillDemoAccount(account)}>
-                Use
-              </Button>
-            </div>
-          ))}
-        </div>
-      )}
     </>
   );
 }

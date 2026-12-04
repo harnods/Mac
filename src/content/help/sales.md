@@ -6,7 +6,7 @@ description: Record what you sold, split the payment across methods, and see how
 
 ## What a sales entry is
 
-A sales entry is a record of the products you sold, for example everything Kopi Senja sold in one day or one shift. You enter the products and quantities, and Superp works out the gross sales, service charge, tax and net sales for you. Saving the entry also reduces stock: the ingredients in each product's recipe are deducted automatically.
+A sales entry is a record of the products you sold, for example everything Central Perk sold in one day or one shift. You enter the products and quantities, and Superp works out the gross sales, service charge, tax and net sales for you. Saving the entry also reduces stock: the ingredients in each product's recipe are deducted automatically.
 
 Sales is in the **Store** app. The rail on the far left switches between **Store** and **HR**.
 

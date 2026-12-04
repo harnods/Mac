@@ -51,10 +51,13 @@
   },
   {
     "file": "schedule-03-apply-changes.png",
-    "path": "/hr/schedule-patterns/6b22cb7e-094a-4b10-9545-cd2bd6abe2ba",
+    "path": "/hr/schedule-patterns",
     "description": "The Edit shift schedule page of the demo pattern 'Roster from December 2026' (opened by its id in the path; update the id after re-seeding) with one shift changed (Rina Kartika, Tue, to Evening) and Save changes pressed: the 'Apply these changes' dialog with the two choices 'Whole schedule (from 2026-12-01)' and 'From a specific date onward', the second one selected so the Apply from date shows. Apply is not pressed.",
     "highlight": "From a specific date onward",
     "steps": [
+      {
+        "openFirst": "/hr/schedule-patterns/"
+      },
       {
         "waitFor": "Save changes"
       },

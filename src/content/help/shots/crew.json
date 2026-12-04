@@ -20,7 +20,7 @@
       {
         "fill": [
           "Email",
-          "rina@kopisenja.example"
+          "rina@centralperk.example"
         ]
       },
       {
@@ -41,7 +41,7 @@
       {
         "fill": [
           "Address",
-          "Jl. Senja No. 12, Jakarta Selatan"
+          "Jl. Kemang Raya No. 12, Jakarta Selatan"
         ]
       }
     ]
@@ -49,7 +49,7 @@
   {
     "file": "crew-03-crew-login.png",
     "path": "/hr/crew",
-    "description": "Click the row for Rina Kartika to open her profile, then scroll to the Crew login section so the Login email (rina-crew@kopi-senja.local) and the Change login email link are visible.",
+    "description": "Click the row for Rina Kartika to open her profile, then scroll to the Crew login section so the Login email (rina-crew@central-perk.local) and the Change login email link are visible.",
     "highlight": "Change login email",
     "steps": [
       {

@@ -29,7 +29,7 @@
     "highlight": "Finish counting",
     "steps": [
       {
-        "clickSelector": "tr:has-text(\"#10002\") button"
+        "clickSelector": "tr:has-text(\"#10003\") button"
       },
       {
         "click": "View details"

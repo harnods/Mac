@@ -19,11 +19,11 @@ Both pages are in the **Store** app, under **Settings** in the left menu. The ra
 ## Update your business profile
 
 1. In the left menu, select **Settings**, then **General**.
-2. Under **Business profile**, fill in **Business name**, for example Kopi Senja. This field is required and holds up to 60 characters.
+2. Under **Business profile**, fill in **Business name**, for example Central Perk. This field is required and holds up to 60 characters.
 3. Fill in **Address**. It holds up to 250 characters.
 4. Fill in **Phone number**. Use digits, spaces and the characters + ( ) - only.
-5. Fill in **Email**, for example halo@kopisenja.example.
-6. Fill in **Website**, for example kopisenja.example.
+5. Fill in **Email**, for example halo@centralperk.example.
+6. Fill in **Website**, for example centralperk.example.
 7. Select **Save changes**.
 
 ![The General page with the Business profile section: Business name, Address, Phone number, Email, Website and Logo](/help-media/general-settings-01-business-profile.png)

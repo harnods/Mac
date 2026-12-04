@@ -19,11 +19,11 @@ Kedua halaman ini ada di aplikasi **Store**, di bawah **Settings** pada menu kir
 ## Memperbarui profil usaha
 
 1. Di menu kiri, pilih **Settings**, lalu **General**.
-2. Pada **Business profile**, isi **Business name**, misalnya Kopi Senja. Kolom ini wajib diisi dan memuat maksimal 60 karakter.
+2. Pada **Business profile**, isi **Business name**, misalnya Central Perk. Kolom ini wajib diisi dan memuat maksimal 60 karakter.
 3. Isi **Address**. Kolom ini memuat maksimal 250 karakter.
 4. Isi **Phone number**. Gunakan hanya angka, spasi, dan karakter + ( ) -.
-5. Isi **Email**, misalnya halo@kopisenja.example.
-6. Isi **Website**, misalnya kopisenja.example.
+5. Isi **Email**, misalnya halo@centralperk.example.
+6. Isi **Website**, misalnya centralperk.example.
 7. Pilih **Save changes**.
 
 ![Halaman General dengan bagian Business profile: Business name, Address, Phone number, Email, Website, dan Logo](/help-media/general-settings-01-business-profile.png)

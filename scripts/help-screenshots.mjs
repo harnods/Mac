@@ -1,6 +1,6 @@
 // Capture the Help Center's screenshots and GIFs from the local app.
 //
-//   node scripts/seed-demo-tenant.mjs      # the fictional "Kopi Senja" tenant
+//   node scripts/seed-demo-tenant.mjs      # the fictional "Central Perk" tenant
 //   node scripts/help-screenshots.mjs      # every shot
 //   node scripts/help-screenshots.mjs products crew   # only these articles
 //
@@ -39,8 +39,8 @@ if (!/\/\/(localhost|127\.0\.0\.1)[:/]/.test(BASE)) {
   process.exit(1);
 }
 
-const OWNER = { email: "ayu@kopisenja.example", password: "demo-Kopi-2026" };
-const CREW = { email: "rina-crew@kopi-senja.local", password: "demo-Kopi-2026" };
+const OWNER = { email: "ayu@centralperk.example", password: "demo-Perk-2026" };
+const CREW = { email: "rina-crew@central-perk.local", password: "demo-Perk-2026" };
 
 const ROOT = process.cwd();
 const SHOTS_DIR = path.join(ROOT, "src/content/help/shots");

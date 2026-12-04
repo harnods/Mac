@@ -35,7 +35,7 @@ Crew adalah daftar semua orang yang bekerja di kafe Anda. Setiap crew punya prof
 3. Pilih **New crew**.
 4. Di bagian **Employee info**, isi **Name**, **Email**, dan **WhatsApp no**. Ketiganya wajib diisi. Anda juga bisa mengisi **Birthdate**, **NIK**, **Gender**, dan **Address**.
 5. Di bagian **Employment info**, isi **Join date**, **Job position**, **Department**, **Job level**, dan **Employment status**. Kelimanya wajib diisi. Saat Anda memilih job position, departemen mengikuti posisi tersebut.
-6. Di bagian **Crew login**, isi **Login email**, misalnya rina-crew@kopi-senja.local. Kolom ini wajib diisi.
+6. Di bagian **Crew login**, isi **Login email**, misalnya rina-crew@central-perk.local. Kolom ini wajib diisi.
 7. Di bagian **Bank info**, isi **Bank name**, **Bank account number**, dan **Account holder name**.
 8. Di bagian **Compensation**, isi **Basic salary**. Gaji dihitung per bulan. Untuk employment status part-time, Anda juga bisa memilih **Salary basis**: **per day** atau **per month**.
 9. Untuk menambah tunjangan atau potongan, pilih **Add component**, pilih **Component**, lalu isi **Amount** dan **Rate** (**per day**, **per week**, atau **per month**). Untuk rate per day, Anda bisa mencentang **Per attendance** agar hanya dibayar untuk hari saat crew clock in.

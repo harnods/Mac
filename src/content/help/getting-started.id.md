@@ -24,9 +24,9 @@ Superp terdiri dari tiga bagian:
 ## Membuat akun
 
 1. Buka backoffice.superp.app lalu pilih **Create an account** di bawah formulir masuk.
-2. Isi **Business name** (wajib), misalnya "Kopi Senja".
+2. Isi **Business name** (wajib), misalnya "Central Perk".
 3. Isi **Your name** (wajib), misalnya "Ayu Lestari".
-4. Isi **Email** (wajib), misalnya ayu@kopisenja.example. Anda masuk dengan email ini.
+4. Isi **Email** (wajib), misalnya ayu@centralperk.example. Anda masuk dengan email ini.
 5. Isi **Password** (wajib). Gunakan minimal 8 karakter.
 6. Pilih **Create account**.
 

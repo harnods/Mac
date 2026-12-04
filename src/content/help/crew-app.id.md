@@ -19,7 +19,7 @@ Aplikasi crew adalah bagian Superp yang dibuat untuk Anda sebagai crew. Anda mem
 ## Masuk
 
 1. Di ponsel, buka alamat crew yang diberikan admin Anda, misalnya crew.superp.app.
-2. Isi **Email** dengan login email Anda, misalnya rina-crew@kopi-senja.local.
+2. Isi **Email** dengan login email Anda, misalnya rina-crew@central-perk.local.
 3. Isi **Password**. Untuk pertama kali, gunakan kata sandi yang diberikan admin Anda.
 4. Pilih **Sign in**.
 

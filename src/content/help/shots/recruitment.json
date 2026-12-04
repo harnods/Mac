@@ -4,8 +4,12 @@
     "path": "/hr/recruitment",
     "description": "The Recruitment page: the candidate search and the positions table with the Open toggle (on for Barista and Cashier), Job position (Barista, Cashier, Cook, Store Manager), Candidates, New, Screening, Interview, Offer and Hired columns. The 'Apply link (all positions)' line is hidden for the capture because on the local stack it shows another brand's domain.",
     "steps": [
-      { "waitFor": "Apply link (all positions):" },
-      { "hide": "Apply link (all positions):" }
+      {
+        "waitFor": "Apply link (all positions):"
+      },
+      {
+        "hide": "Apply link (all positions):"
+      }
     ],
     "highlight": "Open"
   },
@@ -14,10 +18,18 @@
     "path": "/hr/recruitment",
     "description": "The hiring pipeline of the 'Barista' position, opened from its row on the Recruitment page. The board columns Applied, Screening, Interview, Offer, Hired and Rejected are visible, with three fictional candidate cards showing name, expected salary, experience, height, when they can join and the WhatsApp link.",
     "steps": [
-      { "hide": "Apply link (all positions):" },
-      { "clickSelector": "tr:has-text(\"Barista\") td:nth-child(3)" },
-      { "waitFor": "Screening" },
-      { "wait": 800 }
+      {
+        "hide": "Apply link (all positions):"
+      },
+      {
+        "clickSelector": "tr:has-text(\"Barista\") td:nth-child(3)"
+      },
+      {
+        "waitFor": "Screening"
+      },
+      {
+        "wait": 800
+      }
     ]
   },
   {
@@ -25,26 +37,56 @@
     "path": "/hr/recruitment",
     "description": "The page of the fictional candidate Fajar Nugroho, opened from his card on the Barista pipeline: the 'Candidate info' section and work experience on the left, the résumé panel on the right (the demo candidate has no résumé, so it reads 'No résumé attached.') and the 'Actions' button in the title bar. The Changelog and Comments sections are further down the page, out of view.",
     "steps": [
-      { "hide": "Apply link (all positions):" },
-      { "clickSelector": "tr:has-text(\"Barista\") td:nth-child(3)" },
-      { "waitFor": "Screening" },
-      { "clickSelector": "[aria-label=\"Open Fajar Nugroho\"]" },
-      { "waitFor": "Candidate info" },
-      { "wait": 1200 }
+      {
+        "hide": "Apply link (all positions):"
+      },
+      {
+        "clickSelector": "tr:has-text(\"Barista\") td:nth-child(3)"
+      },
+      {
+        "waitFor": "Screening"
+      },
+      {
+        "clickSelector": "[aria-label=\"Open Fajar Nugroho\"]"
+      },
+      {
+        "waitFor": "Candidate info"
+      },
+      {
+        "wait": 1200
+      }
     ],
     "highlight": "Actions"
   },
   {
     "file": "recruitment-04-move-stage.gif",
-    "path": "/hr/recruitment/b0e498b6-36f2-4e04-97cf-1af373f8de4a",
+    "path": "/hr/recruitment",
     "description": "Short recording that starts on the 'Barista' pipeline (opened by its id so the apply link never appears), opens the candidate Fajar Nugroho from the Screening column, then opens Actions and 'Move to stage' so the stage list shows. It stops there: no stage is chosen and nothing is dragged, because moving a candidate changes data.",
     "steps": [
-      { "waitFor": "Screening" },
-      { "clickSelector": "[aria-label=\"Open Fajar Nugroho\"]" },
-      { "waitFor": "Candidate info" },
-      { "click": "Actions" },
-      { "click": "Move to stage" },
-      { "wait": 1200 }
+      {
+        "hide": "Apply link (all positions):"
+      },
+      {
+        "clickSelector": "tr:has-text(\"Barista\") td:nth-child(3)"
+      },
+      {
+        "waitFor": "Screening"
+      },
+      {
+        "clickSelector": "[aria-label=\"Open Fajar Nugroho\"]"
+      },
+      {
+        "waitFor": "Candidate info"
+      },
+      {
+        "click": "Actions"
+      },
+      {
+        "click": "Move to stage"
+      },
+      {
+        "wait": 1200
+      }
     ]
   }
 ]

@@ -19,7 +19,7 @@ The crew app is the part of Superp made for you as a crew member. You open it in
 ## Sign in
 
 1. On your phone, open the crew address your admin gave you, for example crew.superp.app.
-2. Fill in **Email** with your login email, for example rina-crew@kopi-senja.local.
+2. Fill in **Email** with your login email, for example rina-crew@central-perk.local.
 3. Fill in **Password**. The first time, use the password your admin gave you.
 4. Select **Sign in**.
 
