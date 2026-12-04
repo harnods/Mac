@@ -468,16 +468,16 @@ const ASSETS = [
   { key: "bag", name: "Paper bag", unit: "pcs", pu: "pack", puq: 100, cost: 65000, opening: 250 },
 ];
 const PRODUCTS = [
-  { key: "ksa", name: "Kopi Susu Aren", sku: "COF-001", cat: "Coffee", station: "Bar", price: 28000, qty: [14, 22], desc: "Iced espresso with fresh milk and palm sugar" },
-  { key: "americano", name: "Americano", sku: "COF-002", cat: "Coffee", station: "Bar", price: 24000, qty: [6, 10], desc: "Double espresso over hot or iced water" },
-  { key: "cappuccino", name: "Cappuccino", sku: "COF-003", cat: "Coffee", station: "Bar", price: 30000, qty: [7, 12], desc: "Espresso with steamed milk and foam" },
-  { key: "espresso", name: "Espresso", sku: "COF-004", cat: "Coffee", station: "Bar", price: 18000, qty: [2, 4], desc: "Single origin double shot" },
-  { key: "coldbrew", name: "Cold Brew", sku: "COF-005", cat: "Coffee", station: "Bar", price: 27000, qty: [3, 5], desc: "Steeped for 16 hours, served over ice" },
-  { key: "matchalatte", name: "Matcha Latte", sku: "NCF-001", cat: "Non-coffee", station: "Bar", price: 32000, qty: [5, 9], desc: "Whisked matcha with fresh milk" },
-  { key: "lecitea", name: "Es Teh Leci", sku: "NCF-002", cat: "Non-coffee", station: "Bar", price: 22000, qty: [6, 10], desc: "Iced black tea with lychee" },
-  { key: "tehtawar", name: "Teh Tawar Hangat", sku: "NCF-003", cat: "Non-coffee", station: "Bar", price: 12000, qty: [3, 6], desc: "Hot unsweetened tea" },
-  { key: "croissant", name: "Croissant Butter", sku: "PAS-001", cat: "Pastry", station: "Kitchen", price: 25000, qty: [5, 9], desc: "Baked every morning" },
-  { key: "bananabread", name: "Banana Bread", sku: "PAS-002", cat: "Pastry", station: "Kitchen", price: 23000, qty: [4, 8], desc: "One slice, baked in house" },
+  { key: "ksa", name: "Kopi Susu Aren", sku: "CP001", cat: "Coffee", station: "Bar", price: 28000, qty: [14, 22], desc: "Iced espresso with fresh milk and palm sugar" },
+  { key: "americano", name: "Americano", sku: "CP002", cat: "Coffee", station: "Bar", price: 24000, qty: [6, 10], desc: "Double espresso over hot or iced water" },
+  { key: "cappuccino", name: "Cappuccino", sku: "CP003", cat: "Coffee", station: "Bar", price: 30000, qty: [7, 12], desc: "Espresso with steamed milk and foam" },
+  { key: "espresso", name: "Espresso", sku: "CP004", cat: "Coffee", station: "Bar", price: 18000, qty: [2, 4], desc: "Single origin double shot" },
+  { key: "coldbrew", name: "Cold Brew", sku: "CP005", cat: "Coffee", station: "Bar", price: 27000, qty: [3, 5], desc: "Steeped for 16 hours, served over ice" },
+  { key: "matchalatte", name: "Matcha Latte", sku: "CP006", cat: "Non-coffee", station: "Bar", price: 32000, qty: [5, 9], desc: "Whisked matcha with fresh milk" },
+  { key: "lecitea", name: "Es Teh Leci", sku: "CP007", cat: "Non-coffee", station: "Bar", price: 22000, qty: [6, 10], desc: "Iced black tea with lychee" },
+  { key: "tehtawar", name: "Teh Tawar Hangat", sku: "CP008", cat: "Non-coffee", station: "Bar", price: 12000, qty: [3, 6], desc: "Hot unsweetened tea" },
+  { key: "croissant", name: "Croissant Butter", sku: "CP009", cat: "Pastry", station: "Kitchen", price: 25000, qty: [5, 9], desc: "Baked every morning" },
+  { key: "bananabread", name: "Banana Bread", sku: "CP010", cat: "Pastry", station: "Kitchen", price: 23000, qty: [4, 8], desc: "One slice, baked in house" },
 ];
 
 const itemRows = await ins("items", [
@@ -499,6 +499,19 @@ const byName = Object.fromEntries(itemRows.map((r) => [r.name, r]));
 const I = {};
 for (const d of [...INGREDIENTS, ...ASSETS, ...PRODUCTS]) I[d.key] = byName[d.name].id;
 I.concentrate = byName["Cold brew concentrate"].id;
+
+// Product photos: scripts/demo-assets/products/<key>.jpg (free-licensed, see
+// CREDITS.md there), uploaded to a fixed path per slug so a rerun overwrites
+// them instead of leaving copies behind.
+for (const p of PRODUCTS) {
+  const file = readFileSync(resolve(import.meta.dirname, "demo-assets/products", `${p.key}.jpg`));
+  const path = `demo/${SLUG}/${p.key}.jpg`;
+  const { error: upErr } = await db.storage.from("product-images").upload(path, file, { contentType: "image/jpeg", upsert: true });
+  if (upErr) fail(`upload ${path}`, upErr);
+  const image_url = db.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+  const { error: imgErr } = await db.from("items").update({ image_url }).eq("id", I[p.key]);
+  if (imgErr) fail(`image_url ${p.key}`, imgErr);
+}
 
 // Unit conversions: the purchase unit of each ingredient (the app mirrors it
 // into item_unit_conversions), plus a nested one for milk bought by the karton.
