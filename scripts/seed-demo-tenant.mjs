@@ -1,10 +1,19 @@
 #!/usr/bin/env node
 // Seed the fictional demo tenant "Central Perk" (slug central-perk) used for Help
-// Center screenshots. LOCAL ONLY. Re-runnable: an existing central-perk tenant is
-// deleted and rebuilt. Every write is pinned to the demo tenant; no other
-// tenant is read for content or modified.
+// Center screenshots, on the local Supabase unless told otherwise (below).
+// Re-runnable: an existing tenant with the slug is deleted and rebuilt. Every
+// write is pinned to the demo tenant; no other tenant is read for content or
+// modified.
 //
 // Usage: node scripts/seed-demo-tenant.mjs
+//
+// A hosted demo (e.g. on superp.app) is the same data in a tenant of its own:
+//   SEED_SUPABASE_URL=https://db.example SEED_SERVICE_ROLE_KEY=... \
+//   SEED_SLUG=central-perk-demo SEED_NAME="Central Perk Demo" SEED_PASSWORD=... \
+//   node scripts/seed-demo-tenant.mjs --remote
+// A remote run needs --remote, a slug ending in "-demo" (the only tenant it may
+// delete and rebuild) and a password from the environment (never the one in
+// this file).
 //
 // Dates are relative to today (Asia/Jakarta) so the data always looks recent.
 // Stock is simulated in time order, writing the same rows the app writes
@@ -31,8 +40,8 @@ const env = Object.fromEntries(
     }),
 );
 
-const url = env.NEXT_PUBLIC_SUPABASE_URL;
-const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY;
+const url = process.env.SEED_SUPABASE_URL ?? env.NEXT_PUBLIC_SUPABASE_URL;
+const serviceKey = process.env.SEED_SERVICE_ROLE_KEY ?? env.SUPABASE_SERVICE_ROLE_KEY;
 if (!url || !serviceKey) {
   console.error("Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env.local");
   process.exit(1);
@@ -44,22 +53,54 @@ const host = (() => {
     return "";
   }
 })();
-if (host !== "127.0.0.1" && host !== "localhost") {
-  console.error(`Refusing to run: NEXT_PUBLIC_SUPABASE_URL (${url}) is not a local Supabase.`);
-  process.exit(1);
+const REMOTE = host !== "127.0.0.1" && host !== "localhost";
+const SLUG = process.env.SEED_SLUG ?? "central-perk";
+const NAME = process.env.SEED_NAME ?? "Central Perk";
+const PASSWORD = process.env.SEED_PASSWORD ?? "demo-Perk-2026";
+if (REMOTE) {
+  const problems = [
+    !process.argv.includes("--remote") && "pass --remote to seed a hosted database",
+    !SLUG.endsWith("-demo") && `SEED_SLUG (${SLUG}) must end in "-demo"`,
+    !process.env.SEED_PASSWORD && "set SEED_PASSWORD (the default one is in the repo)",
+  ].filter(Boolean);
+  if (problems.length) {
+    console.error(`Refusing to seed ${host}:\n  ${problems.join("\n  ")}`);
+    process.exit(1);
+  }
+  console.log(`Seeding ${NAME} (${SLUG}) on ${host}.`);
 }
 
 const db = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
 
-const SLUG = "central-perk";
-const NAME = "Central Perk";
-const PASSWORD = "demo-Perk-2026";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 let T = null; // demo tenant id
 
 function fail(what, error) {
   throw new Error(`${what}: ${error?.message ?? error}`);
+}
+
+/**
+ * Columns the target database does not have (a hosted database can be behind
+ * the local one, e.g. the updated_by stamps). Dropped from every write, once
+ * reported, so the rest of the data still goes in.
+ */
+const missingCols = new Map();
+function strip(table, row) {
+  const gone = missingCols.get(table);
+  if (!gone) return row;
+  return Object.fromEntries(Object.entries(row).filter(([k]) => !gone.has(k)));
+}
+/** Run a write; on an unknown column, note it, drop it and try again. */
+async function write(table, rows, run) {
+  for (;;) {
+    const { data, error } = await run(Array.isArray(rows) ? rows.map((r) => strip(table, r)) : strip(table, rows));
+    const col = /Could not find the '(\w+)' column/.exec(error?.message ?? "")?.[1];
+    if (!col || missingCols.get(table)?.has(col)) return { data, error };
+    if (!missingCols.has(table)) missingCols.set(table, new Set());
+    missingCols.get(table).add(col);
+    console.log(`  (${table}.${col} is not in this database; leaving it out)`);
+  }
 }
 
 /** Insert rows for the demo tenant and return them. */
@@ -77,7 +118,7 @@ async function ins(table, rows, select = "*") {
   }
   const out = [];
   for (const run of runs) {
-    const { data, error } = await db.from(table).insert(run.rows).select(select);
+    const { data, error } = await write(table, run.rows, (r) => db.from(table).insert(r).select(select));
     if (error) fail(`insert ${table}`, error);
     out.push(...data);
   }
@@ -92,15 +133,17 @@ async function ins1(table, row, select = "*") {
  */
 async function put(table, rows, key, select = "*") {
   const list = rows.map((r) => ({ ...r, tenant_id: T }));
-  const { data, error } = await db.from(table).upsert(list, { onConflict: `tenant_id,${key}` }).select(select);
+  const { data, error } = await write(table, list, (r) => db.from(table).upsert(r, { onConflict: `tenant_id,${key}` }).select(select));
   if (error) fail(`upsert ${table}`, error);
   return data;
 }
 /** Update rows of the demo tenant matching `match`. */
 async function upd(table, patch, match) {
-  let q = db.from(table).update(patch).eq("tenant_id", T);
-  for (const [k, v] of Object.entries(match)) q = q.eq(k, v);
-  const { error } = await q;
+  const { error } = await write(table, patch, (p) => {
+    let q = db.from(table).update(p).eq("tenant_id", T);
+    for (const [k, v] of Object.entries(match)) q = q.eq(k, v);
+    return q;
+  });
   if (error) fail(`update ${table}`, error);
 }
 
@@ -1225,7 +1268,7 @@ for (const table of TABLES) {
   if (error) fail(`count ${table}`, error);
   console.log(`  ${table.padEnd(32)} ${count}`);
 }
-console.log(`\nLogins (password for all three: ${PASSWORD})`);
+console.log(`\nLogins (password for all three: ${REMOTE ? "SEED_PASSWORD" : PASSWORD})`);
 console.log("  ayu@centralperk.example        owner, Super admin");
 console.log("  bima@centralperk.example       Manager");
 console.log("  rina-crew@central-perk.local   crew app (Rina Kartika)");
