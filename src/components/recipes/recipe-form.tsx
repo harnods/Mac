@@ -16,7 +16,6 @@ import {
   FormSection,
   Icon,
   Input,
-  PopoverListItem,
   Select,
   Table,
   TableBody,
@@ -32,7 +31,7 @@ import {
 } from "@/pixel";
 import { CircleMinus, GripVertical, Plus } from "@/pixel/icons";
 import { cleanDecimal } from "@/components/shared/decimal";
-import { compatibleUnits, convertToPieces, formatNum, parseDecimal } from "@/lib/units";
+import { compatibleUnits, convert, convertByPieceWeight, formatNum, parseDecimal } from "@/lib/units";
 import { UNITS } from "@/lib/units";
 import { createRecipe, updateRecipe } from "@/app/actions/recipes";
 import { createItem } from "@/app/actions/inventory";
@@ -160,7 +159,10 @@ export function RecipeForm({
     (recipe as (Recipe & { variant_id?: string | null }) | undefined)?.variant_id ?? initialVariantId ?? null,
   );
   const [yieldQty, setYieldQty] = useState(String(recipe?.yield_qty ?? template?.yield_qty ?? 1));
-  const [yieldUnit, setYieldUnit] = useState<string>(recipe?.unit ?? "pcs");
+  // A new recipe yields in the item's own unit (a prep item stocked in ml yields in ml).
+  const [yieldUnit, setYieldUnit] = useState<string>(
+    recipe?.unit ?? products.find((p) => p.id === (recipe?.product_id ?? initialProductId))?.unit ?? "pcs",
+  );
   const [units] = useState(initialUnits);
   const [productOpen, setProductOpen] = useState(false);
   const [productSearch, setProductSearch] = useState("");
@@ -309,7 +311,7 @@ export function RecipeForm({
     if (rows.length === 0) nextErrors.items = "Select at least one ingredient.";
     else if (rows.some((r) => !(parseDecimal(r.quantity) > 0) || !r.unit)) nextErrors.items = "Fill in the quantity of every ingredient.";
     const weightNum = pieceWeightOn ? parseDecimal(weightPerPcs) : NaN;
-    if (pieceWeightOn && !(weightNum > 0)) nextErrors.weight = "You must fill in the weight of 1 pcs";
+    if (pieceWeightOn && !(weightNum > 0)) nextErrors.weight = `You must fill in the weight of 1 ${countUnit}`;
     setErrors(nextErrors);
     if (nextErrors.output || nextErrors.yield || nextErrors.items || nextErrors.weight) return;
 
@@ -346,7 +348,16 @@ export function RecipeForm({
     });
   }
 
-  const pcs = convertToPieces(parseDecimal(yieldQty), yieldUnit, parseDecimal(weightPerPcs), weightUnit);
+  // Piece weight: the counted side is the yield unit, unless the yield is weighed
+  // (then it is the item's stock unit): "Weight of 1 pcs".
+  const effectiveYieldUnit = recipeType === "wip" ? yieldUnit : (selectedOutputItem?.unit ?? "pcs");
+  const isWeighed = (u: string) => u === weightUnit || convert(1, u as UnitCode, weightUnit as UnitCode) != null;
+  const countUnit = isWeighed(effectiveYieldUnit) ? (selectedOutputItem?.unit ?? "pcs") : effectiveYieldUnit;
+  const stockUnit = selectedOutputItem?.unit ?? countUnit;
+  const yieldInStock =
+    effectiveYieldUnit === stockUnit
+      ? null
+      : convertByPieceWeight(parseDecimal(yieldQty), effectiveYieldUnit as UnitCode, stockUnit as UnitCode, parseDecimal(weightPerPcs), weightUnit as UnitCode);
 
   return (
     <FormLayout onSubmit={submit}>
@@ -379,15 +390,6 @@ export function RecipeForm({
               ...filteredOutputItems.filter((p) => p.type === "product").map((p) => ({ value: p.id, label: p.name, group: "Product" })),
               ...filteredOutputItems.filter((p) => p.type !== "product").map((p) => ({ value: p.id, label: p.name, group: "Prep item" })),
             ]}
-            leading={
-              productId ? (
-                <PopoverListItem
-                  onClick={() => { setProductId(null); setVariantId(null); setYieldQty("1"); setProductSearch(""); setProductOpen(false); }}
-                >
-                  None
-                </PopoverListItem>
-              ) : undefined
-            }
             onPick={(id) => {
               const p = filteredOutputItems.find((x) => x.id === id);
               setProductId(id);
@@ -506,12 +508,12 @@ export function RecipeForm({
         {productId && pieceWeightOn && (
           <FormRow>
             <FormControl
-              label="Weight of 1 pcs"
+              label={`Weight of 1 ${countUnit}`}
               htmlFor="recipe-weight"
               isRequired
               isInvalid={!!errors.weight}
               errorMessage={errors.weight}
-              helpText={!errors.weight && pcs != null && isFinite(pcs) ? `Yield = ${formatNum(pcs)} pcs` : undefined}
+              helpText={!errors.weight && yieldInStock != null && isFinite(yieldInStock) ? `Yield = ${formatNum(yieldInStock)} ${stockUnit} in stock` : undefined}
             >
               <Input
                 id="recipe-weight"
