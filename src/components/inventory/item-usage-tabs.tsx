@@ -68,7 +68,7 @@ export type UsedInRecipeRow = {
   product: { id: string; name: string; type: string; unit: UnitCode } | null;
 };
 
-type Tab = "prep" | "stock" | "recipes" | "conversions" | "suppliers" | "changelog";
+type Tab = "prep" | "recipe" | "stock" | "recipes" | "conversions" | "suppliers" | "changelog";
 
 /**
  * The related records of an item (details-page-format.md § C.4): Pixel Tabs,
@@ -90,6 +90,7 @@ export function ItemUsageTabs({
   showReserved = true,
   units = [],
   prepOrdersSlot,
+  ownRecipeSlot,
   suppliersSlot,
   changelogSlot,
 }: {
@@ -98,6 +99,8 @@ export function ItemUsageTabs({
   usedInRecipes?: UsedInRecipeRow[];
   /** When provided, adds a leading "Prep orders" tab (prep items only). */
   prepOrdersSlot?: ReactNode;
+  /** When provided, adds a "Recipe" tab: the recipe that makes this item (prep items), as on a product. */
+  ownRecipeSlot?: ReactNode;
   /** When provided, adds a trailing "Suppliers" tab (ingredients only). */
   suppliersSlot?: ReactNode;
   /** When provided, adds a last "Changelog" tab. */
@@ -117,6 +120,7 @@ export function ItemUsageTabs({
   const hasConversionTab = unitConversions !== undefined && itemId !== undefined;
   const hasPrepTab = prepOrdersSlot !== undefined;
   const hasSuppliersTab = suppliersSlot !== undefined;
+  const hasOwnRecipeTab = ownRecipeSlot !== undefined;
   const hasChangelogTab = changelogSlot !== undefined;
   const [tab, setTab] = useState<Tab>(hasPrepTab ? "prep" : "stock");
 
@@ -133,7 +137,7 @@ export function ItemUsageTabs({
     showReserved,
   };
 
-  if (!hasRecipeTab && !hasConversionTab && !hasPrepTab && !hasSuppliersTab && !hasChangelogTab) {
+  if (!hasRecipeTab && !hasConversionTab && !hasPrepTab && !hasSuppliersTab && !hasChangelogTab && !hasOwnRecipeTab) {
     return (
       <DetailSection title="Stock movements">
         <StockMovementsTable {...movementsProps} />
@@ -143,6 +147,7 @@ export function ItemUsageTabs({
 
   const items: TabItem[] = [
     ...(hasPrepTab ? [{ value: "prep", label: "Prep orders" }] : []),
+    ...(hasOwnRecipeTab ? [{ value: "recipe", label: "Recipe" }] : []),
     { value: "stock", label: "Stock movements" },
     ...(hasRecipeTab ? [{ value: "recipes", label: "Used in recipes" }] : []),
     ...(hasConversionTab ? [{ value: "conversions", label: "Unit conversions" }] : []),
@@ -157,6 +162,8 @@ export function ItemUsageTabs({
 
       {tab === "changelog" && hasChangelogTab ? (
         <>{changelogSlot}</>
+      ) : tab === "recipe" && hasOwnRecipeTab ? (
+        <>{ownRecipeSlot}</>
       ) : tab === "prep" && hasPrepTab ? (
         <>{prepOrdersSlot}</>
       ) : tab === "suppliers" && hasSuppliersTab ? (

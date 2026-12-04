@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { modulePerms, canAccessRecipeStation } from "@/lib/permissions";
+import { can, P, modulePerms, canAccessRecipeStation } from "@/lib/permissions";
+import { LinkedRecipeIngredientsTable } from "@/components/inventory/linked-recipe-ingredients-table";
 import { ItemDetailActions } from "@/components/inventory/item-detail-actions";
 import { PrepItemSaleSection } from "@/components/inventory/prep-item-sale-section";
 import { RecipeDrawerTrigger } from "@/components/recipes/recipe-drawer";
@@ -56,7 +57,7 @@ export default async function PrepItemDetailPage({
         .order("planned_date", { ascending: false }),
       supabase
         .from("recipes")
-        .select("id, name, station")
+        .select("id, name, station, recipe_items(id, quantity, unit, item:items!item_id(id, name, deleted_at))")
         .eq("product_id", id)
         .maybeSingle(),
       supabase.from("categories").select("id, name").eq("type", "product").order("name"),
@@ -84,7 +85,8 @@ export default async function PrepItemDetailPage({
     updated_at: string; updater: Updater | null;
   };
   const orders = (ordersData ?? []) as PrepOrder[];
-  const recipe = recipeData as { id: string; name: string } | null;
+  type RecipeIngredient = { id: string; quantity: number; unit: string; item: { id: string; name: string; deleted_at: string | null } | null };
+  const recipe = recipeData as unknown as { id: string; name: string; recipe_items: RecipeIngredient[] } | null;
   const productCategories = (catData ?? []) as { id: string; name: string }[];
   const unitList = (unitData ?? []).map((u: { code: string }) => u.code);
   const ledger = (ledgerData ?? []) as LedgerRow[];
@@ -176,6 +178,27 @@ export default async function PrepItemDetailPage({
           onHand={Number(item.on_hand)}
           showReserved
           prepOrdersSlot={<PrepOrderHistoryTable orders={orders} itemUnit={item.unit} />}
+          // The recipe that makes this prep item, as on a product's detail.
+          ownRecipeSlot={
+            recipe ? (
+              recipe.recipe_items.length === 0 ? (
+                <Text size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
+                  No ingredients in the recipe yet.
+                </Text>
+              ) : (
+                <LinkedRecipeIngredientsTable ingredients={recipe.recipe_items} />
+              )
+            ) : (
+              <Text size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
+                No recipe yet.{" "}
+                {can(profile, P.RECIPES_CREATE) && (
+                  <Button variant="textLink" href={`/recipes/new?productId=${item.id}&type=wip`}>
+                    Create recipe
+                  </Button>
+                )}
+              </Text>
+            )
+          }
           changelogSlot={<ItemChangelog logs={changelog.logs} names={changelog.names} />}
         />
       </DetailBody>
