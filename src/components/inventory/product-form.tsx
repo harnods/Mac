@@ -41,8 +41,6 @@ import type { SetProductEntry, ProductFormData } from "@/app/actions/inventory";
 
 const NAME_MAX = 120;
 const DESCRIPTION_MAX = 2000;
-/** Under a toggle, fields start at its label: the 30px switch + its 12px gap. */
-const TOGGLE_INDENT = "calc(30px + var(--mp-spacing-3))";
 
 type AddonRow = { id: string | null; price: string };
 
@@ -172,8 +170,9 @@ export function ProductForm({
         product_kind: productKind,
         unit: productKind === "set" ? "set" : unit,
         status: targetStatus,
-        is_sellable: isSellable,
-        sell_price: sellPrice.trim() ? parseDecimal(sellPrice) : null,
+        // An add-on is not sold on its own: its price is set per product below.
+        is_sellable: isAddon ? false : isSellable,
+        sell_price: !isAddon && sellPrice.trim() ? parseDecimal(sellPrice) : null,
         is_addon: isAddon,
         station,
         image_url: imageUrl,
@@ -225,15 +224,25 @@ export function ProductForm({
       <FormSection>
         <FormControl label="Type">
           <div style={{ display: "flex", gap: "var(--mp-spacing-6)" }}>
-            {(["ala_carte", "set"] as const).map((k) => (
+            {/* One choice (owner): an add-on is an à la carte item sold only on other products. */}
+            {([
+              ["ala_carte", "Ala carte"],
+              ["set", "Set"],
+              ["addon", "Add-on"],
+            ] as const).map(([k, label]) => (
               <Radio
                 key={k}
                 name="product_kind"
                 value={k}
-                label={k === "ala_carte" ? "Ala carte" : "Set"}
-                checked={productKind === k}
-                onChange={() => handleKindChange(k)}
-                disabled={isEdit && unitLocked}
+                label={label}
+                checked={(isAddon ? "addon" : productKind) === k}
+                onChange={() => {
+                  setIsAddon(k === "addon");
+                  setErrors((x) => ({ ...x, addon: undefined }));
+                  handleKindChange(k === "set" ? "set" : "ala_carte");
+                }}
+                // A product with stock history keeps its unit, so it cannot become or stop being a set.
+                disabled={isEdit && unitLocked && (k === "set" || productKind === "set")}
               />
             ))}
           </div>
@@ -318,41 +327,36 @@ export function ProductForm({
             <StationCombobox id="station" stations={stations} value={station} onChange={(v) => v && setStation(v)} />
           </FormControl>
         </FormRow>
-        <Toggle
-          id="sellable"
-          label="Show on the order menu"
-          description="Customers can order this product."
-          checked={isSellable}
-          onChange={(e) => setIsSellable(e.target.checked)}
-        />
-        {/* The price is the product's own, on the menu or not (sales entries use it too). */}
-        <FormRow>
-          <FormControl label="Selling price" htmlFor="sell-price">
-            <Input
-              id="sell-price"
-              inputMode="decimal"
-              autoComplete="off"
-              prefix="Rp"
-              isFullWidth
-              value={sellPrice}
-              onChange={(e) => setSellPrice(cleanDecimal(e.target.value))}
-            />
-          </FormControl>
-        </FormRow>
+        {/* An add-on has no own price or menu entry: it is priced per product below. */}
+        {!isAddon && (
+          <>
+          <Toggle
+            id="sellable"
+            label="Show on the order menu"
+            description="Customers can order this product."
+            checked={isSellable}
+            onChange={(e) => setIsSellable(e.target.checked)}
+          />
+          {/* The price is the product's own, on the menu or not (sales entries use it too). */}
+          <FormRow>
+            <FormControl label="Selling price" htmlFor="sell-price">
+              <Input
+                id="sell-price"
+                inputMode="decimal"
+                autoComplete="off"
+                prefix="Rp"
+                isFullWidth
+                value={sellPrice}
+                onChange={(e) => setSellPrice(cleanDecimal(e.target.value))}
+              />
+            </FormControl>
+          </FormRow>
+          </>
+        )}
 
-        <Toggle
-          id="addon"
-          label="Add-on"
-          checked={isAddon}
-          onChange={(e) => {
-            setIsAddon(e.target.checked);
-            setErrors((x) => ({ ...x, addon: undefined }));
-          }}
-        />
         {isAddon && (
-          // Indented to the toggle's label. Each row: the product (half the
-          // remaining width) and the extra it costs on that product.
-          <div style={{ paddingLeft: TOGGLE_INDENT, display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+          // Each row: the product (half the width) and the extra it costs on it.
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
             <FormControl label="Add-on price">
               <div style={{ display: "flex", gap: "var(--mp-spacing-6)" }}>
                 <Radio

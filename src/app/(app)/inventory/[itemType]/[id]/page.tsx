@@ -308,9 +308,10 @@ export default async function ItemDetailPage({
         purchaseUnit={item.purchase_unit}
         purchaseUnitQty={item.purchase_unit_qty}
         conversions={unitConversions}
-        showSellPrice={config.showSellable}
+        // An add-on is priced per product (Add-on for), not on its own.
+        showSellPrice={config.showSellable && !(item as { is_addon?: boolean | null }).is_addon}
         sellPrice={item.sell_price}
-        onMenu={config.showSellable ? !!(item as { is_sellable?: boolean | null }).is_sellable : null}
+        onMenu={config.showSellable && !(item as { is_addon?: boolean | null }).is_addon ? !!(item as { is_sellable?: boolean | null }).is_sellable : null}
         station={config.dbType === "product" ? (logNames[item.station ?? "bar"] ?? item.station ?? "Bar") : null}
         updatedAt={item.updated_at}
         updaterLabel={item.updater ? updaterName(item.updater) : null}
