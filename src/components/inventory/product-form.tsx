@@ -36,6 +36,17 @@ import { StationCombobox } from "./station-combobox";
 import { DEFAULT_STATION, type Station } from "@/lib/stations";
 import { parseDecimal } from "@/lib/units";
 import { createProductItem, updateProductItem } from "@/app/actions/inventory";
+import {
+  ProductVariantsEditor,
+  optionDrafts,
+  toOptions,
+  validateOptions,
+  variantDrafts,
+  type OptionDraft,
+  type VariantDraft,
+  type VariantErrors,
+} from "./product-variants-editor";
+import { computedPrice, type ProductOption, type ProductVariant } from "@/lib/product-variants";
 import type { Item } from "@/lib/supabase/types";
 import type { SetProductEntry, ProductFormData } from "@/app/actions/inventory";
 
@@ -56,6 +67,9 @@ type Props = {
   setProducts?: SetProductEntry[];
   /** For an add-on: the products it goes on, and its +price on each. */
   addonProducts?: { id: string; price: number }[];
+  /** Variants: the product's options and saved combinations. */
+  options?: ProductOption[];
+  variants?: ProductVariant[];
   stations: Station[];
   unitLocked?: boolean;
   onSuccess?: () => void;
@@ -70,6 +84,8 @@ export function ProductForm({
   item,
   setProducts: initialSetProducts = [],
   addonProducts: initialAddonProducts = [],
+  options: initialOptions = [],
+  variants: initialVariants = [],
   stations,
   unitLocked = false,
   onSuccess,
@@ -122,6 +138,12 @@ export function ProductForm({
   const [uploadingImage, setUploadingImage] = useState(false);
   const [newItemFolder] = useState(() => item?.id ?? crypto.randomUUID());
 
+  const [options, setOptions] = useState<OptionDraft[]>(() => optionDrafts(initialOptions));
+  const [variants, setVariants] = useState<VariantDraft[]>(() => variantDrafts(initialVariants));
+  const [variantErrors, setVariantErrors] = useState<VariantErrors>({});
+  // Variants are for an à la carte product only (not a set, not an add-on).
+  const showVariants = productKind === "ala_carte" && !isAddon;
+
   const [errors, setErrors] = useState<{ name?: string; setProducts?: string; addon?: string }>({});
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -158,13 +180,29 @@ export function ProductForm({
         next.addon = "You must select at least one product";
       }
       setErrors(next);
-      if (next.name || next.setProducts || next.addon) return;
+      const vErrors = showVariants ? validateOptions(options) : {};
+      setVariantErrors(vErrors);
+      if (next.name || next.setProducts || next.addon || Object.keys(vErrors).length) return;
     }
     setServerError(null);
     setSubmitting(targetStatus);
 
     start(async () => {
+      // A typed price equal to the computed one is no price of its own.
+      const base = sellPrice.trim() ? parseDecimal(sellPrice) : 0;
+      const shared = toOptions(options).filter((o) => o.name && o.values.length);
       const payload = {
+        options: showVariants ? shared : [],
+        variants: showVariants
+          ? variants.map((v) => {
+              const own = v.price != null && v.price.trim() ? parseDecimal(v.price) : null;
+              return {
+                value_ids: v.value_ids,
+                price: own != null && own !== computedPrice(base, shared, v.value_ids) ? own : null,
+                is_active: v.is_active,
+              };
+            })
+          : [],
         name: name.trim(),
         category_id: categoryId,
         product_kind: productKind,
@@ -464,6 +502,22 @@ export function ProductForm({
               </Button>
             </div>
           </div>
+        )}
+
+        {showVariants && (
+          <FormControl label="Variants">
+            <ProductVariantsEditor
+              options={options}
+              variants={variants}
+              basePrice={sellPrice.trim() ? parseDecimal(sellPrice) : 0}
+              errors={variantErrors}
+              onChange={(o, v) => {
+                setOptions(o);
+                setVariants(v);
+                setVariantErrors({});
+              }}
+            />
+          </FormControl>
         )}
 
         {productKind === "set" && (

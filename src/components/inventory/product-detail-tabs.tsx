@@ -27,7 +27,9 @@ export type ItemLogRow = {
   createdAt: string;
 };
 
-type Tab = "sales" | "recipe" | "set" | "changelog";
+type Tab = "sales" | "variants" | "recipe" | "set" | "changelog";
+
+export type VariantRow = { id: string; name: string; price: number; ownPrice: boolean; isActive: boolean };
 
 /**
  * Below a product's info: its Sales (from the sales entries) and its Recipe,
@@ -35,6 +37,7 @@ type Tab = "sales" | "recipe" | "set" | "changelog";
  */
 export function ProductDetailTabs({
   sales,
+  variants,
   recipeSlot,
   setSlot,
   logs,
@@ -42,6 +45,8 @@ export function ProductDetailTabs({
   today,
 }: {
   sales: ProductSaleRow[];
+  /** Only when the product has options. */
+  variants?: VariantRow[];
   recipeSlot: ReactNode;
   /** Only for a set product. */
   setSlot?: ReactNode;
@@ -53,6 +58,7 @@ export function ProductDetailTabs({
   const [tab, setTab] = useState<Tab>("sales");
   const items = [
     { value: "sales", label: "Sales" },
+    ...(variants?.length ? [{ value: "variants", label: "Variants" }] : []),
     { value: "recipe", label: "Recipe" },
     ...(setSlot ? [{ value: "set", label: "Included products" }] : []),
     { value: "changelog", label: "Changelog" },
@@ -64,6 +70,8 @@ export function ProductDetailTabs({
       <Tabs items={items} value={tab} onChange={(v) => setTab(v as Tab)} />
       {tab === "sales" ? (
         <ProductSales rows={sales} today={today} />
+      ) : tab === "variants" ? (
+        <ProductVariants rows={variants ?? []} />
       ) : tab === "recipe" ? (
         recipeSlot
       ) : tab === "set" ? (
@@ -71,6 +79,39 @@ export function ProductDetailTabs({
       ) : (
         <ItemChangelog logs={logs} names={names} />
       )}
+    </div>
+  );
+}
+
+/** Each combination of the product's options: its price and whether it is sold. */
+function ProductVariants({ rows }: { rows: VariantRow[] }) {
+  const { pageRows, pagination } = useLocalPagedRows(rows);
+  const secondary = { color: "var(--mp-colors-text-secondary)" };
+  return (
+    <div>
+      <Table packed>
+        <TableHead>
+          <TableRow>
+            <TableHeaderCell>Variant</TableHeaderCell>
+            <TableHeaderCell align="right">Price</TableHeaderCell>
+            <TableHeaderCell>Sold</TableHeaderCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {pageRows.map((v) => (
+            <TableRow key={v.id}>
+              <TableCell className="pxl-datatable__td--nowrap">{v.name}</TableCell>
+              <TableCell align="right" className="pxl-datatable__td--nowrap">
+                {formatRp(v.price)}
+              </TableCell>
+              <TableCell className="pxl-datatable__td--nowrap">
+                {v.isActive ? "Yes" : <span style={secondary}>No</span>}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      {pagination}
     </div>
   );
 }
