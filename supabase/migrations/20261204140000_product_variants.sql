@@ -1,5 +1,5 @@
 -- Product variants (owner, 2026-12-04): a product can have up to three
--- attributes (Temperature: Hot / Iced, Size: Small / Large), and every
+-- attributes (Serving: Hot / Iced, Size: Small / Large), and every
 -- combination of their options is a variant (Hot Small, Hot Large, Iced
 -- Small, Iced Large), so one product is sold in many ways without separate
 -- SKUs. All of it is optional per product:

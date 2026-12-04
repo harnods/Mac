@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { combinations, syncVariants, variantKey, variantName, variantPrice, variantValues, type ProductOption } from "./product-variants";
 
 const options: ProductOption[] = [
-  { id: "t", name: "Temperature", values: [{ id: "hot", name: "Hot" }, { id: "iced", name: "Iced" }] },
+  { id: "t", name: "Serving", values: [{ id: "hot", name: "Hot" }, { id: "iced", name: "Iced" }] },
   { id: "s", name: "Size", values: [{ id: "sm", name: "Small" }, { id: "lg", name: "Large" }] },
 ];
 
@@ -16,7 +16,7 @@ describe("product variants", () => {
 
   it("has no variants without attributes or options", () => {
     expect(combinations([])).toEqual([]);
-    expect(combinations([{ id: "t", name: "Temperature", values: [] }])).toEqual([]);
+    expect(combinations([{ id: "t", name: "Serving", values: [] }])).toEqual([]);
   });
 
   it("skips an attribute that has no options yet", () => {

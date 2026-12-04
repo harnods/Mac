@@ -1,6 +1,6 @@
 /**
  * Product variants (owner, 2026-12-04). A product has up to three attributes
- * (Temperature: Hot / Iced, Size: Small / Large); every combination of their
+ * (Serving: Hot / Iced, Size: Small / Large); every combination of their
  * options is a variant (Hot Small, Hot Large, Iced Small, Iced Large). Price:
  * one price for every variant (the product's selling price), or a price per
  * variant. A variant can be switched off. All optional: a product without
@@ -15,7 +15,7 @@ export const MAX_VALUES = 10;
 
 /** One option of an attribute (Hot). */
 export type OptionValue = { id: string; name: string };
-/** An attribute (Temperature) and its options. */
+/** An attribute (Serving) and its options. */
 export type ProductOption = { id: string; name: string; values: OptionValue[] };
 export type ProductVariant = {
   id?: string;

@@ -30,7 +30,7 @@ export type ItemLogRow = {
 type Tab = "sales" | "variants" | "recipe" | "set" | "changelog";
 
 export type VariantTable = {
-  /** Column headers: the attribute names (Temperature, Size). */
+  /** Column headers: the attribute names (Serving, Size). */
   attributes: string[];
   rows: { id: string; values: string[]; price: number; isActive: boolean }[];
 };

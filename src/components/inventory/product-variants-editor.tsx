@@ -70,7 +70,7 @@ export function validateVariants(options: OptionDraft[], variants: VariantDraft[
 
 /**
  * Variants in the product form (owner, 2026-12-04): up to three attributes
- * (Temperature, Size), each with its options as tags, then every combination
+ * (Serving, Size), each with its options as tags, then every combination
  * in a table, one column per attribute, with its price (when priced per
  * variant) and whether it is sold.
  */
