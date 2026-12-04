@@ -462,7 +462,7 @@ export type OvertimeRequest = {
 };
 
 export type OvertimeRequestWithCrew = OvertimeRequest & {
-  employees: Pick<Employee, 'id' | 'name'> | null;
+  employees: Pick<Employee, 'id' | 'name' | 'photo_url'> | null;
 };
 
 export type ToleranceDirection = 'before' | 'after';
@@ -515,8 +515,97 @@ export type Attendance = {
 
 export type AttendanceWithRelations = Attendance & {
   // job_positions: only where the query asks for it (the attendance list).
-  employees: (Pick<Employee, 'id' | 'name'> & { job_positions?: { name: string } | null }) | null;
+  employees: (Pick<Employee, 'id' | 'name'> & { photo_url?: string | null; job_positions?: { name: string } | null }) | null;
   shifts: Pick<Shift, 'id' | 'name' | 'start_time' | 'end_time'> | null;
   creator: Updater | null;
   updater: Updater | null;
+};
+
+export type TimeOffAllowanceType = 'yearly' | 'unlimited';
+
+/** A policy's rules from one effective date on. */
+export type TimeOffPolicyVersion = {
+  id: string;
+  effective_date: string;
+  is_paid: boolean;
+  allowance_type: TimeOffAllowanceType;
+  /** Days per calendar year; null when unlimited. */
+  days: number | null;
+  min_service_months: number;
+  prorate_first_year: boolean;
+  /** Unused days moved into the next year, at most this many. 0: none. */
+  carry_over_days: number;
+  /** Carried days lapse at the end of this month of the new year. Null: never. */
+  carry_over_expiry_months: number | null;
+  /** Crew can ask for it in the crew app. */
+  show_in_crew_app: boolean;
+  max_days_per_request: number | null;
+  min_notice_days: number;
+  /** Charge rostered days off inside the range too. */
+  count_days_off: boolean;
+  /** Crew may ask for half a day. */
+  allow_half_day: boolean;
+};
+
+/**
+ * A kind of leave the business gives (Annual leave, Sick leave, ...), with the
+ * rules of one of its versions laid flat on it: the one in effect on the date
+ * it was read for (today, unless the reader asked for another date).
+ */
+export type TimeOffPolicy = Omit<TimeOffPolicyVersion, 'id'> & {
+  id: string;
+  name: string;
+  /** Short label: ANL, SCK. */
+  code: string;
+  /** Crew who join later are assigned to it automatically. */
+  default_for_new_crew: boolean;
+  /** The crew assigned to it: only they can take it. */
+  employee_ids: string[];
+  /** Every version, oldest first. */
+  versions: TimeOffPolicyVersion[];
+  /** When the policy first takes effect (its oldest version). */
+  first_effective_date: string;
+  is_default: boolean;
+  active: boolean;
+  updated_by: string | null;
+  updated_at: string;
+};
+
+export type TimeOffStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+
+export type TimeOffRequest = {
+  id: string;
+  employee_id: string;
+  policy_id: string;
+  start_date: string;
+  end_date: string;
+  /** Days charged: the range, minus rostered days off unless the policy counts them. */
+  days: number;
+  /** Half of one day (start and end are the same date). */
+  half_day: boolean;
+  reason: string | null;
+  status: TimeOffStatus;
+  review_note: string | null;
+  requested_by: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type TimeOffRequestWithRelations = TimeOffRequest & {
+  employees: Pick<Employee, 'id' | 'name' | 'photo_url'> | null;
+  policy: Pick<TimeOffPolicy, 'id' | 'name' | 'code'> | null;
+};
+
+/** A manual change to one crew's balance on one policy. */
+export type TimeOffAdjustment = {
+  id: string;
+  employee_id: string;
+  policy_id: string;
+  adjustment_date: string;
+  /** Positive adds to the balance, negative takes off. */
+  days: number;
+  note: string;
+  created_at: string;
 };

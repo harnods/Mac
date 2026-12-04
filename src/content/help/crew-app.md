@@ -90,6 +90,7 @@ Each day shows your shift, clock in and clock out times, hours worked, breaks, a
 1. Select the **Schedule** tab.
 2. **My schedule** lists your shift for today and the next 20 days. Today is marked **Today**.
 3. Select **All schedule**, then pick a month and a day. You see every crew member scheduled to work that day with their shift.
+4. Select **Time off** to see your balance, ask for time off and follow your requests. See [Time off](/help-center/time-off).
 
 ![The Schedule tab on All schedule, listing the crew working on the selected day](/help-media/crew-app-04-all-schedule.png)
 

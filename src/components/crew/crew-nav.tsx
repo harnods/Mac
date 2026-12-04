@@ -5,9 +5,10 @@ import { usePathname } from "next/navigation";
 import { Icon, Text } from "@/pixel";
 import { CalendarClock, CalendarDays, Clock, Wallet, User } from "@/pixel/icons";
 
+// Time off sits under Schedule (its third tab): six tabs don't fit a phone.
 const TABS = [
   { href: "/me", label: "Attendance", icon: CalendarClock, match: (p: string) => p === "/me" || p.startsWith("/me/attendance") },
-  { href: "/me/schedule", label: "Schedule", icon: CalendarDays, match: (p: string) => p.startsWith("/me/schedule") },
+  { href: "/me/schedule", label: "Schedule", icon: CalendarDays, match: (p: string) => p.startsWith("/me/schedule") || p.startsWith("/me/time-off") },
   { href: "/me/overtime", label: "Overtime", icon: Clock, match: (p: string) => p.startsWith("/me/overtime") },
   { href: "/me/payslip", label: "Payslip", icon: Wallet, match: (p: string) => p.startsWith("/me/payslip") },
   { href: "/me/profile", label: "Profile", icon: User, match: (p: string) => p.startsWith("/me/profile") },
@@ -24,7 +25,7 @@ export function CrewNav() {
         bottom: 0,
         zIndex: 10,
         display: "grid",
-        gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
+        gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))`,
         paddingBottom: "var(--mp-spacing-10)",
         background: "var(--mp-colors-background-surface)",
         borderTop: "var(--mp-border-widths-sm) solid var(--mp-colors-border-default)",

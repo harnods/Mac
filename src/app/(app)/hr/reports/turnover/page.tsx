@@ -20,7 +20,7 @@ import { ReportYearFilter } from "@/components/employees/report-year-filter";
 import { TurnoverTrendChart } from "@/components/employees/turnover-trend-chart";
 import { turnoverForYear, leaversInYear, formatPercent, type TurnoverEmployee } from "@/lib/turnover";
 import { formatDate, durationSince } from "@/lib/format";
-import { CrewName } from "@/components/shared/crew-name";
+import { CrewAvatarName } from "@/components/shared/crew-name";
 
 export const dynamic = "force-dynamic";
 
@@ -52,19 +52,20 @@ export default async function TurnoverReportPage({
   const supabase = await createClient();
   const empQuery = supabase
     .from("employees")
-    .select("id,name,join_date,termination_date,last_day,active,departments(name)")
+    .select("id,name,photo_url,join_date,termination_date,last_day,active,departments(name)")
     .is("deleted_at", null);
   const { data } = await empQuery;
 
   const emps: TurnoverEmployee[] = (data ?? []).map((e) => {
     const r = e as unknown as {
-      id: string; name: string; join_date: string | null;
+      id: string; name: string; photo_url: string | null; join_date: string | null;
       termination_date: string | null; last_day: string | null; active: boolean;
       departments: { name: string } | null;
     };
     return {
       id: r.id,
       name: r.name,
+      photo_url: r.photo_url,
       department: r.departments?.name ?? null,
       join_date: r.join_date,
       leave_date: r.last_day ?? r.termination_date ?? null,
@@ -178,7 +179,7 @@ export default async function TurnoverReportPage({
               rows={leavers.map((e) => (
                   <TableRow key={e.id}>
                     <TableCell className="pxl-datatable__td--nowrap">
-                      <CrewName id={e.id} name={e.name} />
+                      <CrewAvatarName id={e.id} name={e.name} photoUrl={e.photo_url} />
                     </TableCell>
                     <TableCell>{e.department ?? "—"}</TableCell>
                     <TableCell className="pxl-datatable__td--nowrap">

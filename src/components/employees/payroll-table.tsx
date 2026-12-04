@@ -24,7 +24,7 @@ import { ChevronDown, ChevronRight, Trash2 } from "@/pixel/icons";
 import { cleanDecimal } from "@/components/shared/decimal";
 import { formatRp } from "@/lib/format";
 import { addPayrollAdjustment, deletePayrollAdjustment } from "@/app/actions/payroll-run";
-import { CrewName } from "@/components/shared/crew-name";
+import { CrewAvatarName } from "@/components/shared/crew-name";
 
 type Line = { kind: "earning" | "deduction"; label: string; detail: string | null; amount: number };
 type RateUnit = "day" | "week" | "month";
@@ -43,6 +43,7 @@ export type ComponentOption = { id: string; name: string; type: "earning" | "ded
 export type PayrollRow = {
   id: string;
   name: string;
+  photoUrl: string | null;
   baseSalary: number | null;
   salaryUnit: "day" | "month" | null;
   fixed: { name: string; type: "earning" | "deduction"; amount: number; rateUnit: RateUnit; perAttendance: boolean }[];
@@ -126,7 +127,7 @@ export function PayrollTable({
                     </Tooltip>
                   </TableCell>
                   <TableCell>
-                    <CrewName id={r.id} name={r.name} />
+                    <CrewAvatarName id={r.id} name={r.name} photoUrl={r.photoUrl} />
                   </TableCell>
                   <TableCell align="right">
                     {ps

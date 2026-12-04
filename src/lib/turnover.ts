@@ -3,6 +3,7 @@
 export type TurnoverEmployee = {
   id: string;
   name: string;
+  photo_url?: string | null;
   department: string | null;
   join_date: string | null; // YYYY-MM-DD
   leave_date: string | null; // last_day ?? termination_date

@@ -25,6 +25,8 @@ const BADGE_COLOR: Record<string, BadgeColor> = {
   stock_in: "completed",
   // in progress / waiting on someone
   new: "information",
+  // set up, takes effect on a later date
+  future: "information",
   submitted: "information",
   preparing: "information",
   executing: "information",

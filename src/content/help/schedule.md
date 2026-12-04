@@ -12,7 +12,7 @@ Schedule shows who works which shift on each day. You do not fill it in day by d
 
 - Create shifts with a start time, end time and break.
 - Build a weekly shift schedule for all crew and choose the date it starts.
-- See the whole team's schedule for a payroll period.
+- See the whole team's schedule one week at a time.
 - Change the shift of one person on one day.
 - Review who changed what in the changelog.
 
@@ -79,9 +79,9 @@ To remove a pattern, open the actions menu on its row, select **Delete**, then *
 
 1. In the rail on the far left, select **HR**.
 2. In the left menu, select **Schedule**.
-3. Pick a payroll period from the list at the top, for example Dec 2026.
+3. The grid shows this week, Monday to Sunday. Use the arrows at the top to go to the previous or next week, and **This week** to come back.
 
-Each row is a crew member with their job position. Each column is a day, and the current day reads **Today**. A cell shows the shift hours, such as 07:00 to 15:00, or the name of a shift without hours, such as **Day off**. A dash means no shift is set. Greyed cells are days before the person joined or after they stopped working.
+Each row is a crew member with their job position. Each column is a day, and the current day reads **Today**. A cell shows the shift name, such as **Morning**, with its hours underneath, or only the name for a shift without hours, such as **Day off**. A dash means no shift is set. Greyed cells are days before the person joined or after they stopped working.
 
 ![The Schedule grid for one payroll period with shift hours per crew member per day](/help-media/schedule-04-grid.png)
 

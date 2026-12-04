@@ -6,16 +6,14 @@ import { AttendanceDateBar } from "@/components/employees/attendance-date-bar";
 import { Tag, Text } from "@/pixel";
 import { CrewEmpty, CrewList, CrewListItem, CrewPage, CrewPageTitle, mutedText } from "@/components/crew/crew-ui";
 import { CrewTabs } from "@/components/crew/crew-tabs";
+import { scheduleTabs } from "@/components/crew/crew-ui";
+import { hasModule } from "@/lib/modules";
 
 export const dynamic = "force-dynamic";
 
 const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-const TABS = [
-  { label: "My schedule", href: "/me/schedule" },
-  { label: "All schedule", href: "/me/schedule?tab=all" },
-];
 
 const row: CSSProperties = {
   flexDirection: "row",
@@ -33,6 +31,7 @@ export default async function MeSchedulePage({ searchParams }: { searchParams: P
   const profile = await getCurrentProfile();
   if (profile?.must_change_password) redirect("/me/change-password");
 
+  const TABS = scheduleTabs(hasModule(profile?.modules, "time_off"));
   const { tab, date } = await searchParams;
   const isAll = tab === "all";
 

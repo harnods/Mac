@@ -152,7 +152,7 @@ export const HELP_ARTICLES: HelpArticleMeta[] = [
 
   { id: "SUP-HC-50", slug: "attendance", category: "hr-pay", icon: "time", related: ["schedule", "overtime", "crew-app"], updatedAt: UPDATED },
   { id: "SUP-HC-51", slug: "overtime", category: "hr-pay", icon: "time", related: ["attendance", "payroll", "crew-app"], updatedAt: UPDATED },
-  { id: "SUP-HC-52", slug: "time-off", category: "hr-pay", icon: "calendar", related: ["attendance", "schedule"], updatedAt: UPDATED },
+  { id: "SUP-HC-52", slug: "time-off", category: "hr-pay", icon: "calendar", related: ["schedule", "payroll", "crew-app"], updatedAt: UPDATED },
   { id: "SUP-HC-53", slug: "payroll", category: "hr-pay", icon: "wallet", related: ["attendance", "overtime", "crew"], updatedAt: UPDATED },
   { id: "SUP-HC-54", slug: "hr-reports", category: "hr-pay", icon: "reports", related: ["attendance", "crew"], updatedAt: UPDATED },
 

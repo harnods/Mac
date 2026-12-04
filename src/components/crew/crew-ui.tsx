@@ -51,3 +51,13 @@ export function CrewListItem({ children, style }: { children: ReactNode; style?:
 export function CrewEmpty({ title, description }: { title: string; description?: string }) {
   return <EmptyState inline title={title} description={description} />;
 }
+
+/** The Schedule section's tabs: the crew's roster, everyone's, and their time off. */
+export function scheduleTabs(timeOff: boolean) {
+  return [
+    { label: "My schedule", href: "/me/schedule" },
+    { label: "All schedule", href: "/me/schedule?tab=all" },
+    // Only where the business has the Time off module on.
+    ...(timeOff ? [{ label: "Time off", href: "/me/time-off" }] : []),
+  ];
+}

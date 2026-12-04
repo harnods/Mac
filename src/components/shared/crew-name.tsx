@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Avatar, Button, HoverCard, Icon, Skeleton, Text, TextLink, Tooltip, toast } from "@/pixel";
 import { Copy, Smartphone } from "@/pixel/icons";
 import { getCrewCard, type CrewCard } from "@/app/actions/employees";
@@ -90,5 +90,38 @@ export function CrewName({ id, name }: { id: string; name: string }) {
         </div>
       )}
     </HoverCard>
+  );
+}
+
+/**
+ * A crew in a table or list: their avatar, then the name with its hover card,
+ * and an optional second line under the name (job position, email). Use for
+ * every cell that is about one crew.
+ */
+export function CrewAvatarName({
+  id,
+  name,
+  photoUrl,
+  sub,
+}: {
+  id: string;
+  name: string;
+  photoUrl?: string | null;
+  sub?: ReactNode;
+}) {
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-3)" }}>
+      <Avatar src={photoUrl ?? undefined} alt={name} fallback={name} />
+      {sub ? (
+        <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+          <CrewName id={id} name={name} />
+          <Text as="span" size="body-small" className="pxl-datatable__sub">
+            {sub}
+          </Text>
+        </span>
+      ) : (
+        <CrewName id={id} name={name} />
+      )}
+    </span>
   );
 }

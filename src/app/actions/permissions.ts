@@ -200,7 +200,7 @@ export type UserWithRole = {
   /** Last sign-in or session refresh, whichever is later. */
   last_active_at: string | null;
   /** The crew record this user is, if any (users need not be crew). */
-  crew: { id: string; name: string; left: boolean } | null;
+  crew: { id: string; name: string; photoUrl: string | null; left: boolean } | null;
 };
 
 export async function getUsersWithRoles(): Promise<UserWithRole[]> {
@@ -218,12 +218,12 @@ export async function getUsersWithRoles(): Promise<UserWithRole[]> {
   // Which users are crew (an employees row linked to the login).
   const { data: crewRows } = await supabase
     .from("employees")
-    .select("id,name,user_id,active,inactive_date,termination_date,last_day")
+    .select("id,name,photo_url,user_id,active,inactive_date,termination_date,last_day")
     .not("user_id", "is", null)
     .is("deleted_at", null);
   const crewByUser: Record<string, UserWithRole["crew"]> = {};
-  for (const c of (crewRows ?? []) as (CrewTenure & { id: string; name: string; user_id: string })[]) {
-    crewByUser[c.user_id] = { id: c.id, name: c.name, left: crewHasLeft(c) };
+  for (const c of (crewRows ?? []) as (CrewTenure & { id: string; name: string; photo_url: string | null; user_id: string })[]) {
+    crewByUser[c.user_id] = { id: c.id, name: c.name, photoUrl: c.photo_url, left: crewHasLeft(c) };
   }
 
   // Last active = the later of the last password sign-in and the last session

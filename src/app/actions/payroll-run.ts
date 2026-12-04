@@ -3,12 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
+import { hasModule } from "@/lib/modules";
 import { can, P } from "@/lib/permissions";
 import { payrollPeriod } from "@/lib/payroll";
 import { activeSettingsVersion } from "@/lib/payroll-settings";
 import { activeOvertimeVersion, pickOvertimeRule, type OvertimeCriteria } from "@/lib/overtime";
 import { computePayslip, type CalcAttendance, type ComponentMeta, type FormulaBasis } from "@/lib/payroll-calc";
 import { getAttendanceSettings } from "@/app/actions/attendance";
+import { eachDate, versionOn } from "@/lib/time-off";
 import type {
   PayrollSettingsVersion,
   OvertimeCompensationVersion,
@@ -95,6 +97,42 @@ export async function runPayroll(anchorYear: number, anchorMonth: number): Promi
       .gte("work_date", period.start)
       .lte("work_date", period.end),
   ]);
+
+  // Approved time off that touches the period, one entry per day charged: the
+  // dates in range minus the crew's rostered days off.
+  const [{ data: leaveData }, { data: dayOffData }] = await Promise.all([
+    supabase
+      .from("time_off_requests")
+      .select("employee_id,start_date,end_date, policy:time_off_policies(versions:time_off_policy_versions(effective_date,is_paid))")
+      .eq("status", "approved")
+      .eq("half_day", false) // a half day is still a day worked
+      .lte("start_date", period.end)
+      .gte("end_date", period.start),
+    supabase
+      .from("schedules")
+      .select("employee_id,work_date, shifts!inner(name)")
+      .eq("shifts.name", "Day off")
+      .gte("work_date", period.start)
+      .lte("work_date", period.end),
+  ]);
+  const rosteredOff = new Set(((dayOffData ?? []) as { employee_id: string; work_date: string }[]).map((d) => `${d.employee_id}|${d.work_date}`));
+  const leaveByEmp = new Map<string, { date: string; paid: boolean }[]>();
+  for (const l of (leaveData ?? []) as unknown as {
+    employee_id: string;
+    start_date: string;
+    end_date: string;
+    policy: { versions: { effective_date: string; is_paid: boolean }[] } | null;
+  }[]) {
+    // Paid or unpaid by the rules in effect when the leave starts.
+    const paid = versionOn(l.policy?.versions ?? [], l.start_date)?.is_paid !== false;
+    const list = leaveByEmp.get(l.employee_id) ?? [];
+    for (const date of eachDate(l.start_date, l.end_date)) {
+      if (!rosteredOff.has(`${l.employee_id}|${date}`)) list.push({ date, paid });
+    }
+    leaveByEmp.set(l.employee_id, list);
+  }
+  // With the Time off module off, leave has no say in payroll.
+  if (!hasModule(profile.modules, "time_off")) leaveByEmp.clear();
 
   // One-time adjustments for this period, grouped by crew.
   const { data: adjData } = await supabase
@@ -210,6 +248,7 @@ export async function runPayroll(anchorYear: number, anchorMonth: number): Promi
       },
       attendance: attByEmp.get(c.id) ?? [],
       overtimeEntries: otByEmp.get(c.id) ?? [],
+      leaveDays: leaveByEmp.get(c.id) ?? [],
       settings: {
         deduct_absence_from_salary: settings.deduct_absence_from_salary,
         working_days_per_week: workingDaysPerWeek,

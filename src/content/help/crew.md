@@ -70,7 +70,7 @@ See [The crew app](/help-center/crew-app) for what the crew member sees.
 1. In the **Crew** list, select the crew member's row.
 2. Read the **Crew profile** tab: **Employee info**, **Employment info**, **Crew login**, **Bank info** and **Compensation**.
 3. In **Compensation**, select the eye button (**Show compensation**) to reveal the salary. It is hidden by default.
-4. Use the other tabs to see this person's **Attendance**, **Overtime** and **Payroll**. The **Time off** tab is empty for now.
+4. Use the other tabs to see this person's **Attendance**, **Overtime**, **Time off** and **Payroll**.
 5. To jump to another person, select the arrow beside the name and pick from the list.
 
 The bottom of the profile shows who last updated the record and when.

@@ -13,7 +13,7 @@ import {
 } from "@/pixel";
 import { formatDateTime, formatWeekdayDate, updaterName } from "@/lib/format";
 import type { ScheduleLog } from "@/app/actions/schedule";
-import { CrewName } from "@/components/shared/crew-name";
+import { CrewAvatarName } from "@/components/shared/crew-name";
 
 const secondary = { color: "var(--mp-colors-text-secondary)" };
 
@@ -51,7 +51,7 @@ export function ScheduleChangelog({ logs }: { logs: ScheduleLog[] }) {
                       <TableRow key={l.id}>
                         <TableCell className="pxl-datatable__td--nowrap">{formatWeekdayDate(l.work_date)}</TableCell>
                         <TableCell className="pxl-datatable__td--nowrap">
-                          {l.employeeName ? <CrewName id={l.employeeId} name={l.employeeName} /> : "—"}
+                          {l.employeeName ? <CrewAvatarName id={l.employeeId} name={l.employeeName} photoUrl={l.employeePhoto} /> : "—"}
                         </TableCell>
                         <TableCell className="pxl-datatable__td--nowrap">
                           <span style={secondary}>{l.from_shift ?? "None"}</span> → {l.to_shift ?? "None"}

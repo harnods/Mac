@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { EmptyState, PageTabs, Tabs } from "@/pixel";
+import { PageTabs, Tabs } from "@/pixel";
 import { CrewAttendancePanel } from "@/components/employees/crew-attendance-panel";
 import { CrewPayslipPanel } from "@/components/employees/crew-payslip-panel";
 import { CrewOvertimePanel, type CrewOvertimeRow } from "@/components/employees/crew-overtime-panel";
-import type { Payslip, PayslipLine, PayrollRun } from "@/lib/supabase/types";
+import { CrewTimeOffPanel, type CrewTimeOffRow } from "@/components/employees/crew-time-off-panel";
+import type { Payslip, PayslipLine, PayrollRun, TimeOffAdjustment, TimeOffPolicy } from "@/lib/supabase/types";
 
 type PayslipWithDetail = Payslip & { run: PayrollRun; lines: PayslipLine[] };
 
@@ -35,6 +36,10 @@ export function EmployeeDetailTabs({
   canEdit = false,
   payslips = [],
   overtime = [],
+  timeOff = [],
+  timeOffPolicies = [],
+  timeOffAdjustments = [],
+  timeOffEnabled = false,
 }: {
   children: ReactNode;
   employeeId: string;
@@ -50,13 +55,18 @@ export function EmployeeDetailTabs({
   canEdit?: boolean;
   payslips?: PayslipWithDetail[];
   overtime?: CrewOvertimeRow[];
+  timeOff?: CrewTimeOffRow[];
+  timeOffPolicies?: TimeOffPolicy[];
+  timeOffAdjustments?: TimeOffAdjustment[];
+  /** The business has the Time off module on. */
+  timeOffEnabled?: boolean;
 }) {
   const [tab, setTab] = useState<Tab>("profile");
 
   return (
     <div>
       <PageTabs>
-        <Tabs hasBorder={false} items={TABS} value={tab} onChange={(v) => setTab(v as Tab)} />
+        <Tabs hasBorder={false} items={timeOffEnabled ? TABS : TABS.filter((t) => t.value !== "time-off")} value={tab} onChange={(v) => setTab(v as Tab)} />
       </PageTabs>
 
       {tab === "profile" ? (
@@ -80,7 +90,13 @@ export function EmployeeDetailTabs({
       ) : tab === "payroll" ? (
         <CrewPayslipPanel employeeId={employeeId} payslips={payslips} />
       ) : (
-        <EmptyState title="No time off" description="Time off will appear here." />
+        <CrewTimeOffPanel
+          timeOff={timeOff}
+          adjustments={timeOffAdjustments}
+          policies={timeOffPolicies}
+          crew={{ id: employeeId, join_date: joinDate }}
+          today={today}
+        />
       )}
     </div>
   );

@@ -77,7 +77,7 @@ export const HR_MENU: MenuNode[] = [
   { label: "Attendance", icon: "time", href: "/hr/attendance" },
   { label: "Schedule", icon: "schedule", href: "/hr/schedule" },
   { label: "Overtime", icon: "time", href: "/hr/overtime" },
-  { label: "Time off", icon: "calendar", href: "/hr/time-off" },
+  { label: "Time off", icon: "calendar", href: "/hr/time-off", module: "time_off" },
   { label: "Payroll", icon: "wallet", href: "/hr/payroll" },
   { label: "Recruitment", icon: "id-card", href: "/hr/recruitment", module: "recruitment" },
   {
@@ -104,6 +104,7 @@ export const HR_MENU: MenuNode[] = [
       { label: "Schedule patterns", href: "/hr/schedule-patterns" },
       { label: "Attendance", href: "/hr/attendance-settings" },
       { label: "Overtime", href: "/hr/overtime-settings" },
+      { label: "Time off", href: "/hr/time-off-policies", module: "time_off" },
       "divider",
       { label: "Payroll", href: "/hr/payroll-settings" },
       { label: "Payroll components", href: "/hr/allowances" },

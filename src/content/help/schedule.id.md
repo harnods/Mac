@@ -12,7 +12,7 @@ Schedule menampilkan siapa bekerja di shift mana pada setiap hari. Anda tidak me
 
 - Membuat shift dengan jam mulai, jam selesai, dan istirahat.
 - Menyusun jadwal shift mingguan untuk semua crew dan memilih tanggal mulainya.
-- Melihat jadwal seluruh tim untuk satu periode payroll.
+- Melihat jadwal seluruh tim per minggu.
 - Mengubah shift satu orang pada satu hari.
 - Memeriksa siapa mengubah apa di changelog.
 
@@ -79,9 +79,9 @@ Untuk menghapus pola, buka menu aksi di barisnya, pilih **Delete**, lalu **Delet
 
 1. Pada rail di paling kiri, pilih **HR**.
 2. Pada menu kiri, pilih **Schedule**.
-3. Pilih periode payroll dari daftar di bagian atas, misalnya Dec 2026.
+3. Grid menampilkan minggu ini, Senin sampai Minggu. Gunakan panah di bagian atas untuk pindah ke minggu sebelumnya atau berikutnya, dan **This week** untuk kembali.
 
-Setiap baris adalah satu crew beserta job position. Setiap kolom adalah satu hari, dan hari ini bertuliskan **Today**. Sel menampilkan jam shift, misalnya 07:00 sampai 15:00, atau nama shift tanpa jam, misalnya **Day off**. Tanda strip berarti belum ada shift. Sel abu-abu adalah hari sebelum orang tersebut bergabung atau setelah berhenti bekerja.
+Setiap baris adalah satu crew beserta job position. Setiap kolom adalah satu hari, dan hari ini bertuliskan **Today**. Sel menampilkan nama shift, misalnya **Morning**, dengan jamnya di bawah, atau hanya nama untuk shift tanpa jam, misalnya **Day off**. Sel abu-abu adalah hari sebelum orang tersebut bergabung atau setelah berhenti bekerja.
 
 ![Grid Schedule untuk satu periode payroll dengan jam shift tiap crew per hari](/help-media/schedule-04-grid.png)
 

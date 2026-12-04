@@ -1,6 +1,9 @@
 import { notFound, redirect } from "next/navigation";
+import { getTimeOffAdjustments, getTimeOffPolicies } from "@/app/actions/time-off";
+import type { CrewTimeOffRow } from "@/components/employees/crew-time-off-panel";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
+import { hasModule } from "@/lib/modules";
 import { can, modulePerms, P } from "@/lib/permissions";
 import { Avatar, Badge, DetailBody, DetailSection, InfoList, Page, Tag, Text, TextLink, badgeColor } from "@/pixel";
 import { formatDate, formatDateTime, formatRp, updaterName, yearsSince, durationSince } from "@/lib/format";
@@ -117,6 +120,19 @@ export default async function EmployeeDetailPage({
     break_minutes: number; hours: number; reason_in: string | null; reason_out: string | null;
     reason: string | null; status: "pending" | "approved" | "rejected";
   }[];
+  const timeOffEnabled = hasModule(profile?.modules, "time_off");
+  const [{ data: timeOffData }, timeOffPolicies, timeOffAdjustments] = timeOffEnabled
+    ? await Promise.all([
+        supabase
+          .from("time_off_requests")
+          .select("id,policy_id,start_date,end_date,days,half_day,reason,status")
+          .eq("employee_id", id)
+          .order("start_date", { ascending: false }),
+        getTimeOffPolicies(),
+        getTimeOffAdjustments({ employeeId: id }),
+      ])
+    : [{ data: [] }, [], []];
+  const timeOff = (timeOffData ?? []).map((r) => ({ ...r, days: Number(r.days) || 0 })) as CrewTimeOffRow[];
   const status = crewStatus(emp);
 
   return (
@@ -157,6 +173,10 @@ export default async function EmployeeDetailPage({
         canEdit={perms.edit}
         payslips={payslips}
         overtime={overtime}
+        timeOff={timeOff}
+        timeOffPolicies={timeOffPolicies}
+        timeOffAdjustments={timeOffAdjustments}
+        timeOffEnabled={timeOffEnabled}
       >
         <div style={{ maxWidth: "var(--form-max-width)" }}>
           <DetailBody>

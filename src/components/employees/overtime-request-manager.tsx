@@ -48,7 +48,7 @@ import {
 import { formatDate } from "@/lib/format";
 import { formatTime, formatMinutes } from "@/lib/attendance";
 import type { OvertimeRequestWithCrew } from "@/lib/supabase/types";
-import { CrewName } from "@/components/shared/crew-name";
+import { CrewAvatarName } from "@/components/shared/crew-name";
 
 type Status = "pending" | "approved" | "rejected";
 type Crew = { id: string; name: string }[];
@@ -358,7 +358,7 @@ export function OvertimeRequestManager({
               const name = r.employees?.name ?? "crew";
               return (
                 <TableRow key={r.id}>
-                  <TableCell>{r.employees ? <CrewName id={r.employee_id} name={r.employees.name} /> : "—"}</TableCell>
+                  <TableCell>{r.employees ? <CrewAvatarName id={r.employee_id} name={r.employees.name} photoUrl={r.employees.photo_url} /> : "—"}</TableCell>
                   <TableCell className="pxl-datatable__td--nowrap">{formatDate(r.work_date)}</TableCell>
                   <TableCell className="pxl-datatable__td--nowrap">{formatTime(r.clock_in) || "—"}</TableCell>
                   <TableCell className="pxl-datatable__td--nowrap">{formatTime(r.clock_out) || "—"}</TableCell>

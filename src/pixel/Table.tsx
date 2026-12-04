@@ -14,6 +14,7 @@ import {
   type TdHTMLAttributes,
   type ThHTMLAttributes,
   type HTMLAttributes,
+  type KeyboardEvent,
 } from 'react';
 import { ArrowDown, ArrowUp, ChevronsUpDown } from './icons';
 import { cx } from './cx';
@@ -225,16 +226,40 @@ export function TableHeaderCell({
 
 export interface TableCellProps extends TdHTMLAttributes<HTMLTableCellElement> {
   align?: TableAlign;
+  /**
+   * The whole cell is the click target (a day in a schedule grid): a subtle
+   * gray on hover, a focus ring, and Enter / Space act like a click. Give it
+   * an `aria-label` that says what the click does.
+   */
+  interactive?: boolean;
 }
 
-export function TableCell({ children, className, align = 'left', ...rest }: TableCellProps) {
+export function TableCell({
+  children,
+  className,
+  align = 'left',
+  interactive = false,
+  onKeyDown,
+  ...rest
+}: TableCellProps) {
+  function handleKeyDown(e: KeyboardEvent<HTMLTableCellElement>) {
+    onKeyDown?.(e);
+    if (interactive && !e.defaultPrevented && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      e.currentTarget.click();
+    }
+  }
   return (
     <td
       className={cx(
         'pxl-datatable__td',
         align !== 'left' && `pxl-datatable__td--${align}`,
+        interactive && 'pxl-datatable__td--interactive',
         className,
       )}
+      role={interactive ? 'button' : undefined}
+      tabIndex={interactive ? 0 : undefined}
+      onKeyDown={interactive || onKeyDown ? handleKeyDown : undefined}
       {...rest}
     >
       {children}

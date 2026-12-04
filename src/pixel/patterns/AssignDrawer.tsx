@@ -1,0 +1,272 @@
+'use client';
+
+import { useMemo, useState, type ReactNode } from 'react';
+import { Avatar } from '../Avatar';
+import { Button } from '../Button';
+import { ButtonGroup } from '../ButtonGroup';
+import { Drawer, DrawerBody, DrawerCloseButton, DrawerFooter, DrawerHeader } from '../Drawer';
+import { Input } from '../Input';
+import { Text } from '../Text';
+import { Tooltip } from '../Tooltip';
+import { Minus, Plus } from '../icons';
+import { EmptyState } from './EmptyState';
+
+/** One thing that can be assigned: a person, usually. */
+export interface AssignItem {
+  id: string;
+  name: string;
+  /** Second line under the name ("Barista · Bar"). */
+  description?: string | null;
+  /** Avatar image; the name's initials stand in without one. */
+  photoUrl?: string | null;
+}
+
+export interface AssignDrawerProps {
+  isOpen: boolean;
+  onClose: () => void;
+  /** Drawer title: "Assign crew". */
+  title: string;
+  /** The line above the two columns: "Which crew can take Annual leave?" */
+  question: ReactNode;
+  /** Everything that can be assigned. */
+  items: AssignItem[];
+  /** The ids assigned when the drawer opens. */
+  value: string[];
+  /** Confirmed with the primary button. Cancel and × drop the changes. */
+  onConfirm: (ids: string[]) => void;
+  /** Left column title: "Crew". */
+  availableTitle: string;
+  /** Right column title, shown with the count: "Assigned crew". */
+  assignedTitle: string;
+  /** Primary button; defaults to the drawer title. */
+  confirmLabel?: string;
+  /** aria-label of the two search fields. */
+  searchLabel?: string;
+}
+
+const secondary = { color: 'var(--mp-colors-text-secondary)' };
+const truncate = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } as const;
+
+const matches = (item: AssignItem, q: string) =>
+  !q || item.name.toLowerCase().includes(q) || (item.description ?? '').toLowerCase().includes(q);
+
+/** One column: its search, its title with a bulk action, then the rows (or an empty state). */
+function Column({
+  title,
+  items,
+  search,
+  onSearch,
+  searchLabel,
+  bulkLabel,
+  onBulk,
+  rowIcon,
+  rowTooltip,
+  rowLabel,
+  onRow,
+  emptyTitle,
+  emptyDescription,
+}: {
+  title: string;
+  items: AssignItem[];
+  search: string;
+  onSearch: (value: string) => void;
+  searchLabel: string;
+  bulkLabel?: string;
+  onBulk: () => void;
+  rowIcon: ReactNode;
+  /** What the row's icon button does, in a word: an icon alone doesn't say. */
+  rowTooltip: string;
+  rowLabel: (item: AssignItem) => string;
+  onRow: (id: string) => void;
+  emptyTitle: string;
+  emptyDescription: string;
+}) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--mp-spacing-4)', minWidth: 0, minHeight: 0 }}>
+      <Input
+        variant="search"
+        aria-label={searchLabel}
+        value={search}
+        isFullWidth
+        onChange={(e) => onSearch(e.target.value)}
+        onClear={() => onSearch('')}
+      />
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 'var(--mp-spacing-3)',
+          minHeight: 'var(--mp-sizes-9)',
+        }}
+      >
+        <Text as="h3" size="h3" weight="semiBold">
+          {title}
+        </Text>
+        {bulkLabel && (
+          <Button type="button" variant="textLink" onClick={onBulk}>
+            {bulkLabel}
+          </Button>
+        )}
+      </div>
+      {items.length === 0 ? (
+        <EmptyState inline title={emptyTitle} description={emptyDescription} />
+      ) : (
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, overflowY: 'auto', minHeight: 0 }}>
+          {items.map((item) => (
+            <li
+              key={item.id}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 'var(--mp-spacing-3)',
+                padding: 'var(--mp-spacing-3) 0',
+                borderBottom: 'var(--mp-border-widths-sm) solid var(--mp-colors-border-default)',
+              }}
+            >
+              <Avatar src={item.photoUrl ?? undefined} alt={item.name} fallback={item.name} />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <Text as="p" size="body" style={truncate}>
+                  {item.name}
+                </Text>
+                {item.description && (
+                  <Text as="p" size="body-small" style={{ ...secondary, ...truncate }}>
+                    {item.description}
+                  </Text>
+                )}
+              </div>
+              <Tooltip content={rowTooltip} placement="left">
+                <Button type="button" variant="ghost" iconOnly aria-label={rowLabel(item)} onClick={() => onRow(item.id)}>
+                  {rowIcon}
+                </Button>
+              </Tooltip>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Pattern: **AssignDrawer** — pick who (or what) something applies to, in two
+ * columns: on the left everything still available, each row with an add
+ * button; on the right what is assigned, each row with a remove button. Each
+ * column has its own search, plus "Add all" / "Clear selection". The choice is
+ * a draft until the primary button confirms it.
+ *
+ * Ported from Talenta's AssignEmployeeDrawer (talenta-core, components/pattern).
+ */
+export function AssignDrawer({
+  isOpen,
+  onClose,
+  title,
+  question,
+  items,
+  value,
+  onConfirm,
+  availableTitle,
+  assignedTitle,
+  confirmLabel,
+  searchLabel = 'Search',
+}: AssignDrawerProps) {
+  const [draft, setDraft] = useState<string[]>([]);
+  const [availableSearch, setAvailableSearch] = useState('');
+  const [assignedSearch, setAssignedSearch] = useState('');
+
+  // Start from the saved choice each time the drawer opens.
+  const [wasOpen, setWasOpen] = useState(false);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) {
+      const known = new Set(items.map((i) => i.id));
+      setDraft([...new Set(value)].filter((id) => known.has(id)));
+      setAvailableSearch('');
+      setAssignedSearch('');
+    }
+  }
+
+  const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
+  const draftSet = useMemo(() => new Set(draft), [draft]);
+  const available = items.filter((i) => !draftSet.has(i.id));
+  // Assigned keeps the order things were added in.
+  const assigned = draft.map((id) => byId.get(id)).filter((i): i is AssignItem => !!i);
+
+  const qAvailable = availableSearch.trim().toLowerCase();
+  const qAssigned = assignedSearch.trim().toLowerCase();
+  const shownAvailable = available.filter((i) => matches(i, qAvailable));
+  const shownAssigned = assigned.filter((i) => matches(i, qAssigned));
+
+  return (
+    <Drawer isOpen={isOpen} onClose={onClose} size="xl" isCloseOnEsc={false} isCloseOnOverlayClick={false}>
+      <DrawerHeader>
+        {title}
+        <DrawerCloseButton onClose={onClose} />
+      </DrawerHeader>
+      <DrawerBody>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--mp-spacing-6)', height: '100%', minHeight: 0 }}>
+          <Text as="p" size="body" weight="semiBold">
+            {question}
+          </Text>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'minmax(0, 1fr) var(--mp-border-widths-sm) minmax(0, 1fr)',
+              columnGap: 'var(--mp-spacing-6)',
+              flex: 1,
+              minHeight: 0,
+            }}
+          >
+            <Column
+              title={availableTitle}
+              items={shownAvailable}
+              search={availableSearch}
+              onSearch={setAvailableSearch}
+              searchLabel={`${searchLabel}: ${availableTitle}`}
+              bulkLabel={shownAvailable.length > 0 ? 'Add all' : undefined}
+              onBulk={() => setDraft((d) => [...d, ...shownAvailable.map((i) => i.id)])}
+              rowIcon={<Plus size={20} aria-hidden="true" />}
+              rowTooltip="Add"
+              rowLabel={(i) => `Add ${i.name}`}
+              onRow={(id) => setDraft((d) => (d.includes(id) ? d : [...d, id]))}
+              emptyTitle={available.length === 0 ? "You're all set" : 'No results found'}
+              emptyDescription={available.length === 0 ? 'Nothing more to assign.' : 'Try another search.'}
+            />
+            <div aria-hidden="true" style={{ background: 'var(--mp-colors-border-default)' }} />
+            <Column
+              title={`${assignedTitle} (${assigned.length})`}
+              items={shownAssigned}
+              search={assignedSearch}
+              onSearch={setAssignedSearch}
+              searchLabel={`${searchLabel}: ${assignedTitle}`}
+              bulkLabel={assigned.length > 0 ? 'Clear selection' : undefined}
+              onBulk={() => setDraft([])}
+              rowIcon={<Minus size={20} aria-hidden="true" />}
+              rowTooltip="Remove"
+              rowLabel={(i) => `Remove ${i.name}`}
+              onRow={(id) => setDraft((d) => d.filter((x) => x !== id))}
+              emptyTitle={assigned.length === 0 ? 'Nothing selected' : 'No results found'}
+              emptyDescription={assigned.length === 0 ? 'Add from the list on the left.' : 'Try another search.'}
+            />
+          </div>
+        </div>
+      </DrawerBody>
+      <DrawerFooter>
+        <ButtonGroup footer>
+          <Button type="button" variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            onClick={() => {
+              onConfirm(draft);
+              onClose();
+            }}
+          >
+            {confirmLabel ?? title}
+          </Button>
+        </ButtonGroup>
+      </DrawerFooter>
+    </Drawer>
+  );
+}

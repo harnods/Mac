@@ -24,7 +24,7 @@ import { formatDate, formatDateTime, updaterName } from "@/lib/format";
 import { attendanceStatuses, workDurationMinutes, formatMinutes, formatTime, type AttendanceGrace } from "@/lib/attendance";
 import type { AttendanceWithRelations } from "@/lib/supabase/types";
 import type { OvertimeSummary } from "@/components/employees/attendance-table";
-import { CrewName } from "@/components/shared/crew-name";
+import { CrewAvatarName } from "@/components/shared/crew-name";
 
 const STATUS_LABEL: Record<string, string> = {
   present: "Present",
@@ -111,14 +111,15 @@ export function AttendanceTableRow({
     <>
       <TableRow>
         <TableCell className="pxl-datatable__td--nowrap">
-          {/* The crew's name with their job position underneath. */}
-          <Text as="span" style={{ display: "block" }}>
-            {record.employees ? <CrewName id={record.employee_id} name={record.employees.name} /> : "—"}
-          </Text>
-          {record.employees?.job_positions?.name && (
-            <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
-              {record.employees.job_positions.name}
-            </Text>
+          {record.employees ? (
+            <CrewAvatarName
+              id={record.employee_id}
+              name={record.employees.name}
+              photoUrl={record.employees.photo_url}
+              sub={record.employees.job_positions?.name}
+            />
+          ) : (
+            "—"
           )}
         </TableCell>
         {showDate && <TableCell className="pxl-datatable__td--nowrap">{formatDate(record.work_date)}</TableCell>}

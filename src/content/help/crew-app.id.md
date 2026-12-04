@@ -90,6 +90,7 @@ Setiap hari menampilkan shift Anda, jam clock in dan clock out, jam kerja, istir
 1. Pilih tab **Schedule**.
 2. **My schedule** menampilkan shift Anda untuk hari ini dan 20 hari berikutnya. Hari ini ditandai **Today**.
 3. Pilih **All schedule**, lalu pilih bulan dan hari. Anda melihat setiap crew yang dijadwalkan bekerja hari itu beserta shiftnya.
+4. Pilih **Time off** untuk melihat saldo cuti, mengajukan time off, dan memantau pengajuan Anda. Lihat [Time off](/help-center/time-off).
 
 ![Tab Schedule pada All schedule yang menampilkan crew yang bekerja pada hari terpilih](/help-media/crew-app-04-all-schedule.png)
 

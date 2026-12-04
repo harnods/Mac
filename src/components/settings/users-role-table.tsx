@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
 import {
+  Avatar,
   Badge,
   Banner,
   Button,
@@ -215,7 +216,8 @@ export function UsersRoleTable({ roles, users: initialUsers, currentUserId }: Pr
                     <TableCell>
                       {/* Every crew is a user; a user is crew only when linked to a crew record. */}
                       {user.crew ? (
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-3)" }}>
+                          <Avatar src={user.crew.photoUrl ?? undefined} alt={user.crew.name} fallback={user.crew.name} />
                           <TextLink href={`/hr/crew/${user.crew.id}`}>{user.crew.name}</TextLink>
                           {user.crew.left && <Badge color={badgeColor("inactive")}>Left</Badge>}
                         </span>

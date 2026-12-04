@@ -21,7 +21,7 @@ export default async function EditSchedulePatternPage({ params }: { params: Prom
   // Only currently-active crew (not resigned / inactive).
   const crewQuery = supabase
     .from("employees")
-    .select("id,name")
+    .select("id,name,photo_url")
     .is("deleted_at", null)
     .is("termination_date", null)
     .eq("active", true)
@@ -32,7 +32,7 @@ export default async function EditSchedulePatternPage({ params }: { params: Prom
     supabase.from("shifts").select("id,name,start_time,end_time,active").order("start_time", { nullsFirst: true }),
   ]);
 
-  const crew = (crewData ?? []) as { id: string; name: string }[];
+  const crew = (crewData ?? []) as { id: string; name: string; photo_url: string | null }[];
   const shifts = (shiftRows ?? []) as { id: string; name: string; start_time: string | null; end_time: string | null; active: boolean }[];
 
   const initialCells: Record<string, string> = {};

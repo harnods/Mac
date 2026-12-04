@@ -5,9 +5,12 @@ import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { tenantAdmin } from "@/lib/tenant";
 import { getCurrentProfile } from "@/lib/auth";
+import { hasModule } from "@/lib/modules";
 import { clientIp, isIpAllowed } from "@/lib/ip";
 import { payrollPeriod, currentPeriodAnchor } from "@/lib/payroll";
-import type { AttendanceWithRelations } from "@/lib/supabase/types";
+import { POLICY_COLUMNS, checkTimeOffRequest, toPolicy } from "@/lib/time-off-server";
+import { allowanceLabel, balanceFor, eligibleFrom, policyApplies, type RequestFacts } from "@/lib/time-off";
+import type { AttendanceWithRelations, TimeOffStatus } from "@/lib/supabase/types";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -879,4 +882,179 @@ export async function getMyOvertime(): Promise<MyOvertime[]> {
     .eq("employee_id", empId)
     .order("work_date", { ascending: false });
   return (data ?? []) as MyOvertime[];
+}
+
+// ── Time off ─────────────────────────────────────────────────────────────────
+
+export type MyTimeOffPolicy = {
+  id: string;
+  name: string;
+  /** "12 days a year" / "Up to 3 days per request" / "No limit". */
+  allowance: string;
+  min_notice_days: number;
+  allow_half_day: boolean;
+  /** Days left this year; null when the policy has no yearly allowance. */
+  remaining: number | null;
+  /** Days brought in from last year that still count. */
+  carried: number;
+  used: number;
+  pending: number;
+  /** Set while the crew is still waiting out the minimum service. */
+  availableFrom: string | null;
+};
+
+export type MyTimeOffRequest = {
+  id: string;
+  policy_name: string;
+  start_date: string;
+  end_date: string;
+  days: number;
+  half_day: boolean;
+  reason: string | null;
+  status: TimeOffStatus;
+};
+
+export type MyTimeOff = { today: string; policies: MyTimeOffPolicy[]; requests: MyTimeOffRequest[] };
+
+/** The current crew's time off: what they can take, what is left, and their requests. */
+export async function getMyTimeOff(): Promise<MyTimeOff | null> {
+  const profile = await getCurrentProfile();
+  if (!profile || !hasModule(profile.modules, "time_off")) return null;
+  const supabase = await createClient();
+  const { data: me } = await supabase
+    .from("employees")
+    .select("id,join_date")
+    .eq("user_id", profile.id)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!me) return null;
+
+  const [{ data: policyRows }, { data: requestRows }, { data: adjustmentRows }] = await Promise.all([
+    supabase.from("time_off_policies").select(POLICY_COLUMNS).eq("active", true).order("name"),
+    supabase
+      .from("time_off_requests")
+      .select("id,policy_id,start_date,end_date,days,half_day,reason,status, policy:time_off_policies(name)")
+      .eq("employee_id", me.id)
+      .order("start_date", { ascending: false }),
+    supabase.from("time_off_adjustments").select("policy_id,adjustment_date,days").eq("employee_id", me.id),
+  ]);
+  const adjustments = ((adjustmentRows ?? []) as { policy_id: string; adjustment_date: string; days: number | string }[]).map((a) => ({
+    ...a,
+    days: Number(a.days) || 0,
+  }));
+  const today = jakartaDate();
+  const year = Number(today.slice(0, 4));
+  const crew = { id: me.id as string, join_date: me.join_date as string | null };
+  type Row = RequestFacts & { id: string; policy_id: string; half_day: boolean; reason: string | null; policy: { name: string } | null };
+  const requests = ((requestRows ?? []) as unknown as Row[]).map((r) => ({ ...r, days: Number(r.days) || 0 }));
+
+  const policies = ((policyRows ?? []) as Record<string, unknown>[])
+    .map((row) => toPolicy(row, today))
+    .filter((p) => p.show_in_crew_app)
+    // Defaults first, then by name; a policy the crew isn't assigned to isn't offered.
+    .filter((p) => policyApplies(p, crew))
+    .sort((a, b) => Number(b.is_default) - Number(a.is_default) || a.name.localeCompare(b.name))
+    .map((p) => {
+      const b = balanceFor(
+        p,
+        crew,
+        requests.filter((r) => r.policy_id === p.id),
+        year,
+        today,
+        adjustments.filter((a) => a.policy_id === p.id),
+      );
+      // Not before the waiting period ends, nor before the policy takes effect.
+      const from = [eligibleFrom(p, crew), p.first_effective_date].filter((d): d is string => !!d).sort().pop() ?? null;
+      return {
+        id: p.id,
+        name: p.name,
+        allowance: allowanceLabel(p),
+        min_notice_days: p.min_notice_days,
+        allow_half_day: p.allow_half_day,
+        remaining: b.remaining,
+        carried: b.carried,
+        used: b.used,
+        pending: b.pending,
+        availableFrom: from && from > today ? from : null,
+      };
+    });
+
+  return {
+    today,
+    policies,
+    requests: requests.map((r) => ({
+      id: r.id,
+      policy_name: r.policy?.name ?? "Time off",
+      start_date: r.start_date,
+      end_date: r.end_date,
+      days: r.days,
+      half_day: r.half_day,
+      reason: r.reason,
+      status: r.status,
+    })),
+  };
+}
+
+/** A crew asks for time off. It waits as pending until HR reviews it. */
+export async function requestMyTimeOff(input: { policy_id: string; start_date: string; end_date: string; half_day?: boolean; reason?: string }): Promise<ActionResult> {
+  const profile = await getCurrentProfile();
+  if (!profile) return { ok: false, error: "Not authenticated" };
+  if (!hasModule(profile.modules, "time_off")) return { ok: false, error: "Time off is not switched on for this business" };
+  const empId = await myEmployeeId(profile.id);
+  if (!empId) return { ok: false, error: "No crew record is linked to this account" };
+
+  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  if (!input.policy_id) return { ok: false, error: "Pick a time off policy" };
+  if (!iso.test(input.start_date) || !iso.test(input.end_date)) return { ok: false, error: "Pick the dates" };
+  if (input.start_date < jakartaDate()) return { ok: false, error: "Time off can't start in the past" };
+
+  const svc = await serviceClient();
+  const check = await checkTimeOffRequest(svc, {
+    employeeId: empId,
+    policyId: input.policy_id,
+    start: input.start_date,
+    end: input.end_date,
+    halfDay: !!input.half_day,
+    selfService: true,
+  });
+  if (!check.ok) return check;
+
+  const { error } = await svc.from("time_off_requests").insert({
+    employee_id: empId,
+    policy_id: input.policy_id,
+    start_date: input.start_date,
+    end_date: input.end_date,
+    half_day: !!input.half_day,
+    days: check.days,
+    reason: (input.reason ?? "").trim().slice(0, 500) || null,
+    status: "pending",
+    requested_by: profile.id,
+  });
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/me/time-off");
+  revalidatePath("/hr", "layout");
+  return { ok: true };
+}
+
+/** A crew takes back their own request while it is still pending. */
+export async function cancelMyTimeOff(id: string): Promise<ActionResult> {
+  const profile = await getCurrentProfile();
+  if (!profile) return { ok: false, error: "Not authenticated" };
+  if (!hasModule(profile.modules, "time_off")) return { ok: false, error: "Time off is not switched on for this business" };
+  const empId = await myEmployeeId(profile.id);
+  if (!empId) return { ok: false, error: "No crew record is linked to this account" };
+
+  const svc = await serviceClient();
+  const { data, error } = await svc
+    .from("time_off_requests")
+    .update({ status: "cancelled", updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("employee_id", empId)
+    .eq("status", "pending")
+    .select("id");
+  if (error) return { ok: false, error: error.message };
+  if (!data?.length) return { ok: false, error: "Only a pending request can be cancelled" };
+  revalidatePath("/me/time-off");
+  revalidatePath("/hr", "layout");
+  return { ok: true };
 }

@@ -3,11 +3,12 @@
  * the platform console (/platform) toggles them. `requires`: the module only
  * works while that one is on too.
  */
-export type ModuleKey = "store" | "hr" | "recruitment" | "telegram" | "orders";
+export type ModuleKey = "store" | "hr" | "time_off" | "recruitment" | "telegram" | "orders";
 
 export const MODULES: { key: ModuleKey; label: string; description: string; requires?: ModuleKey }[] = [
   { key: "store", label: "Store", description: "Products, recipes, inventory, purchasing and sales" },
   { key: "hr", label: "HR", description: "Crew, attendance, schedule, payroll and the crew app" },
+  { key: "time_off", label: "Time off", description: "Leave policies, requests and balances, and time off in the crew app", requires: "hr" },
   { key: "recruitment", label: "Recruitment", description: "Public job application page and hiring pipeline", requires: "hr" },
   { key: "telegram", label: "Telegram purchasing", description: "Purchase requests through the Telegram bot", requires: "store" },
   { key: "orders", label: "Orders", description: "POS, online orders, tables and loyalty points" },

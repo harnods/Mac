@@ -6236,6 +6236,20 @@ button.pxl-upload-list__name:hover {
   background: var(--mp-colors-background-neutral-subtle);
 }
 
+/* A cell that is itself the click target (a day in a schedule grid): no link
+   styling inside, a subtle gray on hover, the focus ring on keyboard focus. */
+.pxl-datatable__td--interactive {
+  cursor: pointer;
+  transition: background 100ms;
+}
+.pxl-datatable__td--interactive:hover {
+  background: var(--pxl-interactive-subtle-hover-bg);
+}
+.pxl-datatable__td--interactive:focus-visible {
+  outline: 2px solid var(--pxl-focus-ring-color);
+  outline-offset: -2px;
+}
+
 /* Links inside the table read at the body weight (regular), never bold. */
 .pxl-datatable__td a {
   font-weight: var(--mp-font-weights-regular);

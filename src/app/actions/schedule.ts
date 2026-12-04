@@ -75,6 +75,7 @@ export type ScheduleLog = {
   id: string;
   employeeId: string;
   employeeName: string | null;
+  employeePhoto: string | null;
   work_date: string;
   from_shift: string | null;
   to_shift: string | null;
@@ -87,16 +88,17 @@ export async function getScheduleLogs(limit = 50): Promise<ScheduleLog[]> {
   const supabase = await createClient();
   const { data } = await supabase
     .from("schedule_logs")
-    .select("id,employee_id,work_date,from_shift,to_shift,created_at,employees(name),actor:profiles!actor_id(full_name,email)")
+    .select("id,employee_id,work_date,from_shift,to_shift,created_at,employees(name,photo_url),actor:profiles!actor_id(full_name,email)")
     .order("created_at", { ascending: false })
     .limit(limit);
   return ((data ?? []) as unknown as {
     id: string; employee_id: string; work_date: string; from_shift: string | null; to_shift: string | null; created_at: string;
-    employees: { name: string } | null; actor: Updater | null;
+    employees: { name: string; photo_url: string | null } | null; actor: Updater | null;
   }[]).map((l) => ({
     id: l.id,
     employeeId: l.employee_id,
     employeeName: l.employees?.name ?? null,
+    employeePhoto: l.employees?.photo_url ?? null,
     work_date: l.work_date,
     from_shift: l.from_shift,
     to_shift: l.to_shift,

@@ -21,7 +21,7 @@ keeps outside the library.
 | Pattern styles | `patterns.css` | Empty state, pagination layout, font switch. |
 | Entry | `pixel.css` | Imported once in `src/app/layout.tsx`. |
 | Components | `*.tsx` (Button, Modal, Table, Select…) | Props: `COMPONENTS.md`. Rules: `AGENTS.md`. |
-| Patterns | `patterns/` | BaseLayout, HeaderBar, Sidebar, PageTitle, Pagination, **Page**, **EmptyState**, **ToastHost**, **FormLayout/FormSection/FormRow/FormActions**, **FilterBar/UrlSearchInput/UrlFilterSelect**, **UrlPagination**, **RowActions/ActionsMenu**, **DetailBody/DetailSection/InfoList**, **ColumnsMenu**. |
+| Patterns | `patterns/` | BaseLayout, HeaderBar, Sidebar, PageTitle, Pagination, **Page**, **EmptyState**, **ToastHost**, **FormLayout/FormSection/FormRow/FormActions**, **FilterBar/UrlSearchInput/UrlFilterSelect**, **UrlPagination**, **RowActions/ActionsMenu**, **AssignDrawer** (two-column assign: available on the left, assigned on the right), **DetailBody/DetailSection/InfoList**, **ColumnsMenu**. |
 | Icons | `icons/`, `data/pixelIconBase.ts`, `public/pixel-icons/` | Lucide names → Pixel glyphs. |
 | Toasts | `toast-store.ts` | `import { toast } from "@/pixel"`. |
 | Status → badge colour | `status.ts` | `badgeColor("draft")`. Add statuses here only. |

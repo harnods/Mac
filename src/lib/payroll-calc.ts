@@ -104,6 +104,12 @@ export function computePayslip(args: {
   attendance: CalcAttendance[];
   /** Approved overtime requests in the period (by request, not from attendance). */
   overtimeEntries: { work_date: string; hours: number }[];
+  /**
+   * Approved time off, one entry per day charged (rostered days off left out).
+   * An unpaid day counts as an absence. A paid day changes nothing for a
+   * monthly salary, and is paid like a day worked for a daily salary.
+   */
+  leaveDays?: { date: string; paid: boolean }[];
   settings: CalcSettings;
   overtime: CalcOvertime;
   components: Record<string, ComponentMeta>;
@@ -149,6 +155,14 @@ export function computePayslip(args: {
     if (a.shift.name && EXCUSED.has(a.shift.name)) continue; // excused day
     if (!a.clock_in && !a.clock_out) absentDates.add(a.work_date);
   }
+  // Approved time off on days the crew didn't work after all.
+  const leave = (args.leaveDays ?? []).filter((l) => inPeriod(l.date) && !presentDates.has(l.date.slice(0, 10)));
+  const paidLeaveDates = new Set(leave.filter((l) => l.paid).map((l) => l.date.slice(0, 10)));
+  for (const l of leave) {
+    if (l.paid) absentDates.delete(l.date.slice(0, 10)); // on paid leave, not a no-show
+    else absentDates.add(l.date.slice(0, 10));
+  }
+  const paidLeaveDays = paidLeaveDates.size;
   const absentDays = absentDates.size;
 
   // Overtime is by approved request. Sum per day, round each day up to whole
@@ -231,8 +245,10 @@ export function computePayslip(args: {
 
   // ── Earnings ──────────────────────────────────────────────────────────────
   if (employee.salary_per_day) {
-    const amount = round(basic * presentDays);
-    lines.push({ kind: "earning", label: "Basic salary", detail: `${presentDays} day(s) × Rp${basic.toLocaleString("id-ID")}/day`, amount });
+    const paidDays = presentDays + paidLeaveDays;
+    const amount = round(basic * paidDays);
+    const dayDetail = paidLeaveDays ? `${presentDays} day(s) + ${paidLeaveDays} paid leave day(s)` : `${presentDays} day(s)`;
+    lines.push({ kind: "earning", label: "Basic salary", detail: `${dayDetail} × Rp${basic.toLocaleString("id-ID")}/day`, amount });
   } else {
     const prorated = round(basic * prorata);
     const detail = prorata < 1 ? `Prorated ${periodDays}/${fullDays} days` : "Monthly";

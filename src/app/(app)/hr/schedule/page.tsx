@@ -3,7 +3,6 @@ import { getCurrentProfile } from "@/lib/auth";
 import { modulePerms } from "@/lib/permissions";
 import { NoViewState } from "@/components/shared/no-view-state";
 import { Button, Page } from "@/pixel";
-import { getPayrollSettings } from "@/app/actions/payroll";
 import { getScheduleLogs } from "@/app/actions/schedule";
 import { ScheduleGrid } from "@/components/employees/schedule-grid";
 import { ScheduleChangelog } from "@/components/employees/schedule-changelog";
@@ -30,9 +29,6 @@ export default async function SchedulePage() {
   }
   const supabase = await createClient();
 
-  const payroll = await getPayrollSettings();
-  const cutoffStartDay = payroll?.cutoff_start_day ?? 21;
-  const cutoffEndDay = payroll?.cutoff_end_day ?? 20;
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
 
   // Active roster (exclude resigned). Only crew are rostered; users who aren't crew have no row.
@@ -40,7 +36,7 @@ export default async function SchedulePage() {
   // grid shows only crew whose window overlaps the viewed period.
   const crewQuery = supabase
     .from("employees")
-    .select("id,name,join_date,inactive_date,termination_date,last_day,job_positions(name)")
+    .select("id,name,photo_url,join_date,inactive_date,termination_date,last_day,job_positions(name)")
     .is("deleted_at", null)
     .order("name");
 
@@ -51,7 +47,7 @@ export default async function SchedulePage() {
   ]);
 
   const crew = ((crewData ?? []) as unknown as {
-    id: string; name: string; join_date: string | null; inactive_date: string | null;
+    id: string; name: string; photo_url: string | null; join_date: string | null; inactive_date: string | null;
     termination_date: string | null; last_day: string | null; job_positions: { name: string } | null;
   }[]).map(({ job_positions, ...c }) => ({ ...c, jobPosition: job_positions?.name ?? null }));
   const shifts = (shiftRows ?? []) as { id: string; name: string; start_time: string | null; end_time: string | null; active: boolean }[];
@@ -62,8 +58,6 @@ export default async function SchedulePage() {
         <ScheduleGrid
           crew={crew}
           shifts={shifts}
-          cutoffStartDay={cutoffStartDay}
-          cutoffEndDay={cutoffEndDay}
           today={today}
           canEdit={perms.edit}
         />

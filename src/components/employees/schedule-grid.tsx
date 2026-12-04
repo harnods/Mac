@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useTransition, type CSSProperties } from "react";
 import {
   Button,
-  Select,
+  ButtonGroup,
   Table,
   TableBody,
   TableCell,
@@ -11,11 +11,12 @@ import {
   TableHeaderCell,
   TableRow,
   Text,
+  Tooltip,
 } from "@/pixel";
+import { ChevronLeft, ChevronRight } from "@/pixel/icons";
 import { ShiftEditDialog } from "@/components/employees/shift-edit-dialog";
 import { getScheduleRange, setSchedule } from "@/app/actions/schedule";
-import { payrollPeriod, currentPeriodAnchor } from "@/lib/payroll";
-import { CrewName } from "@/components/shared/crew-name";
+import { CrewAvatarName } from "@/components/shared/crew-name";
 
 type ShiftOpt = { id: string; name: string; start_time: string | null; end_time: string | null; active: boolean };
 
@@ -25,6 +26,24 @@ const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 function pad(n: number) { return String(n).padStart(2, "0"); }
 function parseISO(s: string) { const [y, m, d] = s.split("-").map(Number); return { y, m: m - 1, d }; }
 function toISO(d: Date) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+/** The Monday of the week a date falls in (weeks run Monday to Sunday). */
+function mondayOf(iso: string) {
+  const { y, m, d } = parseISO(iso);
+  const dt = new Date(y, m, d);
+  dt.setDate(d - ((dt.getDay() + 6) % 7));
+  return toISO(dt);
+}
+function addDays(iso: string, n: number) {
+  const { y, m, d } = parseISO(iso);
+  return toISO(new Date(y, m, d + n));
+}
+/** "1 – 7 Dec 2026", or "29 Dec 2026 – 4 Jan 2027" across a year. */
+function weekLabel(start: string, end: string) {
+  const a = parseISO(start), b = parseISO(end);
+  const left = a.y === b.y ? (a.m === b.m ? `${a.d}` : `${a.d} ${MONTH[a.m]}`) : `${a.d} ${MONTH[a.m]} ${a.y}`;
+  return `${left} – ${b.d} ${MONTH[b.m]} ${b.y}`;
+}
+
 function eachDay(startISO: string, endISO: string) {
   const s = parseISO(startISO), e = parseISO(endISO);
   const cur = new Date(s.y, s.m, s.d), end = new Date(e.y, e.m, e.d);
@@ -36,41 +55,48 @@ function eachDay(startISO: string, endISO: string) {
 const danger: CSSProperties = { color: "var(--mp-colors-text-danger)" };
 const secondary: CSSProperties = { color: "var(--mp-colors-text-secondary)" };
 
-/** Short cell label for a shift. */
-function shiftShort(s: ShiftOpt | undefined) {
-  if (!s) return null;
-  if (s.start_time && s.end_time) return `${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)}`;
-  return s.name; // Day off / Unpaid / No schedule
+/** A shift's hours, "07:00–15:00"; null for one without hours (Day off / Unpaid / No schedule). */
+function shiftHours(s: ShiftOpt | undefined) {
+  if (!s?.start_time || !s.end_time) return null;
+  return `${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)}`;
+}
+
+/** A day cell: the shift's name, with its hours underneath when it has any. */
+function ShiftCellLabel({ shift }: { shift: ShiftOpt | undefined }) {
+  if (!shift) return <span style={secondary}>—</span>;
+  const hours = shiftHours(shift);
+  return (
+    <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "center" }}>
+      <span style={hours ? undefined : danger}>{shift.name}</span>
+      {hours && (
+        <Text as="span" size="body-small" style={{ ...secondary, fontVariantNumeric: "tabular-nums" }}>
+          {hours}
+        </Text>
+      )}
+    </span>
+  );
 }
 
 export function ScheduleGrid({
   crew,
   shifts,
-  cutoffStartDay,
-  cutoffEndDay,
   today,
   canEdit = false,
 }: {
   crew: {
-    id: string; name: string; join_date?: string | null; inactive_date?: string | null;
+    id: string; name: string; photo_url?: string | null; join_date?: string | null; inactive_date?: string | null;
     termination_date?: string | null; last_day?: string | null;
     /** Shown under the name. */
     jobPosition?: string | null;
   }[];
   shifts: ShiftOpt[];
-  cutoffStartDay: number;
-  cutoffEndDay: number;
   today: string;
   canEdit?: boolean;
 }) {
-  const current = useMemo(() => {
-    const t = parseISO(today);
-    return currentPeriodAnchor(new Date(t.y, t.m, t.d), cutoffStartDay, cutoffEndDay);
-  }, [today, cutoffStartDay, cutoffEndDay]);
-
-  const [anchorKey, setAnchorKey] = useState(`${current.year}-${pad(current.month + 1)}`);
-  const [aY, aM] = anchorKey.split("-").map(Number);
-  const period = payrollPeriod(aY, aM - 1, cutoffStartDay, cutoffEndDay);
+  // One week at a time, Monday to Sunday.
+  const thisWeek = mondayOf(today);
+  const [weekStart, setWeekStart] = useState(thisWeek);
+  const period = { start: weekStart, end: addDays(weekStart, 6) };
   const days = useMemo(() => eachDay(period.start, period.end), [period.start, period.end]);
 
   // A crew's last working day: the earliest of inactive / last-day / termination.
@@ -101,14 +127,6 @@ export function ScheduleGrid({
   const [pending, start] = useTransition();
   const [edit, setEdit] = useState<{ employeeId: string; day: string; shiftId: string | null } | null>(null);
 
-  const monthOptions = useMemo(
-    () => Array.from({ length: 14 }, (_, i) => {
-      const d = new Date(current.year, current.month - 12 + i, 1);
-      return { key: `${d.getFullYear()}-${pad(d.getMonth() + 1)}`, label: `${MONTH[d.getMonth()]} ${d.getFullYear()}` };
-    }).reverse(),
-    [current],
-  );
-
   useEffect(() => {
     start(async () => {
       const rows = await getScheduleRange(period.start, period.end);
@@ -127,14 +145,27 @@ export function ScheduleGrid({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
-      <div style={{ width: "var(--mp-sizes-56)" }}>
-        <Select
-          aria-label="Payroll period"
-          value={anchorKey}
-          onChange={(e) => setAnchorKey(e.target.value)}
-          options={monthOptions.map((o) => ({ value: o.key, label: o.label }))}
-          isFullWidth
-        />
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-3)" }}>
+        <ButtonGroup>
+          <Tooltip content="Previous week">
+            <Button variant="secondary" iconOnly aria-label="Previous week" onClick={() => setWeekStart(addDays(weekStart, -7))}>
+              <ChevronLeft size={20} aria-hidden="true" />
+            </Button>
+          </Tooltip>
+          <Tooltip content="Next week">
+            <Button variant="secondary" iconOnly aria-label="Next week" onClick={() => setWeekStart(addDays(weekStart, 7))}>
+              <ChevronRight size={20} aria-hidden="true" />
+            </Button>
+          </Tooltip>
+        </ButtonGroup>
+        <Text as="h2" size="h3" weight="semiBold" aria-live="polite">
+          {weekLabel(period.start, period.end)}
+        </Text>
+        {weekStart !== thisWeek && (
+          <Button variant="secondary" onClick={() => setWeekStart(thisWeek)}>
+            This week
+          </Button>
+        )}
       </div>
 
       <div style={{ opacity: pending ? 0.6 : 1 }}>
@@ -162,15 +193,7 @@ export function ScheduleGrid({
             {visibleCrew.map((c) => (
               <TableRow key={c.id}>
                 <TableCell className="pxl-datatable__td--nowrap pxl-datatable__sticky-col">
-                  {/* The crew's name with their job position underneath. */}
-                  <Text as="span" style={{ display: "block" }}>
-                    <CrewName id={c.id} name={c.name} />
-                  </Text>
-                  {c.jobPosition && (
-                    <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
-                      {c.jobPosition}
-                    </Text>
-                  )}
+                  <CrewAvatarName id={c.id} name={c.name} photoUrl={c.photo_url} sub={c.jobPosition} />
                 </TableCell>
                 {days.map((day) => {
                   // Not schedulable before join date or after they stopped working.
@@ -189,23 +212,16 @@ export function ScheduleGrid({
                   }
                   const sid = cells.get(`${c.id}|${day}`) ?? null;
                   const s = sid ? shiftById.get(sid) : undefined;
-                  const off = !!s && !s.start_time && !s.end_time;
-                  const text = shiftShort(s);
                   return (
-                    <TableCell key={day} align="center" className="pxl-datatable__td--nowrap">
-                      {canEdit ? (
-                        <Button
-                          variant="textLink"
-                          aria-label={`${c.name}, ${day}: ${s?.name ?? "No shift"}. Change shift`}
-                          onClick={() => setEdit({ employeeId: c.id, day, shiftId: sid })}
-                        >
-                          <span style={off ? danger : text ? undefined : secondary}>{text ?? "—"}</span>
-                        </Button>
-                      ) : (
-                        <Text as="span" style={off ? danger : text ? undefined : secondary}>
-                          {text ?? "—"}
-                        </Text>
-                      )}
+                    <TableCell
+                      key={day}
+                      align="center"
+                      className="pxl-datatable__td--nowrap"
+                      interactive={canEdit}
+                      aria-label={canEdit ? `${c.name}, ${day}: ${s?.name ?? "No shift"}. Change shift` : undefined}
+                      onClick={canEdit ? () => setEdit({ employeeId: c.id, day, shiftId: sid }) : undefined}
+                    >
+                      <ShiftCellLabel shift={s} />
                     </TableCell>
                   );
                 })}

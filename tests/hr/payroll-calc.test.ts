@@ -399,3 +399,43 @@ describe("computePayslip: totals", () => {
     expect(Number.isFinite(r.thp)).toBe(true);
   });
 });
+
+describe("computePayslip: time off", () => {
+  it("counts an unpaid leave day as an absence, and a paid one as nothing", () => {
+    const r = calc({
+      leaveDays: [
+        { date: "2026-07-21", paid: false },
+        { date: "2026-07-22", paid: true },
+        { date: "2026-09-01", paid: false }, // outside the period
+      ],
+    });
+    expect(r.absent_days).toBe(1);
+    expect(line(r, "Basic salary")?.amount).toBe(2_700_000);
+  });
+
+  it("does not count a no-show on a paid leave day as absent", () => {
+    const r = calc({ attendance: [day("2026-07-22", null, null)], leaveDays: [{ date: "2026-07-22", paid: true }] });
+    expect(r.absent_days).toBe(0);
+  });
+
+  it("ignores leave on a day the crew worked after all", () => {
+    const r = calc({ attendance: [day("2026-07-21")], leaveDays: [{ date: "2026-07-21", paid: false }] });
+    expect(r.absent_days).toBe(0);
+    expect(r.present_days).toBe(1);
+  });
+
+  it("pays a daily salary for paid leave days, not unpaid ones", () => {
+    const r = calc({
+      salary: 100_000,
+      perDay: true,
+      attendance: [day("2026-07-21"), day("2026-07-22")],
+      leaveDays: [
+        { date: "2026-07-23", paid: true },
+        { date: "2026-07-24", paid: true },
+        { date: "2026-07-25", paid: false },
+      ],
+    });
+    expect(line(r, "Basic salary")?.amount).toBe(400_000);
+    expect(line(r, "Basic salary")?.detail).toContain("2 paid leave day(s)");
+  });
+});

@@ -18,7 +18,7 @@ const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "O
 const pad = (n: number) => String(n).padStart(2, "0");
 
 type AttRow = { employee_id: string; work_date: string; clock_in: string | null; clock_out: string | null; break_minutes: number; shifts: { name: string | null; start_time: string | null; end_time: string | null } | null };
-type CrewRow = { id: string; name: string; join_date: string | null; termination_date: string | null; last_day: string | null; inactive_date: string | null; active: boolean | null; departments: { name: string } | null };
+type CrewRow = { id: string; name: string; photo_url: string | null; join_date: string | null; termination_date: string | null; last_day: string | null; inactive_date: string | null; active: boolean | null; departments: { name: string } | null };
 
 export default async function AttendanceReportPage({ searchParams }: { searchParams: Promise<{ ym?: string }> }) {
   const { ym: ymParam } = await searchParams;
@@ -64,7 +64,7 @@ export default async function AttendanceReportPage({ searchParams }: { searchPar
 
   const [{ data: crewData }, { data: attData }, { data: schedData }, { data: otData }, { data: deptData }] = await Promise.all([
     (() => {
-      const q = supabase.from("employees").select("id,name,join_date,termination_date,last_day,inactive_date,active,departments(name)").is("deleted_at", null).order("name");
+      const q = supabase.from("employees").select("id,name,photo_url,join_date,termination_date,last_day,inactive_date,active,departments(name)").is("deleted_at", null).order("name");
       return q;
     })(),
     supabase.from("attendance").select("employee_id,work_date,clock_in,clock_out,break_minutes,shifts(name,start_time,end_time)").gte("work_date", period.start).lte("work_date", period.end),
@@ -162,6 +162,7 @@ export default async function AttendanceReportPage({ searchParams }: { searchPar
     return {
       employeeId: c.id,
       name: c.name,
+      photoUrl: c.photo_url,
       department: c.departments?.name ?? null,
       workingDays,
       present,

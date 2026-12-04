@@ -23,7 +23,7 @@ const requestSchema = z.object({
 });
 
 const COLUMNS =
-  "id,employee_id,work_date,hours,clock_in,clock_out,break_minutes,break_start,breaks,reason,reason_in,reason_out,source,status,requested_by,reviewed_by,reviewed_at,created_at,updated_at, employees(id,name)";
+  "id,employee_id,work_date,hours,clock_in,clock_out,break_minutes,break_start,breaks,reason,reason_in,reason_out,source,status,requested_by,reviewed_by,reviewed_at,created_at,updated_at, employees(id,name,photo_url)";
 
 /** hours from HH:MM times minus break (handles overnight). 0 if incomplete. */
 function computeHours(clockIn?: string, clockOut?: string, breakMin = 0): number {

@@ -70,7 +70,7 @@ Lihat [Aplikasi crew](/help-center/crew-app) untuk mengetahui tampilan di sisi c
 1. Pada daftar **Crew**, pilih baris crew tersebut.
 2. Baca tab **Crew profile**: **Employee info**, **Employment info**, **Crew login**, **Bank info**, dan **Compensation**.
 3. Pada **Compensation**, pilih tombol mata (**Show compensation**) untuk menampilkan gaji. Secara bawaan gaji disembunyikan.
-4. Gunakan tab lain untuk melihat **Attendance**, **Overtime**, dan **Payroll** orang ini. Tab **Time off** masih kosong untuk saat ini.
+4. Gunakan tab lain untuk melihat **Attendance**, **Overtime**, **Time off**, dan **Payroll** orang ini.
 5. Untuk berpindah ke orang lain, pilih panah di samping nama lalu pilih dari daftar.
 
 Bagian bawah profil menampilkan siapa yang terakhir memperbarui data dan kapan.

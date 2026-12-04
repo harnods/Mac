@@ -197,6 +197,8 @@ export { ErpDropzone } from './patterns/ErpDropzone';
 export type { ErpDropzoneProps } from './patterns/ErpDropzone';
 export { ImportModal } from './patterns/ImportModal';
 export type { ImportModalProps } from './patterns/ImportModal';
+export { AssignDrawer } from './patterns/AssignDrawer';
+export type { AssignDrawerProps, AssignItem } from './patterns/AssignDrawer';
 export { DeleteConfirmModal } from './patterns/DeleteConfirmModal';
 export type { DeleteConfirmModalProps } from './patterns/DeleteConfirmModal';
 export { Pagination } from './patterns/Pagination';
