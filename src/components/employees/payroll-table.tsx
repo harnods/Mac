@@ -199,8 +199,9 @@ export function PayrollTable({
                 </TableRow>
                 {isOpen && (
                   <TableRow>
-                    <TableCell />
-                    <TableCell colSpan={columns - 1}>
+                    {/* 24px under the open body, so it doesn't touch the next row. */}
+                    <TableCell style={{ paddingBottom: "var(--mp-spacing-6)" }} />
+                    <TableCell colSpan={columns - 1} style={{ paddingBottom: "var(--mp-spacing-6)" }}>
                       <PayrollDetail
                         row={r}
                         components={components}
