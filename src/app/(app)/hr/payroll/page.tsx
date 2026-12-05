@@ -10,7 +10,7 @@ import { getRunByAnchor } from "@/app/actions/payroll-run";
 import { payrollPeriod, currentPeriodAnchor } from "@/lib/payroll";
 import { formatRp, formatDate } from "@/lib/format";
 import { PayrollMonthSelect, PayrollRunActions } from "@/components/employees/payroll-run-bar";
-import { PayrollTable, type PayrollRow } from "@/components/employees/payroll-table";
+import { ExcludedCrewTable, PayrollTable, type PayrollRow } from "@/components/employees/payroll-table";
 
 export const dynamic = "force-dynamic";
 
@@ -79,13 +79,15 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
     .is("deleted_at", null)
     .order("name");
 
-  const [{ data: crewData }, { data: compData }, { data: fverData }, { data: adjData }, { data: attData }] = await Promise.all([
+  const [{ data: crewData }, { data: compData }, { data: fverData }, { data: adjData }, { data: attData }, { data: exData }] = await Promise.all([
     crewQ,
     supabase.from("allowances").select("id,name,type"),
     supabase.from("payroll_component_versions").select("component_id").not("formula_basis", "is", null),
     supabase.from("payroll_adjustments").select("id,employee_id,label,type,amount,allowance_id,rate_unit,per_attendance").eq("anchor_year", anchorYear).eq("anchor_month", anchorMonth).order("created_at"),
     supabase.from("attendance").select("employee_id,work_date,clock_in").gte("work_date", period.start).lte("work_date", period.end).not("clock_in", "is", null),
+    supabase.from("payroll_exclusions").select("employee_id").eq("anchor_year", anchorYear).eq("anchor_month", anchorMonth),
   ]);
+  const excludedIds = new Set(((exData ?? []) as { employee_id: string }[]).map((e) => e.employee_id));
 
   const compMeta = new Map((((compData ?? []) as { id: string; name: string; type: "earning" | "deduction" }[]).map((c) => [c.id, c])));
   const formulaSet = new Set(((fverData ?? []) as { component_id: string }[]).map((v) => v.component_id));
@@ -127,7 +129,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
     employment_statuses: { name: string } | null;
   };
 
-  const rows: PayrollRow[] = ((crewData ?? []) as unknown as CrewRaw[])
+  const allRows: PayrollRow[] = ((crewData ?? []) as unknown as CrewRaw[])
     .filter((c) => (!c.join_date || c.join_date <= period.end) && (!c.termination_date || (c.last_day ?? c.termination_date) >= period.start))
     .map((c) => {
       const isPT = (c.employment_statuses?.name ?? "").toLowerCase().includes("part");
@@ -150,6 +152,10 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
     })
     // Part-timers only appear if they actually attended in the period.
     .filter((r) => !r.isPartTime || r.presentDays > 0 || r.payslip);
+  // Crew removed from this period's payroll are listed apart, to add back.
+  const rows = allRows.filter((r) => !excludedIds.has(r.id));
+  const excludedRows = allRows.filter((r) => excludedIds.has(r.id));
+  const canExclude = perms.edit && run?.status !== "finalized";
 
   const totalThp = rows.reduce((s, r) => s + (r.payslip?.thp ?? 0), 0);
 
@@ -194,12 +200,16 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
         )}
         {!run && (
           <Banner variant="info">
-            Preview below — review each crew&rsquo;s components and add any one-time items, then Run payroll to compute.
+            Preview below. Review each crew&rsquo;s components and add any one-time items, then Run payroll to compute.
           </Banner>
         )}
 
         {rows.length === 0 ? (
-          <EmptyState inline title="No crew in this period" description="Pick another month." />
+          <EmptyState
+            inline
+            title="No crew in this period"
+            description={excludedRows.length ? "Every crew is removed from this payroll." : "Pick another month."}
+          />
         ) : (
           <PayrollTable
             rows={rows}
@@ -207,8 +217,10 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
             anchorYear={anchorYear}
             anchorMonth={anchorMonth}
             canEdit={perms.edit}
+            canExclude={canExclude}
           />
         )}
+
 
         {run && rows.length > 0 && (
           <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "baseline", gap: "var(--mp-spacing-2)" }}>
@@ -219,6 +231,15 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
               {formatRp(totalThp)}
             </Text>
           </div>
+        )}
+
+        {excludedRows.length > 0 && (
+          <ExcludedCrewTable
+            rows={excludedRows}
+            anchorYear={anchorYear}
+            anchorMonth={anchorMonth}
+            canEdit={canExclude}
+          />
         )}
       </div>
     </Page>

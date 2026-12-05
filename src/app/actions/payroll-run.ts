@@ -148,7 +148,15 @@ export async function runPayroll(anchorYear: number, anchorMonth: number): Promi
     adjByEmp.set(a.employee_id, list);
   }
 
-  const crew = (crewData ?? []) as unknown as CrewRow[];
+  // Crew removed from this period's payroll get no payslip.
+  const { data: exData } = await supabase
+    .from("payroll_exclusions")
+    .select("employee_id")
+    .eq("anchor_year", anchorYear)
+    .eq("anchor_month", anchorMonth);
+  const excluded = new Set(((exData ?? []) as { employee_id: string }[]).map((e) => e.employee_id));
+
+  const crew = ((crewData ?? []) as unknown as CrewRow[]).filter((c) => !excluded.has(c.id));
   // Active formula per component (latest version effective on/before period end).
   const activeFormula = new Map<string, { basis: string; rate: number; eff: string }>();
   for (const v of (compVerData ?? []) as { component_id: string; effective_date: string; formula_basis: string | null; formula_rate: number | null }[]) {
@@ -439,5 +447,67 @@ export async function deletePayrollAdjustment(id: string): Promise<ActionResult>
   const { error } = await supabase.from("payroll_adjustments").delete().eq("id", id);
   if (error) return { ok: false, error: error.message };
   revalidatePath("/hr/payroll");
+  return { ok: true };
+}
+
+// ─── Crew left out of a period's payroll ────────────────────────────────────
+
+/** The run for a period, if any, and whether it can still change. */
+async function draftGuard(supabase: Awaited<ReturnType<typeof createClient>>, anchorYear: number, anchorMonth: number) {
+  const { data: run } = await supabase
+    .from("payroll_runs")
+    .select("id,status")
+    .eq("anchor_year", anchorYear)
+    .eq("anchor_month", anchorMonth)
+    .maybeSingle();
+  return run as { id: string; status: string } | null;
+}
+
+/** Remove a crew from this period's payroll; their draft payslip goes too. */
+export async function excludeFromPayroll(anchorYear: number, anchorMonth: number, employeeId: string): Promise<ActionResult> {
+  const profile = await getCurrentProfile();
+  if (!profile) return { ok: false, error: "Not authenticated" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
+
+  const supabase = await createClient();
+  const run = await draftGuard(supabase, anchorYear, anchorMonth);
+  if (run?.status === "finalized") return { ok: false, error: "This payroll is already confirmed." };
+
+  const { error } = await supabase
+    .from("payroll_exclusions")
+    .upsert(
+      { anchor_year: anchorYear, anchor_month: anchorMonth, employee_id: employeeId, created_by: profile.id },
+      { onConflict: "tenant_id,anchor_year,anchor_month,employee_id", ignoreDuplicates: true },
+    );
+  if (error) return { ok: false, error: error.message };
+
+  if (run) {
+    const { error: psErr } = await supabase.from("payslips").delete().eq("run_id", run.id).eq("employee_id", employeeId);
+    if (psErr) return { ok: false, error: psErr.message };
+  }
+  revalidatePath("/hr", "layout");
+  return { ok: true };
+}
+
+/** Put a removed crew back; a draft run is computed again to include them. */
+export async function includeInPayroll(anchorYear: number, anchorMonth: number, employeeId: string): Promise<ActionResult> {
+  const profile = await getCurrentProfile();
+  if (!profile) return { ok: false, error: "Not authenticated" };
+  if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
+
+  const supabase = await createClient();
+  const run = await draftGuard(supabase, anchorYear, anchorMonth);
+  if (run?.status === "finalized") return { ok: false, error: "This payroll is already confirmed." };
+
+  const { error } = await supabase
+    .from("payroll_exclusions")
+    .delete()
+    .eq("anchor_year", anchorYear)
+    .eq("anchor_month", anchorMonth)
+    .eq("employee_id", employeeId);
+  if (error) return { ok: false, error: error.message };
+
+  if (run) return runPayroll(anchorYear, anchorMonth);
+  revalidatePath("/hr", "layout");
   return { ok: true };
 }

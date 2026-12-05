@@ -20,10 +20,10 @@ import {
   Tooltip,
   usePagedRows,
 } from "@/pixel";
-import { ChevronDown, ChevronRight, Trash2 } from "@/pixel/icons";
+import { ChevronDown, ChevronRight, CircleMinus } from "@/pixel/icons";
 import { cleanDecimal } from "@/components/shared/decimal";
 import { formatRp } from "@/lib/format";
-import { addPayrollAdjustment, deletePayrollAdjustment } from "@/app/actions/payroll-run";
+import { addPayrollAdjustment, deletePayrollAdjustment, excludeFromPayroll, includeInPayroll } from "@/app/actions/payroll-run";
 import { CrewAvatarName } from "@/components/shared/crew-name";
 
 type Line = { kind: "earning" | "deduction"; label: string; detail: string | null; amount: number };
@@ -70,15 +70,37 @@ const rateCaption = (amount: number, unit: RateUnit, perAttendance: boolean) =>
  * components to add or remove before the run is confirmed).
  */
 export function PayrollTable({
-  rows, components, anchorYear, anchorMonth, canEdit,
+  rows, components, anchorYear, anchorMonth, canEdit, canExclude,
 }: {
   rows: PayrollRow[];
   components: ComponentOption[];
   anchorYear: number;
   anchorMonth: number;
   canEdit: boolean;
+  /** Remove a crew from this payroll (until it is confirmed). */
+  canExclude: boolean;
 }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const { pageRows, pagination } = usePagedRows(rows);
+  const columns = canExclude ? 8 : 7;
+
+  function exclude(id: string) {
+    setError(null);
+    setBusyId(id);
+    start(async () => {
+      const res = await excludeFromPayroll(anchorYear, anchorMonth, id);
+      setBusyId(null);
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      router.refresh();
+    });
+  }
+
   const [open, setOpen] = useState<Set<string>>(new Set());
   const toggle = (id: string) =>
     setOpen((p) => {
@@ -89,18 +111,20 @@ export function PayrollTable({
     });
 
   return (
-    <>
-    <div>
+    <div style={stack("var(--mp-spacing-3)")}>
+      {error && <Banner variant="danger">{error}</Banner>}
+      <div>
       <Table>
         <TableHead>
           <TableRow>
-            <TableHeaderCell aria-label="Expand" />
-            <TableHeaderCell>Crew</TableHeaderCell>
-            <TableHeaderCell align="right">Present</TableHeaderCell>
-            <TableHeaderCell align="right">Absent</TableHeaderCell>
-            <TableHeaderCell align="right">Earnings</TableHeaderCell>
-            <TableHeaderCell align="right">Deductions</TableHeaderCell>
-            <TableHeaderCell align="right">Take home pay</TableHeaderCell>
+            <TableHeaderCell aria-label="Expand" style={{ width: "1%" }} />
+            <TableHeaderCell style={{ width: "30%" }}>Crew</TableHeaderCell>
+            <TableHeaderCell align="right" className="pxl-datatable__td--nowrap">Present</TableHeaderCell>
+            <TableHeaderCell align="right" className="pxl-datatable__td--nowrap">Absent</TableHeaderCell>
+            <TableHeaderCell align="right" className="pxl-datatable__td--nowrap">Earnings</TableHeaderCell>
+            <TableHeaderCell align="right" className="pxl-datatable__td--nowrap">Deductions</TableHeaderCell>
+            <TableHeaderCell align="right" className="pxl-datatable__td--nowrap">Take home pay</TableHeaderCell>
+            {canExclude && <TableHeaderCell aria-label="Remove" style={{ width: "1%" }} />}
           </TableRow>
         </TableHead>
         <TableBody>
@@ -129,7 +153,7 @@ export function PayrollTable({
                   <TableCell>
                     <CrewAvatarName id={r.id} name={r.name} photoUrl={r.photoUrl} />
                   </TableCell>
-                  <TableCell align="right">
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">
                     {ps
                       ? r.isPartTime
                         ? `${ps.present_days}d`
@@ -138,7 +162,7 @@ export function PayrollTable({
                         ? `${r.presentDays}d`
                         : "—"}
                   </TableCell>
-                  <TableCell align="right">{ps ? ps.absent_days || "—" : "—"}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">{ps ? ps.absent_days || "—" : "—"}</TableCell>
                   <TableCell align="right" className="pxl-datatable__td--nowrap">
                     {ps ? formatRp(ps.earnings_total) : "—"}
                   </TableCell>
@@ -148,11 +172,32 @@ export function PayrollTable({
                   <TableCell align="right" className="pxl-datatable__td--nowrap">
                     {ps ? formatRp(ps.thp) : "—"}
                   </TableCell>
+                  {canExclude && (
+                    <TableCell align="right">
+                      <Tooltip content="Remove from payroll" placement="left">
+                        <Button
+                          variant="ghost"
+                          iconOnly
+                          aria-label={`Remove ${r.name} from payroll`}
+                          isLoading={pending && busyId === r.id}
+                          isDisabled={pending}
+                          onClick={(e: MouseEvent) => {
+                            e.stopPropagation();
+                            exclude(r.id);
+                          }}
+                        >
+                          <Icon size="sm">
+                            <CircleMinus />
+                          </Icon>
+                        </Button>
+                      </Tooltip>
+                    </TableCell>
+                  )}
                 </TableRow>
                 {isOpen && (
                   <TableRow>
                     <TableCell />
-                    <TableCell colSpan={6}>
+                    <TableCell colSpan={columns - 1}>
                       <PayrollDetail
                         row={r}
                         components={components}
@@ -169,8 +214,74 @@ export function PayrollTable({
         </TableBody>
       </Table>
       {pagination}
+      </div>
     </div>
-    </>
+  );
+}
+
+/** Crew removed from this period's payroll, each with a way to add them back. */
+export function ExcludedCrewTable({ rows, anchorYear, anchorMonth, canEdit }: {
+  rows: PayrollRow[]; anchorYear: number; anchorMonth: number; canEdit: boolean;
+}) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const { pageRows, pagination } = usePagedRows(rows);
+
+  function addBack(id: string) {
+    setError(null);
+    setBusyId(id);
+    start(async () => {
+      const res = await includeInPayroll(anchorYear, anchorMonth, id);
+      setBusyId(null);
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      router.refresh();
+    });
+  }
+
+  return (
+    <section style={stack("var(--mp-spacing-3)")}>
+      <Text as="h2" size="h3" weight="semiBold">
+        Removed from this payroll
+      </Text>
+      {error && <Banner variant="danger">{error}</Banner>}
+      <div>
+        <Table packed={canEdit ? "beforeLast" : true}>
+          <TableHead>
+            <TableRow>
+              <TableHeaderCell>Crew</TableHeaderCell>
+              {canEdit && <TableHeaderCell aria-label="Add back" />}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {pageRows.map((r) => (
+              <TableRow key={r.id}>
+                <TableCell>
+                  <CrewAvatarName id={r.id} name={r.name} photoUrl={r.photoUrl} />
+                </TableCell>
+                {canEdit && (
+                  <TableCell align="right">
+                    <Button
+                      variant="textLink"
+                      isLoading={pending && busyId === r.id}
+                      isDisabled={pending}
+                      onClick={() => addBack(r.id)}
+                    >
+                      Add back
+                    </Button>
+                  </TableCell>
+                )}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+        {pagination}
+      </div>
+    </section>
   );
 }
 
@@ -325,7 +436,7 @@ function PayrollDetail({ row, components, anchorYear, anchorMonth, canEdit }: {
                       onClick={() => remove(a.id)}
                     >
                       <Icon size="sm">
-                        <Trash2 />
+                        <CircleMinus />
                       </Icon>
                     </Button>
                   </Tooltip>
@@ -368,7 +479,7 @@ function PayrollDetail({ row, components, anchorYear, anchorMonth, canEdit }: {
               {selected &&
                 (selected.isFormula ? (
                   <Text as="span" size="body-small" style={muted}>
-                    Auto calculated — computed by formula at payroll run.
+                    Auto calculated by formula at payroll run.
                   </Text>
                 ) : (
                   <FormControl
