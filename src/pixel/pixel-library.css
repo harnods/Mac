@@ -6171,6 +6171,12 @@ button.pxl-upload-list__name:hover {
   background: var(--mp-background-neutral-hovered);
 }
 
+/* An expanded accordion row and its detail row read as one block: no line
+   between them (owner, 2026-12-05). */
+.pxl-datatable__row[aria-expanded="true"] > .pxl-datatable__td {
+  border-bottom: 0;
+}
+
 /* A row-number column ("#"): only as wide as its numbers. */
 .pxl-datatable__index {
   width: 1%;

@@ -32,7 +32,7 @@ export function CrewName({ id, name }: { id: string; name: string }) {
     >
       {card === undefined ? (
         <div style={{ display: "flex", gap: "var(--mp-spacing-3)", alignItems: "center" }}>
-          <Skeleton width={48} height={48} />
+          <Skeleton width={36} height={36} borderRadius="50%" />
           <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "var(--mp-spacing-2)" }}>
             <Skeleton height={16} />
             <Skeleton height={12} width="60%" />
@@ -43,7 +43,7 @@ export function CrewName({ id, name }: { id: string; name: string }) {
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
           <div style={{ display: "flex", gap: "var(--mp-spacing-3)", alignItems: "center" }}>
-            <Avatar src={card.photo_url ?? undefined} alt={card.name} fallback={card.name} size="xl" />
+            <Avatar src={card.photo_url ?? undefined} alt={card.name} fallback={card.name} />
             <div style={{ minWidth: 0 }}>
               <Text as="span" weight="semiBold" style={{ display: "block" }}>
                 {card.name}
