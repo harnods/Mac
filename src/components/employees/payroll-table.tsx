@@ -543,7 +543,14 @@ function PayrollDetail({ row, components, anchorYear, anchorMonth, canEdit }: {
   }
 
   return (
-    <div style={{ ...stack("var(--mp-spacing-6)"), maxWidth: "var(--form-max-width)" }}>
+    // Starts where the crew's name does: past the 36px avatar and its 12px gap.
+    <div
+      style={{
+        ...stack("var(--mp-spacing-6)"),
+        maxWidth: "var(--form-max-width)",
+        paddingLeft: "calc(var(--mp-sizes-9) + var(--mp-spacing-3))",
+      }}
+    >
       {serverError && <Banner variant="danger">{serverError}</Banner>}
       {section("earning", "Earning components")}
       {section("deduction", "Deduction components")}
