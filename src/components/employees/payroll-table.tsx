@@ -21,7 +21,7 @@ import {
   Tooltip,
   usePagedRows,
 } from "@/pixel";
-import { ChevronDown, ChevronRight, CircleMinus } from "@/pixel/icons";
+import { ChevronDown, ChevronRight, CircleMinus, Plus } from "@/pixel/icons";
 import { cleanDecimal } from "@/components/shared/decimal";
 import { formatRp } from "@/lib/format";
 import { addPayrollAdjustment, deletePayrollAdjustment, excludeFromPayroll, includeInPayroll } from "@/app/actions/payroll-run";
@@ -537,6 +537,7 @@ function PayrollDetail({ row, components, anchorYear, anchorMonth, canEdit }: {
             <span>
               <Button
                 variant="textLink"
+                leftIcon={<Plus size={16} aria-hidden="true" />}
                 onClick={() => {
                   resetForm();
                   setAdding(kind);
