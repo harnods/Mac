@@ -558,7 +558,18 @@ function PayrollDetail({ row, components, anchorYear, anchorMonth, canEdit }: {
     >
       {serverError && <Banner variant="danger">{serverError}</Banner>}
       {/* Earnings left, deductions right, a divider between them. */}
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)", gap: "var(--mp-spacing-6)" }}>
+      {/* In a box (owner, 2026-12-05), so the open body reads as its own block. */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)",
+          gap: "var(--mp-spacing-6)",
+          padding: "var(--mp-spacing-5)",
+          // Darker than the table's own lines (owner, 2026-12-05).
+          border: "1px solid var(--mp-colors-neutral-400)",
+          borderRadius: "var(--mp-radii-md)",
+        }}
+      >
         {section("earning", "Earning components")}
         <div aria-hidden="true" style={{ width: "1px", background: "var(--mp-colors-border-default)" }} />
         {section("deduction", "Deduction components")}
