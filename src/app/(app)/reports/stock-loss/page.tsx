@@ -25,7 +25,7 @@ const LOSS = new Set(["Wastage / spoilage", "Expired", "Sample / testing", "Othe
  * testing), and the difference between the system and what was counted in
  * completed stock counts, both valued at cost.
  */
-export default async function StockLossPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; view?: string }> }) {
+export default async function StockLossPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; period?: string; view?: string }> }) {
   const profile = await getCurrentProfile();
   const allowed = (can(profile, P.STOCK_ADJUSTMENTS_READ) || can(profile, P.STOCK_COUNTS_READ)) && canViewCost(profile);
   if (!allowed) {
@@ -36,7 +36,8 @@ export default async function StockLossPage({ searchParams }: { searchParams: Pr
     );
   }
   const sp = await searchParams;
-  const { from, to } = reportRange(sp);
+  const range = reportRange(sp, "spend");
+  const { from, to } = range;
   const view = sp.view === "count" ? "count" : "reason";
   const supabase = await createClient();
   const book = await loadCostBook(supabase);
@@ -119,9 +120,7 @@ export default async function StockLossPage({ searchParams }: { searchParams: Pr
     <Page title={TITLE} breadcrumb={CRUMBS}>
       <DetailBody>
         <Suspense fallback={null}>
-          <ReportDateFilter
-            from={from}
-            to={to}
+          <ReportDateFilter range={range}
             selects={[
               {
                 param: "view",

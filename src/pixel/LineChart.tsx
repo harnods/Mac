@@ -28,6 +28,8 @@ export interface LineChartProps {
 /** Drawing width until the plot is measured (and in tests, which have no layout). */
 const FALLBACK_W = 640;
 const PAD = { top: 12, right: 12, bottom: 28, left: 44 };
+/** Average width of an 11px tick-label character, for sizing the left gutter. */
+const TICK_CHAR_W = 6.5;
 const TICKS = 4;
 
 function defaultFormat(value: number): string {
@@ -79,9 +81,15 @@ export function LineChart({
     values.every((v) => Number.isInteger(v)),
   );
   const max = scale.max;
-  const innerW = W - PAD.left - PAD.right;
+  // The left gutter fits the widest tick label ("Rp300.000" is wider than the
+  // 44px default), so labels are never cut off at the card's edge.
+  const widestTick = Math.max(
+    ...Array.from({ length: scale.count + 1 }, (_, t) => formatValue(scale.step * t).length),
+  );
+  const left = Math.max(PAD.left, Math.ceil(widestTick * TICK_CHAR_W) + 12);
+  const innerW = W - left - PAD.right;
   const innerH = height - PAD.top - PAD.bottom;
-  const x = (i: number) => PAD.left + (count <= 1 ? innerW / 2 : (i / (count - 1)) * innerW);
+  const x = (i: number) => left + (count <= 1 ? innerW / 2 : (i / (count - 1)) * innerW);
   const y = (v: number) => PAD.top + innerH - (v / max) * innerH;
   // At most ~6 x labels, always the first and the last.
   const every = Math.max(1, Math.ceil(count / 6));
@@ -91,7 +99,7 @@ export function LineChart({
     if (count === 0) return;
     const ratio = (clientX - rect.left) / rect.width;
     const svgX = ratio * W;
-    const i = count <= 1 ? 0 : Math.round(((svgX - PAD.left) / innerW) * (count - 1));
+    const i = count <= 1 ? 0 : Math.round(((svgX - left) / innerW) * (count - 1));
     setActive(Math.min(count - 1, Math.max(0, i)));
   };
 
@@ -135,7 +143,7 @@ export function LineChart({
             return (
               <g key={t}>
                 <line
-                  x1={PAD.left}
+                  x1={left}
                   x2={W - PAD.right}
                   y1={y(v)}
                   y2={y(v)}
@@ -143,7 +151,7 @@ export function LineChart({
                   strokeWidth={1}
                 />
                 <text
-                  x={PAD.left - 8}
+                  x={left - 8}
                   y={y(v)}
                   textAnchor="end"
                   dominantBaseline="middle"

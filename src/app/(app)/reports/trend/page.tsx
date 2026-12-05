@@ -44,7 +44,7 @@ function periodLabel(key: string, group: Group): string {
  * Sales over time: net sales per day, week or month against the period
  * before, and which days of the week sell best.
  */
-export default async function SalesTrendPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; group?: string }> }) {
+export default async function SalesTrendPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; period?: string; group?: string }> }) {
   const profile = await getCurrentProfile();
   if (!can(profile, P.SALES_READ)) {
     return (
@@ -54,7 +54,8 @@ export default async function SalesTrendPage({ searchParams }: { searchParams: P
     );
   }
   const sp = await searchParams;
-  const { from, to } = reportRange(sp, 90);
+  const range = reportRange(sp, "trend");
+  const { from, to } = range;
   const group: Group = sp.group === "day" || sp.group === "month" ? sp.group : "week";
   const prev = previousRange(from, to);
   const supabase = await createClient();
@@ -102,9 +103,7 @@ export default async function SalesTrendPage({ searchParams }: { searchParams: P
     <Page title={TITLE} breadcrumb={CRUMBS}>
       <DetailBody>
         <Suspense fallback={null}>
-          <ReportDateFilter
-            from={from}
-            to={to}
+          <ReportDateFilter range={range}
             selects={[
               {
                 param: "group",

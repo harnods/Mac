@@ -2,7 +2,9 @@
 
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useTransition } from "react";
-import { DatePicker, FilterBar, Select } from "@/pixel";
+import { DatePicker, FilterBar, Select, Text } from "@/pixel";
+import { formatDate } from "@/lib/format";
+import { PERIOD_LABELS, type ReportPeriod } from "@/lib/reports";
 
 export type ReportSelect = {
   /** The URL parameter it sets (?group=week). */
@@ -13,56 +15,72 @@ export type ReportSelect = {
 };
 
 /**
- * A report's filter bar: the From / To dates (synced to ?from= and ?to=) and
- * any report-specific selects (each synced to its own parameter), so the
- * server page computes the figures for them. `dates={false}` for a report
- * that is "as of now" (stock value).
+ * A report's filter bar: the period (Today, This week, Last month, This year …
+ * or a custom range, synced to ?period=, and ?from= / ?to= for a custom one)
+ * and any report-specific selects, each synced to its own parameter. A preset
+ * shows its dates beside it; a custom range shows the From / To fields.
+ * Leave `range` out for a report that is "as of now" (stock value).
  */
-export function ReportDateFilter({
-  from,
-  to,
-  selects = [],
-  dates = true,
-}: {
-  from?: string;
-  to?: string;
-  selects?: ReportSelect[];
-  dates?: boolean;
-}) {
+export function ReportDateFilter({ range, selects = [] }: { range?: ReportPeriod; selects?: ReportSelect[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [, start] = useTransition();
 
-  function setParam(key: string, value: string) {
+  function update(set: Record<string, string | null>) {
     const params = new URLSearchParams(searchParams.toString());
-    if (value) params.set(key, value);
-    else params.delete(key);
+    for (const [k, v] of Object.entries(set)) {
+      if (v) params.set(k, v);
+      else params.delete(k);
+    }
     start(() => router.replace(`${pathname}?${params.toString()}`, { scroll: false }));
   }
+
+  function pickPeriod(value: string) {
+    if (!range) return;
+    // Custom starts from the dates on screen, so nothing jumps.
+    if (value === "custom") update({ period: "custom", from: range.from, to: range.to });
+    else update({ period: value, from: null, to: null });
+  }
+
+  const dates = range ? (range.from === range.to ? formatDate(range.from) : `${formatDate(range.from)} – ${formatDate(range.to)}`) : "";
 
   return (
     <FilterBar
       left={
         <>
-          {dates && (
+          {range && (
             <>
-              <DatePicker
-                isFullWidth={false}
-                aria-label="From date"
-                prefix="From"
-                value={from ?? ""}
-                max={to || undefined}
-                onChange={(v) => setParam("from", v)}
+              <Select
+                aria-label="Period"
+                value={range.period}
+                onChange={(e) => pickPeriod(e.target.value)}
+                options={range.presets.map((p) => ({ value: p, label: PERIOD_LABELS[p] }))}
               />
-              <DatePicker
-                isFullWidth={false}
-                aria-label="To date"
-                prefix="To"
-                value={to ?? ""}
-                min={from || undefined}
-                onChange={(v) => setParam("to", v)}
-              />
+              {range.period === "custom" ? (
+                <>
+                  <DatePicker
+                    isFullWidth={false}
+                    aria-label="From date"
+                    prefix="From"
+                    value={range.from}
+                    max={range.to || undefined}
+                    onChange={(v) => update({ period: "custom", from: v })}
+                  />
+                  <DatePicker
+                    isFullWidth={false}
+                    aria-label="To date"
+                    prefix="To"
+                    value={range.to}
+                    min={range.from || undefined}
+                    onChange={(v) => update({ period: "custom", to: v })}
+                  />
+                </>
+              ) : (
+                <Text as="span" style={{ color: "var(--mp-colors-text-secondary)", whiteSpace: "nowrap" }}>
+                  {dates}
+                </Text>
+              )}
             </>
           )}
           {selects.map((s) => (
@@ -70,7 +88,7 @@ export function ReportDateFilter({
               key={s.param}
               aria-label={s.label}
               value={s.value}
-              onChange={(e) => setParam(s.param, e.target.value)}
+              onChange={(e) => update({ [s.param]: e.target.value })}
               options={s.options}
             />
           ))}

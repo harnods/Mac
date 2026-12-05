@@ -23,7 +23,7 @@ const CRUMBS = [{ label: "Reports", href: "/reports" }];
 export default async function ProductSalesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string; to?: string; group?: string; category?: string }>;
+  searchParams: Promise<{ from?: string; to?: string; period?: string; group?: string; category?: string }>;
 }) {
   const profile = await getCurrentProfile();
   if (!can(profile, P.SALES_READ)) {
@@ -34,7 +34,8 @@ export default async function ProductSalesPage({
     );
   }
   const sp = await searchParams;
-  const { from, to } = reportRange(sp);
+  const range = reportRange(sp, "sales");
+  const { from, to } = range;
   const group = sp.group === "variant" ? "variant" : "product";
   const supabase = await createClient();
   const all = await loadSaleLines(supabase, from, to);
@@ -70,9 +71,7 @@ export default async function ProductSalesPage({
     <Page title={TITLE} breadcrumb={CRUMBS}>
       <DetailBody>
         <Suspense fallback={null}>
-          <ReportDateFilter
-            from={from}
-            to={to}
+          <ReportDateFilter range={range}
             selects={[
               {
                 param: "group",

@@ -70,7 +70,6 @@ export default async function StockValuePage({ searchParams }: { searchParams: P
       <DetailBody>
         <Suspense fallback={null}>
           <ReportDateFilter
-            dates={false}
             selects={[
               { param: "type", label: "Items", value: type, options: Object.entries(TYPES).map(([value, t]) => ({ value, label: t.label })) },
               {

@@ -18,7 +18,7 @@ const CRUMBS = [{ label: "Reports", href: "/reports" }];
 const ONE_COLOR = "var(--mp-colors-chart-cat01-bold)";
 
 /** Revenue per menu category, its share, and how it moved against the period before. */
-export default async function CategorySalesPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string }> }) {
+export default async function CategorySalesPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; period?: string }> }) {
   const profile = await getCurrentProfile();
   if (!can(profile, P.SALES_READ)) {
     return (
@@ -27,7 +27,8 @@ export default async function CategorySalesPage({ searchParams }: { searchParams
       </Page>
     );
   }
-  const { from, to } = reportRange(await searchParams);
+  const range = reportRange(await searchParams, "sales");
+  const { from, to } = range;
   const prev = previousRange(from, to);
   const supabase = await createClient();
   const products = await loadProducts(supabase);
@@ -57,7 +58,7 @@ export default async function CategorySalesPage({ searchParams }: { searchParams
     <Page title={TITLE} breadcrumb={CRUMBS}>
       <DetailBody>
         <Suspense fallback={null}>
-          <ReportDateFilter from={from} to={to} />
+          <ReportDateFilter range={range} />
         </Suspense>
 
         <ReportFigures

@@ -13,6 +13,7 @@ import {
 } from "@/pixel";
 import { formatRp, formatDate } from "@/lib/format";
 import { ReportDateFilter } from "@/components/reports/report-date-filter";
+import { reportRange } from "@/lib/reports";
 import { ReportFigures } from "@/components/reports/report-figures";
 import { ReportDailyChart } from "@/components/reports/report-daily-chart";
 
@@ -21,19 +22,10 @@ export const dynamic = "force-dynamic";
 const TITLE = "Service charge report";
 const CRUMBS = [{ label: "Reports", href: "/reports" }];
 
-function isoDaysAgo(days: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() - days);
-  return d.toISOString().slice(0, 10);
-}
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
 export default async function ServiceChargeReportPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string; to?: string }>;
+  searchParams: Promise<{ from?: string; to?: string; period?: string }>;
 }) {
   const profile = await getCurrentProfile();
   if (!can(profile, P.SALES_READ)) {
@@ -45,8 +37,8 @@ export default async function ServiceChargeReportPage({
   }
 
   const sp = await searchParams;
-  const from = sp.from && /^\d{4}-\d{2}-\d{2}$/.test(sp.from) ? sp.from : isoDaysAgo(29);
-  const to = sp.to && /^\d{4}-\d{2}-\d{2}$/.test(sp.to) ? sp.to : todayIso();
+  const range = reportRange(sp, "sales");
+  const { from, to } = range;
 
   const supabase = await createClient();
   const { data } = await supabase
@@ -73,7 +65,7 @@ export default async function ServiceChargeReportPage({
     <Page title={TITLE} breadcrumb={CRUMBS}>
       <DetailBody>
         <Suspense fallback={null}>
-          <ReportDateFilter from={from} to={to} />
+          <ReportDateFilter range={range} />
         </Suspense>
 
         <ReportFigures

@@ -36,7 +36,7 @@ async function loadLines(supabase: Awaited<ReturnType<typeof createClient>>, fro
 }
 
 /** What was bought and from whom: spend per supplier or per item over a date range. */
-export default async function PurchasesReportPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; view?: string }> }) {
+export default async function PurchasesReportPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; period?: string; view?: string }> }) {
   const profile = await getCurrentProfile();
   if (!can(profile, P.PURCHASING_READ) || !canViewCost(profile)) {
     return (
@@ -46,7 +46,8 @@ export default async function PurchasesReportPage({ searchParams }: { searchPara
     );
   }
   const sp = await searchParams;
-  const { from, to } = reportRange(sp);
+  const range = reportRange(sp, "spend");
+  const { from, to } = range;
   const view = sp.view === "item" ? "item" : "supplier";
   const prev = previousRange(from, to);
   const supabase = await createClient();
@@ -84,9 +85,7 @@ export default async function PurchasesReportPage({ searchParams }: { searchPara
     <Page title={TITLE} breadcrumb={CRUMBS}>
       <DetailBody>
         <Suspense fallback={null}>
-          <ReportDateFilter
-            from={from}
-            to={to}
+          <ReportDateFilter range={range}
             selects={[
               {
                 param: "view",

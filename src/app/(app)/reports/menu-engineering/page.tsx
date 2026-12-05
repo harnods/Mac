@@ -41,7 +41,7 @@ const CLASS_COLOR: Record<Klass, "completed" | "information" | "warning" | "crit
 export default async function MenuEngineeringPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string; to?: string; category?: string; class?: string }>;
+  searchParams: Promise<{ from?: string; to?: string; period?: string; category?: string; class?: string }>;
 }) {
   const profile = await getCurrentProfile();
   if (!can(profile, P.SALES_READ) || !canViewCost(profile)) {
@@ -52,7 +52,8 @@ export default async function MenuEngineeringPage({
     );
   }
   const sp = await searchParams;
-  const { from, to } = reportRange(sp);
+  const range = reportRange(sp, "sales");
+  const { from, to } = range;
   const supabase = await createClient();
   const [all, book] = await Promise.all([loadSaleLines(supabase, from, to), loadCostBook(supabase)]);
   const menu = all.filter((l) => !l.product.is_addon);
@@ -107,9 +108,7 @@ export default async function MenuEngineeringPage({
     <Page title={TITLE} breadcrumb={CRUMBS}>
       <DetailBody>
         <Suspense fallback={null}>
-          <ReportDateFilter
-            from={from}
-            to={to}
+          <ReportDateFilter range={range}
             selects={[
               {
                 param: "category",

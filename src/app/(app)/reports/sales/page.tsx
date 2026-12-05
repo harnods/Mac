@@ -50,7 +50,7 @@ type Recipe = {
 export default async function SalesReportPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string; to?: string }>;
+  searchParams: Promise<{ from?: string; to?: string; period?: string }>;
 }) {
   const profile = await getCurrentProfile();
   if (!can(profile, P.SALES_READ)) {
@@ -63,7 +63,8 @@ export default async function SalesReportPage({
   const viewCost = canViewCost(profile);
 
   const sp = await searchParams;
-  const { from, to } = reportRange(sp);
+  const range = reportRange(sp, "sales");
+  const { from, to } = range;
 
   const supabase = await createClient();
 
@@ -244,7 +245,7 @@ export default async function SalesReportPage({
     <Page title={TITLE} breadcrumb={CRUMBS}>
       <DetailBody>
         <Suspense fallback={null}>
-          <ReportDateFilter from={from} to={to} />
+          <ReportDateFilter range={range} />
         </Suspense>
 
         <ReportFigures

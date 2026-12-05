@@ -22,12 +22,98 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((b - a) / 86400000) + 1;
 }
 
-/** ?from= and ?to= when valid, else the last 30 days up to today. */
-export function reportRange(sp: { from?: string; to?: string }, defaultDays = 30): { from: string; to: string } {
+export type PeriodKey =
+  | "today"
+  | "yesterday"
+  | "this_week"
+  | "last_week"
+  | "this_month"
+  | "last_month"
+  | "last_3_months"
+  | "this_year"
+  | "last_year"
+  | "custom";
+
+export const PERIOD_LABELS: Record<PeriodKey, string> = {
+  today: "Today",
+  yesterday: "Yesterday",
+  this_week: "This week",
+  last_week: "Last week",
+  this_month: "This month",
+  last_month: "Last month",
+  last_3_months: "Last 3 months",
+  this_year: "This year",
+  last_year: "Last year",
+  custom: "Custom range",
+};
+
+/**
+ * The periods each kind of report offers, and the one it opens on: daily
+ * figures can be read for a single day; a trend needs months; spend and loss
+ * are read by week and up.
+ */
+export const PERIOD_SETS = {
+  sales: { presets: ["today", "yesterday", "this_week", "last_week", "this_month", "last_month", "this_year", "last_year", "custom"], fallback: "this_month" },
+  trend: { presets: ["this_month", "last_month", "last_3_months", "this_year", "last_year", "custom"], fallback: "last_3_months" },
+  spend: { presets: ["this_week", "last_week", "this_month", "last_month", "this_year", "last_year", "custom"], fallback: "this_month" },
+} as const satisfies Record<string, { presets: readonly PeriodKey[]; fallback: PeriodKey }>;
+export type PeriodSet = keyof typeof PERIOD_SETS;
+
+/** Monday = 0 … Sunday = 6 (weeks start on Monday). */
+function weekdayIndex(iso: string): number {
+  return (new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7;
+}
+
+/** The dates of a preset period, up to today for the current one. */
+export function periodRange(key: Exclude<PeriodKey, "custom">, today = todayJakarta()): { from: string; to: string } {
+  const [y, m] = today.split("-").map(Number);
+  const monthStart = (yy: number, mm: number) => new Date(Date.UTC(yy, mm - 1, 1)).toISOString().slice(0, 10);
+  switch (key) {
+    case "today":
+      return { from: today, to: today };
+    case "yesterday": {
+      const d = addDays(today, -1);
+      return { from: d, to: d };
+    }
+    case "this_week":
+      return { from: addDays(today, -weekdayIndex(today)), to: today };
+    case "last_week": {
+      const start = addDays(today, -weekdayIndex(today) - 7);
+      return { from: start, to: addDays(start, 6) };
+    }
+    case "this_month":
+      return { from: monthStart(y, m), to: today };
+    case "last_month":
+      return { from: monthStart(y, m - 1), to: addDays(monthStart(y, m), -1) };
+    case "last_3_months":
+      return { from: monthStart(y, m - 2), to: today };
+    case "this_year":
+      return { from: `${y}-01-01`, to: today };
+    case "last_year":
+      return { from: `${y - 1}-01-01`, to: `${y - 1}-12-31` };
+  }
+}
+
+export type ReportPeriod = { from: string; to: string; period: PeriodKey; presets: readonly PeriodKey[] };
+
+/**
+ * The report's period from the URL: ?period= a preset (worked out from today,
+ * so a saved link stays current), else ?from=&to= as a custom range, else the
+ * report's default period.
+ */
+export function reportRange(sp: { from?: string; to?: string; period?: string }, set: PeriodSet = "sales"): ReportPeriod {
+  const { presets, fallback } = PERIOD_SETS[set];
   const today = todayJakarta();
-  const to = sp.to && ISO.test(sp.to) ? sp.to : today;
-  const from = sp.from && ISO.test(sp.from) && sp.from <= to ? sp.from : addDays(to, -(defaultDays - 1));
-  return { from, to };
+  const asked = presets.find((p) => p === sp.period);
+  if (asked && asked !== "custom") return { ...periodRange(asked, today), period: asked, presets };
+  const validFrom = sp.from && ISO.test(sp.from) ? sp.from : null;
+  const validTo = sp.to && ISO.test(sp.to) ? sp.to : null;
+  if (validFrom || validTo) {
+    const to = validTo ?? today;
+    const from = validFrom && validFrom <= to ? validFrom : addDays(to, -29);
+    return { from, to, period: "custom", presets };
+  }
+  return { ...periodRange(fallback, today), period: fallback, presets };
 }
 
 /** The same number of days just before the range. */
