@@ -56,6 +56,9 @@ export async function runPayroll(anchorYear: number, anchorMonth: number): Promi
   if (!can(profile, P.EMPLOYEES_CREATE)) return { ok: false, error: "No permission" };
 
   const supabase = await createClient();
+  // A confirmed payroll is final; re-running would turn it back into a draft.
+  const existing = await draftGuard(supabase, anchorYear, anchorMonth);
+  if (existing?.status === "finalized") return { ok: false, error: "This payroll is already confirmed." };
 
   // Settings version in effect for this period (as of the anchor month end).
   const { data: sv } = await supabase
@@ -422,6 +425,8 @@ export async function addPayrollAdjustment(input: {
   if (!input.allowanceId && !(input.amount > 0)) return { ok: false, error: "Enter an amount" };
 
   const supabase = await createClient();
+  const run = await draftGuard(supabase, input.anchorYear, input.anchorMonth);
+  if (run?.status === "finalized") return { ok: false, error: "This payroll is already confirmed." };
   const { error } = await supabase.from("payroll_adjustments").insert({
     anchor_year: input.anchorYear,
     anchor_month: input.anchorMonth,
@@ -444,6 +449,11 @@ export async function deletePayrollAdjustment(id: string): Promise<ActionResult>
   if (!profile) return { ok: false, error: "Not authenticated" };
   if (!can(profile, P.EMPLOYEES_EDIT)) return { ok: false, error: "No permission" };
   const supabase = await createClient();
+  const { data: adj } = await supabase.from("payroll_adjustments").select("anchor_year,anchor_month").eq("id", id).maybeSingle();
+  if (adj) {
+    const run = await draftGuard(supabase, adj.anchor_year, adj.anchor_month);
+    if (run?.status === "finalized") return { ok: false, error: "This payroll is already confirmed." };
+  }
   const { error } = await supabase.from("payroll_adjustments").delete().eq("id", id);
   if (error) return { ok: false, error: error.message };
   revalidatePath("/hr/payroll");

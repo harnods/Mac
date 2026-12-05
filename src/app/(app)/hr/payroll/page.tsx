@@ -220,7 +220,8 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
             components={componentOptions}
             anchorYear={anchorYear}
             anchorMonth={anchorMonth}
-            canEdit={perms.edit}
+            // A confirmed payroll is final: no components added or removed.
+            canEdit={canExclude}
             canExclude={canExclude}
           />
         )}

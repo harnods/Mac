@@ -23,7 +23,7 @@ import { setSchedule } from "@/app/actions/schedule";
 import { createOvertimeRequest, deleteOvertimeRequest, setOvertimeRequestStatus, updateOvertimeRequest } from "@/app/actions/overtime-request";
 import { createDepartment, createEmployee, deleteDepartment, deleteEmployee, resignEmployee, setEmployeeActive, updateEmployee } from "@/app/actions/employees";
 import { updatePayrollSettings } from "@/app/actions/payroll";
-import { addPayrollAdjustment, confirmPayrollRun, runPayroll, sendPayslips } from "@/app/actions/payroll-run";
+import { addPayrollAdjustment, confirmPayrollRun, deletePayrollAdjustment, excludeFromPayroll, includeInPayroll, runPayroll, sendPayslips } from "@/app/actions/payroll-run";
 import { addCandidateComment, moveCandidatePosition, setCandidateStage } from "@/app/actions/recruitment";
 
 const ALL = ["employees:read", "employees:create", "employees:edit", "employees:delete", "employees:access", "employees:compensation"];
@@ -568,6 +568,15 @@ describe.skipIf(!isLocal)("HR server actions", () => {
       expect([0, 2]).toContain(Number(s.overtime_hours));
     });
 
+    it("a crew removed from the period gets no payslip, stays out on a re-run, and comes back when added back", async () => {
+      expect((await excludeFromPayroll(YEAR, MONTH, monthly)).ok).toBe(true);
+      expect(await slip(monthly)).toBeFalsy();
+      await runPayroll(YEAR, MONTH);
+      expect(await slip(monthly)).toBeFalsy();
+      expect((await includeInPayroll(YEAR, MONTH, monthly)).ok).toBe(true);
+      expect(await slip(monthly)).toBeTruthy();
+    });
+
     it("will not send payslips before the run is confirmed, then confirms and sends", async () => {
       expect(fail(await sendPayslips(runId))).toBe("Confirm the payroll before sending payslips.");
       expect(fail(await sendPayslips(GHOST))).toBe("Run not found");
@@ -578,24 +587,17 @@ describe.skipIf(!isLocal)("HR server actions", () => {
       expect(data!.sent_at).not.toBeNull();
     });
 
-    it("running a confirmed period again replaces its payslips and puts it back to draft", async () => {
-      await admin.from("employees").update({ basic_salary: 3_500_000 }).eq("id", monthly);
-      const r = await runPayroll(YEAR, MONTH);
-      await admin.from("employees").update({ basic_salary: 2_800_000 }).eq("id", monthly);
-      expect(r).toEqual({ ok: true, id: runId });
+    it("a confirmed payroll is final: no re-run, no component added or removed, no crew removed", async () => {
+      const locked = "This payroll is already confirmed.";
+      expect(fail(await runPayroll(YEAR, MONTH))).toBe(locked);
+      expect(fail(await addPayrollAdjustment({ anchorYear: YEAR, anchorMonth: MONTH, employeeId: monthly, label: "Late bonus", type: "earning", amount: 10_000 }))).toBe(locked);
+      const { data: adj } = await admin.from("payroll_adjustments").select("id").eq("anchor_year", YEAR).eq("anchor_month", MONTH).limit(1).single();
+      expect(fail(await deletePayrollAdjustment(adj!.id))).toBe(locked);
+      expect(fail(await excludeFromPayroll(YEAR, MONTH, monthly))).toBe(locked);
+      expect(fail(await includeInPayroll(YEAR, MONTH, monthly))).toBe(locked);
       const { data } = await admin.from("payroll_runs").select("status").eq("id", runId).single();
-      expect(data!.status).toBe("draft");
-      const { data: basic } = await admin.from("payslip_lines").select("amount,payslips!inner(run_id,employee_id)").eq("label", "Basic salary").eq("payslips.run_id", runId).eq("payslips.employee_id", monthly).single();
-      expect(Number(basic!.amount)).toBe(3_500_000);
-      expect(fail(await sendPayslips(runId))).toBe("Confirm the payroll before sending payslips.");
-    });
-
-    it("an adjustment can still be added after confirming, and counts on the next run", async () => {
-      await confirmPayrollRun(runId);
-      expect((await addPayrollAdjustment({ anchorYear: YEAR, anchorMonth: MONTH, employeeId: monthly, label: "Late bonus", type: "earning", amount: 10_000 })).ok).toBe(true);
-      await runPayroll(YEAR, MONTH);
-      const { data } = await admin.from("payslip_lines").select("amount,payslips!inner(run_id,employee_id)").eq("label", "Late bonus").eq("payslips.run_id", runId).eq("payslips.employee_id", monthly);
-      expect(data!.map((l) => Number(l.amount))).toEqual([10_000]);
+      expect(data!.status).toBe("finalized");
+      expect(await slip(monthly)).toBeTruthy();
     });
 
     it("confirming a run that does not exist is an error", async () => {
