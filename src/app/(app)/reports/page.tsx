@@ -1,7 +1,9 @@
 import { getCurrentProfile } from "@/lib/auth";
-import { can, P } from "@/lib/permissions";
+import { STORE_REPORTS, canSeeReport } from "@/lib/store-reports";
 import {
   Button,
+  DetailBody,
+  DetailSection,
   EmptyState,
   Page,
   Table,
@@ -14,50 +16,42 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const REPORTS: { label: string; description: string; href: string; perm: typeof P[keyof typeof P] }[] = [
-  {
-    label: "Sales",
-    description: "Sales totals, top products, and ingredient usage from recipes over a date range.",
-    href: "/reports/sales",
-    perm: P.SALES_READ,
-  },
-  {
-    label: "Service charge",
-    description: "Total service charge collected over a date range, broken down by day.",
-    href: "/reports/service-charge",
-    perm: P.SALES_READ,
-  },
-];
-
 export default async function ReportsPage() {
   const profile = await getCurrentProfile();
-  const visible = REPORTS.filter((r) => can(profile, r.perm));
+  const groups = STORE_REPORTS.map((g) => ({ ...g, reports: g.reports.filter((r) => canSeeReport(profile, r)) })).filter((g) => g.reports.length);
 
   return (
     <Page title="Reports">
-      {visible.length === 0 ? (
+      {groups.length === 0 ? (
         <EmptyState title="No access" description="Your role can't view any report. Ask an admin for access." />
       ) : (
-        <Table packed>
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell>Report</TableHeaderCell>
-              <TableHeaderCell>Description</TableHeaderCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {visible.map((r) => (
-              <TableRow key={r.href}>
-                <TableCell className="pxl-datatable__td--nowrap">
-                  <Button variant="textLink" href={r.href}>
-                    {r.label}
-                  </Button>
-                </TableCell>
-                <TableCell className="pxl-datatable__td--wrap">{r.description}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <DetailBody>
+          {groups.map((g) => (
+            <DetailSection key={g.title} title={g.title}>
+              {/* Same Report column width in every group, so the tables line up. */}
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableHeaderCell style={{ width: "25%" }}>Report</TableHeaderCell>
+                    <TableHeaderCell>What it shows</TableHeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {g.reports.map((r) => (
+                    <TableRow key={r.href}>
+                      <TableCell className="pxl-datatable__td--nowrap">
+                        <Button variant="textLink" href={r.href}>
+                          {r.label}
+                        </Button>
+                      </TableCell>
+                      <TableCell className="pxl-datatable__td--wrap">{r.description}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </DetailSection>
+          ))}
+        </DetailBody>
       )}
     </Page>
   );

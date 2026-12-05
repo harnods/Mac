@@ -25,20 +25,13 @@ import { ReportDateFilter } from "@/components/reports/report-date-filter";
 import { ReportFigures } from "@/components/reports/report-figures";
 import { ReportDailyChart } from "@/components/reports/report-daily-chart";
 import { getVariantNames } from "@/lib/product-variants-server";
+import { fetchAll, reportRange } from "@/lib/reports";
+import { loadEntries, loadProducts } from "@/lib/report-data";
 
 export const dynamic = "force-dynamic";
 
-const TITLE = "Sales report";
+const TITLE = "Sales summary";
 const CRUMBS = [{ label: "Reports", href: "/reports" }];
-
-function isoDaysAgo(days: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() - days);
-  return d.toISOString().slice(0, 10);
-}
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
 
 type Recipe = {
   product_id: string;
@@ -74,19 +67,12 @@ export default async function SalesReportPage({
   const viewCost = canViewCost(profile);
 
   const sp = await searchParams;
-  const from = sp.from && /^\d{4}-\d{2}-\d{2}$/.test(sp.from) ? sp.from : isoDaysAgo(29);
-  const to = sp.to && /^\d{4}-\d{2}-\d{2}$/.test(sp.to) ? sp.to : todayIso();
+  const { from, to } = reportRange(sp);
 
   const supabase = await createClient();
 
-  const { data: entriesData } = await supabase
-    .from("sales_entries")
-    .select("id, entry_date, gross_sales, total_discount, service_charge, tax_total, net_sales")
-    .gte("entry_date", from)
-    .lte("entry_date", to)
-    .order("entry_date");
-  const entries = (entriesData ?? []) as { id: string; entry_date: string; gross_sales: number; total_discount: number; service_charge: number; tax_total: number; net_sales: number }[];
-  const entryIds = entries.map((e) => e.id);
+  // Every row (a year has thousands of lines; one request returns 1,000).
+  const entries = await loadEntries(supabase, from, to);
 
   const summary = entries.reduce(
     (acc, e) => ({
@@ -101,29 +87,38 @@ export default async function SalesReportPage({
   const daysWithSales = new Set(entries.map((e) => e.entry_date)).size;
 
   // Payment reconciliation: total collected per payment method.
-  const { data: payRows } = entryIds.length
-    ? await supabase.from("sales_entry_payments").select("method, amount").in("entry_id", entryIds)
-    : { data: [] };
+  const payRows = await fetchAll<{ method: string; amount: number }>((a, b) =>
+    supabase
+      .from("sales_entry_payments")
+      .select("method, amount, entry:sales_entries!inner(entry_date)")
+      .gte("entry.entry_date", from)
+      .lte("entry.entry_date", to)
+      .order("id")
+      .range(a, b),
+  );
   const byMethod = new Map<string, number>();
-  for (const p of (payRows ?? []) as { method: string; amount: number }[]) {
+  for (const p of payRows) {
     byMethod.set(p.method, (byMethod.get(p.method) ?? 0) + Number(p.amount));
   }
   const reconciliation = [...byMethod.entries()].map(([method, amount]) => ({ method, amount })).sort((a, b) => b.amount - a.amount);
   const reconciledTotal = reconciliation.reduce((s, r) => s + r.amount, 0);
 
   // Line items across all entries in range
-  const { data: itemRows } = entryIds.length
-    ? await supabase.from("sales_entry_items").select("product_id, variant_id, qty, unit, unit_price").in("entry_id", entryIds)
-    : { data: [] };
-  const lines = (itemRows ?? []) as { product_id: string; variant_id: string | null; qty: number; unit: string; unit_price: number | null }[];
+  const lines = await fetchAll<{ product_id: string; variant_id: string | null; qty: number; unit: string; unit_price: number | null }>((a, b) =>
+    supabase
+      .from("sales_entry_items")
+      .select("product_id, variant_id, qty, unit, unit_price, entry:sales_entries!inner(entry_date)")
+      .gte("entry.entry_date", from)
+      .lte("entry.entry_date", to)
+      .order("id")
+      .range(a, b),
+  );
   const productIds = [...new Set(lines.map((l) => l.product_id))];
   const variantIds = [...new Set(lines.map((l) => l.variant_id).filter((id): id is string => Boolean(id)))];
 
-  const { data: productRows } = productIds.length
-    ? await supabase.from("items").select("id, name, unit, sell_price, variant_price_each").in("id", productIds)
-    : { data: [] };
+  // All products and product recipes, not an `in (...)` of hundreds of ids.
   type ProductRow = { id: string; name: string; unit: string; sell_price: number | null; variant_price_each: boolean };
-  const products = new Map(((productRows ?? []) as ProductRow[]).map((p) => [p.id, p]));
+  const products: Map<string, ProductRow> = productIds.length ? await loadProducts(supabase) : new Map();
   const { data: variantRows } = variantIds.length
     ? await supabase.from("product_variants").select("id, price").in("id", variantIds)
     : { data: [] };
@@ -137,15 +132,19 @@ export default async function SalesReportPage({
     return p.variant_price_each && own != null ? Number(own) : Number(p.sell_price ?? 0);
   };
 
-  const { data: recipeRows } = productIds.length
-    ? await supabase
-        .from("recipes")
-        .select("product_id, yield_qty, recipe_type, recipe_items(item_id, quantity, unit, item:items(id, name, unit, type, avg_purchase_cost, last_purchase_cost, default_purchase_cost, default_purchase_cost_unit, purchase_unit, purchase_unit_qty))")
-        .in("product_id", productIds)
-        .is("variant_id", null)
-    : { data: [] };
+  const recipeRows = productIds.length
+    ? await fetchAll<Recipe>((a, b) =>
+        supabase
+          .from("recipes")
+          .select("product_id, yield_qty, recipe_type, recipe_items(item_id, quantity, unit, item:items(id, name, unit, type, avg_purchase_cost, last_purchase_cost, default_purchase_cost, default_purchase_cost_unit, purchase_unit, purchase_unit_qty))")
+          .is("variant_id", null)
+          .order("id")
+          .range(a, b),
+      )
+    : [];
+  const sold = new Set(productIds);
   const recipeMap = new Map<string, Recipe>();
-  for (const r of (recipeRows ?? []) as unknown as Recipe[]) recipeMap.set(r.product_id, r);
+  for (const r of recipeRows) if (sold.has(r.product_id)) recipeMap.set(r.product_id, r);
   // A variant with its own recipe uses it for the ingredient usage.
   const { data: variantRecipeRows } = variantIds.length
     ? await supabase
