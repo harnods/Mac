@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { adminClient, anonKey, cleanup, isLocal, makeRole, makeUser, newCreated, seed, stamp, TEST_PASSWORD, url } from "./_db";
+import { tenantAdminClient, anonKey, cleanup, isLocal, makeRole, makeUser, newCreated, seed, stamp, TEST_PASSWORD, url } from "./_db";
 
 // Opens every HR page on the running dev server as a real signed-in user and
 // checks it renders. Needs `next dev` on port 3006 (say "run local"); skipped
@@ -91,7 +91,7 @@ describe.skipIf(!serverUp)("HR pages", () => {
   let draftPdf: string | null = null;
 
   beforeAll(async () => {
-    admin = adminClient();
+    admin = await tenantAdminClient();
     const nopermRole = await makeRole(admin, created, "pages-noperm", []);
     const readerRole = await makeRole(admin, created, "pages-reader", ["employees:read"]);
     const [a, n, r] = await Promise.all([makeUser(admin, created, "admin"), makeUser(admin, created, nopermRole), makeUser(admin, created, readerRole)]);

@@ -1,10 +1,10 @@
 // Two tenants on one database must never see or touch each other's data.
 //
-// Run on its own (`npm run test:tenants`): while it runs, the local database
-// holds a second tenant, and the other DB tests assume a single one.
+// Tenant A is the tenant the other DB tests use (the oldest); tenant B is
+// created for the test and deleted afterwards.
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { adminClient, anonKey, isLocal, stamp, TEST_PASSWORD, url } from "./hr/_db";
+import { adminClient, anonKey, isLocal, stamp, TEST_PASSWORD, testTenantId, url } from "./hr/_db";
 
 vi.mock("server-only", () => ({}));
 import { scopeToTenant } from "@/lib/supabase/tenant";
@@ -38,9 +38,7 @@ async function makeAdmin(tenantId: string, label: string) {
 describe.skipIf(!isLocal)("tenant isolation", () => {
   beforeAll(async () => {
     admin = adminClient();
-    const { data: tenants } = await admin.from("tenants").select("id").order("created_at");
-    if (tenants?.length !== 1) throw new Error("Expected a single tenant before the test (is a previous run still cleaning up?)");
-    tenantA = tenants[0].id;
+    tenantA = await testTenantId();
 
     const { data: created, error } = await admin.rpc("create_tenant", { p_slug: `t-${stamp}`, p_name: "Tenant B" });
     if (error) throw new Error(`create_tenant failed: ${error.message}`);

@@ -3,6 +3,7 @@ import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import ws from "ws";
 import { readFileSync } from "fs";
 import { resolve } from "path";
+import { tenantAdminClient } from "./hr/_db";
 
 try {
   const lines = readFileSync(resolve(process.cwd(), ".env.local"), "utf-8").split("\n");
@@ -33,7 +34,7 @@ let kitchenRecipe: string;
 
 beforeAll(async () => {
   if (!url || !serviceKey || !anonKey) throw new Error("Missing SUPABASE env vars in .env.local");
-  admin = createClient(url, serviceKey, rt);
+  admin = await tenantAdminClient();
 
   await admin.from("permissions").upsert(
     [

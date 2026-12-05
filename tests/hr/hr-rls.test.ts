@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { adminClient, anonClient, cleanup, isLocal, makeRole, makeUser, newCreated, seed, stamp } from "./_db";
+import { tenantAdminClient, anonClient, cleanup, isLocal, makeRole, makeUser, newCreated, seed, stamp } from "./_db";
 
 // Who can read and write the HR tables straight through the API (row level
 // security), and what the database itself refuses. Runs on local Supabase only.
@@ -28,7 +28,7 @@ const ANCHOR_YEAR = 1985;
 
 describe.skipIf(!isLocal)("HR tables: row level security", () => {
   beforeAll(async () => {
-    admin = adminClient();
+    admin = await tenantAdminClient();
     const [nopermRole, readerRole, editorRole] = await Promise.all([
       makeRole(admin, created, "noperm", []),
       makeRole(admin, created, "reader", ["employees:read"]),
@@ -196,7 +196,7 @@ describe.skipIf(!isLocal)("HR tables: a crew reads only their own record and con
   const slips: Record<string, string> = {};
 
   beforeAll(async () => {
-    db = adminClient();
+    db = await tenantAdminClient();
     const role = await makeRole(db, made, "self", []);
     const user = await makeUser(db, made, role);
     me = user.client;
@@ -274,7 +274,7 @@ describe.skipIf(!isLocal)("HR tables: what the database refuses", () => {
   let shift: string;
 
   beforeAll(async () => {
-    db = adminClient();
+    db = await tenantAdminClient();
     emp = await seed(db, made, "employees", { name: `HR test constraints ${stamp}`, join_date: JOINED });
     shift = await seed(db, made, "shifts", { name: `HR test constraints shift ${stamp}`, start_time: "07:00", end_time: "16:00" });
   });

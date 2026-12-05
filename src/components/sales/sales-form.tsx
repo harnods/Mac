@@ -38,6 +38,9 @@ const SERVICE_CHARGE_RATE = 0.05;
 const TAX_RATE = 0.10;
 const SHIFT_MAX = 60;
 const NOTES_MAX = 500;
+// Same column widths as the recipe ingredients table, so the table fits the form.
+const QTY_COL = "calc(var(--mp-sizes-22) + var(--mp-spacing-8))";
+const UNIT_COL = "calc(var(--mp-sizes-22) + var(--mp-spacing-10))";
 
 /** A product, or one of its variants (Americano - Iced): see getSellables. */
 type Product = { key: string; product_id: string; variant_id: string | null; name: string; unit: string; price: number };
@@ -182,14 +185,14 @@ export function SalesForm({ products, paymentMethods }: { products: Product[]; p
       </FormSection>
 
       <FormSection title="Products sold">
-        <Table>
+        <Table boxed>
           <TableHead>
             <TableRow>
               <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
-              <TableHeaderCell>Product</TableHeaderCell>
-              <TableHeaderCell>Qty</TableHeaderCell>
-              <TableHeaderCell>Unit</TableHeaderCell>
-              <TableHeaderCell aria-label="Remove" />
+              <TableHeaderCell style={{ width: "100%" }}>Product</TableHeaderCell>
+              <TableHeaderCell style={{ minWidth: QTY_COL, width: QTY_COL }}>Qty</TableHeaderCell>
+              <TableHeaderCell style={{ minWidth: UNIT_COL, width: UNIT_COL }}>Unit</TableHeaderCell>
+              <TableHeaderCell aria-label="Remove" style={{ width: "1%" }} />
             </TableRow>
           </TableHead>
           <TableBody>
@@ -292,7 +295,7 @@ function SalesRowField({
       <TableCell align="right" className="pxl-datatable__index">{n}</TableCell>
 
       <TableCell>
-        <div style={{ minWidth: "var(--mp-spacing-64)" }}>
+        <div>
           <ChecklistPicker
             ariaLabel={`Product, row ${n}`}
             placeholder="Product"
@@ -314,12 +317,12 @@ function SalesRowField({
           inputMode="decimal"
           value={row.qty}
           onChange={(e) => onQtyChange(cleanDecimal(e.target.value))}
-          style={{ width: "var(--mp-spacing-24)" }}
+          isFullWidth
         />
       </TableCell>
 
       <TableCell>
-        <div style={{ width: "var(--mp-spacing-32)" }}>
+        <div>
           <Autocomplete
             aria-label={`Unit, row ${n}`}
             placeholder="Unit"

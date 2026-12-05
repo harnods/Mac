@@ -3,6 +3,7 @@ import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import ws from "ws";
 import { readFileSync } from "fs";
 import { resolve } from "path";
+import { tenantAdminClient } from "./hr/_db";
 
 // Load .env.local (same pattern as the other DB tests)
 try {
@@ -53,7 +54,7 @@ async function roleId(name: string): Promise<string> {
 
 beforeAll(async () => {
   if (!url || !serviceKey || !anonKey) throw new Error("Missing SUPABASE env vars in .env.local");
-  admin = createClient(url, serviceKey, rt);
+  admin = await tenantAdminClient();
 
   // Ensure the permission keys exist in the catalog (idempotent), then a role
   // that holds them — fully self-contained regardless of seed state.

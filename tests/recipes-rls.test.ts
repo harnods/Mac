@@ -3,6 +3,7 @@ import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import ws from "ws";
 import { readFileSync } from "fs";
 import { resolve } from "path";
+import { tenantAdminClient } from "./hr/_db";
 
 // Load .env.local manually (same pattern as schema.test.ts)
 try {
@@ -33,6 +34,7 @@ const created: { userIds: string[]; recipeIds: string[]; roleNames: string[] } =
 let itemId: string;
 let itemUnit: string;
 const NOPERM_ROLE = `rls-noperm-${stamp}`;
+const WRITER_ROLE = `rls-writer-${stamp}`;
 
 async function makeUser(role: string): Promise<SupabaseClient> {
   const email = `rls-${role}-${stamp}-${Math.floor(Math.random() * 1e6)}@machimoto.test`;
@@ -54,16 +56,22 @@ beforeAll(async () => {
   if (!url || !serviceKey || !anonKey) {
     throw new Error("Missing SUPABASE env vars (URL / SERVICE_ROLE_KEY / ANON_KEY) in .env.local");
   }
-  admin = createClient(url, serviceKey, rt);
+  admin = await tenantAdminClient();
 
-  // Ensure the chef role actually holds recipes:write (data precondition).
-  const { data: chefPerm } = await admin
+  // A throwaway role holding the recipe write permissions (recipes:write is
+  // granted by any of recipes:create / edit / delete), independent of how the
+  // tenant's own roles are set up.
+  const { data: writer, error: writerErr } = await admin
+    .from("roles")
+    .insert({ name: WRITER_ROLE, is_system: false })
+    .select("id")
+    .single();
+  if (writerErr || !writer) throw new Error(`create writer role failed: ${writerErr?.message}`);
+  created.roleNames.push(WRITER_ROLE);
+  const { error: grantErr } = await admin
     .from("role_permissions")
-    .select("permission_key, roles!inner(name)")
-    .eq("roles.name", "chef")
-    .eq("permission_key", "recipes:write")
-    .maybeSingle();
-  if (!chefPerm) throw new Error("Precondition: 'chef' role must have recipes:write");
+    .insert(["recipes:create", "recipes:edit"].map((permission_key) => ({ role_id: writer.id, permission_key })));
+  if (grantErr) throw new Error(`grant recipe permissions failed: ${grantErr.message}`);
 
   // A throwaway role with zero permissions for the negative case — independent
   // of how crew/staff grants happen to be configured.
@@ -90,8 +98,8 @@ afterAll(async () => {
 });
 
 describe("recipes RLS honors recipes:write", () => {
-  it("a chef (recipes:write) can insert a recipe and its recipe_items", async () => {
-    const chef = await makeUser("chef");
+  it("a role with recipes:create / edit can insert a recipe and its recipe_items", async () => {
+    const chef = await makeUser(WRITER_ROLE);
     const { data: userData } = await chef.auth.getUser();
     const uid = userData.user!.id;
 

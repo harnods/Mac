@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { adminClient, cleanup, isLocal, makeUser, newCreated, seed, stamp } from "./_db";
+import { tenantAdminClient, testTenantId, cleanup, isLocal, makeUser, newCreated, seed, stamp } from "./_db";
 
 // The HR server actions, run for real against local Supabase. Only the request
 // plumbing is replaced: the signed-in user's Supabase client and profile come
@@ -57,10 +57,10 @@ const track = (table: string, r: Result) => {
 
 describe.skipIf(!isLocal)("HR server actions", () => {
   beforeAll(async () => {
-    admin = adminClient();
+    admin = await tenantAdminClient();
     const user = await makeUser(admin, created, "admin");
     session.client = user.client;
-    adminProfile = { id: user.id, email: user.email, full_name: "HR test admin", role: "admin", is_owner: false, permissions: ALL };
+    adminProfile = { id: user.id, email: user.email, full_name: "HR test admin", role: "admin", is_owner: false, permissions: ALL, tenant_id: await testTenantId() };
     session.profile = adminProfile;
 
     shiftId = await seed(admin, created, "shifts", { name: `HR act shift ${stamp}`, start_time: "07:00", end_time: "16:00", break_minutes: 60 });

@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import ws from "ws";
 import { readFileSync } from "fs";
 import { resolve } from "path";
+import { scopeToTenant } from "@/lib/supabase/tenant";
 
 // Load .env.local manually (same pattern as the other DB tests).
 try {
@@ -31,6 +32,21 @@ export function adminClient(): SupabaseClient {
   if (!isLocal) throw new Error(`HR DB tests only run against local Supabase, not ${url}`);
   if (!serviceKey || !anonKey) throw new Error("Missing SUPABASE env vars in .env.local");
   return createClient(url, serviceKey, rt);
+}
+
+/**
+ * The tenant the DB tests run in: the oldest one (Machimoto locally). The
+ * local database holds several tenants, so rows and users need one.
+ */
+export async function testTenantId(): Promise<string> {
+  const { data, error } = await adminClient().from("tenants").select("id").order("created_at").limit(1).single();
+  if (error || !data) throw new Error(`no tenant to test in: ${error?.message}`);
+  return data.id as string;
+}
+
+/** The service client pinned to the test tenant (rows, reads and new users), as server code uses it. */
+export async function tenantAdminClient(): Promise<SupabaseClient> {
+  return scopeToTenant(adminClient(), await testTenantId());
 }
 
 export const anonClient = (): SupabaseClient => createClient(url, anonKey, rt);

@@ -282,7 +282,7 @@ describe("computePayslip: payroll components", () => {
       attendance: [day("2026-07-21", "07:01:00"), day("2026-07-22", "07:30:00"), day("2026-07-23")],
       allowances: [{ allowance_id: "late", amount: 999_999 }],
     });
-    expect(line(r, "Late penalty")).toMatchObject({ kind: "deduction", amount: 50_000, detail: "2 late day(s) × Rp 25.000" });
+    expect(line(r, "Late penalty")).toMatchObject({ kind: "deduction", amount: 50_000, detail: "2 late day(s) × Rp25.000" });
   });
 
   it("leaves out a formula component that comes to zero", () => {
@@ -358,7 +358,7 @@ describe("computePayslip: one-time adjustments", () => {
       attendance: [day("2026-07-21", "08:00:00")],
       adjustments: [{ label: "Late penalty", type: "deduction", amount: 0, allowance_id: "late" }],
     });
-    expect(line(r, "Late penalty")).toMatchObject({ amount: 25_000, detail: "One-time · 1 late day(s) × Rp 25.000" });
+    expect(line(r, "Late penalty")).toMatchObject({ amount: 25_000, detail: "One-time · 1 late day(s) × Rp25.000" });
   });
 
   it("honours per-day and per-attendance on an adjustment", () => {

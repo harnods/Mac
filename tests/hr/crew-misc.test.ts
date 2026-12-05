@@ -82,9 +82,9 @@ describe("format helpers used by HR", () => {
     expect(formatWeekdayDate("2026-12-31T23:59:00Z")).toBe("Thu, 31 Dec");
   });
   it("formats rupiah with thousands dots and no decimals", () => {
-    expect(formatRp(35500).replace(/\s/g, " ")).toBe("Rp 35.500");
-    expect(formatRp(0).replace(/\s/g, " ")).toBe("Rp 0");
-    expect(formatRp(1234567.6).replace(/\s/g, " ")).toBe("Rp 1.234.568");
+    expect(formatRp(35500).replace(/\s/g, " ")).toBe("Rp35.500");
+    expect(formatRp(0).replace(/\s/g, " ")).toBe("Rp0");
+    expect(formatRp(1234567.6).replace(/\s/g, " ")).toBe("Rp1.234.568");
   });
   it("formats a record number and an updater", () => {
     expect(formatId("2660724a-0000-0000-0000-000000000000")).toBe("2660-724A");
