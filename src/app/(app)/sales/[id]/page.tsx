@@ -9,6 +9,7 @@ import { SalesEntryActions } from "@/components/sales/sales-entry-actions";
 import { SalesEntryItemsTable } from "@/components/sales/sales-entry-items-table";
 import { TotalsList, TransactionSummary } from "@/components/purchasing/transaction-summary";
 import type { Updater } from "@/lib/supabase/types";
+import { getVariantNames } from "@/lib/product-variants-server";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,7 @@ type SalesEntryDetail = {
     id: string;
     qty: number;
     unit: string;
+    variant_id: string | null;
     product: { id: string; name: string } | null;
   }[];
   sales_entry_payments: { id: string; method: string; amount: number }[];
@@ -52,7 +54,7 @@ export default async function SalesEntryDetailPage({
     .select(`
       id, number, entry_date, shift, notes, gross_sales, total_discount, service_charge, tax_total, net_sales, created_at,
       creator:profiles!created_by(full_name,email),
-      sales_entry_items(id, qty, unit, product:items!product_id(id,name)),
+      sales_entry_items(id, qty, unit, variant_id, product:items!product_id(id,name)),
       sales_entry_payments(id, method, amount)
     `)
     .eq("id", id)
@@ -60,6 +62,12 @@ export default async function SalesEntryDetailPage({
 
   if (error || !data) notFound();
   const entry = data as unknown as SalesEntryDetail;
+  // A sold variant shows as "Americano - Iced".
+  const variantNames = await getVariantNames(supabase, entry.sales_entry_items.map((i) => i.variant_id ?? ""));
+  const soldItems = entry.sales_entry_items.map((i) => ({
+    ...i,
+    variantName: i.variant_id ? variantNames.get(i.variant_id) ?? null : null,
+  }));
 
   return (
     <Page
@@ -86,7 +94,7 @@ export default async function SalesEntryDetailPage({
           {entry.sales_entry_items.length === 0 ? (
             <Text style={{ color: "var(--mp-colors-text-secondary)" }}>No products recorded.</Text>
           ) : (
-            <SalesEntryItemsTable items={entry.sales_entry_items} />
+            <SalesEntryItemsTable items={soldItems} />
           )}
         </DetailSection>
 

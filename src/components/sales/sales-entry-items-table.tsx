@@ -21,7 +21,12 @@ type SalesEntryItem = {
   qty: number;
   unit: string;
   product: { id: string; name: string } | null;
+  /** "Iced, Large" when a variant was sold. */
+  variantName?: string | null;
 };
+
+const lineName = (item: SalesEntryItem) =>
+  item.product ? (item.variantName ? `${item.product.name} - ${item.variantName}` : item.product.name) : "";
 
 /**
  * A sales entry's products (details-page-format.md § A.5): a right-aligned
@@ -29,7 +34,7 @@ type SalesEntryItem = {
  */
 export function SalesEntryItemsTable({ items }: { items: SalesEntryItem[] }) {
   const [q, setQ] = useState("");
-  const filtered = items.filter((item) => (item.product?.name ?? "").toLowerCase().includes(q.toLowerCase()));
+  const filtered = items.filter((item) => lineName(item).toLowerCase().includes(q.toLowerCase()));
   const { pageRows, pagination } = useLocalPagedRows(filtered);
 
   return (
@@ -64,7 +69,7 @@ export function SalesEntryItemsTable({ items }: { items: SalesEntryItem[] }) {
                   <TableCell align="right" className="pxl-datatable__index">{filtered.indexOf(item) + 1}</TableCell>
                   <TableCell className="pxl-datatable__td--nowrap">
                     {item.product ? (
-                      <Button variant="textLink" href={`/inventory/products/${item.product.id}`}>{item.product.name}</Button>
+                      <Button variant="textLink" href={`/inventory/products/${item.product.id}`}>{lineName(item)}</Button>
                     ) : (
                       "—"
                     )}

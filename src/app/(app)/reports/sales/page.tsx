@@ -24,6 +24,7 @@ import {
 import { ReportDateFilter } from "@/components/reports/report-date-filter";
 import { ReportFigures } from "@/components/reports/report-figures";
 import { ReportDailyChart } from "@/components/reports/report-daily-chart";
+import { getVariantNames } from "@/lib/product-variants-server";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,7 @@ function todayIso(): string {
 
 type Recipe = {
   product_id: string;
+  variant_id?: string | null;
   yield_qty: number;
   recipe_type: string;
   recipe_items: {
@@ -111,15 +113,29 @@ export default async function SalesReportPage({
 
   // Line items across all entries in range
   const { data: itemRows } = entryIds.length
-    ? await supabase.from("sales_entry_items").select("product_id, qty, unit").in("entry_id", entryIds)
+    ? await supabase.from("sales_entry_items").select("product_id, variant_id, qty, unit, unit_price").in("entry_id", entryIds)
     : { data: [] };
-  const lines = (itemRows ?? []) as { product_id: string; qty: number; unit: string }[];
+  const lines = (itemRows ?? []) as { product_id: string; variant_id: string | null; qty: number; unit: string; unit_price: number | null }[];
   const productIds = [...new Set(lines.map((l) => l.product_id))];
+  const variantIds = [...new Set(lines.map((l) => l.variant_id).filter((id): id is string => Boolean(id)))];
 
   const { data: productRows } = productIds.length
-    ? await supabase.from("items").select("id, name, unit, sell_price").in("id", productIds)
+    ? await supabase.from("items").select("id, name, unit, sell_price, variant_price_each").in("id", productIds)
     : { data: [] };
-  const products = new Map((productRows ?? []).map((p: { id: string; name: string; unit: string; sell_price: number | null }) => [p.id, p]));
+  type ProductRow = { id: string; name: string; unit: string; sell_price: number | null; variant_price_each: boolean };
+  const products = new Map(((productRows ?? []) as ProductRow[]).map((p) => [p.id, p]));
+  const { data: variantRows } = variantIds.length
+    ? await supabase.from("product_variants").select("id, price").in("id", variantIds)
+    : { data: [] };
+  const variantPrices = new Map(((variantRows ?? []) as { id: string; price: number | null }[]).map((v) => [v.id, v.price]));
+  const variantNames = await getVariantNames(supabase, variantIds);
+  // The price a line sold at; older lines (before prices were kept per line)
+  // fall back to today's price of the product or its variant.
+  const linePrice = (l: (typeof lines)[number], p: ProductRow) => {
+    if (l.unit_price != null) return Number(l.unit_price);
+    const own = l.variant_id ? variantPrices.get(l.variant_id) : null;
+    return p.variant_price_each && own != null ? Number(own) : Number(p.sell_price ?? 0);
+  };
 
   const { data: recipeRows } = productIds.length
     ? await supabase
@@ -130,16 +146,28 @@ export default async function SalesReportPage({
     : { data: [] };
   const recipeMap = new Map<string, Recipe>();
   for (const r of (recipeRows ?? []) as unknown as Recipe[]) recipeMap.set(r.product_id, r);
+  // A variant with its own recipe uses it for the ingredient usage.
+  const { data: variantRecipeRows } = variantIds.length
+    ? await supabase
+        .from("recipes")
+        .select("product_id, variant_id, yield_qty, recipe_type, recipe_items(item_id, quantity, unit, item:items(id, name, unit, type, avg_purchase_cost, last_purchase_cost, default_purchase_cost, default_purchase_cost_unit, purchase_unit, purchase_unit_qty))")
+        .in("variant_id", variantIds)
+    : { data: [] };
+  const variantRecipeMap = new Map<string, Recipe>();
+  for (const r of (variantRecipeRows ?? []) as unknown as Recipe[]) if (r.variant_id) variantRecipeMap.set(r.variant_id, r);
 
-  // Top products (qty + revenue)
-  const perProduct = new Map<string, { name: string; unit: string; qty: number; revenue: number }>();
+  // Top products (qty + revenue), one row per product or per variant sold.
+  const perProduct = new Map<string, { key: string; name: string; unit: string; qty: number; revenue: number }>();
   for (const l of lines) {
     const p = products.get(l.product_id);
     if (!p) continue;
-    const cur = perProduct.get(l.product_id) ?? { name: p.name, unit: p.unit, qty: 0, revenue: 0 };
+    const key = l.variant_id ? `${l.product_id}:${l.variant_id}` : l.product_id;
+    const variantName = l.variant_id ? variantNames.get(l.variant_id) : null;
+    const name = variantName ? `${p.name} - ${variantName}` : p.name;
+    const cur = perProduct.get(key) ?? { key, name, unit: p.unit, qty: 0, revenue: 0 };
     cur.qty += Number(l.qty);
-    cur.revenue += Number(l.qty) * Number(p.sell_price ?? 0);
-    perProduct.set(l.product_id, cur);
+    cur.revenue += Number(l.qty) * linePrice(l, p);
+    perProduct.set(key, cur);
   }
   const topProducts = [...perProduct.values()].sort((a, b) => b.revenue - a.revenue);
 
@@ -157,7 +185,7 @@ export default async function SalesReportPage({
     usage.set(id, cur);
   };
   for (const l of lines) {
-    const recipe = recipeMap.get(l.product_id);
+    const recipe = (l.variant_id ? variantRecipeMap.get(l.variant_id) : undefined) ?? recipeMap.get(l.product_id);
     const product = products.get(l.product_id);
     if (!recipe || !recipe.yield_qty || !product) continue;
     const qtyInProductBase = convert(Number(l.qty), l.unit, product.unit) ?? Number(l.qty);
@@ -287,28 +315,28 @@ export default async function SalesReportPage({
           {topProducts.length === 0 ? (
             <EmptyState inline title="No products sold" description="No products sold in this range." />
           ) : (
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableHeaderCell>Product</TableHeaderCell>
-                  <TableHeaderCell align="right">Qty sold</TableHeaderCell>
-                  <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
-                  <TableHeaderCell align="right">Revenue</TableHeaderCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {topProducts.map((p) => (
-                  <TableRow key={p.name}>
-                    <TableCell>{p.name}</TableCell>
-                    <TableCell align="right" className="pxl-datatable__td--nowrap">
-                      <Qty value={p.qty} unit={p.unit} bare />
-                    </TableCell>
-                    <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{p.unit}</TableCell>
-                    <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(p.revenue)}</TableCell>
+            <PagedTable
+              head={
+                <TableHead>
+                  <TableRow>
+                    <TableHeaderCell>Product</TableHeaderCell>
+                    <TableHeaderCell align="right">Qty</TableHeaderCell>
+                    <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
+                    <TableHeaderCell align="right">Revenue</TableHeaderCell>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHead>
+              }
+              rows={topProducts.map((p) => (
+                <TableRow key={p.key}>
+                  <TableCell>{p.name}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    <Qty value={p.qty} unit={p.unit} bare />
+                  </TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{p.unit}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(p.revenue)}</TableCell>
+                </TableRow>
+              ))}
+            />
           )}
         </DetailSection>
       </DetailBody>

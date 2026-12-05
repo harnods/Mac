@@ -1,14 +1,15 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { convert } from "@/lib/units";
 
-/** One sold product line, quantity expressed in `unit`. */
-export type SaleLine = { product_id: string; qty: number; unit: string };
+/** One sold product line, quantity expressed in `unit`; `variant_id` when a variant was sold. */
+export type SaleLine = { product_id: string; variant_id?: string | null; qty: number; unit: string };
 
 // Works for both the request-scoped client and the service-role client.
 type StockClient = SupabaseClient;
 
 type RecipeRow = {
   product_id: string;
+  variant_id?: string | null;
   yield_qty: number;
   recipe_type: string;
   recipe_items: {
@@ -50,6 +51,22 @@ export async function applySalesConsumption(
     recipeMap.set(r.product_id, r);
   }
 
+  // A variant with its own recipe (Americano - Iced) uses it; others use the product's.
+  const variantIds = [...new Set(items.map((i) => i.variant_id).filter((id): id is string => Boolean(id)))];
+  const { data: variantRecipes } = variantIds.length
+    ? await supabase
+        .from("recipes")
+        .select(`
+          product_id, variant_id, yield_qty, recipe_type,
+          recipe_items(item_id, quantity, unit, item:items(id, unit, type, on_hand, reserved))
+        `)
+        .in("variant_id", variantIds)
+    : { data: [] };
+  const variantRecipeMap = new Map<string, RecipeRow>();
+  for (const r of (variantRecipes ?? []) as unknown as RecipeRow[]) {
+    if (r.variant_id) variantRecipeMap.set(r.variant_id, r);
+  }
+
   // The sold products' own stock — needed for WIP prep items, whose already-
   // prepped on_hand gets drawn down directly.
   const { data: soldItems } = await supabase
@@ -67,7 +84,7 @@ export async function applySalesConsumption(
   }>();
 
   for (const it of items) {
-    const recipe = recipeMap.get(it.product_id);
+    const recipe = (it.variant_id ? variantRecipeMap.get(it.variant_id) : undefined) ?? recipeMap.get(it.product_id);
     if (!recipe || !recipe.yield_qty) continue; // no recipe → skip deduction
 
     const qtyInBase = it.qty; // in the unit the caller entered

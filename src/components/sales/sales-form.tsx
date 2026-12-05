@@ -25,7 +25,7 @@ import {
   Tooltip,
   toast,
 } from "@/pixel";
-import { Trash2 } from "@/pixel/icons";
+import { CircleMinus } from "@/pixel/icons";
 import { cleanDecimal } from "@/components/shared/decimal";
 import { compatibleUnits, parseDecimal } from "@/lib/units";
 import { formatRp } from "@/lib/format";
@@ -39,7 +39,9 @@ const TAX_RATE = 0.10;
 const SHIFT_MAX = 60;
 const NOTES_MAX = 500;
 
-type Product = { id: string; name: string; unit: string; sell_price: number | null };
+/** A product, or one of its variants (Americano - Iced): see getSellables. */
+type Product = { key: string; product_id: string; variant_id: string | null; name: string; unit: string; price: number };
+/** `product_id` holds the sellable's key (a product, or product:variant). */
 type Row = { key: string; product_id: string | null; qty: string; unit: string | null };
 
 function todayIso() {
@@ -71,7 +73,8 @@ export function SalesForm({ products, paymentMethods }: { products: Product[]; p
   const [submitted, setSubmitted] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const priceOf = (id: string | null) => Number(products.find((p) => p.id === id)?.sell_price ?? 0);
+  const byKey = new Map(products.map((p) => [p.key, p]));
+  const priceOf = (key: string | null) => (key ? byKey.get(key)?.price ?? 0 : 0);
   const grossSales = rows.reduce((sum, r) => (r.product_id && r.qty ? sum + parseDecimal(r.qty) * priceOf(r.product_id) : sum), 0);
   const discount = Math.min(discountText.trim() ? parseDecimal(discountText) : 0, grossSales);
   const serviceCharge = Math.round(grossSales * SERVICE_CHARGE_RATE);
@@ -102,7 +105,7 @@ export function SalesForm({ products, paymentMethods }: { products: Product[]; p
         const next = prev.filter((r) => r.key !== existing.key);
         return next.length ? next : [newRow()];
       }
-      const product = products.find((p) => p.id === id);
+      const product = byKey.get(id);
       const target = prev.find((r) => r.key === rowKey);
       if (target && !target.product_id) {
         return prev.map((r) =>
@@ -130,11 +133,10 @@ export function SalesForm({ products, paymentMethods }: { products: Product[]; p
         total_discount: discountText.trim() ? parseDecimal(discountText) : 0,
         payments: filledPayments.map((p) => ({ method: p.method.trim(), amount: parseDecimal(p.amount) })),
         notes: notes || undefined,
-        items: validRows.map((r) => ({
-          product_id: r.product_id!,
-          qty: parseDecimal(r.qty),
-          unit: r.unit!,
-        })),
+        items: validRows.map((r) => {
+          const sold = byKey.get(r.product_id!)!;
+          return { product_id: sold.product_id, variant_id: sold.variant_id, qty: parseDecimal(r.qty), unit: r.unit! };
+        }),
       });
 
       if (!res.ok) {
@@ -183,9 +185,9 @@ export function SalesForm({ products, paymentMethods }: { products: Product[]; p
         <Table>
           <TableHead>
             <TableRow>
-              <TableHeaderCell align="right">No.</TableHeaderCell>
+              <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
               <TableHeaderCell>Product</TableHeaderCell>
-              <TableHeaderCell>Qty sold</TableHeaderCell>
+              <TableHeaderCell>Qty</TableHeaderCell>
               <TableHeaderCell>Unit</TableHeaderCell>
               <TableHeaderCell aria-label="Remove" />
             </TableRow>
@@ -281,13 +283,13 @@ function SalesRowField({
   onRemove?: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const selectedProduct = products.find((p) => p.id === row.product_id) ?? null;
+  const selectedProduct = products.find((p) => p.key === row.product_id) ?? null;
   const units = selectedProduct ? compatibleUnits(selectedProduct.unit) : [];
   const n = index + 1;
 
   return (
     <TableRow>
-      <TableCell align="right">{n}</TableCell>
+      <TableCell align="right" className="pxl-datatable__index">{n}</TableCell>
 
       <TableCell>
         <div style={{ minWidth: "var(--mp-spacing-64)" }}>
@@ -299,7 +301,7 @@ function SalesRowField({
             emptyText="No products found"
             isOpen={open}
             onOpenChange={setOpen}
-            options={products.map((p) => ({ value: p.id, label: p.name }))}
+            options={products.map((p) => ({ value: p.key, label: p.name }))}
             checked={isSelected}
             onToggle={onProductToggle}
           />
@@ -308,7 +310,7 @@ function SalesRowField({
 
       <TableCell>
         <Input
-          aria-label={`Qty sold, row ${n}`}
+          aria-label={`Qty, row ${n}`}
           inputMode="decimal"
           value={row.qty}
           onChange={(e) => onQtyChange(cleanDecimal(e.target.value))}
@@ -335,7 +337,7 @@ function SalesRowField({
           <Tooltip content="Remove product">
             <Button type="button" variant="ghost" iconOnly aria-label={`Remove row ${n}`} onClick={onRemove}>
               <Icon size="sm">
-                <Trash2 />
+                <CircleMinus />
               </Icon>
             </Button>
           </Tooltip>

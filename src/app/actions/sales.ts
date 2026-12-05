@@ -5,7 +5,6 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { convert } from "@/lib/units";
 import { applySalesConsumption } from "@/lib/sales-stock";
 
 type ActionResult = { ok: true; id: string } | { ok: false; error: string };
@@ -29,6 +28,8 @@ const createSalesEntrySchema = z.object({
   items: z.array(
     z.object({
       product_id: z.string().uuid(),
+      // The variant sold (Americano - Iced); required for a product with variants.
+      variant_id: z.string().uuid().nullish(),
       qty: z.coerce.number().positive(),
       unit: z.string().min(1),
     })
@@ -44,19 +45,44 @@ export async function createSalesEntry(raw: unknown): Promise<ActionResult> {
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0].message };
   const { entry_date, shift, total_discount, payments, notes, items } = parsed.data;
 
-  // Check for duplicate products
-  const productIds = items.map((i) => i.product_id);
-  if (new Set(productIds).size !== productIds.length)
+  // One line per product, or per variant of a product.
+  const lineKeys = items.map((i) => `${i.product_id}:${i.variant_id ?? ""}`);
+  if (new Set(lineKeys).size !== lineKeys.length)
     return { ok: false, error: "Duplicate products are not allowed" };
+  const productIds = [...new Set(items.map((i) => i.product_id))];
 
   const supabase = await createClient();
 
-  // Gross sales = Σ qty × sell price, snapshotted so it stays correct if prices
-  // change later. Service charge is 5% of gross (before discount); PB1 tax is
-  // 10% of (gross − discount + service charge); net = gross − discount + SC + tax.
-  const { data: priceRows } = await supabase.from("items").select("id, sell_price").in("id", productIds);
-  const priceMap = new Map((priceRows ?? []).map((p: { id: string; sell_price: number | null }) => [p.id, Number(p.sell_price ?? 0)]));
-  const grossSales = items.reduce((sum, it) => sum + it.qty * (priceMap.get(it.product_id) ?? 0), 0);
+  // Gross sales = Σ qty × selling price (the variant's own price when the
+  // product prices per variant), snapshotted per line and on the entry so it
+  // stays correct if prices change later. Service charge is 5% of gross
+  // (before discount); PB1 tax is 10% of (gross − discount + service charge);
+  // net = gross − discount + SC + tax.
+  const [{ data: priceRows }, { data: variantRows }] = await Promise.all([
+    supabase.from("items").select("id, sell_price, variant_price_each").in("id", productIds),
+    supabase.from("product_variants").select("id, product_id, price, is_active").in("product_id", productIds),
+  ]);
+  const productMap = new Map(
+    ((priceRows ?? []) as { id: string; sell_price: number | null; variant_price_each: boolean }[]).map((p) => [p.id, p]),
+  );
+  const variants = (variantRows ?? []) as { id: string; product_id: string; price: number | null; is_active: boolean }[];
+  const variantMap = new Map(variants.map((v) => [v.id, v]));
+  const hasVariants = new Set(variants.filter((v) => v.is_active).map((v) => v.product_id));
+  for (const it of items) {
+    if (it.variant_id) {
+      const v = variantMap.get(it.variant_id);
+      if (!v || v.product_id !== it.product_id) return { ok: false, error: "Choose a variant of this product." };
+    } else if (hasVariants.has(it.product_id)) {
+      return { ok: false, error: "Choose which variant was sold." };
+    }
+  }
+  const unitPriceOf = (it: (typeof items)[number]) => {
+    const p = productMap.get(it.product_id);
+    const base = Number(p?.sell_price ?? 0);
+    const v = it.variant_id ? variantMap.get(it.variant_id) : null;
+    return p?.variant_price_each && v?.price != null ? Number(v.price) : base;
+  };
+  const grossSales = items.reduce((sum, it) => sum + it.qty * unitPriceOf(it), 0);
   const discount = Math.min(total_discount, grossSales);
   const serviceCharge = Math.round(grossSales * SERVICE_CHARGE_RATE);
   const taxTotal = Math.round((grossSales - discount + serviceCharge) * TAX_RATE);
@@ -102,8 +128,10 @@ export async function createSalesEntry(raw: unknown): Promise<ActionResult> {
     .insert(items.map((it) => ({
       entry_id: entry.id,
       product_id: it.product_id,
+      variant_id: it.variant_id ?? null,
       qty: it.qty,
       unit: it.unit,
+      unit_price: unitPriceOf(it),
     })));
 
   if (lineError) return { ok: false, error: lineError.message };
@@ -206,124 +234,40 @@ export async function deleteSalesEntry(id: string): Promise<ActionResult> {
 
   if (!entry) return { ok: false, error: "Sales entry not found" };
 
-  const { data: entryItems } = await supabase
-    .from("sales_entry_items")
-    .select("product_id, qty, unit")
-    .eq("entry_id", id);
-
-  const productIds = (entryItems ?? []).map((i) => i.product_id);
-
-  // Fetch recipes for all sold products — same lookup createSalesEntry uses to compute deductions
-  const { data: recipes } = productIds.length
-    ? await supabase
-        .from("recipes")
-        .select(`
-          product_id, yield_qty, recipe_type,
-          recipe_items(item_id, quantity, unit, item:items(id, unit, type, on_hand, reserved))
-        `)
-        .in("product_id", productIds)
-        .is("variant_id", null)
+  // Put back exactly what this entry took (its sales_consumption movements),
+  // net of anything already put back, so recipe or variant changes since then
+  // do not matter, and an entry that took nothing (an import) restores nothing.
+  const { data: moves } = await supabase
+    .from("stock_ledger")
+    .select("item_id, type, qty_delta")
+    .eq("ref_id", id)
+    .in("type", ["sales_consumption", "sales_reversal"]);
+  const taken = new Map<string, number>();
+  for (const m of (moves ?? []) as { item_id: string; type: string; qty_delta: number }[]) {
+    taken.set(m.item_id, (taken.get(m.item_id) ?? 0) - Number(m.qty_delta));
+  }
+  const itemIds = [...taken.entries()].filter(([, qty]) => qty > 1e-9).map(([itemId]) => itemId);
+  const { data: stockRows } = itemIds.length
+    ? await supabase.from("items").select("id, on_hand, reserved").in("id", itemIds)
     : { data: [] };
 
-  type RecipeRow = {
-    product_id: string;
-    yield_qty: number;
-    recipe_type: string;
-    recipe_items: {
-      item_id: string;
-      quantity: number;
-      unit: string;
-      item: { id: string; unit: string; type: string; on_hand: number; reserved: number } | null;
-    }[];
-  };
-  const recipeMap = new Map<string, RecipeRow>();
-  for (const r of (recipes ?? []) as unknown as RecipeRow[]) {
-    recipeMap.set(r.product_id, r);
-  }
-
-  // The sold products' own stock — mirrors createSalesEntry's WIP handling
-  const { data: soldItems } = productIds.length
-    ? await supabase.from("items").select("id, unit, on_hand, reserved").in("id", productIds)
-    : { data: [] };
-  const soldItemMap = new Map((soldItems ?? []).map((i) => [i.id, i]));
-
-  // Accumulate restorations per ingredient — mirrors createSalesEntry's deduction math, added back
-  const restorations = new Map<string, {
-    item: { id: string; unit: string; type: string; on_hand: number; reserved: number };
-    totalDelta: number; // in item's base unit
-  }>();
-
-  for (const it of entryItems ?? []) {
-    const recipe = recipeMap.get(it.product_id);
-    if (!recipe || !recipe.yield_qty) continue;
-
-    const qtyInBase = Number(it.qty);
-
-    if (recipe.recipe_type === "wip") {
-      const soldItem = soldItemMap.get(it.product_id);
-      if (!soldItem) continue;
-
-      const neededInBase = convert(qtyInBase, it.unit, soldItem.unit) ?? qtyInBase;
-      const existing = restorations.get(it.product_id);
-      if (existing) {
-        existing.totalDelta += neededInBase;
-      } else {
-        restorations.set(it.product_id, {
-          item: {
-            id: soldItem.id,
-            unit: soldItem.unit,
-            type: "prep_item",
-            on_hand: Number(soldItem.on_hand),
-            reserved: Number(soldItem.reserved),
-          },
-          totalDelta: neededInBase,
-        });
-      }
-      continue;
-    }
-
-    for (const ri of recipe.recipe_items) {
-      if (!ri.item) continue;
-
-      const recipeQtyInBase = convert(ri.quantity, ri.unit, ri.item.unit) ?? ri.quantity;
-      const neededInBase = (recipeQtyInBase / recipe.yield_qty) * qtyInBase;
-
-      const existing = restorations.get(ri.item_id);
-      if (existing) {
-        existing.totalDelta += neededInBase;
-      } else {
-        restorations.set(ri.item_id, {
-          item: {
-            id: ri.item.id,
-            unit: ri.item.unit,
-            type: ri.item.type,
-            on_hand: Number(ri.item.on_hand),
-            reserved: Number(ri.item.reserved),
-          },
-          totalDelta: neededInBase,
-        });
-      }
-    }
-  }
-
-  // Restore stock (add back what was consumed)
-  for (const [itemId, { item, totalDelta }] of restorations) {
-    const newOnHand = item.on_hand + totalDelta;
-    const currentReserved = item.reserved;
+  for (const item of (stockRows ?? []) as { id: string; on_hand: number; reserved: number }[]) {
+    const totalDelta = taken.get(item.id) ?? 0;
+    const newOnHand = Number(item.on_hand) + totalDelta;
 
     await supabase
       .from("items")
       .update({ on_hand: newOnHand, updated_by: profile.id })
-      .eq("id", itemId);
+      .eq("id", item.id);
 
     await supabase.from("stock_ledger").insert({
-      item_id: itemId,
+      item_id: item.id,
       type: "sales_reversal",
       ref_id: id,
       qty_delta: totalDelta,
       on_hand_after: newOnHand,
-      reserved_after: currentReserved,
-      note: `Sales entry ${entry.entry_date} deleted — stock restored`,
+      reserved_after: Number(item.reserved),
+      note: `Sales entry ${entry.entry_date} deleted, stock restored`,
       created_by: profile.id,
     });
   }
