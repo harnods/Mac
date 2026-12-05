@@ -15,6 +15,7 @@ import {
   Text,
   toast,
   usePagedRows,
+  useTableSort,
 } from "@/pixel";
 import { useColumnVisibility, type ColumnDef } from "@/hooks/use-column-visibility";
 import { NameModal } from "./name-modal";
@@ -39,7 +40,12 @@ export function CategoryManager({
   canDelete: boolean;
   itemCounts?: Record<string, number>;
 }) {
-  const { pageRows, pagination } = usePagedRows(categories);
+  const { rows: sorted, sortHead } = useTableSort(categories, {
+    name: { type: "text", value: (c) => c.name },
+    items: { type: "number", value: (c) => itemCounts[c.id] ?? 0 },
+    updated: { type: "date", value: (c) => (c.is_default ? null : c.updated_at) },
+  });
+  const { pageRows, pagination } = usePagedRows(sorted);
   const hasActions = canEdit || canDelete;
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -73,9 +79,9 @@ export function CategoryManager({
         <Table packed="beforeLast">
           <TableHead>
             <TableRow>
-              <TableHeaderCell>Name</TableHeaderCell>
-              <TableHeaderCell align="right">Items</TableHeaderCell>
-              {isVisible("lastUpdated") && <TableHeaderCell>Last updated</TableHeaderCell>}
+              <TableHeaderCell>{sortHead("name", "Name")}</TableHeaderCell>
+              <TableHeaderCell align="right">{sortHead("items", "Items")}</TableHeaderCell>
+              {isVisible("lastUpdated") && <TableHeaderCell>{sortHead("updated", "Last updated")}</TableHeaderCell>}
               {hasActions && <TableHeaderCell aria-label="Actions" />}
             </TableRow>
           </TableHead>

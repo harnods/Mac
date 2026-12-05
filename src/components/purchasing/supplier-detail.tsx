@@ -32,6 +32,7 @@ import {
   badgeColor,
   toast,
   useLocalPagedRows,
+  useTableSort,
 } from "@/pixel";
 import { addItemSuppliers, removeItemSupplier, setPrimaryItemSupplier } from "@/app/actions/item-suppliers";
 import { formatDate } from "@/lib/format";
@@ -83,7 +84,13 @@ export function SupplierDetail({
     return !term || r.name.toLowerCase().includes(term) || (r.categoryName ?? "").toLowerCase().includes(term);
   });
 
-  const { pageRows, pagination } = useLocalPagedRows(filtered);
+  const { rows: sorted, sortHead } = useTableSort(filtered, {
+    ingredient: { type: "text", value: (r) => r.name },
+    category: { type: "text", value: (r) => r.categoryName ?? "Uncategorized" },
+    primary: { type: "text", value: (r) => (r.isPrimary ? "Primary" : r.primarySupplierName) },
+    updated: { type: "date", value: (r) => r.updatedAt },
+  });
+  const { pageRows, pagination } = useLocalPagedRows(sorted);
 
   function makePrimary(row: SupplierIngredientRow) {
     start(async () => {
@@ -182,10 +189,10 @@ export function SupplierDetail({
             <Table packed="beforeLast">
               <TableHead>
                 <TableRow>
-                  <TableHeaderCell>Ingredient</TableHeaderCell>
-                  <TableHeaderCell>Category</TableHeaderCell>
-                  <TableHeaderCell>Primary supplier</TableHeaderCell>
-                  <TableHeaderCell>Last updated</TableHeaderCell>
+                  <TableHeaderCell>{sortHead("ingredient", "Ingredient")}</TableHeaderCell>
+                  <TableHeaderCell>{sortHead("category", "Category")}</TableHeaderCell>
+                  <TableHeaderCell>{sortHead("primary", "Primary supplier")}</TableHeaderCell>
+                  <TableHeaderCell>{sortHead("updated", "Last updated")}</TableHeaderCell>
                   <TableHeaderCell aria-label="Actions" />
                 </TableRow>
               </TableHead>

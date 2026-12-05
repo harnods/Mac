@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { modulePerms } from "@/lib/permissions";
 import { NoViewState } from "@/components/shared/no-view-state";
-import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
+import { Button, EmptyState, Page, UrlPagination, parsePageSize, parseSort, sortRows } from "@/pixel";
 import { AddLocationForm } from "@/components/inventory/add-location-form";
 import { LocationsFilter } from "@/components/inventory/locations-filter";
 import { LocationsTable, type LocationRow } from "@/components/settings/locations-table";
@@ -14,9 +14,11 @@ export const dynamic = "force-dynamic";
 export default async function SettingsLocationsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; page?: string; size?: string }>;
+  searchParams: Promise<{ q?: string; page?: string; size?: string; sort?: string; dir?: string }>;
 }) {
-  const { q = "", page: rawPageStr, size: rawSizeStr } = await searchParams;
+  const sp = await searchParams;
+  const { q = "", page: rawPageStr, size: rawSizeStr } = sp;
+  const sort = parseSort(sp, ["name", "items"] as const, { key: "name", dir: "asc" });
   const rawPage = Number(rawPageStr ?? 1);
   const page = Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1;
   const PAGE_SIZE = parsePageSize(rawSizeStr);
@@ -62,7 +64,11 @@ export default async function SettingsLocationsPage({
   })) satisfies LocationRow[];
 
   const from = (page - 1) * PAGE_SIZE;
-  const paged = locations.slice(from, from + PAGE_SIZE);
+  // The whole list is here, so any column sorts before the page is cut.
+  const sorted = sp.sort
+    ? sortRows(locations, (l) => (sort.key === "items" ? l.itemCount : l.name), sort.key === "items" ? "number" : "text", sort.dir)
+    : locations;
+  const paged = sorted.slice(from, from + PAGE_SIZE);
   const isFiltered = !!q.trim();
 
   return (

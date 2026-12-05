@@ -14,6 +14,7 @@ import {
   Text,
   badgeColor,
   useLocalPagedRows,
+  useTableSort,
 } from "@/pixel";
 import { Qty } from "@/components/shared/qty";
 import { formatNum, formatQtyAuto } from "@/lib/units";
@@ -37,7 +38,14 @@ type PurchaseItem = {
 export function PurchaseItemsList({ items, showCost = true }: { items: PurchaseItem[]; showCost?: boolean }) {
   const [q, setQ] = useState("");
   const filtered = items.filter((pi) => (pi.item?.name ?? "").toLowerCase().includes(q.toLowerCase()));
-  const { pageRows, pagination } = useLocalPagedRows(filtered);
+  const { rows: sorted, sortHead } = useTableSort(filtered, {
+    item: { type: "text", value: (pi) => pi.item?.name },
+    requested: { type: "number", value: (pi) => pi.qty_requested },
+    purchased: { type: "number", value: (pi) => pi.qty_purchased },
+    // The line's total: stored, or per unit x qty.
+    cost: { type: "number", value: (pi) => pi.cost_total ?? (pi.cost_per_unit != null ? pi.cost_per_unit * pi.qty_purchased : null) },
+  });
+  const { pageRows, pagination } = useLocalPagedRows(sorted);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
@@ -63,11 +71,11 @@ export function PurchaseItemsList({ items, showCost = true }: { items: PurchaseI
             <TableHead>
               <TableRow>
                 <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
-                <TableHeaderCell>Item</TableHeaderCell>
-                <TableHeaderCell align="right">Requested</TableHeaderCell>
-                <TableHeaderCell align="right">Purchased</TableHeaderCell>
+                <TableHeaderCell>{sortHead("item", "Item")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("requested", "Requested")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("purchased", "Purchased")}</TableHeaderCell>
                 <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
-                {showCost && <TableHeaderCell align="right">Cost</TableHeaderCell>}
+                {showCost && <TableHeaderCell align="right">{sortHead("cost", "Cost")}</TableHeaderCell>}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -86,7 +94,7 @@ export function PurchaseItemsList({ items, showCost = true }: { items: PurchaseI
                       : null;
                 return (
                   <TableRow key={pi.id}>
-                    <TableCell align="right" className="pxl-datatable__index">{filtered.indexOf(pi) + 1}</TableCell>
+                    <TableCell align="right" className="pxl-datatable__index">{sorted.indexOf(pi) + 1}</TableCell>
                     <TableCell>
                       <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-2)" }}>
                         {pi.item?.name ?? "—"}

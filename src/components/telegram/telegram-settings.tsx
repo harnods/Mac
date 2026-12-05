@@ -21,6 +21,7 @@ import {
   TextLink,
   toast,
   useLocalPagedRows,
+  useTableSort,
 } from "@/pixel";
 import { GroupPicker, type TelegramGroup } from "@/components/telegram/group-picker";
 import { TelegramLinkButton } from "@/components/telegram/telegram-link-button";
@@ -56,7 +57,16 @@ export function TelegramSettings({
   const [pending, start] = useTransition();
   const [q, setQ] = useState("");
   const filtered = suppliers.filter((s) => s.name.toLowerCase().includes(q.trim().toLowerCase()));
-  const { pageRows, pagination } = useLocalPagedRows(filtered);
+  const { rows: sortedSuppliers, sortHead } = useTableSort(filtered, {
+    supplier: { type: "text", value: (s) => s.name },
+    group: { type: "text", value: (s) => groups.find((g) => g.chatId === s.chatId)?.title },
+  });
+  const { pageRows, pagination } = useLocalPagedRows(sortedSuppliers);
+  const { rows: sortedAccounts, sortHead: accountSortHead } = useTableSort(accounts, {
+    name: { type: "text", value: (a) => a.name },
+    telegram: { type: "text", value: (a) => a.telegram },
+    linked: { type: "date", value: (a) => a.linkedAt },
+  });
   const webhookOk = !!status.webhookUrl && status.webhookUrl === status.expectedUrl;
   const httpsBase = !!status.expectedUrl?.startsWith("https://");
 
@@ -195,8 +205,8 @@ export function TelegramSettings({
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableHeaderCell>Supplier</TableHeaderCell>
-                  <TableHeaderCell>Grup Telegram</TableHeaderCell>
+                  <TableHeaderCell>{sortHead("supplier", "Supplier")}</TableHeaderCell>
+                  <TableHeaderCell>{sortHead("group", "Grup Telegram")}</TableHeaderCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -238,13 +248,13 @@ export function TelegramSettings({
           <Table>
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Nama</TableHeaderCell>
-                <TableHeaderCell>Telegram</TableHeaderCell>
-                <TableHeaderCell>Terhubung</TableHeaderCell>
+                <TableHeaderCell>{accountSortHead("name", "Nama")}</TableHeaderCell>
+                <TableHeaderCell>{accountSortHead("telegram", "Telegram")}</TableHeaderCell>
+                <TableHeaderCell>{accountSortHead("linked", "Terhubung")}</TableHeaderCell>
               </TableRow>
             </TableHead>
             <TableBody>
-              {accounts.map((a) => (
+              {sortedAccounts.map((a) => (
                 <TableRow key={a.profileId}>
                   <TableCell>{a.name}</TableCell>
                   <TableCell>{a.telegram}</TableCell>

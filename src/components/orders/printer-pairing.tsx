@@ -16,6 +16,7 @@ import {
   Text,
   badgeColor,
   toast,
+  useTableSort,
 } from "@/pixel";
 import {
   DEVICE_INFO_SERVICE,
@@ -221,6 +222,11 @@ export function PrinterPairing() {
     persist(printers.filter((p) => p.deviceId !== deviceId));
   }
 
+  const { rows: sortedPrinters, sortHead } = useTableSort(printers, {
+    printer: { type: "text", value: (p) => p.name ?? "Unknown printer" },
+    status: { type: "text", value: (p) => (connectedIds.has(p.deviceId) ? "Connected" : "Not connected") },
+  });
+
   // Until mounted, render a stable placeholder matching the server output so
   // hydration sees identical markup regardless of the client's capabilities.
   if (!mounted) {
@@ -251,13 +257,13 @@ export function PrinterPairing() {
           <Table>
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Printer</TableHeaderCell>
-                <TableHeaderCell>Status</TableHeaderCell>
+                <TableHeaderCell>{sortHead("printer", "Printer")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("status", "Status")}</TableHeaderCell>
                 <TableHeaderCell aria-label="Actions" />
               </TableRow>
             </TableHead>
             <TableBody>
-              {printers.map((p) => {
+              {sortedPrinters.map((p) => {
                 const connected = connectedIds.has(p.deviceId);
                 const busy = busyId === p.deviceId;
                 return (

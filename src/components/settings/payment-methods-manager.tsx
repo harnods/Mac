@@ -24,6 +24,7 @@ import {
   TableRow,
   toast,
   usePagedRows,
+  useTableSort,
   FilterBar,
   UrlSearchInput,
   EmptyState,
@@ -163,7 +164,8 @@ export function PaymentMethodsTable({
   const hasActions = canEdit || canDelete;
   const q = (useSearchParams().get("q") ?? "").trim().toLowerCase();
   const filtered = methods.filter((m) => m.name.toLowerCase().includes(q));
-  const { pageRows, pagination } = usePagedRows(filtered);
+  const { rows: sorted, sortHead } = useTableSort(filtered, { name: { type: "text", value: (m) => m.name } });
+  const { pageRows, pagination } = usePagedRows(sorted);
   const router = useRouter();
   const [pending, start] = useTransition();
   const [edit, setEdit] = useState<Method | null>(null);
@@ -203,7 +205,7 @@ export function PaymentMethodsTable({
         <Table packed="beforeLast">
           <TableHead>
             <TableRow>
-              <TableHeaderCell>Name</TableHeaderCell>
+              <TableHeaderCell>{sortHead("name", "Name")}</TableHeaderCell>
               {hasActions && <TableHeaderCell aria-label="Actions" />}
             </TableRow>
           </TableHead>

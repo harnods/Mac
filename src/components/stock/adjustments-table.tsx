@@ -1,6 +1,6 @@
 "use client";
 
-import { Table, TableBody, TableHead, TableHeaderCell, TableRow } from "@/pixel";
+import { Table, TableBody, TableHead, TableHeaderCell, TableRow, UrlSortHead } from "@/pixel";
 import { useColumnVisibility, type ColumnDef } from "@/hooks/use-column-visibility";
 import { AdjustmentTableRow, type AdjustmentRecord } from "@/components/stock/adjustments-table-row";
 
@@ -19,12 +19,12 @@ export function AdjustmentsTable({ list }: { list: AdjustmentRecord[] }) {
     <Table>
       <TableHead>
         <TableRow>
-          {isVisible("number") && <TableHeaderCell>Number</TableHeaderCell>}
-          <TableHeaderCell>Adjustment date</TableHeaderCell>
-          <TableHeaderCell>Items</TableHeaderCell>
-          {isVisible("direction") && <TableHeaderCell>Direction</TableHeaderCell>}
-          {isVisible("reason") && <TableHeaderCell>Reason</TableHeaderCell>}
-          {isVisible("recordedBy") && <TableHeaderCell>Created</TableHeaderCell>}
+          {isVisible("number") && <TableHeaderCell><UrlSortHead colKey="number" type="number">Number</UrlSortHead></TableHeaderCell>}
+          <TableHeaderCell><UrlSortHead colKey="adjustment_date" type="date">Adjustment date</UrlSortHead></TableHeaderCell>
+          <TableHeaderCell><UrlSortHead colKey="items" type="number">Items</UrlSortHead></TableHeaderCell>
+          {isVisible("direction") && <TableHeaderCell><UrlSortHead colKey="direction" type="text">Direction</UrlSortHead></TableHeaderCell>}
+          {isVisible("reason") && <TableHeaderCell><UrlSortHead colKey="reason" type="text">Reason</UrlSortHead></TableHeaderCell>}
+          {isVisible("recordedBy") && <TableHeaderCell><UrlSortHead colKey="created_at" type="date">Created</UrlSortHead></TableHeaderCell>}
         </TableRow>
       </TableHead>
       <TableBody>

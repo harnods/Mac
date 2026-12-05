@@ -21,6 +21,7 @@ import {
   badgeColor,
   toast,
   useLocalPagedRows,
+  useTableSort,
 } from "@/pixel";
 import { createClient } from "@/lib/supabase/client";
 import { formatRp, formatDateTime } from "@/lib/format";
@@ -79,10 +80,22 @@ export function PrintStationClient({ stations }: { stations: { code: string; nam
   const [autoChecker, setAutoChecker] = useState(false);
   const [busy, setBusy] = useState(false);
   const [orders, setOrders] = useState<OrderRow[]>([]);
-  const { pageRows: orderRows, pagination: ordersPagination } = useLocalPagedRows(orders);
+  const { rows: sortedOrders, sortHead } = useTableSort(orders, {
+    order: { type: "text", value: (o) => o.order_number },
+    table: { type: "text", value: (o) => o.table_name_snapshot },
+    items: { type: "number", value: (o) => o.order_items.length },
+    total: { type: "number", value: (o) => o.total },
+    created: { type: "date", value: (o) => o.created_at },
+    status: { type: "text", value: (o) => (o.printed_at ? "Tercetak" : null) },
+  });
+  const { pageRows: orderRows, pagination: ordersPagination } = useLocalPagedRows(sortedOrders);
   const [connected, setConnected] = useState(false);
   // Orders whose auto-print failed (printer was disconnected) — staff must know.
   const [failed, setFailed] = useState<OrderRow[]>([]);
+  const { rows: sortedFailed, sortHead: failedSortHead } = useTableSort(failed, {
+    order: { type: "text", value: (o) => o.order_number },
+    table: { type: "text", value: (o) => o.table_name_snapshot },
+  });
   const audioRef = useRef<AudioContext | null>(null);
 
   function alarm() {
@@ -382,13 +395,13 @@ export function PrintStationClient({ stations }: { stations: { code: string; nam
           <Table>
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Order</TableHeaderCell>
-                <TableHeaderCell>Meja</TableHeaderCell>
+                <TableHeaderCell>{failedSortHead("order", "Order")}</TableHeaderCell>
+                <TableHeaderCell>{failedSortHead("table", "Meja")}</TableHeaderCell>
                 <TableHeaderCell aria-label="Actions" />
               </TableRow>
             </TableHead>
             <TableBody>
-              {failed.map((o) => (
+              {sortedFailed.map((o) => (
                 <TableRow key={o.id}>
                   <TableCell>{o.order_number}</TableCell>
                   <TableCell>{o.table_name_snapshot ?? "—"}</TableCell>
@@ -424,12 +437,12 @@ export function PrintStationClient({ stations }: { stations: { code: string; nam
           <Table>
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Order</TableHeaderCell>
-                <TableHeaderCell>Meja</TableHeaderCell>
-                <TableHeaderCell align="right">Item</TableHeaderCell>
-                <TableHeaderCell align="right">Total</TableHeaderCell>
-                <TableHeaderCell>Dibuat</TableHeaderCell>
-                <TableHeaderCell>Status</TableHeaderCell>
+                <TableHeaderCell>{sortHead("order", "Order")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("table", "Meja")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("items", "Item")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("total", "Total")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("created", "Dibuat")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("status", "Status")}</TableHeaderCell>
                 <TableHeaderCell aria-label="Actions" />
               </TableRow>
             </TableHead>

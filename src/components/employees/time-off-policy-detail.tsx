@@ -30,6 +30,7 @@ import {
   badgeColor,
   toast,
   useLocalPagedRows,
+  useTableSort,
 } from "@/pixel";
 import {
   deleteTimeOffPolicy,
@@ -204,8 +205,26 @@ export function TimeOffPolicyDetail({
   const expiry = carryOverExpiry(policy, Number(today.slice(0, 4)));
   const status = policyStatus(policy, today);
   const newestFirst = [...policyHistory(policy.versions, today)].reverse();
-  const crewRows = useLocalPagedRows(assigned);
-  const historyRows = useLocalPagedRows(newestFirst);
+  const { rows: sortedCrew, sortHead: crewSortHead } = useTableSort(assigned, {
+    crew: { type: "text", value: (c) => c.name },
+    jobPosition: { type: "text", value: (c) => c.jobPosition },
+    jobLevel: { type: "text", value: (c) => c.jobLevel },
+    department: { type: "text", value: (c) => c.department },
+  });
+  const { rows: sortedHistory, sortHead } = useTableSort(newestFirst, {
+    effective: { type: "date", value: (r) => r.start },
+    // Days a year, else the per-request cap; no limit sorts last.
+    balance: {
+      type: "number",
+      value: (r) => (r.version.allowance_type === "yearly" ? (r.version.days ?? 0) : r.version.max_days_per_request),
+    },
+    waiting: { type: "number", value: (r) => r.version.min_service_months || null },
+    carryOver: { type: "number", value: (r) => r.version.carry_over_days || null },
+    notice: { type: "number", value: (r) => r.version.min_notice_days || null },
+    status: { type: "text", value: (r) => VERSION_STATUS_LABEL[r.status] },
+  });
+  const crewRows = useLocalPagedRows(sortedCrew);
+  const historyRows = useLocalPagedRows(sortedHistory);
 
   return (
     <div
@@ -232,12 +251,12 @@ export function TimeOffPolicyDetail({
           <Table packed>
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Effective date</TableHeaderCell>
-                <TableHeaderCell>Balance</TableHeaderCell>
-                <TableHeaderCell>Waiting period</TableHeaderCell>
-                <TableHeaderCell>Carry over</TableHeaderCell>
-                <TableHeaderCell>Notice</TableHeaderCell>
-                <TableHeaderCell>Status</TableHeaderCell>
+                <TableHeaderCell>{sortHead("effective", "Effective date")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("balance", "Balance")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("waiting", "Waiting period")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("carryOver", "Carry over")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("notice", "Notice")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("status", "Status")}</TableHeaderCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -398,10 +417,10 @@ export function TimeOffPolicyDetail({
                 <Table packed>
                   <TableHead>
                     <TableRow>
-                      <TableHeaderCell>Crew</TableHeaderCell>
-                      <TableHeaderCell>Job position</TableHeaderCell>
-                      <TableHeaderCell>Job level</TableHeaderCell>
-                      <TableHeaderCell>Department</TableHeaderCell>
+                      <TableHeaderCell>{crewSortHead("crew", "Crew")}</TableHeaderCell>
+                      <TableHeaderCell>{crewSortHead("jobPosition", "Job position")}</TableHeaderCell>
+                      <TableHeaderCell>{crewSortHead("jobLevel", "Job level")}</TableHeaderCell>
+                      <TableHeaderCell>{crewSortHead("department", "Department")}</TableHeaderCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>

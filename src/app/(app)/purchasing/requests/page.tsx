@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
+import { Button, EmptyState, Page, UrlPagination, parsePageSize, parseSort } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import { PurchaseRequestsTable } from "@/components/purchasing/purchase-requests-table";
 import { PurchaseRequestsFilter } from "@/components/purchasing/purchase-requests-filter";
@@ -37,9 +37,11 @@ const NEW_PATH = "/purchasing/requests/new";
 export default async function PurchaseRequestsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; page?: string; size?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; page?: string; size?: string; sort?: string; dir?: string }>;
 }) {
-  const { q = "", status, page: rawPageStr, size: rawSizeStr } = await searchParams;
+  const sp = await searchParams;
+  const { q = "", status, page: rawPageStr, size: rawSizeStr } = sp;
+  const sort = parseSort(sp, ["number", "status", "created_at", "note", "updated_at"] as const, { key: "updated_at", dir: "desc" });
   const rawPage = Number(rawPageStr ?? 1);
   const page = Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1;
   const PAGE_SIZE = parsePageSize(rawSizeStr);
@@ -54,7 +56,8 @@ export default async function PurchaseRequestsPage({
   let query = supabase
     .from("purchase_requests")
     .select("id, number, status, note, created_by, created_at, creator:profiles!created_by(full_name,email), purchase_request_items(id, qty, unit, status, supplier_id, available_snapshot, available_unit, item:items(name, unit))", { count: "exact" })
-    .order("updated_at", { ascending: false })
+    .order(sort.key, { ascending: sort.ascending, nullsFirst: false })
+    .order("id")
     .range(from, to);
 
   if (q.trim()) query = query.ilike("note", `%${q.trim()}%`);

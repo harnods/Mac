@@ -16,6 +16,7 @@ import {
   TableRow,
   TextLink,
   usePagedRows,
+  useTableSort,
 } from "@/pixel";
 import { NewSupplierButton, SupplierFormDialog, SupplierDeleteDialog } from "@/components/purchasing/supplier-dialogs";
 import { waLink } from "@/lib/whatsapp";
@@ -36,7 +37,12 @@ export function SuppliersManager({ suppliers, canEdit }: { suppliers: SupplierLi
   const [del, setDel] = useState<SupplierWithPics | null>(null);
 
   const filtered = suppliers.filter((s) => s.name.toLowerCase().includes(q.trim().toLowerCase()));
-  const { pageRows, pagination } = usePagedRows(filtered);
+  const { rows: sorted, sortHead } = useTableSort(filtered, {
+    supplier: { type: "text", value: (s) => s.name },
+    pic: { type: "text", value: (s) => s.supplier_pics[0]?.name },
+    ingredients: { type: "number", value: (s) => s.ingredientCount },
+  });
+  const { pageRows, pagination } = usePagedRows(sorted);
 
   if (suppliers.length === 0) {
     return (
@@ -79,9 +85,9 @@ export function SuppliersManager({ suppliers, canEdit }: { suppliers: SupplierLi
           <Table packed="beforeLast">
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Supplier</TableHeaderCell>
-                <TableHeaderCell>PIC &amp; WhatsApp</TableHeaderCell>
-                <TableHeaderCell align="right">Ingredients</TableHeaderCell>
+                <TableHeaderCell>{sortHead("supplier", "Supplier")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("pic", "PIC & WhatsApp")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("ingredients", "Ingredients")}</TableHeaderCell>
                 <TableHeaderCell aria-label="Actions" />
               </TableRow>
             </TableHead>

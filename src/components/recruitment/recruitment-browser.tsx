@@ -22,6 +22,7 @@ import {
   badgeColor,
   toast,
   usePagedRows,
+  useTableSort,
 } from "@/pixel";
 import { Check, Copy } from "@/pixel/icons";
 import { PositionsList } from "@/components/recruitment/positions-list";
@@ -129,15 +130,22 @@ export function RecruitmentBrowser({
 
 function Results({ hits, query, onClear }: { hits: CandidateHit[] | null; query: string; onClear: () => void }) {
   const router = useRouter();
-  const { pageRows, pagination } = usePagedRows(hits ?? []);
+  const { rows: sorted, sortHead } = useTableSort(hits ?? [], {
+    candidate: { type: "text", value: (h) => h.name },
+    position: { type: "text", value: (h) => h.position_name },
+    stage: { type: "text", value: (h) => HIRING_STAGE_LABEL[h.stage] },
+    // A fresh graduate counts as no experience.
+    experience: { type: "number", value: (h) => (h.fresh_graduate ? 0 : h.experience_years) },
+  });
+  const { pageRows, pagination } = usePagedRows(sorted);
 
   const head = (
     <TableHead>
       <TableRow>
-        <TableHeaderCell>Candidate</TableHeaderCell>
-        <TableHeaderCell>Position</TableHeaderCell>
-        <TableHeaderCell>Stage</TableHeaderCell>
-        <TableHeaderCell>Experience</TableHeaderCell>
+        <TableHeaderCell>{sortHead("candidate", "Candidate")}</TableHeaderCell>
+        <TableHeaderCell>{sortHead("position", "Position")}</TableHeaderCell>
+        <TableHeaderCell>{sortHead("stage", "Stage")}</TableHeaderCell>
+        <TableHeaderCell>{sortHead("experience", "Experience")}</TableHeaderCell>
       </TableRow>
     </TableHead>
   );

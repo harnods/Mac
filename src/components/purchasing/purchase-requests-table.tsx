@@ -1,6 +1,6 @@
 "use client";
 
-import { Table, TableBody, TableHead, TableHeaderCell, TableRow } from "@/pixel";
+import { Table, TableBody, TableHead, TableHeaderCell, TableRow, UrlSortHead } from "@/pixel";
 import { useColumnVisibility, type ColumnDef } from "@/hooks/use-column-visibility";
 import { PurchaseRequestRow, type RequestRowItem } from "@/components/purchasing/purchase-request-row";
 import type { PurchaseRequestStatus, Updater } from "@/lib/supabase/types";
@@ -54,12 +54,12 @@ export function PurchaseRequestsTable({
       <TableHead>
         <TableRow>
           <TableHeaderCell aria-label="Expand" />
-          <TableHeaderCell>Number</TableHeaderCell>
-          {isVisible("status") && <TableHeaderCell>Status</TableHeaderCell>}
+          <TableHeaderCell><UrlSortHead colKey="number" type="number">Number</UrlSortHead></TableHeaderCell>
+          {isVisible("status") && <TableHeaderCell><UrlSortHead colKey="status" type="text">Status</UrlSortHead></TableHeaderCell>}
           {isVisible("requestor") && <TableHeaderCell>Requestor</TableHeaderCell>}
-          {isVisible("requestDate") && <TableHeaderCell>Request date</TableHeaderCell>}
+          {isVisible("requestDate") && <TableHeaderCell><UrlSortHead colKey="created_at" type="date">Request date</UrlSortHead></TableHeaderCell>}
           {isVisible("items") && <TableHeaderCell align="right">Items</TableHeaderCell>}
-          {isVisible("note") && <TableHeaderCell>Note</TableHeaderCell>}
+          {isVisible("note") && <TableHeaderCell><UrlSortHead colKey="note" type="text">Note</UrlSortHead></TableHeaderCell>}
           <TableHeaderCell aria-label="Actions" />
         </TableRow>
       </TableHead>

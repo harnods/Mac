@@ -36,6 +36,7 @@ import {
   FilterBar,
   UrlSearchInput,
   UrlFilterSelect,
+  useTableSort,
 } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import { cleanDecimal } from "@/components/shared/decimal";
@@ -259,7 +260,17 @@ export function OvertimeRequestManager({
       (!statusFilter || r.status === statusFilter) &&
       (!crewFilter || r.employee_id === crewFilter),
   );
-  const { pageRows, pagination } = usePagedRows(filtered);
+  const { rows: sorted, sortHead } = useTableSort(filtered, {
+    crew: { type: "text", value: (r) => r.employees?.name },
+    date: { type: "date", value: (r) => r.work_date },
+    clockIn: { type: "date", value: (r) => r.clock_in },
+    clockOut: { type: "date", value: (r) => r.clock_out },
+    break: { type: "number", value: (r) => (r.clock_in ? r.break_minutes : null) },
+    duration: { type: "number", value: (r) => r.hours || null },
+    reason: { type: "text", value: (r) => r.reason_in ?? r.reason ?? r.reason_out },
+    status: { type: "text", value: (r) => OVERTIME_STATUS_LABEL[r.status] },
+  });
+  const { pageRows, pagination } = usePagedRows(sorted);
   const router = useRouter();
   const [pending, start] = useTransition();
   const [reviewing, setReviewing] = useState<string | null>(null);
@@ -346,14 +357,14 @@ export function OvertimeRequestManager({
         <Table>
           <TableHead>
             <TableRow>
-              <TableHeaderCell>Crew</TableHeaderCell>
-              <TableHeaderCell>Date</TableHeaderCell>
-              <TableHeaderCell>Clock in</TableHeaderCell>
-              <TableHeaderCell>Clock out</TableHeaderCell>
-              <TableHeaderCell align="right">Break</TableHeaderCell>
-              <TableHeaderCell align="right">Duration</TableHeaderCell>
-              <TableHeaderCell>Reason</TableHeaderCell>
-              <TableHeaderCell>Status</TableHeaderCell>
+              <TableHeaderCell>{sortHead("crew", "Crew")}</TableHeaderCell>
+              <TableHeaderCell>{sortHead("date", "Date")}</TableHeaderCell>
+              <TableHeaderCell>{sortHead("clockIn", "Clock in")}</TableHeaderCell>
+              <TableHeaderCell>{sortHead("clockOut", "Clock out")}</TableHeaderCell>
+              <TableHeaderCell align="right">{sortHead("break", "Break")}</TableHeaderCell>
+              <TableHeaderCell align="right">{sortHead("duration", "Duration")}</TableHeaderCell>
+              <TableHeaderCell>{sortHead("reason", "Reason")}</TableHeaderCell>
+              <TableHeaderCell>{sortHead("status", "Status")}</TableHeaderCell>
               {hasActions && <TableHeaderCell aria-label="Actions" />}
             </TableRow>
           </TableHead>

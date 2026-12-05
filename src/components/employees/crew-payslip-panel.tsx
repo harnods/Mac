@@ -12,6 +12,7 @@ import {
   TableHeaderCell,
   TableRow,
   Text,
+  useTableSort,
 } from "@/pixel";
 import { Stat } from "@/components/shared/stat";
 import { formatRp } from "@/lib/format";
@@ -49,6 +50,11 @@ function LinesTable({
   negative?: boolean;
 }) {
   const amount = (n: number) => (negative && n > 0 ? `−${formatRp(n)}` : formatRp(n));
+  const { rows: sorted, sortHead } = useTableSort(lines, {
+    component: { type: "text", value: (l) => l.label },
+    detail: { type: "text", value: (l) => l.detail },
+    amount: { type: "number", value: (l) => l.amount },
+  });
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
       <Text as="h3" size="h3" weight="semiBold">
@@ -57,9 +63,9 @@ function LinesTable({
       <Table packed>
         <TableHead>
           <TableRow>
-            <TableHeaderCell style={{ width: "35%" }}>Component</TableHeaderCell>
-            <TableHeaderCell>Detail</TableHeaderCell>
-            <TableHeaderCell align="right">Amount</TableHeaderCell>
+            <TableHeaderCell style={{ width: "35%" }}>{sortHead("component", "Component")}</TableHeaderCell>
+            <TableHeaderCell>{sortHead("detail", "Detail")}</TableHeaderCell>
+            <TableHeaderCell align="right">{sortHead("amount", "Amount")}</TableHeaderCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -72,7 +78,7 @@ function LinesTable({
               </TableCell>
             </TableRow>
           ) : (
-            lines.map((l) => (
+            sorted.map((l) => (
               <TableRow key={l.id}>
                 <TableCell>{l.label}</TableCell>
                 <TableCell>

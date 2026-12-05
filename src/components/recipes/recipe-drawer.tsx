@@ -18,6 +18,7 @@ import {
   TableHeaderCell,
   TableRow,
   Text,
+  useTableSort,
 } from "@/pixel";
 import { Qty } from "@/components/shared/qty";
 import { formatRp } from "@/lib/format";
@@ -32,6 +33,8 @@ const SOURCE_LABEL: Record<RecipeCostSource, string> = {
   recipe: "from recipe",
 };
 
+const NO_INGREDIENTS: RecipeDrawerData["ingredients"] = [];
+
 type Props = {
   recipeId: string;
   recipeName: string;
@@ -44,6 +47,11 @@ export function RecipeDrawerTrigger({ recipeId, recipeName, trigger }: Props) {
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<RecipeDrawerData | null>(null);
   const [loading, setLoading] = useState(false);
+  const { rows: ingredients, sortHead } = useTableSort(data?.ingredients ?? NO_INGREDIENTS, {
+    ingredient: { type: "text", value: (r) => r.name },
+    qty: { type: "number", value: (r) => r.quantity },
+    cost: { type: "number", value: (r) => r.cost },
+  });
 
   function handleOpen() {
     setOpen(true);
@@ -101,13 +109,13 @@ export function RecipeDrawerTrigger({ recipeId, recipeName, trigger }: Props) {
                   <Table>
                     <TableHead>
                       <TableRow>
-                        <TableHeaderCell>Ingredient</TableHeaderCell>
-                        <TableHeaderCell align="right">Qty</TableHeaderCell>
-                        {data.showCost && <TableHeaderCell align="right">Cost</TableHeaderCell>}
+                        <TableHeaderCell>{sortHead("ingredient", "Ingredient")}</TableHeaderCell>
+                        <TableHeaderCell align="right">{sortHead("qty", "Qty")}</TableHeaderCell>
+                        {data.showCost && <TableHeaderCell align="right">{sortHead("cost", "Cost")}</TableHeaderCell>}
                       </TableRow>
                     </TableHead>
                     <TableBody>
-                      {data.ingredients.map((ing, idx) => (
+                      {ingredients.map((ing, idx) => (
                         <TableRow key={`${ing.id}-${idx}`}>
                           <TableCell>{ing.name}</TableCell>
                           <TableCell align="right" className="pxl-datatable__td--nowrap">

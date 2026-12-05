@@ -12,6 +12,7 @@ import {
   Tabs,
   TextLink,
   useLocalPagedRows,
+  useTableSort,
 } from "@/pixel";
 import { Stat } from "@/components/shared/stat";
 import { formatDate, formatDateTime, formatNo, formatRp } from "@/lib/format";
@@ -93,19 +94,27 @@ export function ProductDetailTabs({
 
 /** Each combination of the product's attributes: its price and whether it is sold. */
 function ProductVariants({ table }: { table: VariantTable }) {
-  const { pageRows, pagination } = useLocalPagedRows(table.rows);
+  const { rows: sorted, sortHead } = useTableSort(table.rows, {
+    ...Object.fromEntries(
+      table.attributes.map((_, i) => [`attr${i}`, { type: "text" as const, value: (v: VariantTable["rows"][number]) => v.values[i] }]),
+    ),
+    price: { type: "number", value: (v) => v.price },
+    sold: { type: "text", value: (v) => (v.isActive ? "Yes" : "No") },
+    recipe: { type: "text", value: (v) => v.recipe?.name },
+  });
+  const { pageRows, pagination } = useLocalPagedRows(sorted);
   const secondary = { color: "var(--mp-colors-text-secondary)" };
   return (
     <div>
       <Table packed>
         <TableHead>
           <TableRow>
-            {table.attributes.map((a) => (
-              <TableHeaderCell key={a}>{a}</TableHeaderCell>
+            {table.attributes.map((a, i) => (
+              <TableHeaderCell key={a}>{sortHead(`attr${i}`, a)}</TableHeaderCell>
             ))}
-            <TableHeaderCell align="right">Price</TableHeaderCell>
-            <TableHeaderCell>Sold</TableHeaderCell>
-            <TableHeaderCell>Recipe</TableHeaderCell>
+            <TableHeaderCell align="right">{sortHead("price", "Price")}</TableHeaderCell>
+            <TableHeaderCell>{sortHead("sold", "Sold")}</TableHeaderCell>
+            <TableHeaderCell>{sortHead("recipe", "Recipe")}</TableHeaderCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -151,7 +160,13 @@ function daysAgo(iso: string, days: number) {
 
 /** How much of the product was sold, then each sales entry it was on. */
 function ProductSales({ rows, today }: { rows: ProductSaleRow[]; today: string }) {
-  const { pageRows, pagination } = useLocalPagedRows(rows);
+  const { rows: sorted, sortHead } = useTableSort(rows, {
+    number: { type: "number", value: (r) => r.entryNumber },
+    date: { type: "date", value: (r) => r.date },
+    shift: { type: "text", value: (r) => r.shift },
+    qty: { type: "number", value: (r) => r.qty },
+  });
+  const { pageRows, pagination } = useLocalPagedRows(sorted);
   if (rows.length === 0) {
     return <EmptyState inline title="No sales yet" description="Sales entries with this product will appear here." />;
   }
@@ -172,10 +187,10 @@ function ProductSales({ rows, today }: { rows: ProductSaleRow[]; today: string }
         <Table packed>
           <TableHead>
             <TableRow>
-              <TableHeaderCell>Number</TableHeaderCell>
-              <TableHeaderCell>Date</TableHeaderCell>
-              <TableHeaderCell>Shift</TableHeaderCell>
-              <TableHeaderCell align="right">Qty</TableHeaderCell>
+              <TableHeaderCell>{sortHead("number", "Number")}</TableHeaderCell>
+              <TableHeaderCell>{sortHead("date", "Date")}</TableHeaderCell>
+              <TableHeaderCell>{sortHead("shift", "Shift")}</TableHeaderCell>
+              <TableHeaderCell align="right">{sortHead("qty", "Qty")}</TableHeaderCell>
               <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
             </TableRow>
           </TableHead>
@@ -242,7 +257,11 @@ function show(field: string, value: unknown, names: Record<string, string>): str
 
 /** The item's changelog: who created or changed it, and what changed (field: old → new). */
 export function ItemChangelog({ logs, names }: { logs: ItemLogRow[]; names: Record<string, string> }) {
-  const { pageRows, pagination } = useLocalPagedRows(logs);
+  const { rows: sorted, sortHead } = useTableSort(logs, {
+    date: { type: "date", value: (l) => l.createdAt },
+    by: { type: "text", value: (l) => l.actorName },
+  });
+  const { pageRows, pagination } = useLocalPagedRows(sorted);
   if (logs.length === 0) {
     return <EmptyState inline title="No changes yet" description="Changes to this item will appear here." />;
   }
@@ -252,8 +271,8 @@ export function ItemChangelog({ logs, names }: { logs: ItemLogRow[]; names: Reco
       <Table packed>
         <TableHead>
           <TableRow>
-            <TableHeaderCell>Date</TableHeaderCell>
-            <TableHeaderCell>By</TableHeaderCell>
+            <TableHeaderCell>{sortHead("date", "Date")}</TableHeaderCell>
+            <TableHeaderCell>{sortHead("by", "By")}</TableHeaderCell>
             <TableHeaderCell>Change</TableHeaderCell>
           </TableRow>
         </TableHead>

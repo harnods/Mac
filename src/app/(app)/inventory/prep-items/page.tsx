@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { modulePerms, allowedRecipeStations, canAccessRecipeStation } from "@/lib/permissions";
 import { NoViewState } from "@/components/shared/no-view-state";
-import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
+import { Button, EmptyState, Page, UrlPagination, parsePageSize, parseSort } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import { ImportItemsButton } from "@/components/inventory/import-items-button";
 import { ItemsFilter } from "@/components/inventory/items-filter";
@@ -28,9 +28,11 @@ const NEW_HREF = "/inventory/prep-items/new";
 export default async function PrepItemsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; page?: string; size?: string }>;
+  searchParams: Promise<{ q?: string; page?: string; size?: string; sort?: string; dir?: string }>;
 }) {
-  const { q = "", page: rawPageStr, size: rawSizeStr } = await searchParams;
+  const sp = await searchParams;
+  const { q = "", page: rawPageStr, size: rawSizeStr } = sp;
+  const sort = parseSort(sp, ["name", "updated_at"] as const, { key: "name", dir: "asc" });
   const rawPage = Number(rawPageStr ?? 1);
   const page = Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1;
   const PAGE_SIZE = parsePageSize(rawSizeStr);
@@ -70,7 +72,8 @@ export default async function PrepItemsPage({
     .select("id, name, unit, on_hand, reserved, updated_at, updater:profiles!updated_by(full_name,email)", { count: "exact" })
     .eq("type", "prep_item")
     .is("deleted_at", null)
-    .order("name")
+    .order(sort.key, { ascending: sort.ascending, nullsFirst: false })
+    .order("id")
     .range(from, to);
 
   if (q.trim()) {

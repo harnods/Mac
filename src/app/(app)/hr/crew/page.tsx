@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { modulePerms } from "@/lib/permissions";
 import { NoViewState } from "@/components/shared/no-view-state";
-import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
+import { Button, EmptyState, Page, UrlPagination, parsePageSize, parseSort } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import { EmployeesFilter } from "@/components/employees/employees-filter";
 import { EmployeeTable } from "@/components/employees/employee-table";
@@ -14,9 +14,11 @@ export const dynamic = "force-dynamic";
 export default async function EmployeesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; dept?: string; status?: string; page?: string; size?: string }>;
+  searchParams: Promise<{ q?: string; dept?: string; status?: string; page?: string; size?: string; sort?: string; dir?: string }>;
 }) {
-  const { q = "", dept, status = "active", page: rawPageStr, size: rawSizeStr } = await searchParams;
+  const sp = await searchParams;
+  const { q = "", dept, status = "active", page: rawPageStr, size: rawSizeStr } = sp;
+  const sort = parseSort(sp, ["name", "join_date", "last_day", "updated_at"] as const, { key: "name", dir: "asc" });
   const rawPage = Number(rawPageStr ?? 1);
   const page = Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1;
   const PAGE_SIZE = parsePageSize(rawSizeStr);
@@ -50,7 +52,8 @@ export default async function EmployeesPage({
           { count: "exact" },
         )
         .is("deleted_at", null)
-        .order("name")
+        .order(sort.key, { ascending: sort.ascending, nullsFirst: false })
+        .order("id")
         .range(from, to);
       if (q.trim()) query = query.ilike("name", `%${q.trim()}%`);
       if (dept) query = query.eq("department_id", dept);

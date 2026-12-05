@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { modulePerms } from "@/lib/permissions";
 import { NoViewState } from "@/components/shared/no-view-state";
-import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
+import { Button, EmptyState, Page, UrlPagination, parsePageSize, parseSort, sortRows, type SortValue } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import { AdjustmentsFilter } from "@/components/stock/adjustments-filter";
 import { AdjustmentsTable } from "@/components/stock/adjustments-table";
@@ -17,9 +17,14 @@ const NEW_PATH = "/stock/adjustments/new";
 export default async function StockAdjustmentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; direction?: string; page?: string; size?: string }>;
+  searchParams: Promise<{ q?: string; direction?: string; page?: string; size?: string; sort?: string; dir?: string }>;
 }) {
-  const { q = "", direction, page: rawPageStr, size: rawSizeStr } = await searchParams;
+  const sp = await searchParams;
+  const { q = "", direction, page: rawPageStr, size: rawSizeStr } = sp;
+  const sort = parseSort(sp, ["number", "adjustment_date", "items", "direction", "reason", "created_at"] as const, {
+    key: "created_at",
+    dir: "desc",
+  });
   const rawPage = Number(rawPageStr ?? 1);
   const page = Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1;
   const PAGE_SIZE = parsePageSize(rawSizeStr);
@@ -67,7 +72,17 @@ export default async function StockAdjustmentsPage({
     : list;
 
   const from = (page - 1) * PAGE_SIZE;
-  const paged = filtered.slice(from, from + PAGE_SIZE);
+  // The whole list is here, so any column sorts before the page is cut.
+  const SORT_BY = {
+    number: { type: "number", value: (a) => a.number },
+    adjustment_date: { type: "date", value: (a) => a.adjustment_date },
+    items: { type: "number", value: (a) => a.itemNames.length },
+    direction: { type: "text", value: (a) => (a.direction === "in" ? "Stock in" : "Stock out") },
+    reason: { type: "text", value: (a) => a.reason },
+    created_at: { type: "date", value: (a) => a.created_at },
+  } satisfies Record<typeof sort.key, { type: "text" | "number" | "date"; value: (a: (typeof list)[number]) => SortValue }>;
+  const sorted = sp.sort ? sortRows(filtered, SORT_BY[sort.key].value, SORT_BY[sort.key].type, sort.dir) : filtered;
+  const paged = sorted.slice(from, from + PAGE_SIZE);
   const isFiltered = !!q.trim() || !!direction;
 
   return (

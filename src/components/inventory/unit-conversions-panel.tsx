@@ -27,6 +27,7 @@ import {
   Text,
   toast,
   useLocalPagedRows,
+  useTableSort,
 } from "@/pixel";
 import { cleanDecimal } from "@/components/shared/decimal";
 import { UnitCombobox } from "@/components/inventory/unit-combobox";
@@ -133,8 +134,11 @@ export function UnitConversionsPanel({
   const filteredConversions = conversions.filter(
     (c) => c.from_unit.toLowerCase().includes(needle) || c.to_unit.toLowerCase().includes(needle),
   );
-  const { pageRows, pagination } = useLocalPagedRows(filteredConversions);
   const label = (c: UnitConversionRow) => `1 ${c.from_unit} = ${formatNum(Number(c.factor))} ${c.to_unit}`;
+  const { rows: sorted, sortHead } = useTableSort(filteredConversions, {
+    conversion: { type: "text", value: label },
+  });
+  const { pageRows, pagination } = useLocalPagedRows(sorted);
 
   return (
     <DetailTableStack>
@@ -160,7 +164,7 @@ export function UnitConversionsPanel({
           <Table packed="beforeLast">
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Conversion</TableHeaderCell>
+                <TableHeaderCell>{sortHead("conversion", "Conversion")}</TableHeaderCell>
                 {canEdit && <TableHeaderCell aria-label="Actions" />}
               </TableRow>
             </TableHead>

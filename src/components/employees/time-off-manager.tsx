@@ -40,6 +40,7 @@ import {
   badgeColor,
   toast,
   usePagedRows,
+  useTableSort,
 } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import {
@@ -368,7 +369,15 @@ export function TimeOffRequestManager({
       (!policyFilter || r.policy_id === policyFilter) &&
       (!crewFilter || r.employee_id === crewFilter),
   );
-  const { pageRows, pagination } = usePagedRows(filtered);
+  const { rows: sorted, sortHead } = useTableSort(filtered, {
+    crew: { type: "text", value: (r) => r.employees?.name },
+    policy: { type: "text", value: (r) => r.policy?.name },
+    dates: { type: "date", value: (r) => r.start_date },
+    days: { type: "number", value: (r) => r.days },
+    reason: { type: "text", value: (r) => r.reason },
+    status: { type: "text", value: (r) => TIME_OFF_STATUS_LABEL[r.status] },
+  });
+  const { pageRows, pagination } = usePagedRows(sorted);
   const router = useRouter();
   const [pending, start] = useTransition();
   const [reviewing, setReviewing] = useState<string | null>(null);
@@ -462,12 +471,12 @@ export function TimeOffRequestManager({
           <Table>
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Crew</TableHeaderCell>
-                <TableHeaderCell>Policy</TableHeaderCell>
-                <TableHeaderCell>Dates</TableHeaderCell>
-                <TableHeaderCell align="right">Days</TableHeaderCell>
-                <TableHeaderCell>Reason</TableHeaderCell>
-                <TableHeaderCell>Status</TableHeaderCell>
+                <TableHeaderCell>{sortHead("crew", "Crew")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("policy", "Policy")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("dates", "Dates")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("days", "Days")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("reason", "Reason")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("status", "Status")}</TableHeaderCell>
                 {hasActions && <TableHeaderCell aria-label="Actions" />}
               </TableRow>
             </TableHead>
@@ -640,7 +649,19 @@ export function TimeOffBalances({ crew, policies, requests, today }: FormData) {
         .sort((a, b) => Number(b.policy.is_default) - Number(a.policy.is_default) || a.policy.name.localeCompare(b.policy.name)),
     [crew, policies, requests, year, q],
   );
-  const { pageRows, pagination } = usePagedRows(rows);
+  const { rows: sorted, sortHead } = useTableSort(rows, {
+    policy: { type: "text", value: (r) => r.policy.name },
+    code: { type: "text", value: (r) => r.policy.code },
+    // Days a year, else the per-request cap; no limit sorts last.
+    balance: {
+      type: "number",
+      value: (r) => (r.policy.allowance_type === "yearly" ? (r.policy.days ?? 0) : r.policy.max_days_per_request),
+    },
+    assigned: { type: "number", value: (r) => r.assigned },
+    used: { type: "number", value: (r) => r.used },
+    pending: { type: "number", value: (r) => r.pending },
+  });
+  const { pageRows, pagination } = usePagedRows(sorted);
 
   if (policies.length === 0) {
     return <EmptyState title="No balances" description="Balances will appear here once you have a time off policy." />;
@@ -665,12 +686,12 @@ export function TimeOffBalances({ crew, policies, requests, today }: FormData) {
           <Table>
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Policy</TableHeaderCell>
-                <TableHeaderCell>Code</TableHeaderCell>
-                <TableHeaderCell>Balance</TableHeaderCell>
-                <TableHeaderCell align="right">Assigned crew</TableHeaderCell>
-                <TableHeaderCell align="right">Used</TableHeaderCell>
-                <TableHeaderCell align="right">Pending</TableHeaderCell>
+                <TableHeaderCell>{sortHead("policy", "Policy")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("code", "Code")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("balance", "Balance")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("assigned", "Assigned crew")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("used", "Used")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("pending", "Pending")}</TableHeaderCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -745,7 +766,16 @@ export function TimeOffPolicyBalances({
         return { crew: c, balance, waitingUntil: from && from > `${year}-12-31` ? from : null };
       });
   }, [crew, policy, requests, adjustments, q, year, asOf]);
-  const { pageRows, pagination } = usePagedRows(rows);
+  const { rows: sorted, sortHead } = useTableSort(rows, {
+    crew: { type: "text", value: (r) => r.crew.name },
+    balance: { type: "number", value: (r) => r.balance.entitled ?? policy.days },
+    carried: { type: "number", value: (r) => r.balance.carried },
+    adjusted: { type: "number", value: (r) => r.balance.adjusted },
+    used: { type: "number", value: (r) => r.balance.used },
+    pending: { type: "number", value: (r) => r.balance.pending },
+    remaining: { type: "number", value: (r) => r.balance.remaining ?? 0 },
+  });
+  const { pageRows, pagination } = usePagedRows(sorted);
   const base = `/hr/time-off/balances/${policy.id}`;
 
   if (!crew.some((c) => policyApplies(policy, c))) {
@@ -781,13 +811,13 @@ export function TimeOffPolicyBalances({
           <Table>
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Crew</TableHeaderCell>
-                {limited && <TableHeaderCell>Balance</TableHeaderCell>}
-                {limited && <TableHeaderCell align="right">Carried over</TableHeaderCell>}
-                {limited && <TableHeaderCell align="right">Adjusted</TableHeaderCell>}
-                <TableHeaderCell align="right">Used</TableHeaderCell>
-                <TableHeaderCell align="right">Pending</TableHeaderCell>
-                {limited && <TableHeaderCell align="right">Remaining</TableHeaderCell>}
+                <TableHeaderCell>{sortHead("crew", "Crew")}</TableHeaderCell>
+                {limited && <TableHeaderCell>{sortHead("balance", "Balance")}</TableHeaderCell>}
+                {limited && <TableHeaderCell align="right">{sortHead("carried", "Carried over")}</TableHeaderCell>}
+                {limited && <TableHeaderCell align="right">{sortHead("adjusted", "Adjusted")}</TableHeaderCell>}
+                <TableHeaderCell align="right">{sortHead("used", "Used")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("pending", "Pending")}</TableHeaderCell>
+                {limited && <TableHeaderCell align="right">{sortHead("remaining", "Remaining")}</TableHeaderCell>}
                 {canAdjust && <TableHeaderCell aria-label="Actions" />}
               </TableRow>
             </TableHead>

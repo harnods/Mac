@@ -12,6 +12,7 @@ import {
   Text,
   badgeColor,
   useLocalPagedRows,
+  useTableSort,
 } from "@/pixel";
 import { formatWeekdayDate } from "@/lib/format";
 import { formatTime, formatMinutes } from "@/lib/attendance";
@@ -57,7 +58,16 @@ export function OvertimeReasons({ reasonIn, reasonOut }: { reasonIn: string | nu
 
 /** The crew detail's Overtime tab: this crew's overtime requests, newest first. */
 export function CrewOvertimePanel({ overtime }: { overtime: CrewOvertimeRow[] }) {
-  const { pageRows, pagination } = useLocalPagedRows(overtime);
+  const { rows: sorted, sortHead } = useTableSort(overtime, {
+    date: { type: "date", value: (r) => r.work_date },
+    clockIn: { type: "date", value: (r) => r.clock_in },
+    clockOut: { type: "date", value: (r) => r.clock_out },
+    break: { type: "number", value: (r) => (r.clock_in ? r.break_minutes : null) },
+    duration: { type: "number", value: (r) => r.hours || null },
+    reason: { type: "text", value: (r) => r.reason_in ?? r.reason ?? r.reason_out },
+    status: { type: "text", value: (r) => OVERTIME_STATUS_LABEL[r.status] },
+  });
+  const { pageRows, pagination } = useLocalPagedRows(sorted);
   if (overtime.length === 0) {
     return <EmptyState title="No overtime" description="Overtime will appear here." />;
   }
@@ -67,13 +77,13 @@ export function CrewOvertimePanel({ overtime }: { overtime: CrewOvertimeRow[] })
     <Table>
       <TableHead>
         <TableRow>
-          <TableHeaderCell>Date</TableHeaderCell>
-          <TableHeaderCell>Clock in</TableHeaderCell>
-          <TableHeaderCell>Clock out</TableHeaderCell>
-          <TableHeaderCell align="right">Break</TableHeaderCell>
-          <TableHeaderCell align="right">Duration</TableHeaderCell>
-          <TableHeaderCell>Reason</TableHeaderCell>
-          <TableHeaderCell>Status</TableHeaderCell>
+          <TableHeaderCell>{sortHead("date", "Date")}</TableHeaderCell>
+          <TableHeaderCell>{sortHead("clockIn", "Clock in")}</TableHeaderCell>
+          <TableHeaderCell>{sortHead("clockOut", "Clock out")}</TableHeaderCell>
+          <TableHeaderCell align="right">{sortHead("break", "Break")}</TableHeaderCell>
+          <TableHeaderCell align="right">{sortHead("duration", "Duration")}</TableHeaderCell>
+          <TableHeaderCell>{sortHead("reason", "Reason")}</TableHeaderCell>
+          <TableHeaderCell>{sortHead("status", "Status")}</TableHeaderCell>
         </TableRow>
       </TableHead>
       <TableBody>

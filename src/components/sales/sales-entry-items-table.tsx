@@ -13,6 +13,7 @@ import {
   TableRow,
   Text,
   useLocalPagedRows,
+  useTableSort,
 } from "@/pixel";
 import { formatNum } from "@/lib/units";
 
@@ -35,7 +36,11 @@ const lineName = (item: SalesEntryItem) =>
 export function SalesEntryItemsTable({ items }: { items: SalesEntryItem[] }) {
   const [q, setQ] = useState("");
   const filtered = items.filter((item) => lineName(item).toLowerCase().includes(q.toLowerCase()));
-  const { pageRows, pagination } = useLocalPagedRows(filtered);
+  const { rows: sorted, sortHead } = useTableSort(filtered, {
+    product: { type: "text", value: (item) => lineName(item) },
+    qty: { type: "number", value: (item) => Number(item.qty) },
+  });
+  const { pageRows, pagination } = useLocalPagedRows(sorted);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
@@ -57,8 +62,8 @@ export function SalesEntryItemsTable({ items }: { items: SalesEntryItem[] }) {
             <TableHead>
               <TableRow>
                 <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
-                <TableHeaderCell style={{ minWidth: 240 }}>Product</TableHeaderCell>
-                <TableHeaderCell align="right">Qty</TableHeaderCell>
+                <TableHeaderCell style={{ minWidth: 240 }}>{sortHead("product", "Product")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("qty", "Qty")}</TableHeaderCell>
                 {/* The unit in its own column, after the qty (owner). */}
                 <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
               </TableRow>
@@ -66,7 +71,7 @@ export function SalesEntryItemsTable({ items }: { items: SalesEntryItem[] }) {
             <TableBody>
               {pageRows.map((item) => (
                 <TableRow key={item.id}>
-                  <TableCell align="right" className="pxl-datatable__index">{filtered.indexOf(item) + 1}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__index">{sorted.indexOf(item) + 1}</TableCell>
                   <TableCell className="pxl-datatable__td--nowrap">
                     {item.product ? (
                       <Button variant="textLink" href={`/inventory/products/${item.product.id}`}>{lineName(item)}</Button>

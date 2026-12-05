@@ -20,6 +20,7 @@ import {
   Text,
   Tooltip,
   usePagedRows,
+  useTableSort,
 } from "@/pixel";
 import { Download, Info } from "@/pixel/icons";
 import { formatDate } from "@/lib/format";
@@ -61,19 +62,26 @@ function Hint({ text }: { text: string }) {
 }
 
 /** Column header with an optional info tooltip explaining what it counts. */
-function Th({ label, hint, align }: { label: string; hint?: string; align?: "right" }) {
-  return (
-    <TableHeaderCell align={align}>
-      {hint ? (
-        <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-1)" }}>
-          {label}
-          <Hint text={hint} />
-        </span>
-      ) : (
-        label
-      )}
-    </TableHeaderCell>
+function Th({
+  label,
+  hint,
+  align,
+  sort,
+}: {
+  label: string;
+  hint?: string;
+  align?: "right";
+  sort?: (label: ReactNode) => ReactNode;
+}) {
+  const content = hint ? (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-1)" }}>
+      {label}
+      <Hint text={hint} />
+    </span>
+  ) : (
+    label
   );
+  return <TableHeaderCell align={align}>{sort ? sort(content) : content}</TableHeaderCell>;
 }
 
 function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
@@ -127,7 +135,22 @@ export function AttendanceReportView({
       ),
     [rows, dept, search, departments],
   );
-  const { pageRows, pagination } = usePagedRows(shown);
+  const { rows: sorted, sortHead } = useTableSort(shown, {
+    crew: { type: "text", value: (r) => r.name },
+    department: { type: "text", value: (r) => r.department },
+    present: { type: "number", value: (r) => r.present },
+    dayOff: { type: "number", value: (r) => r.dayOff },
+    noSchedule: { type: "number", value: (r) => r.noSchedule },
+    absent: { type: "number", value: (r) => r.absent },
+    noClockIn: { type: "number", value: (r) => r.noClockIn },
+    noClockOut: { type: "number", value: (r) => r.noClockOut },
+    late: { type: "number", value: (r) => r.late },
+    earlyLeave: { type: "number", value: (r) => r.earlyLeave },
+    worked: { type: "number", value: (r) => r.workedHours },
+    overtime: { type: "number", value: (r) => r.overtimeHours },
+    rate: { type: "number", value: (r) => r.rate },
+  });
+  const { pageRows, pagination } = usePagedRows(sorted);
 
   const totals = useMemo(() => {
     const present = shown.reduce((s, r) => s + r.present, 0);
@@ -269,19 +292,19 @@ export function AttendanceReportView({
           <Table>
             <TableHead>
               <TableRow>
-                <Th label="Crew" />
-                <Th label="Department" />
-                <Th label="Present" align="right" hint="Days clocked in ÷ scheduled working days." />
-                <Th label="Day off" align="right" hint="Scheduled days off in this period." />
-                <Th label="No schedule" align="right" hint="Part-timer days with no shift rostered — not counted as absent." />
-                <Th label="Absent" align="right" hint="Scheduled working days with no attendance (excludes No schedule)." />
-                <Th label="No clock-in" align="right" hint="Days with a shift but the crew never tapped clock-in." />
-                <Th label="No clock-out" align="right" hint="Days the crew clocked in but never tapped clock-out." />
-                <Th label="Late" align="right" hint="Days clocked in after the shift start (beyond grace)." />
-                <Th label="Early leave" align="right" hint="Days clocked out before the shift end (beyond grace)." />
-                <Th label="Worked (h)" align="right" hint="Total net worked hours (breaks excluded)." />
-                <Th label="Overtime (h)" align="right" hint="Approved overtime hours in this period." />
-                <Th label="Rate" align="right" hint="Present days ÷ scheduled working days." />
+                <Th label="Crew" sort={(c) => sortHead("crew", c)} />
+                <Th label="Department" sort={(c) => sortHead("department", c)} />
+                <Th label="Present" sort={(c) => sortHead("present", c)} align="right" hint="Days clocked in ÷ scheduled working days." />
+                <Th label="Day off" sort={(c) => sortHead("dayOff", c)} align="right" hint="Scheduled days off in this period." />
+                <Th label="No schedule" sort={(c) => sortHead("noSchedule", c)} align="right" hint="Part-timer days with no shift rostered. They are not counted as absent." />
+                <Th label="Absent" sort={(c) => sortHead("absent", c)} align="right" hint="Scheduled working days with no attendance (excludes No schedule)." />
+                <Th label="No clock-in" sort={(c) => sortHead("noClockIn", c)} align="right" hint="Days with a shift but the crew never tapped clock-in." />
+                <Th label="No clock-out" sort={(c) => sortHead("noClockOut", c)} align="right" hint="Days the crew clocked in but never tapped clock-out." />
+                <Th label="Late" sort={(c) => sortHead("late", c)} align="right" hint="Days clocked in after the shift start (beyond grace)." />
+                <Th label="Early leave" sort={(c) => sortHead("earlyLeave", c)} align="right" hint="Days clocked out before the shift end (beyond grace)." />
+                <Th label="Worked (h)" sort={(c) => sortHead("worked", c)} align="right" hint="Total net worked hours (breaks excluded)." />
+                <Th label="Overtime (h)" sort={(c) => sortHead("overtime", c)} align="right" hint="Approved overtime hours in this period." />
+                <Th label="Rate" sort={(c) => sortHead("rate", c)} align="right" hint="Present days ÷ scheduled working days." />
               </TableRow>
             </TableHead>
             <TableBody>
@@ -300,7 +323,7 @@ export function AttendanceReportView({
                     <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--mp-spacing-1)" }}>
                       {r.absent || "—"}
                       {r.joinedDate && (
-                        <Hint text={`Joined ${formatDate(r.joinedDate)} — days before aren’t counted as absent.`} />
+                        <Hint text={`Joined ${formatDate(r.joinedDate)}. Days before aren’t counted as absent.`} />
                       )}
                     </span>
                   </TableCell>

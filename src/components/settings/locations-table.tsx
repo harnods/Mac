@@ -1,6 +1,6 @@
 "use client";
 
-import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/pixel";
+import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, UrlSortHead } from "@/pixel";
 import { LocationRowActions } from "@/components/inventory/location-row-actions";
 
 export type LocationRow = { id: string; name: string; itemCount: number };
@@ -20,8 +20,8 @@ export function LocationsTable({
     <Table packed="beforeLast">
       <TableHead>
         <TableRow>
-          <TableHeaderCell>Name</TableHeaderCell>
-          <TableHeaderCell align="right">Items</TableHeaderCell>
+          <TableHeaderCell><UrlSortHead colKey="name" type="text">Name</UrlSortHead></TableHeaderCell>
+          <TableHeaderCell align="right"><UrlSortHead colKey="items" type="number">Items</UrlSortHead></TableHeaderCell>
           {hasActions && <TableHeaderCell aria-label="Actions" />}
         </TableRow>
       </TableHead>

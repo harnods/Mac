@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, useProgressiveRows } from "@/pixel";
+import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, useProgressiveRows, useTableSort } from "@/pixel";
 import { formatNum } from "@/lib/units";
 import { ItemsCommentsSection } from "@/components/shared/items-comments-section";
 import { ITEM_TYPE_LABEL, SubLine } from "@/components/stock/stock-ui";
@@ -27,7 +27,12 @@ export function AdjustmentItems({
   comments: ReactNode;
   commentCount: number;
 }) {
-  const { visibleRows, wrap } = useProgressiveRows(lines, { noun: "items" });
+  const { rows: sorted, sortHead } = useTableSort(lines, {
+    item: { type: "text", value: (line) => line.item?.name ?? "Deleted item" },
+    qty: { type: "number", value: (line) => Number(line.qty) },
+    note: { type: "text", value: (line) => line.note },
+  });
+  const { visibleRows, wrap } = useProgressiveRows(sorted, { noun: "items" });
   // A Note column only when some item has one.
   const hasNotes = lines.some((line) => !!line.note);
   return (
@@ -38,12 +43,12 @@ export function AdjustmentItems({
           <TableHead>
             <TableRow>
               {/* The item names get room (owner). */}
-              <TableHeaderCell style={{ minWidth: 320 }}>Item</TableHeaderCell>
+              <TableHeaderCell style={{ minWidth: 320 }}>{sortHead("item", "Item")}</TableHeaderCell>
               {/* The direction is known: Qty in / Qty out, no sign on the number. */}
-              <TableHeaderCell align="right">{direction === "in" ? "Qty in" : "Qty out"}</TableHeaderCell>
+              <TableHeaderCell align="right">{sortHead("qty", direction === "in" ? "Qty in" : "Qty out")}</TableHeaderCell>
               {/* The unit in its own column (owner). */}
               <TableHeaderCell>Unit</TableHeaderCell>
-              {hasNotes && <TableHeaderCell>Note</TableHeaderCell>}
+              {hasNotes && <TableHeaderCell>{sortHead("note", "Note")}</TableHeaderCell>}
             </TableRow>
           </TableHead>
           <TableBody>

@@ -12,6 +12,7 @@ import {
   TableRow,
   Text,
   useLocalPagedRows,
+  useTableSort,
 } from "@/pixel";
 import { Qty } from "@/components/shared/qty";
 import { Muted } from "@/components/stock/stock-ui";
@@ -34,7 +35,11 @@ export function PrepOrderIngredientsTable({
 }) {
   const [q, setQ] = useState("");
   const filtered = items.filter((oi) => (oi.item?.name ?? "").toLowerCase().includes(q.toLowerCase()));
-  const { pageRows, pagination } = useLocalPagedRows(filtered);
+  const { rows: sorted, sortHead } = useTableSort(filtered, {
+    ingredient: { type: "text", value: (oi) => oi.item?.name },
+    qty: { type: "number", value: (oi) => oi.qty_needed },
+  });
+  const { pageRows, pagination } = useLocalPagedRows(sorted);
   const empty = (text: string) => (
     <Text as="p" size="body" style={{ color: "var(--mp-colors-text-secondary)" }}>
       {text}
@@ -66,8 +71,8 @@ export function PrepOrderIngredientsTable({
             <TableHead>
               <TableRow>
                 <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
-                <TableHeaderCell>Ingredient</TableHeaderCell>
-                <TableHeaderCell align="right">{columnLabel}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("ingredient", "Ingredient")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("qty", columnLabel)}</TableHeaderCell>
                 <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
               </TableRow>
             </TableHead>
@@ -75,7 +80,7 @@ export function PrepOrderIngredientsTable({
               {pageRows.map((oi) => (
                 <TableRow key={oi.id}>
                   <TableCell align="right" className="pxl-datatable__index">
-                    <Muted>{filtered.indexOf(oi) + 1}</Muted>
+                    <Muted>{sorted.indexOf(oi) + 1}</Muted>
                   </TableCell>
                   <TableCell>{oi.item?.name ?? "—"}</TableCell>
                   <TableCell align="right" className="pxl-datatable__td--nowrap">

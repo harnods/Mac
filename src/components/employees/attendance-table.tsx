@@ -1,11 +1,12 @@
 "use client";
 
-import { Table, TableBody, TableHead, TableHeaderCell, TableRow, useLocalPagedRows } from "@/pixel";
+import { Table, TableBody, TableHead, TableHeaderCell, TableRow, useLocalPagedRows, useTableSort } from "@/pixel";
 import { useColumnVisibility, type ColumnDef } from "@/hooks/use-column-visibility";
 import { AttendanceTableRow } from "@/components/employees/attendance-table-row";
 import type { AttendanceFormData } from "@/app/actions/attendance";
 import type { AttendanceWithRelations } from "@/lib/supabase/types";
-import type { AttendanceGrace } from "@/lib/attendance";
+import { attendanceStatuses, workDurationMinutes, type AttendanceGrace } from "@/lib/attendance";
+import { updaterName } from "@/lib/format";
 
 export type OvertimeSummary = { clock_in: string | null; clock_out: string | null; break_minutes: number; hours: number };
 
@@ -44,29 +45,62 @@ export function AttendanceTable({
   grace?: AttendanceGrace;
 }) {
   const { isVisible } = useColumnVisibility("attendance", ATTENDANCE_COLUMNS);
-  const { pageRows, pagination } = useLocalPagedRows(list);
+  const ot = (r: AttendanceWithRelations) => overtimeByEmp[r.employee_id] ?? null;
+  const { rows: sorted, sortHead } = useTableSort(list, {
+    crew: { type: "text", value: (r) => r.employees?.name },
+    date: { type: "date", value: (r) => r.work_date },
+    shift: { type: "text", value: (r) => r.shifts?.name },
+    clockIn: { type: "date", value: (r) => r.clock_in },
+    clockOut: { type: "date", value: (r) => r.clock_out },
+    breakDuration: { type: "number", value: (r) => (r.clock_in ? r.break_minutes : null) },
+    otClockIn: { type: "date", value: (r) => ot(r)?.clock_in },
+    otClockOut: { type: "date", value: (r) => ot(r)?.clock_out },
+    otBreak: {
+      type: "number",
+      value: (r) => {
+        const o = ot(r);
+        return o?.clock_in ? o.break_minutes : null;
+      },
+    },
+    // Shift worked plus overtime, as the row shows it.
+    duration: {
+      type: "number",
+      value: (r) => {
+        const shift = workDurationMinutes(r);
+        const otMin = Math.round((ot(r)?.hours || 0) * 60);
+        return shift == null && otMin === 0 ? null : (shift ?? 0) + otMin;
+      },
+    },
+    status: { type: "text", value: (r) => attendanceStatuses(r, grace).join(" ") },
+    note: { type: "text", value: (r) => r.note },
+    source: { type: "text", value: (r) => (r.source === "mobile" ? "Mobile" : "Web") },
+    location: { type: "text", value: (r) => r.clock_in_ip },
+    recordedBy: { type: "text", value: (r) => updaterName(r.creator) },
+    lastUpdated: { type: "date", value: (r) => r.updated_at },
+  });
+  const { pageRows, pagination } = useLocalPagedRows(sorted);
 
   return (
     <div>
     <Table>
       <TableHead>
         <TableRow>
-          <TableHeaderCell>Crew</TableHeaderCell>
-          {isVisible("date") && <TableHeaderCell>Date</TableHeaderCell>}
-          {isVisible("shift") && <TableHeaderCell>Shift</TableHeaderCell>}
-          {isVisible("clockIn") && <TableHeaderCell>Clock in</TableHeaderCell>}
-          {isVisible("clockOut") && <TableHeaderCell>Clock out</TableHeaderCell>}
-          {isVisible("breakDuration") && <TableHeaderCell align="right">Break</TableHeaderCell>}
-          {isVisible("otClockIn") && <TableHeaderCell>Overtime clock in</TableHeaderCell>}
-          {isVisible("otClockOut") && <TableHeaderCell>Overtime clock out</TableHeaderCell>}
-          {isVisible("otBreak") && <TableHeaderCell align="right">Overtime break</TableHeaderCell>}
-          {isVisible("duration") && <TableHeaderCell align="right">Duration</TableHeaderCell>}
-          {isVisible("status") && <TableHeaderCell>Status</TableHeaderCell>}
-          {isVisible("note") && <TableHeaderCell>Note</TableHeaderCell>}
-          {isVisible("source") && <TableHeaderCell>Source</TableHeaderCell>}
-          {isVisible("location") && <TableHeaderCell>Location (IP / GPS)</TableHeaderCell>}
-          {isVisible("recordedBy") && <TableHeaderCell>Recorded by</TableHeaderCell>}
-          {isVisible("lastUpdated") && <TableHeaderCell>Last updated</TableHeaderCell>}
+          <TableHeaderCell>{sortHead("crew", "Crew")}</TableHeaderCell>
+          {isVisible("date") && <TableHeaderCell>{sortHead("date", "Date")}</TableHeaderCell>}
+          {isVisible("shift") && <TableHeaderCell>{sortHead("shift", "Shift")}</TableHeaderCell>}
+          {isVisible("clockIn") && <TableHeaderCell>{sortHead("clockIn", "Clock in")}</TableHeaderCell>}
+          {isVisible("clockOut") && <TableHeaderCell>{sortHead("clockOut", "Clock out")}</TableHeaderCell>}
+          {isVisible("breakDuration") && <TableHeaderCell align="right">{sortHead("breakDuration", "Break")}</TableHeaderCell>}
+          {isVisible("otClockIn") && <TableHeaderCell>{sortHead("otClockIn", "Overtime clock in")}</TableHeaderCell>}
+          {isVisible("otClockOut") && <TableHeaderCell>{sortHead("otClockOut", "Overtime clock out")}</TableHeaderCell>}
+          {isVisible("otBreak") && <TableHeaderCell align="right">{sortHead("otBreak", "Overtime break")}</TableHeaderCell>}
+          {isVisible("duration") && <TableHeaderCell align="right">{sortHead("duration", "Duration")}</TableHeaderCell>}
+          {isVisible("status") && <TableHeaderCell>{sortHead("status", "Status")}</TableHeaderCell>}
+          {isVisible("note") && <TableHeaderCell>{sortHead("note", "Note")}</TableHeaderCell>}
+          {isVisible("source") && <TableHeaderCell>{sortHead("source", "Source")}</TableHeaderCell>}
+          {isVisible("location") && <TableHeaderCell>{sortHead("location", "Location (IP / GPS)")}</TableHeaderCell>}
+          {isVisible("recordedBy") && <TableHeaderCell>{sortHead("recordedBy", "Recorded by")}</TableHeaderCell>}
+          {isVisible("lastUpdated") && <TableHeaderCell>{sortHead("lastUpdated", "Last updated")}</TableHeaderCell>}
           {(canEdit || canDelete) && <TableHeaderCell aria-label="Actions" />}
         </TableRow>
       </TableHead>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, Button, useLocalPagedRows } from "@/pixel";
+import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, Button, useLocalPagedRows, useTableSort } from "@/pixel";
 import { Qty } from "@/components/shared/qty";
 import { DetailTableEmpty, DetailTableStack, DetailTableToolbar } from "./detail-table-parts";
 
@@ -18,7 +18,11 @@ export function LinkedRecipeIngredientsTable({ ingredients }: { ingredients: Rec
   const filtered = ingredients.filter((ri) =>
     (ri.item?.name ?? "").toLowerCase().includes(q.trim().toLowerCase()),
   );
-  const { pageRows, pagination } = useLocalPagedRows(filtered);
+  const { rows: sorted, sortHead } = useTableSort(filtered, {
+    ingredient: { type: "text", value: (ri) => ri.item?.name },
+    qty: { type: "number", value: (ri) => ri.quantity },
+  });
+  const { pageRows, pagination } = useLocalPagedRows(sorted);
 
   return (
     <DetailTableStack>
@@ -31,15 +35,15 @@ export function LinkedRecipeIngredientsTable({ ingredients }: { ingredients: Rec
             <TableHead>
               <TableRow>
                 <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
-                <TableHeaderCell style={{ minWidth: 240 }}>Ingredient</TableHeaderCell>
-                <TableHeaderCell align="right">Qty</TableHeaderCell>
+                <TableHeaderCell style={{ minWidth: 240 }}>{sortHead("ingredient", "Ingredient")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("qty", "Qty")}</TableHeaderCell>
                 <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {pageRows.map((ri) => (
                 <TableRow key={ri.id}>
-                  <TableCell align="right" className="pxl-datatable__index">{filtered.indexOf(ri) + 1}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__index">{sorted.indexOf(ri) + 1}</TableCell>
                   <TableCell className="pxl-datatable__td--nowrap">
                     {ri.item ? (
                       <Button variant="textLink" href={`/inventory/ingredients/${ri.item.id}`}>{ri.item.name}</Button>

@@ -249,6 +249,8 @@ export { ComboboxTrigger } from './ComboboxTrigger';
 export type { ComboboxTriggerProps } from './ComboboxTrigger';
 export { UrlPagination, usePagedRows, useLocalPagedRows } from './patterns/UrlPagination';
 export { useProgressiveRows } from './patterns/ProgressiveRows';
+export { useTableSort, UrlSortHead, type SortColumn } from './patterns/TableSort';
+export { compareSortValues, sortRows, parseSort, type SortValue } from './sort';
 export { PAGE_SIZE_OPTIONS, DEFAULT_PAGE_SIZE, parsePageSize } from './pagination';
 export { FormLayout, FormSection, FormRow, FormActions } from './patterns/FormLayout';
 export type { FormLayoutProps } from './patterns/FormLayout';

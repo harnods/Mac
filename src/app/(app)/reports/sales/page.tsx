@@ -14,11 +14,7 @@ import {
   DetailSection,
   EmptyState,
   Page,
-  Table,
-  TableBody,
   TableCell,
-  TableHead,
-  TableHeaderCell,
   TableRow,
 } from "@/pixel";
 import { ReportDateFilter } from "@/components/reports/report-date-filter";
@@ -217,17 +213,16 @@ export default async function SalesReportPage({
       <EmptyState inline title="No sales in this range" description="Try another date range." />
     ) : (
       <PagedTable
-        head={
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell>Ingredient / prep item</TableHeaderCell>
-              <TableHeaderCell align="right">Qty used</TableHeaderCell>
-              <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
-              {viewCost && <TableHeaderCell align="right">Est. cost</TableHeaderCell>}
-            </TableRow>
-          </TableHead>
-        }
-        rows={ingredientUsage.map((u) => (
+        columns={[
+          { label: "Ingredient / prep item", sort: "text" },
+          { label: "Qty used", align: "right", sort: "number" },
+          { label: "Unit", className: "pxl-datatable__unit" },
+          ...(viewCost ? [{ label: "Est. cost", align: "right" as const, sort: "number" as const }] : []),
+        ]}
+        rows={ingredientUsage.map((u) => ({
+          key: u.name,
+          sort: [u.name, u.qty, null, ...(viewCost ? [u.cost] : [])],
+          node: (
             <TableRow key={u.name}>
               <TableCell>{u.name}</TableCell>
               <TableCell align="right" className="pxl-datatable__td--nowrap">
@@ -240,7 +235,8 @@ export default async function SalesReportPage({
                 </TableCell>
               )}
             </TableRow>
-          ))}
+          ),
+        }))}
       />
     );
 
@@ -276,30 +272,32 @@ export default async function SalesReportPage({
           {reconciliation.length === 0 ? (
             <EmptyState inline title="No payment splits" description="No payment splits recorded in this range." />
           ) : (
-            <Table>
-              <TableHead>
-                <TableRow>
-                  <TableHeaderCell>Payment method</TableHeaderCell>
-                  <TableHeaderCell align="right">Amount</TableHeaderCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {reconciliation.map((r) => (
+            <PagedTable
+              columns={[
+                { label: "Payment method", sort: "text" },
+                { label: "Amount", align: "right", sort: "number" },
+              ]}
+              rows={reconciliation.map((r) => ({
+                key: r.method,
+                sort: [r.method, r.amount],
+                node: (
                   <TableRow key={r.method}>
                     <TableCell>{r.method}</TableCell>
                     <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(r.amount)}</TableCell>
                   </TableRow>
-                ))}
+                ),
+              }))}
+              footer={
                 <TableRow>
                   <TableCell>Total collected</TableCell>
                   <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(reconciledTotal)}</TableCell>
                 </TableRow>
-              </TableBody>
-            </Table>
+              }
+            />
           )}
           {reconciliation.length > 0 && Math.round(reconciledTotal) !== Math.round(summary.net) && (
             <Banner variant="warning">
-              Collected {formatRp(reconciledTotal)} vs net sales {formatRp(summary.net)} —{" "}
+              Collected {formatRp(reconciledTotal)} vs net sales {formatRp(summary.net)}:{" "}
               {formatRp(Math.abs(reconciledTotal - summary.net))} unreconciled (some entries may have no payment split).
             </Banner>
           )}
@@ -315,26 +313,26 @@ export default async function SalesReportPage({
             <EmptyState inline title="No products sold" description="No products sold in this range." />
           ) : (
             <PagedTable
-              head={
-                <TableHead>
-                  <TableRow>
-                    <TableHeaderCell>Product</TableHeaderCell>
-                    <TableHeaderCell align="right">Qty</TableHeaderCell>
-                    <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
-                    <TableHeaderCell align="right">Revenue</TableHeaderCell>
+              columns={[
+                { label: "Product", sort: "text" },
+                { label: "Qty", align: "right", sort: "number" },
+                { label: "Unit", className: "pxl-datatable__unit" },
+                { label: "Revenue", align: "right", sort: "number" },
+              ]}
+              rows={topProducts.map((p) => ({
+                key: p.key,
+                sort: [p.name, p.qty, null, p.revenue],
+                node: (
+                  <TableRow key={p.key}>
+                    <TableCell>{p.name}</TableCell>
+                    <TableCell align="right" className="pxl-datatable__td--nowrap">
+                      <Qty value={p.qty} unit={p.unit} bare />
+                    </TableCell>
+                    <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{p.unit}</TableCell>
+                    <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(p.revenue)}</TableCell>
                   </TableRow>
-                </TableHead>
-              }
-              rows={topProducts.map((p) => (
-                <TableRow key={p.key}>
-                  <TableCell>{p.name}</TableCell>
-                  <TableCell align="right" className="pxl-datatable__td--nowrap">
-                    <Qty value={p.qty} unit={p.unit} bare />
-                  </TableCell>
-                  <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{p.unit}</TableCell>
-                  <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(p.revenue)}</TableCell>
-                </TableRow>
-              ))}
+                ),
+              }))}
             />
           )}
         </DetailSection>

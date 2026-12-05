@@ -28,6 +28,7 @@ import {
   Tooltip,
   toast,
   useProgressiveRows,
+  useTableSort,
 } from "@/pixel";
 import { Pencil } from "@/pixel/icons";
 import { formatNum } from "@/lib/units";
@@ -143,7 +144,15 @@ export function CompletedCountTable({ items, canEdit }: { items: CompletedCountI
     [items, cat, q],
   );
 
-  const { visibleRows: pageRows, wrap: progressive } = useProgressiveRows(shown, { noun: "items" });
+  const { rows: sorted, sortHead } = useTableSort(shown, {
+    item: { type: "text", value: (r) => r.item?.name ?? "Deleted item" },
+    category: { type: "text", value: (r) => ITEM_TYPE_LABEL[r.item?.type ?? ""] },
+    system: { type: "number", value: (r) => r.qty_system },
+    counted: { type: "number", value: (r) => r.qty_counted },
+    variance: { type: "number", value: (r) => (r.qty_counted != null ? r.qty_counted - r.qty_system : null) },
+    note: { type: "text", value: (r) => r.note },
+  });
+  const { visibleRows: pageRows, wrap: progressive } = useProgressiveRows(sorted, { noun: "items" });
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
@@ -181,14 +190,14 @@ export function CompletedCountTable({ items, canEdit }: { items: CompletedCountI
 <Table>
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Item</TableHeaderCell>
-                <TableHeaderCell>Category</TableHeaderCell>
-                <TableHeaderCell align="right">System qty</TableHeaderCell>
-                <TableHeaderCell align="right">Counted qty</TableHeaderCell>
-                <TableHeaderCell align="right">Variance</TableHeaderCell>
+                <TableHeaderCell>{sortHead("item", "Item")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("category", "Category")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("system", "System qty")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("counted", "Counted qty")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("variance", "Variance")}</TableHeaderCell>
                 {/* The unit apart from the numbers, after them (owner): one unit per row. */}
                 <TableHeaderCell>Unit</TableHeaderCell>
-                <TableHeaderCell>Note</TableHeaderCell>
+                <TableHeaderCell>{sortHead("note", "Note")}</TableHeaderCell>
               </TableRow>
             </TableHead>
             <TableBody>

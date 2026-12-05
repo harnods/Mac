@@ -12,6 +12,7 @@ import {
   TableHeaderCell,
   TableRow,
   TextLink,
+  UrlSortHead,
   toast,
 } from "@/pixel";
 import { deleteStockCount } from "@/app/actions/stock";
@@ -145,14 +146,15 @@ export function CountListTable({
     <Table>
       <TableHead>
         <TableRow>
-          <TableHeaderCell>Number</TableHeaderCell>
-          <TableHeaderCell>{config.dateLabel}</TableHeaderCell>
-          {isVisible("status") && <TableHeaderCell>Status</TableHeaderCell>}
+          <TableHeaderCell><UrlSortHead colKey="number" type="number">Number</UrlSortHead></TableHeaderCell>
+          <TableHeaderCell><UrlSortHead colKey="count_date" type="date">{config.dateLabel}</UrlSortHead></TableHeaderCell>
+          {isVisible("status") && <TableHeaderCell><UrlSortHead colKey="status" type="text">Status</UrlSortHead></TableHeaderCell>}
+          {/* A count of item rows: the server can't order by it. */}
           {isVisible("items") && <TableHeaderCell align="right"># Items</TableHeaderCell>}
-          {isVisible("note") && <TableHeaderCell>Note</TableHeaderCell>}
-          {isVisible("created") && <TableHeaderCell>Created</TableHeaderCell>}
-          {isVisible("start") && <TableHeaderCell>Start time</TableHeaderCell>}
-          {isVisible("end") && <TableHeaderCell>End time</TableHeaderCell>}
+          {isVisible("note") && <TableHeaderCell><UrlSortHead colKey="note" type="text">Note</UrlSortHead></TableHeaderCell>}
+          {isVisible("created") && <TableHeaderCell><UrlSortHead colKey="created_at" type="date">Created</UrlSortHead></TableHeaderCell>}
+          {isVisible("start") && <TableHeaderCell><UrlSortHead colKey="started_at" type="date">Start time</UrlSortHead></TableHeaderCell>}
+          {isVisible("end") && <TableHeaderCell><UrlSortHead colKey="completed_at" type="date">End time</UrlSortHead></TableHeaderCell>}
           <TableHeaderCell aria-label="Actions" />
         </TableRow>
       </TableHead>

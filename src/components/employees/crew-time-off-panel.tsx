@@ -15,6 +15,7 @@ import {
   Tabs,
   badgeColor,
   useLocalPagedRows,
+  useTableSort,
 } from "@/pixel";
 import { Stat } from "@/components/shared/stat";
 import {
@@ -67,8 +68,15 @@ export function CrewTimeOffPanel({
 }) {
   const year = Number(today.slice(0, 4));
   const [view, setView] = useState<View>("requests");
-  const { pageRows, pagination } = useLocalPagedRows(timeOff);
   const policyName = new Map(policies.map((p) => [p.id, p.name]));
+  const { rows: sortedTimeOff, sortHead } = useTableSort(timeOff, {
+    policy: { type: "text", value: (r) => policyName.get(r.policy_id) },
+    dates: { type: "date", value: (r) => r.start_date },
+    days: { type: "number", value: (r) => r.days },
+    reason: { type: "text", value: (r) => r.reason },
+    status: { type: "text", value: (r) => TIME_OFF_STATUS_LABEL[r.status] },
+  });
+  const { pageRows, pagination } = useLocalPagedRows(sortedTimeOff);
 
   // Policies this crew can take, plus any they have already used.
   const balances = policies
@@ -120,7 +128,13 @@ export function CrewTimeOffPanel({
         adjustments.filter((a) => a.policy_id === movementPolicy.id),
       ).reverse()
     : [];
-  const movementRows = useLocalPagedRows(movements);
+  const { rows: sortedMovements, sortHead: movementSortHead } = useTableSort(movements, {
+    date: { type: "date", value: (m) => m.date },
+    description: { type: "text", value: (m) => m.label },
+    change: { type: "number", value: (m) => m.change },
+    balance: { type: "number", value: (m) => m.balance },
+  });
+  const movementRows = useLocalPagedRows(sortedMovements);
 
   return (
     <div
@@ -231,10 +245,10 @@ export function CrewTimeOffPanel({
                 <Table packed>
                   <TableHead>
                     <TableRow>
-                      <TableHeaderCell>Date</TableHeaderCell>
-                      <TableHeaderCell>Description</TableHeaderCell>
-                      <TableHeaderCell align="right">Change</TableHeaderCell>
-                      <TableHeaderCell align="right">Balance</TableHeaderCell>
+                      <TableHeaderCell>{movementSortHead("date", "Date")}</TableHeaderCell>
+                      <TableHeaderCell>{movementSortHead("description", "Description")}</TableHeaderCell>
+                      <TableHeaderCell align="right">{movementSortHead("change", "Change")}</TableHeaderCell>
+                      <TableHeaderCell align="right">{movementSortHead("balance", "Balance")}</TableHeaderCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -270,11 +284,11 @@ export function CrewTimeOffPanel({
           <Table>
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Policy</TableHeaderCell>
-                <TableHeaderCell>Dates</TableHeaderCell>
-                <TableHeaderCell align="right">Days</TableHeaderCell>
-                <TableHeaderCell>Reason</TableHeaderCell>
-                <TableHeaderCell>Status</TableHeaderCell>
+                <TableHeaderCell>{sortHead("policy", "Policy")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("dates", "Dates")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("days", "Days")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("reason", "Reason")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("status", "Status")}</TableHeaderCell>
               </TableRow>
             </TableHead>
             <TableBody>

@@ -17,6 +17,7 @@ import {
   badgeColor,
   toast,
   usePagedRows,
+  useTableSort,
 } from "@/pixel";
 import { useColumnVisibility, type ColumnDef } from "@/hooks/use-column-visibility";
 import { MasterDataFormModal } from "@/components/employees/add-master-data-button";
@@ -79,7 +80,14 @@ export function MasterDataManager({
   onUpdate,
   onDelete,
 }: Props) {
-  const { pageRows, pagination } = usePagedRows(items);
+  const { rows: sorted, sortHead } = useTableSort(items, {
+    name: { type: "text", value: (r) => r.name },
+    department: { type: "text", value: (r) => r.departments?.name },
+    crew: { type: "number", value: (r) => r.crew_count ?? 0 },
+    sortOrder: { type: "number", value: (r) => r.sort_order ?? 0 },
+    lastUpdated: { type: "date", value: (r) => r.updated_at },
+  });
+  const { pageRows, pagination } = usePagedRows(sorted);
   const defaultSet = new Set(defaultNames);
   const isLocked = (name: string) => name === "Uncategorized" || defaultSet.has(name);
   const showDepartment = !!departmentOptions;
@@ -114,11 +122,11 @@ export function MasterDataManager({
         <Table packed={hasActions ? "beforeLast" : true}>
           <TableHead>
             <TableRow>
-              <TableHeaderCell>Name</TableHeaderCell>
-              {showDepartment && <TableHeaderCell>Department</TableHeaderCell>}
-              <TableHeaderCell align="right">Crew</TableHeaderCell>
-              {showSortOrder && isVisible("sortOrder") && <TableHeaderCell align="right">Sort order</TableHeaderCell>}
-              {isVisible("lastUpdated") && <TableHeaderCell>Last updated</TableHeaderCell>}
+              <TableHeaderCell>{sortHead("name", "Name")}</TableHeaderCell>
+              {showDepartment && <TableHeaderCell>{sortHead("department", "Department")}</TableHeaderCell>}
+              <TableHeaderCell align="right">{sortHead("crew", "Crew")}</TableHeaderCell>
+              {showSortOrder && isVisible("sortOrder") && <TableHeaderCell align="right">{sortHead("sortOrder", "Sort order")}</TableHeaderCell>}
+              {isVisible("lastUpdated") && <TableHeaderCell>{sortHead("lastUpdated", "Last updated")}</TableHeaderCell>}
               {hasActions && <TableHeaderCell aria-label="Actions" />}
             </TableRow>
           </TableHead>

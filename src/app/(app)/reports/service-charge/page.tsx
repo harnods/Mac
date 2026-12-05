@@ -9,8 +9,6 @@ import {
   EmptyState,
   Page,
   TableCell,
-  TableHead,
-  TableHeaderCell,
   TableRow,
 } from "@/pixel";
 import { formatRp, formatDate } from "@/lib/format";
@@ -99,22 +97,22 @@ export default async function ServiceChargeReportPage({
           ) : (
             <PagedTable
               packed
-              head={
-                <TableHead>
-                  <TableRow>
-                    <TableHeaderCell>Date</TableHeaderCell>
-                    <TableHeaderCell align="right">Entries</TableHeaderCell>
-                    <TableHeaderCell align="right">Service charge</TableHeaderCell>
-                  </TableRow>
-                </TableHead>
-              }
-              rows={days.map(([date, d]) => (
+              columns={[
+                { label: "Date", sort: "date" },
+                { label: "Entries", align: "right", sort: "number" },
+                { label: "Service charge", align: "right", sort: "number" },
+              ]}
+              rows={days.map(([date, d]) => ({
+                key: date,
+                sort: [date, d.entries, d.sc],
+                node: (
                   <TableRow key={date}>
                     <TableCell className="pxl-datatable__td--nowrap">{formatDate(date)}</TableCell>
                     <TableCell align="right">{d.entries}</TableCell>
                     <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(d.sc)}</TableCell>
                   </TableRow>
-                ))}
+                ),
+              }))}
             />
           )}
         </DetailSection>

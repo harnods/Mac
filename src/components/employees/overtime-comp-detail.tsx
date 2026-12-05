@@ -16,6 +16,7 @@ import {
   Tabs,
   badgeColor,
   useLocalPagedRows,
+  useTableSort,
 } from "@/pixel";
 import { overtimeHistory, activeOvertimeVersion, overtimeCapLabel } from "@/lib/overtime";
 import { formatRp, formatDate } from "@/lib/format";
@@ -39,7 +40,14 @@ export function OvertimeCompDetail({
   const current = activeOvertimeVersion(versions, today);
   const history = overtimeHistory(versions, today);
   const newestFirst = [...history].reverse();
-  const { pageRows, pagination } = useLocalPagedRows(newestFirst);
+  const { rows: sorted, sortHead } = useTableSort(newestFirst, {
+    effective: { type: "date", value: (r) => r.start },
+    amount: { type: "number", value: (r) => r.version.amount_per_hour },
+    // Hours per day when capped; no cap sorts last.
+    maxOvertime: { type: "number", value: (r) => (r.version.cap_hours ? r.version.max_hours_per_day : null) },
+    status: { type: "text", value: (r) => (r.active ? "Active" : "Inactive") },
+  });
+  const { pageRows, pagination } = useLocalPagedRows(sorted);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
@@ -76,10 +84,10 @@ export function OvertimeCompDetail({
           <Table packed>
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Effective date</TableHeaderCell>
-                <TableHeaderCell align="right">Amount</TableHeaderCell>
-                <TableHeaderCell>Max overtime</TableHeaderCell>
-                <TableHeaderCell>Status</TableHeaderCell>
+                <TableHeaderCell>{sortHead("effective", "Effective date")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("amount", "Amount")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("maxOvertime", "Max overtime")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("status", "Status")}</TableHeaderCell>
               </TableRow>
             </TableHead>
             <TableBody>

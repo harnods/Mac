@@ -11,6 +11,7 @@ import {
   TableRow,
   Text,
   TextLink,
+  UrlSortHead,
 } from "@/pixel";
 import { useColumnVisibility } from "@/hooks/use-column-visibility";
 import { getItemColumns } from "@/lib/item-columns";
@@ -47,10 +48,10 @@ export function PrepItemsTable({ list, canEdit = false }: { list: PrepItemRow[];
     <Table packed="beforeLast">
       <TableHead>
         <TableRow>
-          <TableHeaderCell>Name</TableHeaderCell>
+          <TableHeaderCell><UrlSortHead colKey="name" type="text">Name</UrlSortHead></TableHeaderCell>
           {isVisible("available") && <TableHeaderCell align="right">Available</TableHeaderCell>}
           {isVisible("available") && <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>}
-          {isVisible("lastUpdated") && <TableHeaderCell>Last updated</TableHeaderCell>}
+          {isVisible("lastUpdated") && <TableHeaderCell><UrlSortHead colKey="updated_at" type="date">Last updated</UrlSortHead></TableHeaderCell>}
           <TableHeaderCell aria-label="Actions" />
         </TableRow>
       </TableHead>

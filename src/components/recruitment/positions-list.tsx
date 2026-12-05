@@ -10,6 +10,7 @@ import {
   TableRow,
   TextLink,
   usePagedRows,
+  useTableSort,
 } from "@/pixel";
 import { PositionAcceptingToggle } from "@/components/recruitment/position-accepting-toggle";
 import type { PositionRow } from "@/app/actions/recruitment";
@@ -18,7 +19,17 @@ import type { PositionRow } from "@/app/actions/recruitment";
 export function PositionsList({ positions, canEdit }: { positions: PositionRow[]; canEdit: boolean }) {
   const router = useRouter();
   const count = (n: number) => n || "—";
-  const { pageRows, pagination } = usePagedRows(positions);
+  const { rows: sorted, sortHead } = useTableSort(positions, {
+    open: { type: "number", value: (p) => (p.accepting_applications ? 1 : 0) },
+    name: { type: "text", value: (p) => p.name },
+    candidates: { type: "number", value: (p) => p.candidate_count },
+    applied: { type: "number", value: (p) => p.stage_counts.applied },
+    screening: { type: "number", value: (p) => p.stage_counts.screening },
+    interview: { type: "number", value: (p) => p.stage_counts.interview },
+    offer: { type: "number", value: (p) => p.stage_counts.offer },
+    hired: { type: "number", value: (p) => p.stage_counts.hired },
+  });
+  const { pageRows, pagination } = usePagedRows(sorted);
 
   return (
     <>
@@ -26,14 +37,14 @@ export function PositionsList({ positions, canEdit }: { positions: PositionRow[]
       <Table>
         <TableHead>
           <TableRow>
-            <TableHeaderCell>Open</TableHeaderCell>
-            <TableHeaderCell>Job position</TableHeaderCell>
-            <TableHeaderCell align="right">Candidates</TableHeaderCell>
-            <TableHeaderCell align="right">New</TableHeaderCell>
-            <TableHeaderCell align="right">Screening</TableHeaderCell>
-            <TableHeaderCell align="right">Interview</TableHeaderCell>
-            <TableHeaderCell align="right">Offer</TableHeaderCell>
-            <TableHeaderCell align="right">Hired</TableHeaderCell>
+            <TableHeaderCell>{sortHead("open", "Open")}</TableHeaderCell>
+            <TableHeaderCell>{sortHead("name", "Job position")}</TableHeaderCell>
+            <TableHeaderCell align="right">{sortHead("candidates", "Candidates")}</TableHeaderCell>
+            <TableHeaderCell align="right">{sortHead("applied", "New")}</TableHeaderCell>
+            <TableHeaderCell align="right">{sortHead("screening", "Screening")}</TableHeaderCell>
+            <TableHeaderCell align="right">{sortHead("interview", "Interview")}</TableHeaderCell>
+            <TableHeaderCell align="right">{sortHead("offer", "Offer")}</TableHeaderCell>
+            <TableHeaderCell align="right">{sortHead("hired", "Hired")}</TableHeaderCell>
           </TableRow>
         </TableHead>
         <TableBody>

@@ -9,7 +9,7 @@ import { Qty } from "@/components/shared/qty";
 import { PagedTable } from "@/components/shared/paged-table";
 import { ReportDateFilter } from "@/components/reports/report-date-filter";
 import { ReportFigures } from "@/components/reports/report-figures";
-import { DetailBody, EmptyState, Page, TableCell, TableHead, TableHeaderCell, TableRow } from "@/pixel";
+import { DetailBody, EmptyState, Page, TableCell, TableRow } from "@/pixel";
 
 export const dynamic = "force-dynamic";
 
@@ -106,37 +106,37 @@ export default async function ProductSalesPage({
           <EmptyState inline title="No sales in this range" description="Try another date range." />
         ) : (
           <PagedTable
-            head={
-              <TableHead>
-                <TableRow>
-                  <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
-                  <TableHeaderCell>Product</TableHeaderCell>
-                  <TableHeaderCell>Category</TableHeaderCell>
-                  <TableHeaderCell align="right">Qty</TableHeaderCell>
-                  <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
-                  <TableHeaderCell align="right">Avg price</TableHeaderCell>
-                  <TableHeaderCell align="right">Revenue</TableHeaderCell>
-                  <TableHeaderCell align="right">Share</TableHeaderCell>
+            columns={[
+              { label: "#", align: "right", className: "pxl-datatable__index" },
+              { label: "Product", sort: "text" },
+              { label: "Category", sort: "text" },
+              { label: "Qty", align: "right", sort: "number" },
+              { label: "Unit", className: "pxl-datatable__unit" },
+              { label: "Avg price", align: "right", sort: "number" },
+              { label: "Revenue", align: "right", sort: "number" },
+              { label: "Share", align: "right", sort: "number" },
+            ]}
+            rows={list.map((r, i) => ({
+              key: r.key,
+              sort: [null, r.name, r.category, r.qty, null, r.qty ? r.revenue / r.qty : 0, r.revenue, r.revenue],
+              node: (
+                <TableRow key={r.key}>
+                  <TableCell align="right" className="pxl-datatable__index">{i + 1}</TableCell>
+                  <TableCell>
+                    {r.name}
+                    {r.archived && <span className="pxl-datatable__sub" style={{ display: "block" }}>Archived</span>}
+                  </TableCell>
+                  <TableCell>{r.category}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    <Qty value={r.qty} unit={r.unit} bare />
+                  </TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{r.unit}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(r.qty ? r.revenue / r.qty : 0)}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(r.revenue)}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">{formatPct(revenue ? (r.revenue / revenue) * 100 : 0)}</TableCell>
                 </TableRow>
-              </TableHead>
-            }
-            rows={list.map((r, i) => (
-              <TableRow key={r.key}>
-                <TableCell align="right" className="pxl-datatable__index">{i + 1}</TableCell>
-                <TableCell>
-                  {r.name}
-                  {r.archived && <span className="pxl-datatable__sub" style={{ display: "block" }}>Archived</span>}
-                </TableCell>
-                <TableCell>{r.category}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">
-                  <Qty value={r.qty} unit={r.unit} bare />
-                </TableCell>
-                <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{r.unit}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(r.qty ? r.revenue / r.qty : 0)}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(r.revenue)}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">{formatPct(revenue ? (r.revenue / revenue) * 100 : 0)}</TableCell>
-              </TableRow>
-            ))}
+              ),
+            }))}
           />
         )}
       </DetailBody>

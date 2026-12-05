@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { modulePerms } from "@/lib/permissions";
 import { NoViewState } from "@/components/shared/no-view-state";
-import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
+import { Button, EmptyState, Page, UrlPagination, parsePageSize, parseSort } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import { CountsFilter } from "@/components/stock/counts-filter";
 import { CountsTable, type CountRecord } from "@/components/stock/counts-table";
@@ -16,9 +16,11 @@ const NEW_PATH = "/stock/counts/new";
 export default async function StockCountsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; page?: string; size?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; page?: string; size?: string; sort?: string; dir?: string }>;
 }) {
-  const { q = "", status, page: rawPageStr, size: rawSizeStr } = await searchParams;
+  const sp = await searchParams;
+  const { q = "", status, page: rawPageStr, size: rawSizeStr } = sp;
+  const sort = parseSort(sp, ["number", "count_date", "status", "note", "created_at", "started_at", "completed_at"] as const, { key: "created_at", dir: "desc" });
   const rawPage = Number(rawPageStr ?? 1);
   const page = Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1;
   const PAGE_SIZE = parsePageSize(rawSizeStr);
@@ -52,7 +54,9 @@ export default async function StockCountsPage({
   let query = supabase
     .from("stock_counts")
     .select("id, number, count_date, status, note, started_at, completed_at, created_at, creator:profiles!created_by(full_name, email), stock_count_items(id)", { count: "exact" })
+    .order(sort.key, { ascending: sort.ascending, nullsFirst: false })
     .order("created_at", { ascending: false })
+    .order("id")
     .range(from, to);
 
   if (status === "draft" || status === "counting" || status === "completed") {

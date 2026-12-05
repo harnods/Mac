@@ -34,6 +34,7 @@ import {
   UrlSearchInput,
   toast,
   usePagedRows,
+  useTableSort,
 } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import type { RoleWithPermissions } from "@/app/actions/permissions";
@@ -176,9 +177,15 @@ export function RolesTable({ roles }: { roles: RoleListRow[] }) {
   const router = useRouter();
   const q = (useSearchParams().get("q") ?? "").trim().toLowerCase();
   const filtered = roles.filter((r) => roleLabel(r.name).toLowerCase().includes(q) || r.name.toLowerCase().includes(q));
-  const { pageRows, pagination } = usePagedRows(filtered);
-  const del = useDeleteRole(() => router.refresh());
   const total = ALL_PERMISSION_KEYS.length;
+  const { rows: sorted, sortHead } = useTableSort(filtered, {
+    role: { type: "text", value: (r) => roleLabel(r.name) },
+    backoffice: { type: "text", value: (r) => (r.access_backoffice ? "Allowed" : "Not allowed") },
+    users: { type: "number", value: (r) => r.userCount },
+    permissions: { type: "number", value: (r) => (isSuperRole(r.name) ? total : r.permission_keys.length) },
+  });
+  const { pageRows, pagination } = usePagedRows(sorted);
+  const del = useDeleteRole(() => router.refresh());
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
@@ -200,10 +207,10 @@ export function RolesTable({ roles }: { roles: RoleListRow[] }) {
           <Table>
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Role</TableHeaderCell>
-                <TableHeaderCell>Back office</TableHeaderCell>
-                <TableHeaderCell align="right">Users</TableHeaderCell>
-                <TableHeaderCell align="right">Permissions</TableHeaderCell>
+                <TableHeaderCell>{sortHead("role", "Role")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("backoffice", "Back office")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("users", "Users")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("permissions", "Permissions")}</TableHeaderCell>
                 <TableHeaderCell aria-label="Actions" />
               </TableRow>
             </TableHead>

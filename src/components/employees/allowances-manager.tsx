@@ -19,6 +19,7 @@ import {
   badgeColor,
   toast,
   usePagedRows,
+  useTableSort,
 } from "@/pixel";
 import { PayrollComponentDrawer, type ComponentPrefill } from "@/components/employees/payroll-component-drawer";
 import { deleteAllowance } from "@/app/actions/employees";
@@ -44,7 +45,19 @@ export function AllowancesManager({
   canDelete: boolean;
   today: string;
 }) {
-  const { pageRows, pagination } = usePagedRows(items);
+  const { rows: sorted, sortHead } = useTableSort(items, {
+    name: { type: "text", value: (r) => r.component.name },
+    type: { type: "text", value: (r) => (r.component.type === "earning" ? "Earning" : "Deduction") },
+    formula: {
+      type: "text",
+      value: (r) => {
+        const v = activeVersion(r.versions, today);
+        return v?.formula_basis ? FORMULA_BASIS_LABEL[v.formula_basis] : "Fixed amount";
+      },
+    },
+    effective: { type: "date", value: (r) => activeVersion(r.versions, today)?.effective_date },
+  });
+  const { pageRows, pagination } = usePagedRows(sorted);
   const router = useRouter();
   const [pending, start] = useTransition();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -86,10 +99,10 @@ export function AllowancesManager({
         <Table packed="beforeLast">
           <TableHead>
             <TableRow>
-              <TableHeaderCell>Name</TableHeaderCell>
-              <TableHeaderCell>Type</TableHeaderCell>
-              <TableHeaderCell>Formula</TableHeaderCell>
-              <TableHeaderCell>Effective date</TableHeaderCell>
+              <TableHeaderCell>{sortHead("name", "Name")}</TableHeaderCell>
+              <TableHeaderCell>{sortHead("type", "Type")}</TableHeaderCell>
+              <TableHeaderCell>{sortHead("formula", "Formula")}</TableHeaderCell>
+              <TableHeaderCell>{sortHead("effective", "Effective date")}</TableHeaderCell>
               <TableHeaderCell aria-label="Actions" />
             </TableRow>
           </TableHead>

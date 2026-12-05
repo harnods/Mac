@@ -26,6 +26,7 @@ import {
   Text,
   toast,
   TableSelectLead,
+  UrlSortHead,
 } from "@/pixel";
 import { ChevronDown } from "@/pixel/icons";
 import { RecipeTableRowClient } from "./recipe-table-row";
@@ -212,12 +213,15 @@ export function RecipeBulkTable({ recipes, stations, canEdit, canDelete }: Props
             ) : (
               <>
                 <TableHeaderCell>
-                  <TableSelectLead control={selectable ? selectAll : undefined}>Name</TableSelectLead>
+                  <TableSelectLead control={selectable ? selectAll : undefined}>
+                    <UrlSortHead colKey="name" type="text">Name</UrlSortHead>
+                  </TableSelectLead>
                 </TableHeaderCell>
-                {isVisible("type") && <TableHeaderCell>Type</TableHeaderCell>}
-                {isVisible("category") && <TableHeaderCell>Station</TableHeaderCell>}
+                {isVisible("type") && <TableHeaderCell><UrlSortHead colKey="recipe_type" type="text">Type</UrlSortHead></TableHeaderCell>}
+                {isVisible("category") && <TableHeaderCell><UrlSortHead colKey="station" type="text">Station</UrlSortHead></TableHeaderCell>}
+                {/* A count of ingredient rows: the server can't order by it. */}
                 {isVisible("ingredients") && <TableHeaderCell align="right">Ingredients</TableHeaderCell>}
-                {isVisible("lastUpdated") && <TableHeaderCell>Last updated</TableHeaderCell>}
+                {isVisible("lastUpdated") && <TableHeaderCell><UrlSortHead colKey="updated_at" type="date">Last updated</UrlSortHead></TableHeaderCell>}
                 <TableHeaderCell aria-label="Actions" />
               </>
             )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { Table, TableBody, TableHead, TableHeaderCell, TableRow } from "@/pixel";
+import { Table, TableBody, TableHead, TableHeaderCell, TableRow, UrlSortHead } from "@/pixel";
 import { useColumnVisibility, type ColumnDef } from "@/hooks/use-column-visibility";
 import { PurchaseRow } from "@/components/purchasing/purchase-row";
 import type { Updater } from "@/lib/supabase/types";
@@ -33,12 +33,12 @@ export function PurchasesTable({ list }: { list: PurchaseRecord[] }) {
     <Table>
       <TableHead>
         <TableRow>
-          <TableHeaderCell>Number</TableHeaderCell>
+          <TableHeaderCell><UrlSortHead colKey="number" type="number">Number</UrlSortHead></TableHeaderCell>
           {isVisible("fromRequest") && <TableHeaderCell>From request</TableHeaderCell>}
           {isVisible("items") && <TableHeaderCell align="right">Items</TableHeaderCell>}
-          {isVisible("transactionDate") && <TableHeaderCell>Transaction date</TableHeaderCell>}
-          {isVisible("recorded") && <TableHeaderCell>Recorded</TableHeaderCell>}
-          {isVisible("note") && <TableHeaderCell>Note</TableHeaderCell>}
+          {isVisible("transactionDate") && <TableHeaderCell><UrlSortHead colKey="transaction_date" type="date">Transaction date</UrlSortHead></TableHeaderCell>}
+          {isVisible("recorded") && <TableHeaderCell><UrlSortHead colKey="created_at" type="date">Recorded</UrlSortHead></TableHeaderCell>}
+          {isVisible("note") && <TableHeaderCell><UrlSortHead colKey="note" type="text">Note</UrlSortHead></TableHeaderCell>}
           <TableHeaderCell aria-label="Actions" />
         </TableRow>
       </TableHead>

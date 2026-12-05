@@ -8,7 +8,7 @@ import { loadProducts, loadSaleLines } from "@/lib/report-data";
 import { PagedTable } from "@/components/shared/paged-table";
 import { ReportDateFilter } from "@/components/reports/report-date-filter";
 import { ReportFigures } from "@/components/reports/report-figures";
-import { Chart, DetailBody, EmptyState, Page, TableCell, TableHead, TableHeaderCell, TableRow } from "@/pixel";
+import { Chart, DetailBody, EmptyState, Page, TableCell, TableRow } from "@/pixel";
 
 export const dynamic = "force-dynamic";
 
@@ -78,34 +78,34 @@ export default async function CategorySalesPage({ searchParams }: { searchParams
           <>
             <Chart title="Revenue by category" data={list.slice(0, 12).map((c) => ({ label: c.name, value: Math.round(c.revenue), color: ONE_COLOR }))} />
             <PagedTable
-              head={
-                <TableHead>
-                  <TableRow>
-                    <TableHeaderCell>Category</TableHeaderCell>
-                    <TableHeaderCell align="right">Products</TableHeaderCell>
-                    <TableHeaderCell align="right">Items sold</TableHeaderCell>
-                    <TableHeaderCell align="right">Revenue</TableHeaderCell>
-                    <TableHeaderCell align="right">Share</TableHeaderCell>
-                    <TableHeaderCell align="right">Previous period</TableHeaderCell>
-                    <TableHeaderCell align="right">Change</TableHeaderCell>
-                  </TableRow>
-                </TableHead>
-              }
+              columns={[
+                { label: "Category", sort: "text" },
+                { label: "Products", align: "right", sort: "number" },
+                { label: "Items sold", align: "right", sort: "number" },
+                { label: "Revenue", align: "right", sort: "number" },
+                { label: "Share", align: "right", sort: "number" },
+                { label: "Previous period", align: "right", sort: "number" },
+                { label: "Change", align: "right", sort: "number" },
+              ]}
               rows={list.map((c) => {
                 const pct = changePct(c.revenue, c.before);
-                return (
-                  <TableRow key={c.name}>
-                    <TableCell>{c.name}</TableCell>
-                    <TableCell align="right">{c.products.size}</TableCell>
-                    <TableCell align="right" className="pxl-datatable__td--nowrap">{c.qty.toLocaleString("id-ID")}</TableCell>
-                    <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(c.revenue)}</TableCell>
-                    <TableCell align="right" className="pxl-datatable__td--nowrap">{formatPct(total ? (c.revenue / total) * 100 : 0)}</TableCell>
-                    <TableCell align="right" className="pxl-datatable__td--nowrap">{c.before ? formatRp(c.before) : "—"}</TableCell>
-                    <TableCell align="right" className="pxl-datatable__td--nowrap">
-                      {pct == null ? "New" : `${pct > 0 ? "+" : ""}${formatPct(pct)}`}
-                    </TableCell>
-                  </TableRow>
-                );
+                return {
+                  key: c.name,
+                  sort: [c.name, c.products.size, c.qty, c.revenue, c.revenue, c.before, pct],
+                  node: (
+                    <TableRow key={c.name}>
+                      <TableCell>{c.name}</TableCell>
+                      <TableCell align="right">{c.products.size}</TableCell>
+                      <TableCell align="right" className="pxl-datatable__td--nowrap">{c.qty.toLocaleString("id-ID")}</TableCell>
+                      <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(c.revenue)}</TableCell>
+                      <TableCell align="right" className="pxl-datatable__td--nowrap">{formatPct(total ? (c.revenue / total) * 100 : 0)}</TableCell>
+                      <TableCell align="right" className="pxl-datatable__td--nowrap">{c.before ? formatRp(c.before) : "—"}</TableCell>
+                      <TableCell align="right" className="pxl-datatable__td--nowrap">
+                        {pct == null ? "New" : `${pct > 0 ? "+" : ""}${formatPct(pct)}`}
+                      </TableCell>
+                    </TableRow>
+                  ),
+                };
               })}
             />
           </>

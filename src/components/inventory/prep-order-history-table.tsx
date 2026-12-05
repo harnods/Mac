@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, useLocalPagedRows } from "@/pixel";
+import { Button, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, useLocalPagedRows, useTableSort } from "@/pixel";
 import { Qty } from "@/components/shared/qty";
 import { formatDate, formatNo } from "@/lib/format";
 import { VarianceIcon } from "@/components/prep-orders/variance-icon";
@@ -27,7 +27,12 @@ export function PrepOrderHistoryTable({ orders, itemUnit }: { orders: PrepOrder[
       formatDate(order.planned_date).toLowerCase().includes(q.trim().toLowerCase()),
   );
 
-  const { pageRows, pagination } = useLocalPagedRows(filtered);
+  const { rows: sorted, sortHead } = useTableSort(filtered, {
+    number: { type: "number", value: (o) => o.number },
+    date: { type: "date", value: (o) => o.planned_date },
+    qty: { type: "number", value: (o) => o.qty_to_prep },
+  });
+  const { pageRows, pagination } = useLocalPagedRows(sorted);
 
   if (orders.length === 0) return <DetailTableEmpty>No prep orders yet.</DetailTableEmpty>;
 
@@ -41,9 +46,9 @@ export function PrepOrderHistoryTable({ orders, itemUnit }: { orders: PrepOrder[
           <Table packed>
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Number</TableHeaderCell>
-                <TableHeaderCell>Date</TableHeaderCell>
-                <TableHeaderCell align="right">Qty</TableHeaderCell>
+                <TableHeaderCell>{sortHead("number", "Number")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("date", "Date")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("qty", "Qty")}</TableHeaderCell>
                 <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
               </TableRow>
             </TableHead>

@@ -38,6 +38,7 @@ import {
   badgeColor,
   toast,
   TableSelectLead,
+  useTableSort,
 } from "@/pixel";
 import { SupplierAutocomplete } from "./supplier-autocomplete";
 import { ChevronDown, Trash2 } from "@/pixel/icons";
@@ -109,7 +110,6 @@ function today() {
 }
 
 const MAX_ITEMS = 5;
-const stop = (e: MouseEvent) => e.stopPropagation();
 const secondary = { color: "var(--mp-colors-text-secondary)" };
 
 /**
@@ -142,6 +142,11 @@ export function PurchaseForm({
   const noItemsError = submitted && validRows.length === 0;
   const dateError = submitted && !transactionDate;
   const missingCost = (r: PurchaseRow) => submitted && !!(r.item_id && r.qty_purchased && r.unit) && !r.cost;
+  const { rows: sortedRequests, sortHead } = useTableSort(approvedRequests, {
+    number: { type: "number", value: (pr) => pr.number },
+    requestDate: { type: "date", value: (pr) => pr.created_at },
+    approvedDate: { type: "date", value: (pr) => pr.reviewed_at },
+  });
 
   function handlePrToggle(requestId: string) {
     const pr = approvedRequests.find((r) => r.id === requestId);
@@ -381,17 +386,17 @@ export function PurchaseForm({
                   <TableRow>
                     <TableHeaderCell>
                       {/* Padded like the rows' checkbox, so Number lines up with the numbers. */}
-                      <span style={{ paddingLeft: "calc(var(--mp-sizes-4) + var(--mp-spacing-3))" }}>Number</span>
+                      <span style={{ paddingLeft: "calc(var(--mp-sizes-4) + var(--mp-spacing-3))" }}>{sortHead("number", "Number")}</span>
                     </TableHeaderCell>
-                    <TableHeaderCell>Request date</TableHeaderCell>
-                    <TableHeaderCell>Approved date</TableHeaderCell>
+                    <TableHeaderCell>{sortHead("requestDate", "Request date")}</TableHeaderCell>
+                    <TableHeaderCell>{sortHead("approvedDate", "Approved date")}</TableHeaderCell>
                     <TableHeaderCell>Item</TableHeaderCell>
                     <TableHeaderCell align="right">Requested</TableHeaderCell>
                     <TableHeaderCell align="right">Purchased / left</TableHeaderCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {approvedRequests.map((pr) => {
+                  {sortedRequests.map((pr) => {
                     const selected = prIds.includes(pr.id);
                     const expanded = expandedPrs.has(pr.id);
                     const visibleItems = expanded ? pr.items : pr.items.slice(0, MAX_ITEMS);

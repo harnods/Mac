@@ -33,6 +33,7 @@ import {
   badgeColor,
   toast,
   useLocalPagedRows,
+  useTableSort,
 } from "@/pixel";
 import { CircleMinus } from "@/pixel/icons";
 import { formatDate } from "@/lib/format";
@@ -101,7 +102,12 @@ export function DailyCountFormulaSettings({
   const current = formulaOn(formulas, today);
   const history = formulaHistory(formulas, today);
   const newestFirst = [...history].reverse();
-  const { pageRows, pagination } = useLocalPagedRows(newestFirst);
+  const { rows: sorted, sortHead } = useTableSort(newestFirst, {
+    effective: { type: "date", value: (row) => row.start },
+    formula: { type: "text", value: (row) => formulaText((row.formula as FormulaWithUse).attributes) },
+    status: { type: "text", value: (row) => (row.active ? "Active" : row.start > today ? "Scheduled" : "Inactive") },
+  });
+  const { pageRows, pagination } = useLocalPagedRows(sorted);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
@@ -168,9 +174,9 @@ export function DailyCountFormulaSettings({
           <Table packed="beforeLast">
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Effective date</TableHeaderCell>
-                <TableHeaderCell>Formula</TableHeaderCell>
-                <TableHeaderCell>Status</TableHeaderCell>
+                <TableHeaderCell>{sortHead("effective", "Effective date")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("formula", "Formula")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("status", "Status")}</TableHeaderCell>
                 <TableHeaderCell aria-label="Actions" />
               </TableRow>
             </TableHead>

@@ -29,7 +29,11 @@ import {
   UrlFilterSelect,
   UrlPagination,
   UrlSearchInput,
+  UrlSortHead,
   parsePageSize,
+  parseSort,
+  sortRows,
+  type SortValue,
   Toggle,
   badgeColor,
   toast,
@@ -132,9 +136,22 @@ export function UsersRoleTable({ roles, users: initialUsers, currentUserId }: Pr
       (!roleFilter || u.role === roleFilter) &&
       (!crewFilter || (crewFilter === "crew" ? !!u.crew : !u.crew)),
   );
-  const pageCount = Math.max(1, Math.ceil(filtered.length / perPage));
+  // Paged through the URL, so the sort lives there too (?sort=&dir=) and goes back to page 1.
+  const sortParam = params.get("sort") ?? undefined;
+  const sort = parseSort({ sort: sortParam, dir: params.get("dir") ?? undefined }, ["name", "crew", "last_active", "role"] as const, {
+    key: "name",
+    dir: "asc",
+  });
+  const SORT_BY: Record<typeof sort.key, { type: "text" | "date"; value: (u: UserWithRole) => SortValue }> = {
+    name: { type: "text", value: (u) => u.full_name },
+    crew: { type: "text", value: (u) => u.crew?.name },
+    last_active: { type: "date", value: (u) => u.last_active_at },
+    role: { type: "text", value: (u) => roleLabel(u.role) },
+  };
+  const sorted = sortParam ? sortRows(filtered, SORT_BY[sort.key].value, SORT_BY[sort.key].type, sort.dir) : filtered;
+  const pageCount = Math.max(1, Math.ceil(sorted.length / perPage));
   const page = Math.min(Math.max(1, Number(params.get("page")) || 1), pageCount);
-  const shown = filtered.slice((page - 1) * perPage, page * perPage);
+  const shown = sorted.slice((page - 1) * perPage, page * perPage);
   const isFiltered = !!(q || roleFilter || crewFilter);
 
   return (
@@ -183,10 +200,10 @@ export function UsersRoleTable({ roles, users: initialUsers, currentUserId }: Pr
           <Table>
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Name</TableHeaderCell>
-                <TableHeaderCell>Crew</TableHeaderCell>
-                <TableHeaderCell>Last active</TableHeaderCell>
-                <TableHeaderCell>Role</TableHeaderCell>
+                <TableHeaderCell><UrlSortHead colKey="name" type="text">Name</UrlSortHead></TableHeaderCell>
+                <TableHeaderCell><UrlSortHead colKey="crew" type="text">Crew</UrlSortHead></TableHeaderCell>
+                <TableHeaderCell><UrlSortHead colKey="last_active" type="date">Last active</UrlSortHead></TableHeaderCell>
+                <TableHeaderCell><UrlSortHead colKey="role" type="text">Role</UrlSortHead></TableHeaderCell>
                 <TableHeaderCell aria-label="Actions" />
               </TableRow>
             </TableHead>

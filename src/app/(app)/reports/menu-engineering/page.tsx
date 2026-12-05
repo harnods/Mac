@@ -9,7 +9,7 @@ import { Qty } from "@/components/shared/qty";
 import { PagedTable } from "@/components/shared/paged-table";
 import { ReportDateFilter } from "@/components/reports/report-date-filter";
 import { ReportFigures } from "@/components/reports/report-figures";
-import { Badge, Banner, DetailBody, EmptyState, Page, TableCell, TableHead, TableHeaderCell, TableRow } from "@/pixel";
+import { Badge, Banner, DetailBody, EmptyState, Page, TableCell, TableRow } from "@/pixel";
 
 export const dynamic = "force-dynamic";
 
@@ -149,45 +149,45 @@ export default async function MenuEngineeringPage({
           <EmptyState inline title="No sales in this range" description="Try another date range or filter." />
         ) : (
           <PagedTable
-            head={
-              <TableHead>
-                <TableRow>
-                  <TableHeaderCell>Product</TableHeaderCell>
-                  <TableHeaderCell>Class</TableHeaderCell>
-                  <TableHeaderCell align="right">Qty</TableHeaderCell>
-                  <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
-                  <TableHeaderCell align="right">Avg price</TableHeaderCell>
-                  <TableHeaderCell align="right">Cost</TableHeaderCell>
-                  <TableHeaderCell align="right">Food cost</TableHeaderCell>
-                  <TableHeaderCell align="right">Margin</TableHeaderCell>
-                  <TableHeaderCell align="right">Total margin</TableHeaderCell>
+            columns={[
+              { label: "Product", sort: "text" },
+              { label: "Class", sort: "text" },
+              { label: "Qty", align: "right", sort: "number" },
+              { label: "Unit", className: "pxl-datatable__unit" },
+              { label: "Avg price", align: "right", sort: "number" },
+              { label: "Cost", align: "right", sort: "number" },
+              { label: "Food cost", align: "right", sort: "number" },
+              { label: "Margin", align: "right", sort: "number" },
+              { label: "Total margin", align: "right", sort: "number" },
+            ]}
+            rows={shown.map((r) => ({
+              key: r.id,
+              sort: [r.name, r.klass, r.qty, null, r.unitPrice, r.unitCost, r.foodCost, r.unitMargin, r.totalMargin],
+              node: (
+                <TableRow key={r.id}>
+                  <TableCell>
+                    {r.name}
+                    <span className="pxl-datatable__sub" style={{ display: "block" }}>{r.category}</span>
+                  </TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap">
+                    <span title={CLASS_HELP[r.klass]}>
+                      <Badge color={CLASS_COLOR[r.klass]}>{r.klass}</Badge>
+                    </span>
+                  </TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    <Qty value={r.qty} unit={r.unit} bare />
+                  </TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{r.unit}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(r.unitPrice)}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    {r.unitCost != null ? `${formatCost(r.unitCost)}${r.incomplete ? "*" : ""}` : "—"}
+                  </TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">{formatPct(r.foodCost)}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">{r.unitMargin != null ? formatRp(r.unitMargin) : "—"}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">{r.totalMargin != null ? formatRp(r.totalMargin) : "—"}</TableCell>
                 </TableRow>
-              </TableHead>
-            }
-            rows={shown.map((r) => (
-              <TableRow key={r.id}>
-                <TableCell>
-                  {r.name}
-                  <span className="pxl-datatable__sub" style={{ display: "block" }}>{r.category}</span>
-                </TableCell>
-                <TableCell className="pxl-datatable__td--nowrap">
-                  <span title={CLASS_HELP[r.klass]}>
-                    <Badge color={CLASS_COLOR[r.klass]}>{r.klass}</Badge>
-                  </span>
-                </TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">
-                  <Qty value={r.qty} unit={r.unit} bare />
-                </TableCell>
-                <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{r.unit}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(r.unitPrice)}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">
-                  {r.unitCost != null ? `${formatCost(r.unitCost)}${r.incomplete ? "*" : ""}` : "—"}
-                </TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">{formatPct(r.foodCost)}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">{r.unitMargin != null ? formatRp(r.unitMargin) : "—"}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">{r.totalMargin != null ? formatRp(r.totalMargin) : "—"}</TableCell>
-              </TableRow>
-            ))}
+              ),
+            }))}
           />
         )}
       </DetailBody>

@@ -31,6 +31,7 @@ import {
   badgeColor,
   toast,
   usePagedRows,
+  useTableSort,
 } from "@/pixel";
 import { Check, Plus } from "@/pixel/icons";
 import { cleanDecimal } from "@/components/shared/decimal";
@@ -276,7 +277,18 @@ export function ShiftsManager({
         a.name.localeCompare(b.name) ||
         (a.start_time ?? "").localeCompare(b.start_time ?? ""),
     );
-  const { pageRows, pagination } = usePagedRows(visibleShifts);
+  const { rows: sorted, sortHead } = useTableSort(visibleShifts, {
+    name: { type: "text", value: (s) => s.name },
+    // HH:MM:SS sorts in time order as text.
+    start: { type: "text", value: (s) => s.start_time },
+    end: { type: "text", value: (s) => s.end_time },
+    break: { type: "number", value: (s) => (!s.start_time && !s.end_time ? null : (s.break_minutes ?? 0)) },
+    status: {
+      type: "text",
+      value: (s) => (LOCKED_SHIFTS.includes(s.name) ? null : s.active === false ? "Inactive" : "Active"),
+    },
+  });
+  const { pageRows, pagination } = usePagedRows(sorted);
 
   function handleDelete() {
     if (modal?.type !== "delete") return;
@@ -365,11 +377,11 @@ export function ShiftsManager({
           <Table>
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Shift name</TableHeaderCell>
-                <TableHeaderCell>Start time</TableHeaderCell>
-                <TableHeaderCell>End time</TableHeaderCell>
-                <TableHeaderCell>Break</TableHeaderCell>
-                <TableHeaderCell>Status</TableHeaderCell>
+                <TableHeaderCell>{sortHead("name", "Shift name")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("start", "Start time")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("end", "End time")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("break", "Break")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("status", "Status")}</TableHeaderCell>
                 {hasActions && <TableHeaderCell aria-label="Actions" />}
               </TableRow>
             </TableHead>

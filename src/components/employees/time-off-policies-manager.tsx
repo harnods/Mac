@@ -30,6 +30,7 @@ import {
   badgeColor,
   toast,
   usePagedRows,
+  useTableSort,
 } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import {
@@ -110,7 +111,20 @@ export function TimeOffPoliciesManager({
         Number(b.is_default) - Number(a.is_default) ||
         a.name.localeCompare(b.name),
     );
-  const { pageRows, pagination } = usePagedRows(visible);
+  const { rows: sorted, sortHead } = useTableSort(visible, {
+    name: { type: "text", value: (p) => p.name },
+    code: { type: "text", value: (p) => p.code },
+    // Days a year, else the per-request cap; no limit sorts last.
+    balance: {
+      type: "number",
+      value: (p) => (p.allowance_type === "yearly" ? (p.days ?? 0) : p.max_days_per_request),
+    },
+    pay: { type: "text", value: (p) => (p.is_paid ? "Paid" : "Unpaid") },
+    assignedTo: { type: "number", value: (p) => p.employee_ids.length },
+    effective: { type: "date", value: (p) => p.effective_date },
+    status: { type: "text", value: (p) => VERSION_STATUS_LABEL[policyStatus(p, today)] },
+  });
+  const { pageRows, pagination } = usePagedRows(sorted);
 
   function handleDelete() {
     if (modal?.type !== "delete") return;
@@ -206,13 +220,13 @@ export function TimeOffPoliciesManager({
           <Table>
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Policy name</TableHeaderCell>
-                <TableHeaderCell>Code</TableHeaderCell>
-                <TableHeaderCell>Balance</TableHeaderCell>
-                <TableHeaderCell>Pay</TableHeaderCell>
-                <TableHeaderCell>Assigned to</TableHeaderCell>
-                <TableHeaderCell>Effective date</TableHeaderCell>
-                <TableHeaderCell>Status</TableHeaderCell>
+                <TableHeaderCell>{sortHead("name", "Policy name")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("code", "Code")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("balance", "Balance")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("pay", "Pay")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("assignedTo", "Assigned to")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("effective", "Effective date")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("status", "Status")}</TableHeaderCell>
                 {hasActions && <TableHeaderCell aria-label="Actions" />}
               </TableRow>
             </TableHead>

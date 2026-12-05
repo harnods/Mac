@@ -1,6 +1,6 @@
 "use client";
 
-import { Table, TableBody, TableHead, TableHeaderCell, TableRow } from "@/pixel";
+import { Table, TableBody, TableHead, TableHeaderCell, TableRow, UrlSortHead } from "@/pixel";
 import { useColumnVisibility, type ColumnDef } from "@/hooks/use-column-visibility";
 import { SalesEntryRow } from "@/components/sales/sales-entry-row";
 import type { Updater } from "@/lib/supabase/types";
@@ -31,13 +31,13 @@ export function SalesTable({ list, canDelete }: { list: SalesEntry[]; canDelete:
     <Table>
       <TableHead>
         <TableRow>
-          <TableHeaderCell>Number</TableHeaderCell>
-          {isVisible("date") && <TableHeaderCell>Date</TableHeaderCell>}
+          <TableHeaderCell><UrlSortHead colKey="number" type="number">Number</UrlSortHead></TableHeaderCell>
+          {isVisible("date") && <TableHeaderCell><UrlSortHead colKey="entry_date" type="date">Date</UrlSortHead></TableHeaderCell>}
           {/* How many products, and how many sold in all (1 product, 10 sold). */}
           {isVisible("products") && <TableHeaderCell align="right">Products sold</TableHeaderCell>}
           {isVisible("qtySold") && <TableHeaderCell align="right">Qty sold</TableHeaderCell>}
           {/* The entry's total amount (owner): notes stay on the detail page. */}
-          {isVisible("netSales") && <TableHeaderCell align="right">Net sales</TableHeaderCell>}
+          {isVisible("netSales") && <TableHeaderCell align="right"><UrlSortHead colKey="net_sales" type="number">Net sales</UrlSortHead></TableHeaderCell>}
           {isVisible("recordedBy") && <TableHeaderCell>Recorded by</TableHeaderCell>}
           <TableHeaderCell aria-label="Actions" />
         </TableRow>

@@ -15,6 +15,7 @@ import {
   Text,
   badgeColor,
   useLocalPagedRows,
+  useTableSort,
 } from "@/pixel";
 import { settingsHistory, activeSettingsVersion, ordinal } from "@/lib/payroll-settings";
 import { formatDate } from "@/lib/format";
@@ -53,7 +54,14 @@ export function PayrollSettingsDetail({
   const current = activeSettingsVersion(versions, today);
   const history = settingsHistory(versions, today);
   const newestFirst = [...history].reverse();
-  const { pageRows, pagination } = useLocalPagedRows(newestFirst);
+  const { rows: sorted, sortHead } = useTableSort(newestFirst, {
+    effective: { type: "date", value: (r) => r.start },
+    cutoff: { type: "number", value: (r) => r.version.cutoff_start_day },
+    payday: { type: "number", value: (r) => r.version.payday },
+    absence: { type: "text", value: (r) => (r.version.deduct_absence_from_salary ? "On" : "Off") },
+    status: { type: "text", value: (r) => (r.active ? "Active" : "Inactive") },
+  });
+  const { pageRows, pagination } = useLocalPagedRows(sorted);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
@@ -118,11 +126,11 @@ export function PayrollSettingsDetail({
           <Table packed>
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Effective date</TableHeaderCell>
-                <TableHeaderCell>Cutoff start day</TableHeaderCell>
-                <TableHeaderCell>Payday</TableHeaderCell>
-                <TableHeaderCell>Absence deduction</TableHeaderCell>
-                <TableHeaderCell>Status</TableHeaderCell>
+                <TableHeaderCell>{sortHead("effective", "Effective date")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("cutoff", "Cutoff start day")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("payday", "Payday")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("absence", "Absence deduction")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("status", "Status")}</TableHeaderCell>
               </TableRow>
             </TableHead>
             <TableBody>

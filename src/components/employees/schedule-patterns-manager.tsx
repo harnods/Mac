@@ -25,6 +25,7 @@ import {
   usePagedRows,
   FilterBar,
   UrlSearchInput,
+  useTableSort,
 } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -52,7 +53,12 @@ export function SchedulePatternsManager({
 }) {
   const q = (useSearchParams().get("q") ?? "").trim().toLowerCase();
   const filtered = patterns.filter((p) => (p.name ?? "").toLowerCase().includes(q) || p.effective_date.includes(q));
-  const { pageRows, pagination } = usePagedRows(filtered);
+  const { rows: sorted, sortHead } = useTableSort(filtered, {
+    effective: { type: "date", value: (p) => p.effective_date },
+    name: { type: "text", value: (p) => p.name },
+    lastUpdated: { type: "date", value: (p) => p.updatedAt },
+  });
+  const { pageRows, pagination } = usePagedRows(sorted);
   const router = useRouter();
   const [pending, start] = useTransition();
   const [del, setDel] = useState<PatternRow | null>(null);
@@ -110,9 +116,9 @@ export function SchedulePatternsManager({
         <Table packed="beforeLast">
           <TableHead>
             <TableRow>
-              <TableHeaderCell>Effective date</TableHeaderCell>
-              <TableHeaderCell>Name</TableHeaderCell>
-              <TableHeaderCell>Last updated</TableHeaderCell>
+              <TableHeaderCell>{sortHead("effective", "Effective date")}</TableHeaderCell>
+              <TableHeaderCell>{sortHead("name", "Name")}</TableHeaderCell>
+              <TableHeaderCell>{sortHead("lastUpdated", "Last updated")}</TableHeaderCell>
               <TableHeaderCell aria-label="Actions" />
             </TableRow>
           </TableHead>

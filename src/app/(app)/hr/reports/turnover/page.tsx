@@ -8,11 +8,7 @@ import {
   EmptyState,
   FilterBar,
   Page,
-  Table,
-  TableBody,
   TableCell,
-  TableHead,
-  TableHeaderCell,
   TableRow,
   Text,
 } from "@/pixel";
@@ -116,19 +112,19 @@ export default async function TurnoverReportPage({
           ) : (
             <>
               <TurnoverTrendChart data={summary.months.map((m) => ({ label: m.label, end: m.end }))} />
-              <Table>
-                <TableHead>
-                  <TableRow>
-                    <TableHeaderCell>Month</TableHeaderCell>
-                    <TableHeaderCell align="right">Start</TableHeaderCell>
-                    <TableHeaderCell align="right">Joined</TableHeaderCell>
-                    <TableHeaderCell align="right">Left</TableHeaderCell>
-                    <TableHeaderCell align="right">End</TableHeaderCell>
-                    <TableHeaderCell align="right">Turnover</TableHeaderCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {summary.months.map((m) => (
+              <PagedTable
+                columns={[
+                  { label: "Month", sort: "date" },
+                  { label: "Start", align: "right", sort: "number" },
+                  { label: "Joined", align: "right", sort: "number" },
+                  { label: "Left", align: "right", sort: "number" },
+                  { label: "End", align: "right", sort: "number" },
+                  { label: "Turnover", align: "right", sort: "number" },
+                ]}
+                rows={summary.months.map((m, i) => ({
+                  key: m.label,
+                  sort: [`${year}-${String(i + 1).padStart(2, "0")}-01`, m.start, m.joined, m.left, m.end, m.turnover],
+                  node: (
                     <TableRow key={m.label}>
                       <TableCell>{m.label}</TableCell>
                       <TableCell align="right">{m.start}</TableCell>
@@ -153,9 +149,9 @@ export default async function TurnoverReportPage({
                       <TableCell align="right">{m.end}</TableCell>
                       <TableCell align="right">{formatPercent(m.turnover)}</TableCell>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  ),
+                }))}
+              />
             </>
           )}
         </DetailSection>
@@ -165,18 +161,24 @@ export default async function TurnoverReportPage({
             <EmptyState inline title={`No leavers in ${year}`} />
           ) : (
             <PagedTable
-              head={
-                <TableHead>
-                  <TableRow>
-                    <TableHeaderCell>Name</TableHeaderCell>
-                    <TableHeaderCell>Department</TableHeaderCell>
-                    <TableHeaderCell>Join date</TableHeaderCell>
-                    <TableHeaderCell>Last day</TableHeaderCell>
-                    <TableHeaderCell>Tenure</TableHeaderCell>
-                  </TableRow>
-                </TableHead>
-              }
-              rows={leavers.map((e) => (
+              columns={[
+                { label: "Name", sort: "text" },
+                { label: "Department", sort: "text" },
+                { label: "Join date", sort: "date" },
+                { label: "Last day", sort: "date" },
+                { label: "Tenure", sort: "number" },
+              ]}
+              rows={leavers.map((e) => ({
+                key: e.id,
+                sort: [
+                  e.name,
+                  e.department,
+                  e.join_date,
+                  e.leave_date,
+                  // Tenure in days, so it sorts by length rather than by its text.
+                  e.join_date && e.leave_date ? new Date(e.leave_date).getTime() - new Date(e.join_date).getTime() : null,
+                ],
+                node: (
                   <TableRow key={e.id}>
                     <TableCell className="pxl-datatable__td--nowrap">
                       <CrewAvatarName id={e.id} name={e.name} photoUrl={e.photo_url} />
@@ -190,7 +192,8 @@ export default async function TurnoverReportPage({
                     </TableCell>
                     <TableCell>{e.join_date && e.leave_date ? durationSince(e.join_date, e.leave_date) : "—"}</TableCell>
                   </TableRow>
-                ))}
+                ),
+              }))}
             />
           )}
         </DetailSection>

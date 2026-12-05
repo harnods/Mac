@@ -27,6 +27,7 @@ import {
   TableRow,
   Text,
   Textarea,
+  useTableSort,
 } from "@/pixel";
 import { importItems, getExistingItemNames } from "@/app/actions/inventory";
 import { ITEM_TYPE_CONFIG, type ItemTypeSlug } from "@/lib/item-types";
@@ -350,6 +351,11 @@ export function ImportItemsDialog({ itemTypeSlug, open, onOpenChange }: Props) {
   ).length;
   const conflictCount = rows.filter((r) => r._errors.length === 0 && r._conflict).length;
   const cleanCount    = rows.filter((r) => r._errors.length === 0 && !r._conflict).length;
+  const { rows: sortedRows, sortHead } = useTableSort(rows, {
+    name: { type: "text", value: (r) => r.name },
+    category: { type: "text", value: (r) => r.category_name },
+    unit: { type: "text", value: (r) => r.unit },
+  });
 
   async function handleImport() {
     const validRows = rows.filter((r) => r._errors.length === 0);
@@ -358,7 +364,7 @@ export function ImportItemsDialog({ itemTypeSlug, open, onOpenChange }: Props) {
 
     setError(null);
     setLoading(true);
-    const payload: ImportRow[] = validRows.map(({ _rowNum: _, _errors: __, _conflict: ___, ...rest }) => rest);
+    const payload: ImportRow[] = validRows.map(({ name, category_name, unit, resolution }) => ({ name, category_name, unit, resolution }));
     const result = await importItems(itemTypeSlug, payload);
     setLoading(false);
 
@@ -534,14 +540,14 @@ export function ImportItemsDialog({ itemTypeSlug, open, onOpenChange }: Props) {
           <TableHead>
             <TableRow>
               <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
-              <TableHeaderCell>Name</TableHeaderCell>
-              {config.hasCategories && <TableHeaderCell>Category</TableHeaderCell>}
-              <TableHeaderCell>Unit</TableHeaderCell>
+              <TableHeaderCell>{sortHead("name", "Name")}</TableHeaderCell>
+              {config.hasCategories && <TableHeaderCell>{sortHead("category", "Category")}</TableHeaderCell>}
+              <TableHeaderCell>{sortHead("unit", "Unit")}</TableHeaderCell>
               <TableHeaderCell>Action</TableHeaderCell>
             </TableRow>
           </TableHead>
           <TableBody>
-            {rows.map((row, i) => (
+            {sortedRows.map((row) => (
               <TableRow key={row._rowNum}>
                 <TableCell align="right" className="pxl-datatable__index">{row._rowNum}</TableCell>
                 <TableCell>{row.name || "—"}</TableCell>
@@ -557,7 +563,7 @@ export function ImportItemsDialog({ itemTypeSlug, open, onOpenChange }: Props) {
                       name={`import-resolution-${row._rowNum}`}
                       value={row.resolution}
                       onChange={(v) =>
-                        setRows((prev) => prev.map((r, j) => (j === i ? { ...r, resolution: v as ConflictResolution } : r)))
+                        setRows((prev) => prev.map((r) => (r._rowNum === row._rowNum ? { ...r, resolution: v as ConflictResolution } : r)))
                       }
                       options={(["skip", "overwrite", "add_new"] as ConflictResolution[]).map((opt) => ({
                         value: opt,

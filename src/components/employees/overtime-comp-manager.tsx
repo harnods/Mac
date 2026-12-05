@@ -16,6 +16,7 @@ import {
   TextLink,
   toast,
   usePagedRows,
+  useTableSort,
 } from "@/pixel";
 import { OvertimeCompDrawer, type OvertimePrefill } from "@/components/employees/overtime-comp-drawer";
 import { deleteOvertimeCompensation } from "@/app/actions/overtime";
@@ -52,7 +53,21 @@ export function OvertimeCompManager({
   usedIds?: string[];
   today: string;
 }) {
-  const { pageRows, pagination } = usePagedRows(items);
+  const { rows: sorted, sortHead } = useTableSort(items, {
+    name: { type: "text", value: (r) => r.compensation.name },
+    appliesTo: { type: "text", value: (r) => r.appliesTo },
+    crew: { type: "number", value: (r) => r.crewCount },
+    amount: { type: "number", value: (r) => activeOvertimeVersion(r.versions, today)?.amount_per_hour },
+    // Hours per day when capped; no cap sorts last.
+    maxOvertime: {
+      type: "number",
+      value: (r) => {
+        const v = activeOvertimeVersion(r.versions, today);
+        return v?.cap_hours ? v.max_hours_per_day : null;
+      },
+    },
+  });
+  const { pageRows, pagination } = usePagedRows(sorted);
   const router = useRouter();
   const [pending, start] = useTransition();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -98,11 +113,11 @@ export function OvertimeCompManager({
         <Table>
           <TableHead>
             <TableRow>
-              <TableHeaderCell>Name</TableHeaderCell>
-              <TableHeaderCell>Applies to</TableHeaderCell>
-              <TableHeaderCell align="right">Crew</TableHeaderCell>
-              <TableHeaderCell align="right">Amount</TableHeaderCell>
-              <TableHeaderCell>Max overtime</TableHeaderCell>
+              <TableHeaderCell>{sortHead("name", "Name")}</TableHeaderCell>
+              <TableHeaderCell>{sortHead("appliesTo", "Applies to")}</TableHeaderCell>
+              <TableHeaderCell align="right">{sortHead("crew", "Crew")}</TableHeaderCell>
+              <TableHeaderCell align="right">{sortHead("amount", "Amount")}</TableHeaderCell>
+              <TableHeaderCell>{sortHead("maxOvertime", "Max overtime")}</TableHeaderCell>
               <TableHeaderCell aria-label="Actions" />
             </TableRow>
           </TableHead>

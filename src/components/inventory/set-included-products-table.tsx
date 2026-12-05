@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, Button, useLocalPagedRows } from "@/pixel";
+import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, Button, useLocalPagedRows, useTableSort } from "@/pixel";
 import { DetailTableEmpty, DetailTableStack, DetailTableToolbar } from "./detail-table-parts";
 
 type SetItem = {
@@ -16,7 +16,11 @@ export function SetIncludedProductsTable({ items }: { items: SetItem[] }) {
   const filtered = items.filter((si) =>
     (si.product?.name ?? "").toLowerCase().includes(q.trim().toLowerCase()),
   );
-  const { pageRows, pagination } = useLocalPagedRows(filtered);
+  const { rows: sorted, sortHead } = useTableSort(filtered, {
+    product: { type: "text", value: (si) => si.product?.name },
+    qty: { type: "number", value: (si) => si.qty },
+  });
+  const { pageRows, pagination } = useLocalPagedRows(sorted);
 
   return (
     <DetailTableStack>
@@ -29,15 +33,15 @@ export function SetIncludedProductsTable({ items }: { items: SetItem[] }) {
             <TableHead>
               <TableRow>
                 <TableHeaderCell align="right" className="pxl-datatable__index">#</TableHeaderCell>
-                <TableHeaderCell>Product</TableHeaderCell>
-                <TableHeaderCell align="right">Qty</TableHeaderCell>
+                <TableHeaderCell>{sortHead("product", "Product")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("qty", "Qty")}</TableHeaderCell>
                 <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {pageRows.map((si) => (
                 <TableRow key={si.product_id}>
-                  <TableCell align="right" className="pxl-datatable__index">{filtered.indexOf(si) + 1}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__index">{sorted.indexOf(si) + 1}</TableCell>
                   <TableCell>
                     {si.product ? (
                       <Button variant="textLink" href={`/inventory/products/${si.product.id}`}>{si.product.name}</Button>

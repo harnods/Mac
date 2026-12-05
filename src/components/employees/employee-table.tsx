@@ -1,6 +1,6 @@
 "use client";
 
-import { Table, TableBody, TableHead, TableHeaderCell, TableRow } from "@/pixel";
+import { Table, TableBody, TableHead, TableHeaderCell, TableRow, UrlSortHead } from "@/pixel";
 import { useColumnVisibility, type ColumnDef } from "@/hooks/use-column-visibility";
 import { EmployeeTableRow } from "@/components/employees/employee-table-row";
 import type { EmployeeWithRelations } from "@/lib/supabase/types";
@@ -33,15 +33,15 @@ export function EmployeeTable({
     <Table>
       <TableHead>
         <TableRow>
-          <TableHeaderCell>Name</TableHeaderCell>
+          <TableHeaderCell><UrlSortHead colKey="name" type="text">Name</UrlSortHead></TableHeaderCell>
           {isVisible("activeStatus") && <TableHeaderCell>Status</TableHeaderCell>}
           {isVisible("department") && <TableHeaderCell>Department</TableHeaderCell>}
           {isVisible("jobPosition") && <TableHeaderCell>Job position</TableHeaderCell>}
           {isVisible("jobLevel") && <TableHeaderCell>Job level</TableHeaderCell>}
           {isVisible("status") && <TableHeaderCell>Employment status</TableHeaderCell>}
-          {isVisible("joinDate") && <TableHeaderCell>Join date</TableHeaderCell>}
-          {showLastDay && <TableHeaderCell>Last day</TableHeaderCell>}
-          {isVisible("lastUpdated") && <TableHeaderCell>Last updated</TableHeaderCell>}
+          {isVisible("joinDate") && <TableHeaderCell><UrlSortHead colKey="join_date" type="date">Join date</UrlSortHead></TableHeaderCell>}
+          {showLastDay && <TableHeaderCell><UrlSortHead colKey="last_day" type="date">Last day</UrlSortHead></TableHeaderCell>}
+          {isVisible("lastUpdated") && <TableHeaderCell><UrlSortHead colKey="updated_at" type="date">Last updated</UrlSortHead></TableHeaderCell>}
           <TableHeaderCell aria-label="Actions" />
         </TableRow>
       </TableHead>

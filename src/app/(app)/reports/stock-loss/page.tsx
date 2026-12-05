@@ -11,7 +11,7 @@ import { Qty } from "@/components/shared/qty";
 import { PagedTable } from "@/components/shared/paged-table";
 import { ReportDateFilter } from "@/components/reports/report-date-filter";
 import { ReportFigures } from "@/components/reports/report-figures";
-import { DetailBody, DetailSection, EmptyState, Page, TableCell, TableHead, TableHeaderCell, TableRow } from "@/pixel";
+import { DetailBody, DetailSection, EmptyState, Page, TableCell, TableRow } from "@/pixel";
 
 export const dynamic = "force-dynamic";
 
@@ -152,27 +152,27 @@ export default async function StockLossPage({ searchParams }: { searchParams: Pr
             <>
               <DetailSection title="By reason">
                 <PagedTable
-                  head={
-                    <TableHead>
-                      <TableRow>
-                        <TableHeaderCell>Reason</TableHeaderCell>
-                        <TableHeaderCell align="right">Adjustments</TableHeaderCell>
-                        <TableHeaderCell align="right">Value</TableHeaderCell>
-                        <TableHeaderCell align="right">Share of loss</TableHeaderCell>
+                  columns={[
+                    { label: "Reason", sort: "text" },
+                    { label: "Adjustments", align: "right", sort: "number" },
+                    { label: "Value", align: "right", sort: "number" },
+                    { label: "Share of loss", align: "right", sort: "number" },
+                  ]}
+                  rows={reasonList.map((r) => ({
+                    key: r.name,
+                    sort: [r.name, r.count, r.value, r.loss ? r.value : null],
+                    node: (
+                      <TableRow key={r.name}>
+                        <TableCell>
+                          {r.name}
+                          {!r.loss && <span className="pxl-datatable__sub" style={{ display: "block" }}>Correction, not counted as loss</span>}
+                        </TableCell>
+                        <TableCell align="right">{r.count}</TableCell>
+                        <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(r.value)}{r.missing ? "*" : ""}</TableCell>
+                        <TableCell align="right" className="pxl-datatable__td--nowrap">{r.loss ? formatPct(lossValue ? (r.value / lossValue) * 100 : 0) : "—"}</TableCell>
                       </TableRow>
-                    </TableHead>
-                  }
-                  rows={reasonList.map((r) => (
-                    <TableRow key={r.name}>
-                      <TableCell>
-                        {r.name}
-                        {!r.loss && <span className="pxl-datatable__sub" style={{ display: "block" }}>Correction, not counted as loss</span>}
-                      </TableCell>
-                      <TableCell align="right">{r.count}</TableCell>
-                      <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(r.value)}{r.missing ? "*" : ""}</TableCell>
-                      <TableCell align="right" className="pxl-datatable__td--nowrap">{r.loss ? formatPct(lossValue ? (r.value / lossValue) * 100 : 0) : "—"}</TableCell>
-                    </TableRow>
-                  ))}
+                    ),
+                  }))}
                 />
               </DetailSection>
               <DetailSection title="Items lost">
@@ -180,31 +180,31 @@ export default async function StockLossPage({ searchParams }: { searchParams: Pr
                   <EmptyState inline title="No loss" description="Stock taken out in this range was corrections only." />
                 ) : (
                   <PagedTable
-                    head={
-                      <TableHead>
-                        <TableRow>
-                          <TableHeaderCell>Item</TableHeaderCell>
-                          <TableHeaderCell>Reason</TableHeaderCell>
-                          <TableHeaderCell align="right">Qty</TableHeaderCell>
-                          <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
-                          <TableHeaderCell align="right">Value</TableHeaderCell>
+                    columns={[
+                      { label: "Item", sort: "text" },
+                      { label: "Reason", sort: "text" },
+                      { label: "Qty", align: "right", sort: "number" },
+                      { label: "Unit", className: "pxl-datatable__unit" },
+                      { label: "Value", align: "right", sort: "number" },
+                    ]}
+                    rows={lossList.map((it) => ({
+                      key: it.name,
+                      sort: [it.name, [...it.reasons].join(", "), it.qty, null, it.missing && !it.value ? null : it.value],
+                      node: (
+                        <TableRow key={it.name}>
+                          <TableCell>
+                            {it.name}
+                            <span className="pxl-datatable__sub" style={{ display: "block" }}>{it.category}</span>
+                          </TableCell>
+                          <TableCell>{[...it.reasons].join(", ")}</TableCell>
+                          <TableCell align="right" className="pxl-datatable__td--nowrap">
+                            <Qty value={it.qty} unit={it.unit} bare />
+                          </TableCell>
+                          <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{it.unit}</TableCell>
+                          <TableCell align="right" className="pxl-datatable__td--nowrap">{it.missing && !it.value ? "—" : `${formatRp(it.value)}${it.missing ? "*" : ""}`}</TableCell>
                         </TableRow>
-                      </TableHead>
-                    }
-                    rows={lossList.map((it) => (
-                      <TableRow key={it.name}>
-                        <TableCell>
-                          {it.name}
-                          <span className="pxl-datatable__sub" style={{ display: "block" }}>{it.category}</span>
-                        </TableCell>
-                        <TableCell>{[...it.reasons].join(", ")}</TableCell>
-                        <TableCell align="right" className="pxl-datatable__td--nowrap">
-                          <Qty value={it.qty} unit={it.unit} bare />
-                        </TableCell>
-                        <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{it.unit}</TableCell>
-                        <TableCell align="right" className="pxl-datatable__td--nowrap">{it.missing && !it.value ? "—" : `${formatRp(it.value)}${it.missing ? "*" : ""}`}</TableCell>
-                      </TableRow>
-                    ))}
+                      ),
+                    }))}
                   />
                 )}
               </DetailSection>
@@ -214,33 +214,33 @@ export default async function StockLossPage({ searchParams }: { searchParams: Pr
           <EmptyState inline title="No variance" description="No completed stock count with a difference in this range." />
         ) : (
           <PagedTable
-            head={
-              <TableHead>
-                <TableRow>
-                  <TableHeaderCell>Item</TableHeaderCell>
-                  <TableHeaderCell align="right">System</TableHeaderCell>
-                  <TableHeaderCell align="right">Counted</TableHeaderCell>
-                  <TableHeaderCell align="right">Difference</TableHeaderCell>
-                  <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
-                  <TableHeaderCell align="right">Value</TableHeaderCell>
-                  <TableHeaderCell>Last counted</TableHeaderCell>
+            columns={[
+              { label: "Item", sort: "text" },
+              { label: "System", align: "right", sort: "number" },
+              { label: "Counted", align: "right", sort: "number" },
+              { label: "Difference", align: "right", sort: "number" },
+              { label: "Unit", className: "pxl-datatable__unit" },
+              { label: "Value", align: "right", sort: "number" },
+              { label: "Last counted", sort: "date" },
+            ]}
+            rows={varianceList.map((v) => ({
+              key: v.name,
+              sort: [v.name, v.system, v.counted, v.counted - v.system, null, v.missing ? null : v.value, v.last],
+              node: (
+                <TableRow key={v.name}>
+                  <TableCell>
+                    {v.name}
+                    <span className="pxl-datatable__sub" style={{ display: "block" }}>{v.category}</span>
+                  </TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap"><Qty value={v.system} unit={v.unit} bare /></TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap"><Qty value={v.counted} unit={v.unit} bare /></TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap"><Qty value={v.counted - v.system} unit={v.unit} bare /></TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{v.unit}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">{v.missing ? "—" : formatRp(v.value)}</TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap">{formatDate(v.last)}</TableCell>
                 </TableRow>
-              </TableHead>
-            }
-            rows={varianceList.map((v) => (
-              <TableRow key={v.name}>
-                <TableCell>
-                  {v.name}
-                  <span className="pxl-datatable__sub" style={{ display: "block" }}>{v.category}</span>
-                </TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap"><Qty value={v.system} unit={v.unit} bare /></TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap"><Qty value={v.counted} unit={v.unit} bare /></TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap"><Qty value={v.counted - v.system} unit={v.unit} bare /></TableCell>
-                <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{v.unit}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">{v.missing ? "—" : formatRp(v.value)}</TableCell>
-                <TableCell className="pxl-datatable__td--nowrap">{formatDate(v.last)}</TableCell>
-              </TableRow>
-            ))}
+              ),
+            }))}
           />
         )}
       </DetailBody>

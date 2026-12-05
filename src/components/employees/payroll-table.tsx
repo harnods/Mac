@@ -20,6 +20,7 @@ import {
   Text,
   Tooltip,
   usePagedRows,
+  useTableSort,
 } from "@/pixel";
 import { ChevronDown, ChevronRight, CircleMinus, Plus } from "@/pixel/icons";
 import { cleanDecimal } from "@/components/shared/decimal";
@@ -87,7 +88,16 @@ export function PayrollTable({
   const [pending, start] = useTransition();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { pageRows, pagination } = usePagedRows(rows);
+  // Sorted before paging, so the whole list is in order.
+  const { rows: sorted, sortHead } = useTableSort(rows, {
+    crew: { type: "text", value: (r) => r.name },
+    present: { type: "number", value: (r) => r.payslip?.present_days ?? r.presentDays },
+    absent: { type: "number", value: (r) => r.payslip?.absent_days ?? null },
+    earnings: { type: "number", value: (r) => r.payslip?.earnings_total ?? null },
+    deductions: { type: "number", value: (r) => r.payslip?.deductions_total ?? null },
+    thp: { type: "number", value: (r) => r.payslip?.thp ?? null },
+  });
+  const { pageRows, pagination } = usePagedRows(sorted);
   const columns = canExclude ? 8 : 7;
 
   function exclude(id: string) {
@@ -121,12 +131,12 @@ export function PayrollTable({
         <TableHead>
           <TableRow>
             <TableHeaderCell aria-label="Expand" style={{ width: "1%" }} />
-            <TableHeaderCell style={{ width: "30%" }}>Crew</TableHeaderCell>
-            <TableHeaderCell align="right" className="pxl-datatable__td--nowrap">Present</TableHeaderCell>
-            <TableHeaderCell align="right" className="pxl-datatable__td--nowrap">Absent</TableHeaderCell>
-            <TableHeaderCell align="right" className="pxl-datatable__td--nowrap">Earnings</TableHeaderCell>
-            <TableHeaderCell align="right" className="pxl-datatable__td--nowrap">Deductions</TableHeaderCell>
-            <TableHeaderCell align="right" className="pxl-datatable__td--nowrap">Take home pay</TableHeaderCell>
+            <TableHeaderCell style={{ width: "30%" }}>{sortHead("crew", "Crew")}</TableHeaderCell>
+            <TableHeaderCell align="right" className="pxl-datatable__td--nowrap">{sortHead("present", "Present")}</TableHeaderCell>
+            <TableHeaderCell align="right" className="pxl-datatable__td--nowrap">{sortHead("absent", "Absent")}</TableHeaderCell>
+            <TableHeaderCell align="right" className="pxl-datatable__td--nowrap">{sortHead("earnings", "Earnings")}</TableHeaderCell>
+            <TableHeaderCell align="right" className="pxl-datatable__td--nowrap">{sortHead("deductions", "Deductions")}</TableHeaderCell>
+            <TableHeaderCell align="right" className="pxl-datatable__td--nowrap">{sortHead("thp", "Take home pay")}</TableHeaderCell>
             {canExclude && <TableHeaderCell aria-label="Remove" style={{ width: "1%" }} />}
           </TableRow>
         </TableHead>

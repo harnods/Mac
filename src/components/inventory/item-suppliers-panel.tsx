@@ -18,6 +18,7 @@ import {
   TextLink,
   toast,
   useLocalPagedRows,
+  useTableSort,
 } from "@/pixel";
 import { AddSupplierDialog, type SupplierOption } from "@/components/purchasing/add-supplier-dialog";
 import { removeItemSupplier, setPrimaryItemSupplier } from "@/app/actions/item-suppliers";
@@ -56,7 +57,12 @@ export function ItemSuppliersPanel({
 
   const filtered = rows.filter((r) => r.name.toLowerCase().includes(q.trim().toLowerCase()));
 
-  const { pageRows, pagination } = useLocalPagedRows(filtered);
+  const { rows: sorted, sortHead } = useTableSort(filtered, {
+    supplier: { type: "text", value: (r) => r.name },
+    pic: { type: "text", value: (r) => r.pic?.name },
+    updated: { type: "date", value: (r) => r.updatedAt },
+  });
+  const { pageRows, pagination } = useLocalPagedRows(sorted);
 
   function makePrimary(row: ItemSupplierRow) {
     start(async () => {
@@ -115,9 +121,9 @@ export function ItemSuppliersPanel({
           <Table packed="beforeLast">
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Supplier</TableHeaderCell>
-                <TableHeaderCell>PIC</TableHeaderCell>
-                <TableHeaderCell>Last updated</TableHeaderCell>
+                <TableHeaderCell>{sortHead("supplier", "Supplier")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("pic", "PIC")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("updated", "Last updated")}</TableHeaderCell>
                 <TableHeaderCell aria-label="Actions" />
               </TableRow>
             </TableHead>

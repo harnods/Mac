@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { modulePerms, allowedRecipeStations, canAccessRecipeStation } from "@/lib/permissions";
 import { NoViewState } from "@/components/shared/no-view-state";
-import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
+import { Button, EmptyState, Page, UrlPagination, parsePageSize, parseSort } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import { PrepOrdersFilter } from "@/components/prep-orders/prep-orders-filter";
 import { PrepOrdersTable, type PrepOrderListItem } from "@/components/prep-orders/prep-orders-table";
@@ -16,9 +16,11 @@ const NEW_PATH = "/prep-orders/new";
 export default async function PrepOrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; page?: string; size?: string }>;
+  searchParams: Promise<{ q?: string; page?: string; size?: string; sort?: string; dir?: string }>;
 }) {
-  const { q = "", page: rawPageStr, size: rawSizeStr } = await searchParams;
+  const sp = await searchParams;
+  const { q = "", page: rawPageStr, size: rawSizeStr } = sp;
+  const sort = parseSort(sp, ["number", "status", "qty_to_prep", "planned_date"] as const, { key: "planned_date", dir: "desc" });
   const rawPage = Number(rawPageStr ?? 1);
   const page = Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1;
   const PAGE_SIZE = parsePageSize(rawSizeStr);
@@ -57,7 +59,8 @@ export default async function PrepOrdersPage({
   let query = supabase
     .from("prep_orders")
     .select(`id, number, status, target_qty, qty_to_prep, unit, planned_date, ${productJoin}, creator:profiles!created_by(full_name,email)`, { count: "exact" })
-    .order("planned_date", { ascending: false })
+    .order(sort.key, { ascending: sort.ascending, nullsFirst: false })
+    .order("number", { ascending: false })
     .range(from, to);
 
   if (q.trim()) query = query.ilike("items.name", `%${q.trim()}%`);

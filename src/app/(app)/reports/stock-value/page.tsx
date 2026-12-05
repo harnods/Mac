@@ -9,7 +9,7 @@ import { Qty } from "@/components/shared/qty";
 import { PagedTable } from "@/components/shared/paged-table";
 import { ReportDateFilter } from "@/components/reports/report-date-filter";
 import { ReportFigures } from "@/components/reports/report-figures";
-import { Banner, DetailBody, EmptyState, Page, TableCell, TableHead, TableHeaderCell, TableRow } from "@/pixel";
+import { Banner, DetailBody, EmptyState, Page, TableCell, TableRow } from "@/pixel";
 
 export const dynamic = "force-dynamic";
 
@@ -106,51 +106,51 @@ export default async function StockValuePage({ searchParams }: { searchParams: P
           <EmptyState inline title="No stock" description="Nothing on hand for these items." />
         ) : view === "category" ? (
           <PagedTable
-            head={
-              <TableHead>
-                <TableRow>
-                  <TableHeaderCell>Category</TableHeaderCell>
-                  <TableHeaderCell align="right">Items</TableHeaderCell>
-                  <TableHeaderCell align="right">Value</TableHeaderCell>
-                  <TableHeaderCell align="right">Share</TableHeaderCell>
+            columns={[
+              { label: "Category", sort: "text" },
+              { label: "Items", align: "right", sort: "number" },
+              { label: "Value", align: "right", sort: "number" },
+              { label: "Share", align: "right", sort: "number" },
+            ]}
+            rows={catList.map((c) => ({
+              key: c.name,
+              sort: [c.name, c.items, c.value, c.value],
+              node: (
+                <TableRow key={c.name}>
+                  <TableCell>{c.name}</TableCell>
+                  <TableCell align="right">{c.items}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(c.value)}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">{formatPct(total ? (c.value / total) * 100 : 0)}</TableCell>
                 </TableRow>
-              </TableHead>
-            }
-            rows={catList.map((c) => (
-              <TableRow key={c.name}>
-                <TableCell>{c.name}</TableCell>
-                <TableCell align="right">{c.items}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(c.value)}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">{formatPct(total ? (c.value / total) * 100 : 0)}</TableCell>
-              </TableRow>
-            ))}
+              ),
+            }))}
           />
         ) : (
           <PagedTable
-            head={
-              <TableHead>
-                <TableRow>
-                  <TableHeaderCell>Item</TableHeaderCell>
-                  <TableHeaderCell>Category</TableHeaderCell>
-                  <TableHeaderCell align="right">On hand</TableHeaderCell>
-                  <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
-                  <TableHeaderCell align="right">Cost</TableHeaderCell>
-                  <TableHeaderCell align="right">Value</TableHeaderCell>
+            columns={[
+              { label: "Item", sort: "text" },
+              { label: "Category", sort: "text" },
+              { label: "On hand", align: "right", sort: "number" },
+              { label: "Unit", className: "pxl-datatable__unit" },
+              { label: "Cost", align: "right", sort: "number" },
+              { label: "Value", align: "right", sort: "number" },
+            ]}
+            rows={items.map((r) => ({
+              key: r.id,
+              sort: [r.name, r.category, r.on_hand, null, r.cost, r.cost != null && r.on_hand > 0 ? r.value : null],
+              node: (
+                <TableRow key={r.id}>
+                  <TableCell>{r.name}</TableCell>
+                  <TableCell>{r.category}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    <Qty value={r.on_hand} unit={r.unit} bare />
+                  </TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{r.unit}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">{r.cost != null ? `${formatCost(r.cost)}/${r.unit}` : "—"}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">{r.cost != null && r.on_hand > 0 ? formatRp(r.value) : "—"}</TableCell>
                 </TableRow>
-              </TableHead>
-            }
-            rows={items.map((r) => (
-              <TableRow key={r.id}>
-                <TableCell>{r.name}</TableCell>
-                <TableCell>{r.category}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">
-                  <Qty value={r.on_hand} unit={r.unit} bare />
-                </TableCell>
-                <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{r.unit}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">{r.cost != null ? `${formatCost(r.cost)}/${r.unit}` : "—"}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">{r.cost != null && r.on_hand > 0 ? formatRp(r.value) : "—"}</TableCell>
-              </TableRow>
-            ))}
+              ),
+            }))}
           />
         )}
       </DetailBody>

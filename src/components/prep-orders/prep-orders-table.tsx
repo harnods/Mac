@@ -1,6 +1,6 @@
 "use client";
 
-import { Table, TableBody, TableHead, TableHeaderCell, TableRow } from "@/pixel";
+import { Table, TableBody, TableHead, TableHeaderCell, TableRow, UrlSortHead } from "@/pixel";
 import { useColumnVisibility, type ColumnDef } from "@/hooks/use-column-visibility";
 import { PrepOrderTableRow } from "@/components/prep-orders/prep-orders-table-row";
 import type { Updater } from "@/lib/supabase/types";
@@ -34,12 +34,12 @@ export function PrepOrdersTable({ list }: { list: PrepOrderListItem[] }) {
     <Table>
       <TableHead>
         <TableRow>
-          <TableHeaderCell>Number</TableHeaderCell>
+          <TableHeaderCell><UrlSortHead colKey="number" type="number">Number</UrlSortHead></TableHeaderCell>
           {isVisible("product") && <TableHeaderCell>Product</TableHeaderCell>}
-          {isVisible("status") && <TableHeaderCell>Status</TableHeaderCell>}
-          {isVisible("qty") && <TableHeaderCell align="right">Qty</TableHeaderCell>}
+          {isVisible("status") && <TableHeaderCell><UrlSortHead colKey="status" type="text">Status</UrlSortHead></TableHeaderCell>}
+          {isVisible("qty") && <TableHeaderCell align="right"><UrlSortHead colKey="qty_to_prep" type="number">Qty</UrlSortHead></TableHeaderCell>}
           {isVisible("qty") && <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>}
-          {isVisible("date") && <TableHeaderCell>Date</TableHeaderCell>}
+          {isVisible("date") && <TableHeaderCell><UrlSortHead colKey="planned_date" type="date">Date</UrlSortHead></TableHeaderCell>}
           {isVisible("createdBy") && <TableHeaderCell>Created by</TableHeaderCell>}
           <TableHeaderCell aria-label="Actions" />
         </TableRow>

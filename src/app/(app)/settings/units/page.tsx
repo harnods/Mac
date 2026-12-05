@@ -3,19 +3,28 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { modulePerms } from "@/lib/permissions";
 import { NoViewState } from "@/components/shared/no-view-state";
-import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
+import { Button, EmptyState, Page, UrlPagination, parsePageSize, parseSort, sortRows } from "@/pixel";
 import { AddUnitForm } from "@/components/inventory/add-unit-form";
 import { UnitsFilter } from "@/components/inventory/units-filter";
 import { UnitsTable, type UnitRow } from "@/components/settings/units-table";
+
+const CONVERSION_LABEL: Record<string, string> = {
+  g: "g ↔ kg",
+  kg: "g ↔ kg",
+  ml: "ml ↔ l",
+  l: "ml ↔ l",
+};
 
 export const dynamic = "force-dynamic";
 
 export default async function SettingsUnitsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; page?: string; size?: string }>;
+  searchParams: Promise<{ q?: string; page?: string; size?: string; sort?: string; dir?: string }>;
 }) {
-  const { q = "", page: rawPageStr, size: rawSizeStr } = await searchParams;
+  const sp = await searchParams;
+  const { q = "", page: rawPageStr, size: rawSizeStr } = sp;
+  const sort = parseSort(sp, ["code", "type", "conversion"] as const, { key: "code", dir: "asc" });
   const rawPage = Number(rawPageStr ?? 1);
   const page = Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1;
   const PAGE_SIZE = parsePageSize(rawSizeStr);
@@ -47,9 +56,21 @@ export default async function SettingsUnitsPage({
   if (q.trim()) unitsQuery = unitsQuery.ilike("code", `%${q.trim()}%`);
   const { data: unitsData } = await unitsQuery;
 
-  const units = (unitsData ?? []) as UnitRow[];
+  const units: UnitRow[] = ((unitsData ?? []) as { code: string; is_system: boolean }[]).map((u) => ({
+    ...u,
+    conversion: CONVERSION_LABEL[u.code] ?? null,
+  }));
   const from = (page - 1) * PAGE_SIZE;
-  const paged = units.slice(from, from + PAGE_SIZE);
+  // The whole list is here, so any column sorts before the page is cut.
+  const sorted = sp.sort
+    ? sortRows(
+        units,
+        (u) => (sort.key === "type" ? (u.is_system ? "System" : "Custom") : sort.key === "conversion" ? u.conversion : u.code),
+        "text",
+        sort.dir,
+      )
+    : units;
+  const paged = sorted.slice(from, from + PAGE_SIZE);
   const isFiltered = !!q.trim();
 
   return (

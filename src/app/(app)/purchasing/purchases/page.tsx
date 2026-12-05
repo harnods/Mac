@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
 import { can, P } from "@/lib/permissions";
-import { Button, EmptyState, Page, UrlPagination, parsePageSize } from "@/pixel";
+import { Button, EmptyState, Page, UrlPagination, parsePageSize, parseSort } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import { PurchasesFilter } from "@/components/purchasing/purchases-filter";
 import { PurchasesTable } from "@/components/purchasing/purchases-table";
@@ -29,9 +29,11 @@ const NEW_PATH = "/purchasing/purchases/new";
 export default async function PurchasesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; page?: string; size?: string }>;
+  searchParams: Promise<{ q?: string; page?: string; size?: string; sort?: string; dir?: string }>;
 }) {
-  const { q = "", page: rawPageStr, size: rawSizeStr } = await searchParams;
+  const sp = await searchParams;
+  const { q = "", page: rawPageStr, size: rawSizeStr } = sp;
+  const sort = parseSort(sp, ["number", "transaction_date", "created_at", "note", "updated_at"] as const, { key: "updated_at", dir: "desc" });
   const rawPage = Number(rawPageStr ?? 1);
   const page = Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1;
   const PAGE_SIZE = parsePageSize(rawSizeStr);
@@ -45,7 +47,8 @@ export default async function PurchasesPage({
   let query = supabase
     .from("purchases")
     .select("id, number, note, transaction_date, created_at, updated_by, updater:profiles!updated_by(full_name,email), purchase_purchase_requests(purchase_request_id, request:purchase_requests(number)), purchase_items(id)", { count: "exact" })
-    .order("updated_at", { ascending: false })
+    .order(sort.key, { ascending: sort.ascending, nullsFirst: false })
+    .order("id")
     .range(from, to);
 
   if (q.trim()) query = query.ilike("note", `%${q.trim()}%`);

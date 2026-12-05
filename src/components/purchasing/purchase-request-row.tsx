@@ -19,6 +19,7 @@ import {
   Tooltip,
   badgeColor,
   toast,
+  useTableSort,
 } from "@/pixel";
 import { SupplierAutocomplete } from "./supplier-autocomplete";
 import { ChevronDown, ChevronRight } from "@/pixel/icons";
@@ -102,6 +103,13 @@ export function PurchaseRequestRow({
   const requestorLabel = creator?.full_name ?? creator?.email ?? "—";
   const display = requestStatusDisplay(status, items);
   const numberText = formatNo(number);
+  const { rows: sortedItems, sortHead } = useTableSort(items, {
+    item: { type: "text", value: (it) => it.item?.name },
+    requested: { type: "number", value: (it) => it.qty },
+    available: { type: "number", value: (it) => it.available_snapshot ?? 0 },
+    supplier: { type: "text", value: (it) => suppliers.find((s) => s.id === it.supplier_id)?.name },
+    status: { type: "text", value: (it) => STATUS_LABEL[it.status] },
+  });
 
   function submitDraft() {
     startSubmit(async () => {
@@ -175,15 +183,15 @@ export function PurchaseRequestRow({
               <Table>
                 <TableHead>
                   <TableRow>
-                    <TableHeaderCell>Item</TableHeaderCell>
-                    <TableHeaderCell align="right">Requested</TableHeaderCell>
-                    <TableHeaderCell align="right">Available at request</TableHeaderCell>
-                    <TableHeaderCell>Supplier</TableHeaderCell>
-                    <TableHeaderCell align="right">Status</TableHeaderCell>
+                    <TableHeaderCell>{sortHead("item", "Item")}</TableHeaderCell>
+                    <TableHeaderCell align="right">{sortHead("requested", "Requested")}</TableHeaderCell>
+                    <TableHeaderCell align="right">{sortHead("available", "Available at request")}</TableHeaderCell>
+                    <TableHeaderCell>{sortHead("supplier", "Supplier")}</TableHeaderCell>
+                    <TableHeaderCell align="right">{sortHead("status", "Status")}</TableHeaderCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {items.map((it) => (
+                  {sortedItems.map((it) => (
                     <RequestItemRow key={it.id} item={it} canApprove={canApprove} suppliers={suppliers} />
                   ))}
                 </TableBody>

@@ -9,7 +9,7 @@ import { PagedTable } from "@/components/shared/paged-table";
 import { ReportDateFilter } from "@/components/reports/report-date-filter";
 import { ReportFigures } from "@/components/reports/report-figures";
 import { ReportDailyChart } from "@/components/reports/report-daily-chart";
-import { Chart, DetailBody, DetailSection, EmptyState, Page, TableCell, TableHead, TableHeaderCell, TableRow } from "@/pixel";
+import { Chart, DetailBody, DetailSection, EmptyState, Page, TableCell, TableRow } from "@/pixel";
 
 export const dynamic = "force-dynamic";
 
@@ -142,56 +142,57 @@ export default async function SalesTrendPage({ searchParams }: { searchParams: P
 
             <DetailSection title={group === "day" ? "Days" : group === "week" ? "Weeks" : "Months"}>
               <PagedTable
-                head={
-                  <TableHead>
-                    <TableRow>
-                      <TableHeaderCell>Period</TableHeaderCell>
-                      <TableHeaderCell align="right">Sales days</TableHeaderCell>
-                      <TableHeaderCell align="right">Gross sales</TableHeaderCell>
-                      <TableHeaderCell align="right">Discount</TableHeaderCell>
-                      <TableHeaderCell align="right">Service charge</TableHeaderCell>
-                      <TableHeaderCell align="right">Tax</TableHeaderCell>
-                      <TableHeaderCell align="right">Net sales</TableHeaderCell>
-                      <TableHeaderCell align="right">Per day</TableHeaderCell>
+                columns={[
+                  { label: "Period", sort: "date" },
+                  { label: "Sales days", align: "right", sort: "number" },
+                  { label: "Gross sales", align: "right", sort: "number" },
+                  { label: "Discount", align: "right", sort: "number" },
+                  { label: "Service charge", align: "right", sort: "number" },
+                  { label: "Tax", align: "right", sort: "number" },
+                  { label: "Net sales", align: "right", sort: "number" },
+                  { label: "Per day", align: "right", sort: "number" },
+                ]}
+                rows={[...periodList].reverse().map(([k, p]) => ({
+                  key: k,
+                  sort: [group === "month" ? `${k}-01` : k, p.days, p.gross, p.discount, p.sc, p.tax, p.net, p.days ? p.net / p.days : 0],
+                  node: (
+                    <TableRow key={k}>
+                      <TableCell className="pxl-datatable__td--nowrap">{periodLabel(k, group)}</TableCell>
+                      <TableCell align="right">{p.days}</TableCell>
+                      <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(p.gross)}</TableCell>
+                      <TableCell align="right" className="pxl-datatable__td--nowrap">{p.discount ? `−${formatRp(p.discount)}` : "—"}</TableCell>
+                      <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(p.sc)}</TableCell>
+                      <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(p.tax)}</TableCell>
+                      <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(p.net)}</TableCell>
+                      <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(p.days ? p.net / p.days : 0)}</TableCell>
                     </TableRow>
-                  </TableHead>
-                }
-                rows={[...periodList].reverse().map(([k, p]) => (
-                  <TableRow key={k}>
-                    <TableCell className="pxl-datatable__td--nowrap">{periodLabel(k, group)}</TableCell>
-                    <TableCell align="right">{p.days}</TableCell>
-                    <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(p.gross)}</TableCell>
-                    <TableCell align="right" className="pxl-datatable__td--nowrap">{p.discount ? `−${formatRp(p.discount)}` : "—"}</TableCell>
-                    <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(p.sc)}</TableCell>
-                    <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(p.tax)}</TableCell>
-                    <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(p.net)}</TableCell>
-                    <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(p.days ? p.net / p.days : 0)}</TableCell>
-                  </TableRow>
-                ))}
+                  ),
+                }))}
               />
             </DetailSection>
 
             <DetailSection title="By day of the week">
               <Chart title="Average net sales per day" data={WEEKDAYS.map((w, i) => ({ label: w.slice(0, 3), value: Math.round(dow[i].days ? dow[i].net / dow[i].days : 0), color: ONE_COLOR }))} />
               <PagedTable
-                head={
-                <TableHead>
-                  <TableRow>
-                    <TableHeaderCell>Day</TableHeaderCell>
-                    <TableHeaderCell align="right">Sales days</TableHeaderCell>
-                    <TableHeaderCell align="right">Net sales</TableHeaderCell>
-                    <TableHeaderCell align="right">Average per day</TableHeaderCell>
-                  </TableRow>
-                </TableHead>
-                }
-                rows={WEEKDAYS.map((w, i) => (
+                columns={[
+                  { label: "Day", sort: "number" },
+                  { label: "Sales days", align: "right", sort: "number" },
+                  { label: "Net sales", align: "right", sort: "number" },
+                  { label: "Average per day", align: "right", sort: "number" },
+                ]}
+                rows={WEEKDAYS.map((w, i) => ({
+                  key: w,
+                  // Day sorts by its place in the week (Monday first), not alphabetically.
+                  sort: [i, dow[i].days, dow[i].net, dow[i].days ? dow[i].net / dow[i].days : 0],
+                  node: (
                     <TableRow key={w}>
                       <TableCell>{w}</TableCell>
                       <TableCell align="right">{dow[i].days}</TableCell>
                       <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(dow[i].net)}</TableCell>
                       <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(dow[i].days ? dow[i].net / dow[i].days : 0)}</TableCell>
                     </TableRow>
-                  ))}
+                  ),
+                }))}
               />
             </DetailSection>
           </>

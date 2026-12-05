@@ -25,6 +25,7 @@ import {
   Text,
   badgeColor,
   toast,
+  useTableSort,
 } from "@/pixel";
 import { createClient } from "@/lib/supabase/client";
 import { formatRp } from "@/lib/format";
@@ -110,6 +111,12 @@ export function BillsClient({ initialOrders }: { initialOrders: OpenOrder[] }) {
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const supabase = useRef(createClient());
+  const { rows: sortedBills, sortHead } = useTableSort(bills, {
+    table: { type: "text", value: (b) => b.tableName },
+    orders: { type: "number", value: (b) => b.orderCount },
+    status: { type: "text", value: (b) => b.statuses.join(", ") },
+    total: { type: "number", value: (b) => b.total },
+  });
 
   useEffect(() => {
     const client = supabase.current;
@@ -165,15 +172,15 @@ export function BillsClient({ initialOrders }: { initialOrders: OpenOrder[] }) {
       <Table>
         <TableHead>
           <TableRow>
-            <TableHeaderCell>Table</TableHeaderCell>
-            <TableHeaderCell align="right">Orders</TableHeaderCell>
-            <TableHeaderCell>Status</TableHeaderCell>
-            <TableHeaderCell align="right">Total</TableHeaderCell>
+            <TableHeaderCell>{sortHead("table", "Table")}</TableHeaderCell>
+            <TableHeaderCell align="right">{sortHead("orders", "Orders")}</TableHeaderCell>
+            <TableHeaderCell>{sortHead("status", "Status")}</TableHeaderCell>
+            <TableHeaderCell align="right">{sortHead("total", "Total")}</TableHeaderCell>
             <TableHeaderCell aria-label="Actions" />
           </TableRow>
         </TableHead>
         <TableBody>
-          {bills.map((bill) => (
+          {sortedBills.map((bill) => (
             <TableRow key={bill.tableId}>
               <TableCell>{bill.tableName}</TableCell>
               <TableCell align="right">{bill.orderCount}</TableCell>

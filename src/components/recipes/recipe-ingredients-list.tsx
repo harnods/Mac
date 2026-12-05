@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, Text, badgeColor, useProgressiveRows } from "@/pixel";
+import { Badge, Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow, Text, badgeColor, useProgressiveRows, useTableSort } from "@/pixel";
 import { formatNum } from "@/lib/units";
 import { formatRp } from "@/lib/format";
 import { IngredientDrawerTrigger } from "@/components/inventory/ingredient-drawer";
@@ -32,7 +32,12 @@ export function RecipeIngredientsList({
   showCost?: boolean;
 }) {
   // Progressive loading: more rows as the list scrolls (owner).
-  const { visibleRows: pageRows, wrap } = useProgressiveRows(rows, { noun: "ingredients" });
+  const { rows: sorted, sortHead } = useTableSort(rows, {
+    ingredient: { type: "text", value: (r) => r.ri.item?.name },
+    qty: { type: "number", value: (r) => Number(r.ri.quantity) },
+    cost: { type: "number", value: (r) => r.line.cost },
+  });
+  const { visibleRows: pageRows, wrap } = useProgressiveRows(sorted, { noun: "ingredients" });
   if (rows.length === 0) {
     return <Text size="body">No ingredients.</Text>;
   }
@@ -44,10 +49,10 @@ export function RecipeIngredientsList({
       <TableHead>
         <TableRow>
           {/* No row number (owner); the name gets room; the unit in its own column. */}
-          <TableHeaderCell style={{ minWidth: 280 }}>Ingredient</TableHeaderCell>
-          <TableHeaderCell align="right">Qty</TableHeaderCell>
+          <TableHeaderCell style={{ minWidth: 280 }}>{sortHead("ingredient", "Ingredient")}</TableHeaderCell>
+          <TableHeaderCell align="right">{sortHead("qty", "Qty")}</TableHeaderCell>
           <TableHeaderCell>Unit</TableHeaderCell>
-          {showCost && <TableHeaderCell align="right">Cost</TableHeaderCell>}
+          {showCost && <TableHeaderCell align="right">{sortHead("cost", "Cost")}</TableHeaderCell>}
         </TableRow>
       </TableHead>
       <TableBody>

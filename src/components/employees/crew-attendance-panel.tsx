@@ -16,6 +16,7 @@ import {
   Tooltip,
   badgeColor,
   useProgressiveRows,
+  useTableSort,
 } from "@/pixel";
 import { Pencil } from "@/pixel/icons";
 import { Stat } from "@/components/shared/stat";
@@ -128,7 +129,6 @@ export function CrewAttendancePanel({
       setRows(data);
       setScheduledDaysOff(daysOff);
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [employeeId, period.start, period.end, reloadKey]);
 
   // Payroll-period stats shown above the table. Working days = calendar days in
@@ -207,7 +207,18 @@ export function CrewAttendancePanel({
       return [{ day, rec: null, key: day, showDate: true }];
     });
   }, [rows, period.start, period.end]);
-  const { visibleRows: pageRows, wrap: progressive } = useProgressiveRows(displayRows, { noun: "days" });
+  const grace = { lateGraceMinutes, lateToleranceDirection, earlyLeaveGraceMinutes };
+  const { rows: sortedRows, sortHead, sortKey } = useTableSort(displayRows, {
+    date: { type: "date", value: (r) => r.day },
+    shift: { type: "text", value: (r) => r.rec?.shifts?.name },
+    clockIn: { type: "date", value: (r) => r.rec?.clock_in },
+    clockOut: { type: "date", value: (r) => r.rec?.clock_out },
+    break: { type: "number", value: (r) => (r.rec?.clock_in ? r.rec.break_minutes : null) },
+    duration: { type: "number", value: (r) => (r.rec ? workDurationMinutes(r.rec) : null) },
+    status: { type: "text", value: (r) => (r.rec ? attendanceStatuses(r.rec, grace).join(" ") : null) },
+    note: { type: "text", value: (r) => r.rec?.note },
+  });
+  const { visibleRows: pageRows, wrap: progressive } = useProgressiveRows(sortedRows, { noun: "days" });
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
@@ -251,14 +262,14 @@ export function CrewAttendancePanel({
 <Table>
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Date</TableHeaderCell>
-                <TableHeaderCell>Shift</TableHeaderCell>
-                <TableHeaderCell>Clock in</TableHeaderCell>
-                <TableHeaderCell>Clock out</TableHeaderCell>
-                <TableHeaderCell align="right">Break</TableHeaderCell>
-                <TableHeaderCell align="right">Duration</TableHeaderCell>
-                <TableHeaderCell>Status</TableHeaderCell>
-                <TableHeaderCell>Note</TableHeaderCell>
+                <TableHeaderCell>{sortHead("date", "Date")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("shift", "Shift")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("clockIn", "Clock in")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("clockOut", "Clock out")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("break", "Break")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("duration", "Duration")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("status", "Status")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("note", "Note")}</TableHeaderCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -273,7 +284,7 @@ export function CrewAttendancePanel({
                 return (
                   <TableRow key={key} style={outside ? { opacity: 0.5 } : undefined}>
                     <TableCell className="pxl-datatable__td--nowrap" style={danger}>
-                      {showDate ? formatWeekdayDate(day) : ""}
+                      {showDate || (sortKey && sortKey !== "date") ? formatWeekdayDate(day) : ""}
                     </TableCell>
                     <TableCell>
                       {outside ? (

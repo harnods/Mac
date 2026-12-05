@@ -10,6 +10,7 @@ import {
   TableRow,
   Text,
   usePagedRows,
+  useTableSort,
 } from "@/pixel";
 import { formatDateTime, formatWeekdayDate, updaterName } from "@/lib/format";
 import type { ScheduleLog } from "@/app/actions/schedule";
@@ -22,7 +23,15 @@ const secondary = { color: "var(--mp-colors-text-secondary)" };
  * item (an h3) as a paged table: which day, whose, from → to, by whom, when.
  */
 export function ScheduleChangelog({ logs }: { logs: ScheduleLog[] }) {
-  const { pageRows, pagination } = usePagedRows(logs);
+  const { rows: sorted, sortHead } = useTableSort(logs, {
+    scheduleDate: { type: "date", value: (l) => l.work_date },
+    crew: { type: "text", value: (l) => l.employeeName },
+    // By the shift it changed to.
+    change: { type: "text", value: (l) => l.to_shift ?? "None" },
+    changedBy: { type: "text", value: (l) => updaterName(l.actor) },
+    changedAt: { type: "date", value: (l) => l.created_at },
+  });
+  const { pageRows, pagination } = usePagedRows(sorted);
   return (
     <Accordion
       headingLevel={3}
@@ -40,11 +49,11 @@ export function ScheduleChangelog({ logs }: { logs: ScheduleLog[] }) {
                 <Table>
                   <TableHead>
                     <TableRow>
-                      <TableHeaderCell>Schedule date</TableHeaderCell>
-                      <TableHeaderCell>Crew</TableHeaderCell>
-                      <TableHeaderCell>Change</TableHeaderCell>
-                      <TableHeaderCell>Changed by</TableHeaderCell>
-                      <TableHeaderCell>Changed at</TableHeaderCell>
+                      <TableHeaderCell>{sortHead("scheduleDate", "Schedule date")}</TableHeaderCell>
+                      <TableHeaderCell>{sortHead("crew", "Crew")}</TableHeaderCell>
+                      <TableHeaderCell>{sortHead("change", "Change")}</TableHeaderCell>
+                      <TableHeaderCell>{sortHead("changedBy", "Changed by")}</TableHeaderCell>
+                      <TableHeaderCell>{sortHead("changedAt", "Changed at")}</TableHeaderCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>

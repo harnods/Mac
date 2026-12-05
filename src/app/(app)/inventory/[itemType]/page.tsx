@@ -13,7 +13,7 @@ import { ItemBulkTable } from "@/components/inventory/item-bulk-table";
 import { ImportItemsButton } from "@/components/inventory/import-items-button";
 import { ITEM_TYPE_CONFIG, type ItemTypeSlug } from "@/lib/item-types";
 import type { Category, ItemWithCategory } from "@/lib/supabase/types";
-import { parsePageSize } from "@/pixel";
+import { parsePageSize, parseSort } from "@/pixel";
 
 export const dynamic = "force-dynamic";
 
@@ -23,10 +23,11 @@ export default async function ItemTypePage({
   searchParams,
 }: {
   params: Promise<{ itemType: string }>;
-  searchParams: Promise<{ q?: string; cat?: string; status?: string; page?: string; size?: string }>;
+  searchParams: Promise<{ q?: string; cat?: string; status?: string; page?: string; size?: string; sort?: string; dir?: string }>;
 }) {
   const { itemType } = await params;
-  const { q = "", cat, status, page: rawPageStr, size: rawSizeStr } = await searchParams;
+  const sp = await searchParams;
+  const { q = "", cat, status, page: rawPageStr, size: rawSizeStr } = sp;
   const rawPage = Number(rawPageStr ?? 1);
   const page = Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1;
   const PAGE_SIZE = parsePageSize(rawSizeStr);
@@ -84,12 +85,20 @@ export default async function ItemTypePage({
   const showDefaultCost = config.showDefaultCost && viewCost;
   const statusFilter = config.dbType === "product" && (status === "active" || status === "draft" || status === "archived") ? status : null;
   const isFiltered = !!q.trim() || !!cat || !!statusFilter;
+  // Sorted on the server, by a column of items (?sort=&dir=). Cost columns
+  // only for a role that may see cost, so the order can't leak it.
+  const sortKeys = [
+    "name", "sku", "brand", "on_hand", "reserved", "is_sellable", "sell_price", "is_addon", "updated_at",
+    ...(viewCost ? (["last_purchase_cost", "avg_purchase_cost", "default_purchase_cost"] as const) : []),
+  ] as const;
+  const sort = parseSort(sp, sortKeys, { key: "name", dir: "asc" });
 
   let query = supabase
     .from("items")
     .select("*, categories(id,name), location:stations!items_location_id_fkey(id,name), updater:profiles!updated_by(full_name,email), item_unit_conversions(from_unit, factor, to_unit)", { count: "exact" })
     .is("deleted_at", null)
-    .order("name")
+    .order(sort.key, { ascending: sort.ascending, nullsFirst: false })
+    .order("id")
     .range(from, to);
 
   // The Products list also surfaces prep items that have been put up for sale.

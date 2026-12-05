@@ -8,7 +8,7 @@ import { Qty } from "@/components/shared/qty";
 import { PagedTable } from "@/components/shared/paged-table";
 import { ReportDateFilter } from "@/components/reports/report-date-filter";
 import { ReportFigures } from "@/components/reports/report-figures";
-import { DetailBody, EmptyState, Page, TableCell, TableHead, TableHeaderCell, TableRow } from "@/pixel";
+import { DetailBody, EmptyState, Page, TableCell, TableRow } from "@/pixel";
 
 export const dynamic = "force-dynamic";
 
@@ -114,55 +114,55 @@ export default async function PurchasesReportPage({ searchParams }: { searchPara
           <EmptyState inline title="No purchases in this range" description="Try another date range." />
         ) : view === "supplier" ? (
           <PagedTable
-            head={
-              <TableHead>
-                <TableRow>
-                  <TableHeaderCell>Supplier</TableHeaderCell>
-                  <TableHeaderCell align="right">Purchases</TableHeaderCell>
-                  <TableHeaderCell align="right">Items</TableHeaderCell>
-                  <TableHeaderCell align="right">Spend</TableHeaderCell>
-                  <TableHeaderCell align="right">Share</TableHeaderCell>
+            columns={[
+              { label: "Supplier", sort: "text" },
+              { label: "Purchases", align: "right", sort: "number" },
+              { label: "Items", align: "right", sort: "number" },
+              { label: "Spend", align: "right", sort: "number" },
+              { label: "Share", align: "right", sort: "number" },
+            ]}
+            rows={supplierList.map((s) => ({
+              key: s.id,
+              sort: [s.name, s.purchases.size, s.items.size, s.spend, s.spend],
+              node: (
+                <TableRow key={s.id}>
+                  <TableCell>{s.name}</TableCell>
+                  <TableCell align="right">{s.purchases.size}</TableCell>
+                  <TableCell align="right">{s.items.size}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(s.spend)}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">{formatPct(spend ? (s.spend / spend) * 100 : 0)}</TableCell>
                 </TableRow>
-              </TableHead>
-            }
-            rows={supplierList.map((s) => (
-              <TableRow key={s.id}>
-                <TableCell>{s.name}</TableCell>
-                <TableCell align="right">{s.purchases.size}</TableCell>
-                <TableCell align="right">{s.items.size}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(s.spend)}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">{formatPct(spend ? (s.spend / spend) * 100 : 0)}</TableCell>
-              </TableRow>
-            ))}
+              ),
+            }))}
           />
         ) : (
           <PagedTable
-            head={
-              <TableHead>
-                <TableRow>
-                  <TableHeaderCell>Item</TableHeaderCell>
-                  <TableHeaderCell>Category</TableHeaderCell>
-                  <TableHeaderCell align="right">Qty bought</TableHeaderCell>
-                  <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
-                  <TableHeaderCell align="right">Avg cost</TableHeaderCell>
-                  <TableHeaderCell align="right">Spend</TableHeaderCell>
-                  <TableHeaderCell align="right">Share</TableHeaderCell>
+            columns={[
+              { label: "Item", sort: "text" },
+              { label: "Category", sort: "text" },
+              { label: "Qty bought", align: "right", sort: "number" },
+              { label: "Unit", className: "pxl-datatable__unit" },
+              { label: "Avg cost", align: "right", sort: "number" },
+              { label: "Spend", align: "right", sort: "number" },
+              { label: "Share", align: "right", sort: "number" },
+            ]}
+            rows={itemList.map((it) => ({
+              key: it.key,
+              sort: [it.name, it.category, it.qty, null, it.qty ? it.spend / it.qty : null, it.spend, it.spend],
+              node: (
+                <TableRow key={it.key}>
+                  <TableCell>{it.name}</TableCell>
+                  <TableCell>{it.category}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">
+                    <Qty value={it.qty} unit={it.unit} bare />
+                  </TableCell>
+                  <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{it.unit}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">{it.qty ? `${formatCost(it.spend / it.qty)}/${it.unit}` : "—"}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(it.spend)}</TableCell>
+                  <TableCell align="right" className="pxl-datatable__td--nowrap">{formatPct(spend ? (it.spend / spend) * 100 : 0)}</TableCell>
                 </TableRow>
-              </TableHead>
-            }
-            rows={itemList.map((it) => (
-              <TableRow key={it.key}>
-                <TableCell>{it.name}</TableCell>
-                <TableCell>{it.category}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">
-                  <Qty value={it.qty} unit={it.unit} bare />
-                </TableCell>
-                <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{it.unit}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">{it.qty ? `${formatCost(it.spend / it.qty)}/${it.unit}` : "—"}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(it.spend)}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">{formatPct(spend ? (it.spend / spend) * 100 : 0)}</TableCell>
-              </TableRow>
-            ))}
+              ),
+            }))}
           />
         )}
       </DetailBody>

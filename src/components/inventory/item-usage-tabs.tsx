@@ -13,6 +13,7 @@ import {
   Tabs,
   type TabItem,
   useLocalPagedRows,
+  useTableSort,
 } from "@/pixel";
 import { Qty } from "@/components/shared/qty";
 import { formatDate } from "@/lib/format";
@@ -219,7 +220,17 @@ function StockMovementsTable({
     const label = TYPE_LABEL[row.type] ?? row.type;
     return label.toLowerCase().includes(needle) || (row.note ?? "").toLowerCase().includes(needle);
   });
-  const { pageRows, pagination } = useLocalPagedRows(filtered);
+  const { rows: sorted, sortHead } = useTableSort(filtered, {
+    number: { type: "text", value: (r) => r.ref_id },
+    date: { type: "date", value: (r) => r.created_at },
+    type: { type: "text", value: (r) => TYPE_LABEL[r.type] ?? r.type },
+    note: { type: "text", value: (r) => r.note },
+    qty: { type: "number", value: (r) => Number(r.qty_delta) },
+    onHand: { type: "number", value: (r) => Number(r.on_hand_after) },
+    reserved: { type: "number", value: (r) => Number(r.reserved_after) },
+    available: { type: "number", value: (r) => Number(r.on_hand_after) - Number(r.reserved_after) },
+  });
+  const { pageRows, pagination } = useLocalPagedRows(sorted);
 
   return (
     <DetailTableStack>
@@ -244,14 +255,14 @@ function StockMovementsTable({
           <Table packed>
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Number</TableHeaderCell>
-                <TableHeaderCell>Date</TableHeaderCell>
-                <TableHeaderCell>Type</TableHeaderCell>
-                <TableHeaderCell>Note</TableHeaderCell>
-                <TableHeaderCell align="right">Qty</TableHeaderCell>
-                <TableHeaderCell align="right">On hand</TableHeaderCell>
-                {showReserved && <TableHeaderCell align="right">Reserved</TableHeaderCell>}
-                <TableHeaderCell align="right">Available</TableHeaderCell>
+                <TableHeaderCell>{sortHead("number", "Number")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("date", "Date")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("type", "Type")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("note", "Note")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("qty", "Qty")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("onHand", "On hand")}</TableHeaderCell>
+                {showReserved && <TableHeaderCell align="right">{sortHead("reserved", "Reserved")}</TableHeaderCell>}
+                <TableHeaderCell align="right">{sortHead("available", "Available")}</TableHeaderCell>
                 <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
               </TableRow>
             </TableHead>
@@ -333,7 +344,12 @@ function UsedInRecipesTable({ recipes }: { recipes: UsedInRecipeRow[] }) {
       recipe.name.toLowerCase().includes(needle) ||
       (recipe.product?.name ?? "").toLowerCase().includes(needle),
   );
-  const { pageRows, pagination } = useLocalPagedRows(filtered);
+  const { rows: sorted, sortHead } = useTableSort(filtered, {
+    recipe: { type: "text", value: (r) => r.name },
+    type: { type: "text", value: (r) => (r.recipeType === "product" ? "Product" : "Prep item") },
+    qty: { type: "number", value: (r) => r.quantity },
+  });
+  const { pageRows, pagination } = useLocalPagedRows(sorted);
 
   if (recipes.length === 0) {
     return <DetailTableEmpty>This ingredient is not used in any recipes yet.</DetailTableEmpty>;
@@ -349,9 +365,9 @@ function UsedInRecipesTable({ recipes }: { recipes: UsedInRecipeRow[] }) {
           <Table packed>
             <TableHead>
               <TableRow>
-                <TableHeaderCell style={{ minWidth: 240 }}>Recipe</TableHeaderCell>
-                <TableHeaderCell>Type</TableHeaderCell>
-                <TableHeaderCell align="right">Qty</TableHeaderCell>
+                <TableHeaderCell style={{ minWidth: 240 }}>{sortHead("recipe", "Recipe")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("type", "Type")}</TableHeaderCell>
+                <TableHeaderCell align="right">{sortHead("qty", "Qty")}</TableHeaderCell>
                 <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
               </TableRow>
             </TableHead>

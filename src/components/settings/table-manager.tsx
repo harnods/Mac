@@ -30,6 +30,7 @@ import {
   Text,
   toast,
   usePagedRows,
+  useTableSort,
 } from "@/pixel";
 import { Plus } from "@/pixel/icons";
 import { createTable, deleteTable } from "@/app/actions/tables";
@@ -249,7 +250,11 @@ export function TableManager({ initialTables }: { initialTables: TableRow[] }) {
   const filteredTables = tables.filter(
     (t) => t.name.toLowerCase().includes(needle) || t.code.toLowerCase().includes(needle),
   );
-  const { pageRows, pagination } = usePagedRows(filteredTables);
+  const { rows: sorted, sortHead } = useTableSort(filteredTables, {
+    name: { type: "text", value: (t) => t.name },
+    link: { type: "text", value: (t) => t.code },
+  });
+  const { pageRows, pagination } = usePagedRows(sorted);
 
   function remove() {
     if (!del) return;
@@ -291,8 +296,8 @@ export function TableManager({ initialTables }: { initialTables: TableRow[] }) {
           <Table packed="beforeLast">
             <TableHead>
               <PixelTableRow>
-                <TableHeaderCell>Name</TableHeaderCell>
-                <TableHeaderCell>Order link</TableHeaderCell>
+                <TableHeaderCell>{sortHead("name", "Name")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("link", "Order link")}</TableHeaderCell>
                 <TableHeaderCell aria-label="Actions" />
               </PixelTableRow>
             </TableHead>

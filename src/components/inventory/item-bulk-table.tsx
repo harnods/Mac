@@ -25,6 +25,7 @@ import {
   TableRow,
   Text,
   TableSelectLead,
+  UrlSortHead,
 } from "@/pixel";
 import { ChevronDown } from "@/pixel/icons";
 import { toast } from "@/pixel";
@@ -288,26 +289,26 @@ export function ItemBulkTable({
                       ) : undefined
                     }
                   >
-                    Name
+                    <UrlSortHead colKey="name" type="text">Name</UrlSortHead>
                   </TableSelectLead>
                 </TableHeaderCell>
-                {showSellable && isVisible("sku") && <TableHeaderCell>SKU</TableHeaderCell>}
-                {showBrand && isVisible("brand") && <TableHeaderCell>Brand</TableHeaderCell>}
+                {showSellable && isVisible("sku") && <TableHeaderCell><UrlSortHead colKey="sku" type="text">SKU</UrlSortHead></TableHeaderCell>}
+                {showBrand && isVisible("brand") && <TableHeaderCell><UrlSortHead colKey="brand" type="text">Brand</UrlSortHead></TableHeaderCell>}
                 {showCategory && isVisible("category") && <TableHeaderCell>Category</TableHeaderCell>}
                 {showSellable && isVisible("station") && <TableHeaderCell>Station</TableHeaderCell>}
                 {showLocation && isVisible("location") && <TableHeaderCell>Station</TableHeaderCell>}
-                {stockMode === "full" && isVisible("onHand") && <TableHeaderCell align="right">On hand</TableHeaderCell>}
-                {stockMode === "full" && isVisible("reserved") && <TableHeaderCell align="right">Reserved</TableHeaderCell>}
+                {stockMode === "full" && isVisible("onHand") && <TableHeaderCell align="right"><UrlSortHead colKey="on_hand" type="number">On hand</UrlSortHead></TableHeaderCell>}
+                {stockMode === "full" && isVisible("reserved") && <TableHeaderCell align="right"><UrlSortHead colKey="reserved" type="number">Reserved</UrlSortHead></TableHeaderCell>}
                 {stockMode !== "none" && isVisible("available") && <TableHeaderCell align="right">Available</TableHeaderCell>}
                 {hasStockColumn && <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>}
-                {showCost && isVisible("lastCost") && <TableHeaderCell align="right">Last cost</TableHeaderCell>}
-                {showCost && isVisible("avgCost") && <TableHeaderCell align="right">Avg. cost</TableHeaderCell>}
-                {showDefaultCost && isVisible("defaultCost") && <TableHeaderCell align="right">Default cost</TableHeaderCell>}
-                {showSellable && isVisible("sellable") && <TableHeaderCell>On menu</TableHeaderCell>}
-                {showSellable && isVisible("sellingPrice") && <TableHeaderCell align="right">Selling price</TableHeaderCell>}
-                {showSellable && isVisible("addOn") && <TableHeaderCell>Add-on</TableHeaderCell>}
+                {showCost && isVisible("lastCost") && <TableHeaderCell align="right"><UrlSortHead colKey="last_purchase_cost" type="number">Last cost</UrlSortHead></TableHeaderCell>}
+                {showCost && isVisible("avgCost") && <TableHeaderCell align="right"><UrlSortHead colKey="avg_purchase_cost" type="number">Avg. cost</UrlSortHead></TableHeaderCell>}
+                {showDefaultCost && isVisible("defaultCost") && <TableHeaderCell align="right"><UrlSortHead colKey="default_purchase_cost" type="number">Default cost</UrlSortHead></TableHeaderCell>}
+                {showSellable && isVisible("sellable") && <TableHeaderCell><UrlSortHead colKey="is_sellable" type="text">On menu</UrlSortHead></TableHeaderCell>}
+                {showSellable && isVisible("sellingPrice") && <TableHeaderCell align="right"><UrlSortHead colKey="sell_price" type="number">Selling price</UrlSortHead></TableHeaderCell>}
+                {showSellable && isVisible("addOn") && <TableHeaderCell><UrlSortHead colKey="is_addon" type="text">Add-on</UrlSortHead></TableHeaderCell>}
                 {linkedRecipeProductIds && isVisible("recipe") && <TableHeaderCell>Recipe</TableHeaderCell>}
-                {isVisible("lastUpdated") && <TableHeaderCell>Last updated</TableHeaderCell>}
+                {isVisible("lastUpdated") && <TableHeaderCell><UrlSortHead colKey="updated_at" type="date">Last updated</UrlSortHead></TableHeaderCell>}
                 <TableHeaderCell aria-label="Actions" />
               </>
             )}

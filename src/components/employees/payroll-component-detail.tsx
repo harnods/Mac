@@ -15,6 +15,7 @@ import {
   Tag,
   badgeColor,
   useLocalPagedRows,
+  useTableSort,
 } from "@/pixel";
 import { componentHistory, activeVersion, FORMULA_BASIS_LABEL } from "@/lib/payroll-component";
 import { formatDate, formatRp } from "@/lib/format";
@@ -36,7 +37,11 @@ export function PayrollComponentDetail({
   const current = activeVersion(versions, today);
   const history = componentHistory(versions, today);
   const newestFirst = [...history].reverse();
-  const { pageRows, pagination } = useLocalPagedRows(newestFirst);
+  const { rows: sorted, sortHead } = useTableSort(newestFirst, {
+    effective: { type: "date", value: (r) => r.start },
+    status: { type: "text", value: (r) => (r.active ? "Active" : "Inactive") },
+  });
+  const { pageRows, pagination } = useLocalPagedRows(sorted);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
@@ -73,8 +78,8 @@ export function PayrollComponentDetail({
           <Table packed>
             <TableHead>
               <TableRow>
-                <TableHeaderCell>Effective date</TableHeaderCell>
-                <TableHeaderCell>Status</TableHeaderCell>
+                <TableHeaderCell>{sortHead("effective", "Effective date")}</TableHeaderCell>
+                <TableHeaderCell>{sortHead("status", "Status")}</TableHeaderCell>
               </TableRow>
             </TableHead>
             <TableBody>

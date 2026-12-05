@@ -14,6 +14,7 @@ import {
   TableRow,
   Text,
   TableSelectLead,
+  useTableSort,
 } from "@/pixel";
 import { Qty } from "@/components/shared/qty";
 import { formatDateTime } from "@/lib/format";
@@ -71,6 +72,14 @@ export function ItemSelectTable({
     });
   }, [category, items, itemType, query]);
 
+  const { rows: sortedItems, sortHead } = useTableSort(filteredItems, {
+    item: { type: "text", value: (item) => item.name },
+    type: { type: "text", value: (item) => ITEM_TYPE_LABEL[item.type] ?? item.type },
+    category: { type: "text", value: (item) => item.categories?.name },
+    onHand: { type: "number", value: (item) => Number(item.on_hand) },
+    lastCounted: { type: "date", value: (item) => item.last_counted_at },
+  });
+
   const allFilteredSelected = filteredItems.length > 0 && filteredItems.every((item) => selected.has(item.id));
   const someFilteredSelected = filteredItems.some((item) => selected.has(item.id));
 
@@ -88,7 +97,7 @@ export function ItemSelectTable({
     onChange(next);
   }
 
-  const colCount = showLastCounted ? 7 : 6;
+  const colCount = showLastCounted ? 6 : 5;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
@@ -147,18 +156,18 @@ export function ItemSelectTable({
                   />
                 }
               >
-                Item
+                {sortHead("item", "Item")}
               </TableSelectLead>
             </TableHeaderCell>
-            <TableHeaderCell>Type</TableHeaderCell>
-            <TableHeaderCell>Category</TableHeaderCell>
-            <TableHeaderCell align="right">Current on hand</TableHeaderCell>
+            <TableHeaderCell>{sortHead("type", "Type")}</TableHeaderCell>
+            <TableHeaderCell>{sortHead("category", "Category")}</TableHeaderCell>
+            <TableHeaderCell align="right">{sortHead("onHand", "Current on hand")}</TableHeaderCell>
             <TableHeaderCell className="pxl-datatable__unit">Unit</TableHeaderCell>
-            {showLastCounted && <TableHeaderCell>Last counted</TableHeaderCell>}
+            {showLastCounted && <TableHeaderCell>{sortHead("lastCounted", "Last counted")}</TableHeaderCell>}
           </TableRow>
         </TableHead>
         <TableBody>
-          {filteredItems.map((item) => (
+          {sortedItems.map((item) => (
             <TableRow key={item.id} selected={selected.has(item.id)}>
               <TableCell>
                 <TableSelectLead
