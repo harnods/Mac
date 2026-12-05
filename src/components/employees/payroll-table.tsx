@@ -468,6 +468,8 @@ function PayrollDetail({ row, components, anchorYear, anchorMonth, canEdit }: {
         {canEdit &&
           (adding === kind ? (
             <div style={stack("var(--mp-spacing-5)")}>
+              {/* Component and amount side by side. */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--mp-spacing-4)", alignItems: "start" }}>
               <FormControl
                 label="Component"
                 htmlFor={`adj-${row.id}-${kind}`}
@@ -492,7 +494,7 @@ function PayrollDetail({ row, components, anchorYear, anchorMonth, canEdit }: {
 
               {selected &&
                 (selected.isFormula ? (
-                  <Text as="span" size="body-small" style={muted}>
+                  <Text as="span" size="body-small" style={{ ...muted, paddingTop: "var(--mp-spacing-8)" }}>
                     Auto calculated by formula at payroll run.
                   </Text>
                 ) : (
@@ -515,15 +517,18 @@ function PayrollDetail({ row, components, anchorYear, anchorMonth, canEdit }: {
                     />
                   </FormControl>
                 ))}
+              </div>
 
-              <ButtonGroup>
-                <Button type="button" variant="ghost" onClick={resetForm}>
-                  Cancel
-                </Button>
-                <Button type="button" variant="secondary" isLoading={pending} onClick={() => add(kind)}>
-                  Add
-                </Button>
-              </ButtonGroup>
+              <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                <ButtonGroup>
+                  <Button type="button" variant="ghost" onClick={resetForm}>
+                    Cancel
+                  </Button>
+                  <Button type="button" variant="secondary" isLoading={pending} onClick={() => add(kind)}>
+                    Add
+                  </Button>
+                </ButtonGroup>
+              </div>
             </div>
           ) : (
             <span>
@@ -546,14 +551,17 @@ function PayrollDetail({ row, components, anchorYear, anchorMonth, canEdit }: {
     // Starts where the crew's name does: past the 36px avatar and its 12px gap.
     <div
       style={{
-        ...stack("var(--mp-spacing-6)"),
-        maxWidth: "var(--form-max-width)",
+        ...stack("var(--mp-spacing-4)"),
         paddingLeft: "calc(var(--mp-sizes-9) + var(--mp-spacing-3))",
       }}
     >
       {serverError && <Banner variant="danger">{serverError}</Banner>}
-      {section("earning", "Earning components")}
-      {section("deduction", "Deduction components")}
+      {/* Earnings left, deductions right, a divider between them. */}
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)", gap: "var(--mp-spacing-6)" }}>
+        {section("earning", "Earning components")}
+        <div aria-hidden="true" style={{ width: "1px", background: "var(--mp-colors-border-default)" }} />
+        {section("deduction", "Deduction components")}
+      </div>
     </div>
   );
 }
