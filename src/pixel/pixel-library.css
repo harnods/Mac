@@ -6431,6 +6431,11 @@ button.pxl-upload-list__name:hover {
   height: 24px;
   min-height: 24px;
 }
+/* In a right-aligned column the icon goes before the caption, so the caption
+   lines up with the numbers under it (owner, 2026-12-05). */
+.pxl-datatable__th--right .pxl-datatable__sort-head {
+  flex-direction: row-reverse;
+}
 .pxl-datatable__th:hover .pxl-datatable__sort-btn,
 .pxl-datatable__sort-btn:focus-visible,
 .pxl-datatable__sort-btn--active {
