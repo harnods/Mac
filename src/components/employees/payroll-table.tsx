@@ -201,7 +201,8 @@ export function PayrollTable({
                   <TableRow>
                     {/* 24px under the open body, so it doesn't touch the next row. */}
                     <TableCell style={{ paddingBottom: "var(--mp-spacing-6)" }} />
-                    <TableCell colSpan={columns - 1} style={{ paddingBottom: "var(--mp-spacing-6)" }}>
+                    {/* Ends under Take home pay: the (−) column stays outside the box. */}
+                    <TableCell colSpan={canExclude ? columns - 2 : columns - 1} style={{ paddingBottom: "var(--mp-spacing-6)" }}>
                       <PayrollDetail
                         row={r}
                         components={components}
@@ -210,6 +211,7 @@ export function PayrollTable({
                         canEdit={canEdit}
                       />
                     </TableCell>
+                    {canExclude && <TableCell style={{ paddingBottom: "var(--mp-spacing-6)" }} />}
                   </TableRow>
                 )}
               </Fragment>
