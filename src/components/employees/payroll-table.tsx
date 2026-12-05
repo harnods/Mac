@@ -3,6 +3,7 @@
 import { Fragment, useState, useTransition, type CSSProperties, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Accordion,
   Banner,
   Button,
   ButtonGroup,
@@ -44,6 +45,8 @@ export type PayrollRow = {
   id: string;
   name: string;
   photoUrl: string | null;
+  /** Job position · department, shown under the name. */
+  role: string | null;
   baseSalary: number | null;
   salaryUnit: "day" | "month" | null;
   fixed: { name: string; type: "earning" | "deduction"; amount: number; rateUnit: RateUnit; perAttendance: boolean }[];
@@ -151,7 +154,7 @@ export function PayrollTable({
                     </Tooltip>
                   </TableCell>
                   <TableCell>
-                    <CrewAvatarName id={r.id} name={r.name} photoUrl={r.photoUrl} />
+                    <CrewAvatarName id={r.id} name={r.name} photoUrl={r.photoUrl} sub={r.role ?? undefined} />
                   </TableCell>
                   <TableCell align="right" className="pxl-datatable__td--nowrap">
                     {ps
@@ -244,10 +247,17 @@ export function ExcludedCrewTable({ rows, anchorYear, anchorMonth, canEdit }: {
   }
 
   return (
-    <section style={stack("var(--mp-spacing-3)")}>
-      <Text as="h2" size="h3" weight="semiBold">
-        Removed from this payroll
-      </Text>
+    // Folded under one accordion item, as the schedule's Changelog.
+    <Accordion
+      headingLevel={2}
+      iconPosition="start"
+      className="pxl-accordion--h3"
+      items={[
+        {
+          value: "removed",
+          title: `Removed from this payroll (${rows.length})`,
+          content: (
+      <div style={stack("var(--mp-spacing-3)")}>
       {error && <Banner variant="danger">{error}</Banner>}
       <div>
         <Table packed={canEdit ? "beforeLast" : true}>
@@ -261,7 +271,7 @@ export function ExcludedCrewTable({ rows, anchorYear, anchorMonth, canEdit }: {
             {pageRows.map((r) => (
               <TableRow key={r.id}>
                 <TableCell>
-                  <CrewAvatarName id={r.id} name={r.name} photoUrl={r.photoUrl} />
+                  <CrewAvatarName id={r.id} name={r.name} photoUrl={r.photoUrl} sub={r.role ?? undefined} />
                 </TableCell>
                 {canEdit && (
                   <TableCell align="right">
@@ -281,7 +291,11 @@ export function ExcludedCrewTable({ rows, anchorYear, anchorMonth, canEdit }: {
         </Table>
         {pagination}
       </div>
-    </section>
+      </div>
+          ),
+        },
+      ]}
+    />
   );
 }
 

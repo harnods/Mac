@@ -75,7 +75,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
 
   const crewQ = supabase
     .from("employees")
-    .select("id,name,photo_url,basic_salary,salary_unit,daily_allowance,allowances,join_date,termination_date,last_day,employment_statuses(name)")
+    .select("id,name,photo_url,basic_salary,salary_unit,daily_allowance,allowances,join_date,termination_date,last_day,employment_statuses(name),job_positions(name),departments(name)")
     .is("deleted_at", null)
     .order("name");
 
@@ -127,6 +127,8 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
     allowances: { allowance_id: string; amount: number; rate_unit?: "day" | "week" | "month"; per_attendance?: boolean }[] | null;
     join_date: string | null; termination_date: string | null; last_day: string | null;
     employment_statuses: { name: string } | null;
+    job_positions: { name: string } | null;
+    departments: { name: string } | null;
   };
 
   const allRows: PayrollRow[] = ((crewData ?? []) as unknown as CrewRaw[])
@@ -143,7 +145,9 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
         else if (a.amount) fixed.push({ name: m.name, type: m.type, amount: Number(a.amount), rateUnit: a.rate_unit ?? "month", perAttendance: !!a.per_attendance });
       }
       return {
-        id: c.id, name: c.name, photoUrl: c.photo_url, baseSalary: c.basic_salary, salaryUnit: c.salary_unit,
+        id: c.id, name: c.name, photoUrl: c.photo_url,
+        // Under the name: job position · department.
+        role: [c.job_positions?.name, c.departments?.name].filter(Boolean).join(" · ") || null, baseSalary: c.basic_salary, salaryUnit: c.salary_unit,
         fixed, formula,
         adjustments: adjByEmp.get(c.id) ?? [],
         payslip: payslipByEmp.get(c.id) ?? null,
