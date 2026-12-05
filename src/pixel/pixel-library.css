@@ -6248,6 +6248,12 @@ button.pxl-upload-list__name:hover {
   background: var(--mp-colors-background-neutral-subtle);
 }
 
+/* An open accordion row has no hover tint (owner, 2026-12-05): with its body
+   showing below, a gray header looked odd. */
+.pxl-datatable__row--interactive[aria-expanded="true"]:hover {
+  background: none;
+}
+
 /* A cell that is itself the click target (a day in a schedule grid): no link
    styling inside, a subtle gray on hover, the focus ring on keyboard focus. */
 .pxl-datatable__td--interactive {
