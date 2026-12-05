@@ -14,8 +14,9 @@ export const dynamic = "force-dynamic";
 
 const TITLE = "Sales by category";
 const CRUMBS = [{ label: "Reports", href: "/reports" }];
-// One measure, so one colour for every bar (the palette is for separate series).
-const ONE_COLOR = "var(--mp-colors-chart-cat01-bold)";
+// The chart palette has 8 colours: the top 7 categories each get their own,
+// the rest are one "Other" bar, so every legend colour names one bar.
+const CHART_BARS = 7;
 
 /** Revenue per menu category, its share, and how it moved against the period before. */
 export default async function CategorySalesPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; period?: string }> }) {
@@ -77,7 +78,15 @@ export default async function CategorySalesPage({ searchParams }: { searchParams
           <EmptyState inline title="No sales in this range" description="Try another date range." />
         ) : (
           <>
-            <Chart title="Revenue by category" data={list.slice(0, 12).map((c) => ({ label: c.name, value: Math.round(c.revenue), color: ONE_COLOR }))} />
+            <Chart
+              title="Revenue by category"
+              data={[
+                ...list.slice(0, CHART_BARS).map((c) => ({ label: c.name, value: Math.round(c.revenue) })),
+                ...(list.length > CHART_BARS
+                  ? [{ label: `Other (${list.length - CHART_BARS})`, value: Math.round(list.slice(CHART_BARS).reduce((sum, c) => sum + c.revenue, 0)) }]
+                  : []),
+              ]}
+            />
             <PagedTable
               columns={[
                 { label: "Category", sort: "text" },

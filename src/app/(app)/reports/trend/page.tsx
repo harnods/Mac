@@ -15,8 +15,6 @@ export const dynamic = "force-dynamic";
 
 const TITLE = "Sales trend";
 const CRUMBS = [{ label: "Reports", href: "/reports" }];
-// One measure, so one colour for every bar (the palette is for separate series).
-const ONE_COLOR = "var(--mp-colors-chart-cat01-bold)";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -171,7 +169,7 @@ export default async function SalesTrendPage({ searchParams }: { searchParams: P
             </DetailSection>
 
             <DetailSection title="By day of the week">
-              <Chart title="Average net sales per day" data={WEEKDAYS.map((w, i) => ({ label: w.slice(0, 3), value: Math.round(dow[i].days ? dow[i].net / dow[i].days : 0), color: ONE_COLOR }))} />
+              <Chart title="Average net sales per day" data={WEEKDAYS.map((w, i) => ({ label: w.slice(0, 3), value: Math.round(dow[i].days ? dow[i].net / dow[i].days : 0) }))} />
               <PagedTable
                 columns={[
                   { label: "Day", sort: "number" },
