@@ -122,7 +122,7 @@ export function DailyCountForm({
         return;
       }
 
-      toast.success("Daily stock count created");
+      toast.success("Daily count created");
       router.push(`/stock/daily-counts/${res.id}`);
       router.refresh();
     });

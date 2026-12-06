@@ -17,7 +17,7 @@ import {
   type SidebarNavItem,
 } from "@/pixel";
 import type { SidebarNavSection } from "@/pixel/patterns/SidebarNavLevel2";
-import { MENU, HR_MENU, ORDERS_MENU, PLATFORM_MENU, filterMenu, type MenuNode } from "./nav-menu";
+import { MENU, HR_MENU, ORDERS_MENU, PLATFORM_MENU, filterMenu, opensNewTab, type MenuNode } from "./nav-menu";
 import { OrderShiftSidebar } from "@/components/orders/order-shift-sidebar";
 import { APPS, APP_ICON, type AppKey } from "./apps";
 import { LifeBuoy } from "@/pixel/icons";
@@ -162,6 +162,8 @@ export function PixelShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  // The menu book is a printable page outside the shell: it opens in a new tab.
+  const go = (href: string) => (opensNewTab(MENU, href) ? window.open(href, "_blank", "noopener") : router.push(href));
   const app = appFor(pathname);
   const apps = APPS.filter(
     (a) =>
@@ -296,7 +298,7 @@ export function PixelShell({
               items={[]}
               sections={panelSections(openNode)}
               activeId={current}
-              onSelect={(href) => router.push(href)}
+              onSelect={(href) => go(href)}
               getHref={(href) => href}
             />
           ) : undefined
@@ -329,7 +331,7 @@ export function PixelShell({
                 activeId={current}
                 onSelect={(href) => {
                   setDrawerNode(null);
-                  router.push(href);
+                  go(href);
                 }}
                 getHref={(href) => href}
               />
@@ -378,7 +380,7 @@ export function PixelShell({
             activeId={current}
             onSelect={(href) => {
               setPhoneMenuOpen(false);
-              router.push(href);
+              go(href);
             }}
             getHref={(href) => href}
           />

@@ -83,7 +83,7 @@ export function FormulaBox({ attributes }: { attributes: FormulaAttribute[] }) {
   );
 }
 
-/** Settings > Daily stock count: the formula in effect, and its changelog. */
+/** Settings > Daily count formula: the formula in effect, and its changelog. */
 export function DailyCountFormulaSettings({
   formulas,
   today,
@@ -351,7 +351,7 @@ function DailyCountFormulaDrawer({
   return (
     <Drawer isOpen={open} onClose={close} isCloseOnEsc={false} isCloseOnOverlayClick={false}>
       <DrawerHeader>
-        Edit daily stock count formula
+        Edit daily count formula
         <DrawerCloseButton onClose={close} />
       </DrawerHeader>
       <form onSubmit={handleSubmit} noValidate style={{ display: "contents" }}>

@@ -32,7 +32,7 @@ const TYPE_LABEL: Record<string, string> = {
   prep_consumption: "Prep consumption",
   prep_output: "Prep output",
   count_adjustment: "Stock count",
-  daily_count_adjustment: "Daily stock count",
+  daily_count_adjustment: "Daily count",
   sales_consumption: "Sales",
   reservation: "Reservation",
   reservation_release: "Reservation release",

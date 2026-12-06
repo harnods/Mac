@@ -170,7 +170,7 @@ export function proposalTools(account: LinkedAccount, telegramUserId: number, ou
           .order("created_at", { ascending: false })
           .limit(1)
           .maybeSingle();
-        if (!count) return "Belum ada daily stock count hari ini yang terbuka. Buat dulu di aplikasi (Stock → Daily stock count).";
+        if (!count) return "Belum ada daily count hari ini yang terbuka. Buat dulu di aplikasi (Inventory → Daily count).";
         const lines = (count.daily_stock_count_items ?? []) as unknown as { item_id: string; unit: string; item: { name: string } | null }[];
         const entries: { item_id: string; counted_qty: number }[] = [];
         const shown: string[] = [];
@@ -188,7 +188,7 @@ export function proposalTools(account: LinkedAccount, telegramUserId: number, ou
           entries.push({ item_id: m.item_id, counted_qty: qty });
           shown.push(`- ${m.item?.name}: ${formatNum(qty)} ${m.unit}`);
         }
-        const summary = [`📝 Daily stock count ${count.count_date} — isi hasil hitung`, ...shown].join("\n");
+        const summary = [`📝 Daily count ${count.count_date} — isi hasil hitung`, ...shown].join("\n");
         return store(account, telegramUserId, "daily_count", { count_id: count.id, entries }, summary, out);
       },
     }),

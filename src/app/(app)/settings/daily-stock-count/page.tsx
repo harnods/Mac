@@ -11,13 +11,13 @@ import {
 
 export const dynamic = "force-dynamic";
 
-/** Settings > Daily stock count: the expected-closing formula, versioned by effective date. */
+/** Settings > Daily count formula: the expected-closing formula, versioned by effective date. */
 export default async function DailyCountFormulaPage() {
   const profile = await getCurrentProfile();
   const perms = modulePerms(profile, "daily_stock_counts");
   if (!perms.view) {
     return (
-      <Page title="Daily stock count">
+      <Page title="Daily count formula">
         <NoViewState />
       </Page>
     );
@@ -28,7 +28,7 @@ export default async function DailyCountFormulaPage() {
 
   return (
     <Page
-      title="Daily stock count"
+      title="Daily count formula"
       actions={perms.edit ? <EditDailyCountFormulaButton current={current} today={today} /> : undefined}
     >
       <DailyCountFormulaSettings formulas={formulas} today={today} canEdit={perms.edit} />

@@ -8,7 +8,7 @@ export function DailyCountsFilter() {
     <CountListFilter
       tableId="daily-counts"
       columns={DAILY_COUNT_COLUMNS}
-      searchLabel="Search daily stock counts by note"
+      searchLabel="Search daily counts by note"
     />
   );
 }

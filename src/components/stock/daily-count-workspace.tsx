@@ -357,7 +357,7 @@ export function DailyCountWorkspace({
                 <TableHeaderCell>Item</TableHeaderCell>
                 <TableHeaderCell align="right">Opening</TableHeaderCell>
                 <TableHeaderCell align="right">Sold</TableHeaderCell>
-                {/* The formula's attributes, in its order (Settings > Daily stock count). */}
+                {/* The formula's attributes, in its order (Settings > Daily count formula). */}
                 {attributes.map((a) => (
                   <TableHeaderCell key={a.key} align={canInput ? "left" : "right"}>
                     {a.label}

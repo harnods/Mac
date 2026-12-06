@@ -1,5 +1,5 @@
 /**
- * Daily stock reconciliation math (Settings > Daily stock count).
+ * Daily stock reconciliation math (Settings > Daily count formula).
  *
  *   expected closing = opening − sold ± each attribute of the formula
  *   variance         = counted − expected closing

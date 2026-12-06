@@ -43,7 +43,7 @@ export function DailyCountsTable({
         columns: DAILY_COUNT_COLUMNS,
         basePath: "/stock/daily-counts",
         dateLabel: "Count date",
-        noun: "daily stock count",
+        noun: "daily count",
         remove: deleteDailyStockCount,
       }}
       canContinue={canContinue}

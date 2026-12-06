@@ -31,7 +31,7 @@ export default async function DailyStockCountsPage({
   const perms = modulePerms(profile, "daily_stock_counts");
   if (!perms.open) {
     return (
-      <Page title="Daily stock count">
+      <Page title="Daily count">
         <EmptyState title="No access" description="Your role can't view this page. Ask an admin for access." />
       </Page>
     );
@@ -45,7 +45,7 @@ export default async function DailyStockCountsPage({
   // Add without View: no list, just the way to add.
   if (!perms.view) {
     return (
-      <Page title="Daily stock count" actions={newButton}>
+      <Page title="Daily count" actions={newButton}>
         <NoViewState />
       </Page>
     );
@@ -76,14 +76,14 @@ export default async function DailyStockCountsPage({
 
   return (
     <Page
-      title="Daily stock count"
+      title="Daily count"
       actions={newButton}
     >
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
         {list.length === 0 && !isFiltered && page === 1 ? (
           <EmptyState
-            title="No daily stock counts"
-            description="Daily stock counts will appear here."
+            title="No daily counts"
+            description="Daily counts will appear here."
             action={
               canWrite ? (
                 <Button variant="secondary" href={NEW_PATH} leftIcon={<Plus size={20} aria-hidden="true" />}>

@@ -71,7 +71,7 @@ export default async function DailyStockCountDetailPage({
 
   const count = data as unknown as CountRecord;
   const comments = await getRecordComments("daily_stock_count", count.id);
-  // The formula the count was created under (Settings > Daily stock count).
+  // The formula the count was created under (Settings > Daily count formula).
   const attributes = ((data as unknown as { formula: { attributes: FormulaAttribute[] } | null }).formula?.attributes ?? []);
   const items = [...(count.daily_stock_count_items ?? [])].sort((a, b) =>
     (a.item?.name ?? "").localeCompare(b.item?.name ?? ""),
@@ -103,8 +103,8 @@ export default async function DailyStockCountDetailPage({
 
   return (
     <Page
-      title={`Daily stock count ${formatNo(count.number)}`}
-      breadcrumb={[{ label: "Daily stock count", href: "/stock/daily-counts" }]}
+      title={`Daily count ${formatNo(count.number)}`}
+      breadcrumb={[{ label: "Daily count", href: "/stock/daily-counts" }]}
       // While counting (filling it in) the title has no badge; View details keeps it (owner).
       actions={
         <ButtonGroup>

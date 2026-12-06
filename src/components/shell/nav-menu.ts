@@ -9,7 +9,8 @@ import { hasModule, type ModuleKey } from "@/lib/modules";
  */
 
 /** `also`: other routes that belong to this item (e.g. a sibling tab's route). */
-type Leaf = { label: string; href: string; perm?: PermissionKey; module?: ModuleKey; also?: string[] };
+/** `newTab`: a page outside the shell (the printable menu book) opens in a new tab. */
+type Leaf = { label: string; href: string; perm?: PermissionKey; module?: ModuleKey; also?: string[]; newTab?: boolean };
 type Heading = { heading: string };
 type Child = Leaf | "divider" | Heading;
 export type MenuNode =
@@ -17,22 +18,16 @@ export type MenuNode =
   | { label: string; icon: string; href?: undefined; children: Child[] };
 
 export const MENU: MenuNode[] = [
-  { label: "Products", icon: "products", href: "/inventory/products", perm: P.PRODUCTS_READ },
-  { label: "Recipes", icon: "book", href: "/recipes" },
+  // In the order of the work: set up the menu, buy, store and count, prep, sell, review.
   {
-    label: "Inventory",
-    icon: "warehouse",
+    label: "Menu",
+    icon: "products",
     children: [
-      { label: "Ingredients", href: "/inventory/ingredients", perm: P.INGREDIENTS_READ },
-      { label: "Assets", href: "/inventory/supplies", perm: P.ASSETS_READ },
-      { label: "Prep items", href: "/inventory/prep-items", perm: P.PREP_ITEMS_READ },
-      "divider",
-      { label: "Stock adjustments", href: "/stock/adjustments", perm: P.STOCK_ADJUSTMENTS_READ },
-      { label: "Stock count", href: "/stock/counts", perm: P.STOCK_COUNTS_READ },
-      { label: "Daily stock count", href: "/stock/daily-counts", perm: P.DAILY_STOCK_COUNTS_READ },
+      { label: "Products", href: "/inventory/products", perm: P.PRODUCTS_READ },
+      { label: "Recipes", href: "/recipes" },
+      { label: "Menu book", href: "/menu-book", perm: P.PRODUCTS_READ, newTab: true },
     ],
   },
-  { label: "Prep orders", icon: "task-todo", href: "/prep-orders" },
   {
     label: "Purchasing",
     icon: "cart",
@@ -40,9 +35,23 @@ export const MENU: MenuNode[] = [
       { label: "Purchase requests", href: "/purchasing/requests" },
       { label: "Purchases", href: "/purchasing/purchases" },
       { label: "Suppliers", href: "/purchasing/suppliers" },
-      { label: "Telegram", href: "/purchasing/telegram", perm: P.PURCHASING_PURCHASE, module: "telegram" },
     ],
   },
+  {
+    label: "Inventory",
+    icon: "warehouse",
+    children: [
+      { heading: "Items" },
+      { label: "Ingredients", href: "/inventory/ingredients", perm: P.INGREDIENTS_READ },
+      { label: "Prep items", href: "/inventory/prep-items", perm: P.PREP_ITEMS_READ },
+      { label: "Assets", href: "/inventory/supplies", perm: P.ASSETS_READ },
+      { heading: "Stock control" },
+      { label: "Daily count", href: "/stock/daily-counts", perm: P.DAILY_STOCK_COUNTS_READ },
+      { label: "Stock count", href: "/stock/counts", perm: P.STOCK_COUNTS_READ },
+      { label: "Stock adjustments", href: "/stock/adjustments", perm: P.STOCK_ADJUSTMENTS_READ },
+    ],
+  },
+  { label: "Prep orders", icon: "task-todo", href: "/prep-orders" },
   { label: "Sales", icon: "sales", href: "/sales" },
   {
     label: "Reports",
@@ -66,21 +75,29 @@ export const MENU: MenuNode[] = [
     label: "Settings",
     icon: "settings",
     children: [
+      { heading: "Store" },
       { label: "General", href: "/settings/general" },
-      "divider",
+      { label: "Stations", href: "/settings/stations", perm: P.LOCATIONS_READ },
       { label: "Payment methods", href: "/settings/payment-methods", perm: P.SALES_READ },
       { label: "Tables & QR", href: "/settings/tables", module: "orders" },
       { label: "Loyalty points", href: "/settings/loyalty", module: "orders" },
-      "divider",
-      { label: "Ingredients categories", href: "/settings/categories/ingredients", perm: P.CATEGORIES_READ },
-      { label: "Asset categories", href: "/settings/categories/supplies", perm: P.CATEGORIES_READ },
+      { heading: "Catalog" },
       { label: "Product categories", href: "/settings/categories/products", perm: P.CATEGORIES_READ },
+      { label: "Ingredient categories", href: "/settings/categories/ingredients", perm: P.CATEGORIES_READ },
+      { label: "Asset categories", href: "/settings/categories/supplies", perm: P.CATEGORIES_READ },
       { label: "Units", href: "/settings/units", perm: P.UNITS_READ },
-      { label: "Stations", href: "/settings/stations", perm: P.LOCATIONS_READ },
-      { label: "Daily stock count", href: "/settings/daily-stock-count", perm: P.DAILY_STOCK_COUNTS_READ },
+      { heading: "Inventory" },
+      { label: "Daily count formula", href: "/settings/daily-stock-count", perm: P.DAILY_STOCK_COUNTS_READ },
+      { heading: "Integrations" },
+      { label: "Telegram", href: "/purchasing/telegram", perm: P.PURCHASING_PURCHASE, module: "telegram" },
     ],
   },
 ];
+
+/** Menu links that open in a new tab (a printable page outside the shell). */
+export function opensNewTab(menu: MenuNode[], href: string): boolean {
+  return menu.some((n) => n.children?.some((c) => c !== "divider" && !("heading" in c) && c.href === href && c.newTab));
+}
 
 export const HR_MENU: MenuNode[] = [
   { label: "Crew", icon: "profile", href: "/hr/crew" },
@@ -135,10 +152,12 @@ function allowedLeaf(perm: string | undefined, permissions: string[]) {
   return perm.endsWith(":read") && permissions.includes(perm.replace(/:read$/, ":create"));
 }
 
-/** Drop leading/trailing dividers and collapse consecutive ones. */
+/** Drop leading/trailing dividers, collapse consecutive ones, and drop a heading with no item left under it. */
 function cleanChildren(children: Child[]): Child[] {
+  const isBreak = (c: Child | undefined) => c === "divider" || (!!c && typeof c === "object" && "heading" in c);
+  const kept = children.filter((c, i) => !(typeof c === "object" && "heading" in c) || (i + 1 < children.length && !isBreak(children[i + 1])));
   const out: Child[] = [];
-  for (const c of children) {
+  for (const c of kept) {
     if (c === "divider" && (out.length === 0 || out[out.length - 1] === "divider")) continue;
     out.push(c);
   }

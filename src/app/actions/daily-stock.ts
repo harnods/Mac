@@ -161,7 +161,7 @@ export async function createDailyStockCount(raw: unknown): Promise<ActionResult>
 
   const supabase = await createClient();
 
-  // The count keeps the formula in effect on its date (Settings > Daily stock count).
+  // The count keeps the formula in effect on its date (Settings > Daily count formula).
   const { data: formulaRow } = await supabase
     .from("daily_count_formulas")
     .select("id")
@@ -183,7 +183,7 @@ export async function createDailyStockCount(raw: unknown): Promise<ActionResult>
     .single();
 
   if (countError || !count) {
-    return { ok: false, error: countError?.message ?? "Failed to create daily stock count" };
+    return { ok: false, error: countError?.message ?? "Failed to create daily count" };
   }
 
   const rows = await buildCountItemRows(supabase, count.id, count_date, itemIds);
@@ -259,7 +259,7 @@ export async function addDailyStockCountItems(
     .eq("id", id)
     .maybeSingle();
 
-  if (!count) return { ok: false, error: "Daily stock count not found" };
+  if (!count) return { ok: false, error: "Daily count not found" };
   if (count.status === "completed") return { ok: false, error: "Completed counts cannot be edited" };
 
   const { data: existing } = await supabase
@@ -299,7 +299,7 @@ export async function startDailyStockCount(id: string): Promise<ActionResult> {
     .eq("id", id)
     .maybeSingle();
 
-  if (!count) return { ok: false, error: "Daily stock count not found" };
+  if (!count) return { ok: false, error: "Daily count not found" };
   if (count.status === "completed") return { ok: false, error: "Completed counts cannot be started again" };
 
   const { error } = await supabase
@@ -351,7 +351,7 @@ export async function saveDailyStockCountDraft(raw: unknown): Promise<ActionResu
     .eq("id", id)
     .maybeSingle();
 
-  if (!count) return { ok: false, error: "Daily stock count not found" };
+  if (!count) return { ok: false, error: "Daily count not found" };
   if (count.status === "completed") return { ok: false, error: "Completed counts cannot be edited" };
 
   const { error: countError } = await supabase
@@ -401,7 +401,7 @@ export async function refreshDailySoldQty(
     .eq("id", id)
     .maybeSingle();
 
-  if (!count) return { ok: false, error: "Daily stock count not found" };
+  if (!count) return { ok: false, error: "Daily count not found" };
   if (count.status === "completed") return { ok: false, error: "Completed counts cannot be edited" };
 
   const { data: rows } = await supabase
@@ -459,8 +459,8 @@ export async function finishDailyStockCount(raw: unknown): Promise<ActionResult>
     .eq("id", id)
     .maybeSingle();
 
-  if (!count) return { ok: false, error: "Daily stock count not found" };
-  if (count.status === "completed") return { ok: false, error: "Daily stock count is already completed" };
+  if (!count) return { ok: false, error: "Daily count not found" };
+  if (count.status === "completed") return { ok: false, error: "Daily count is already completed" };
 
   const saveResult = await saveDailyStockCountDraft({ id, note, items });
   if (!saveResult.ok) return saveResult;
@@ -537,7 +537,7 @@ export async function deleteDailyStockCount(id: string): Promise<ActionResult> {
     .eq("id", id)
     .maybeSingle();
 
-  if (!count) return { ok: false, error: "Daily stock count not found" };
+  if (!count) return { ok: false, error: "Daily count not found" };
   if (count.status === "completed") {
     return { ok: false, error: "Completed counts can't be deleted (they've already adjusted stock)." };
   }

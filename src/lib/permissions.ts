@@ -114,7 +114,7 @@ export const PERMISSION_MODULES: readonly {
   { module: 'locations',          label: 'Stations',          crud: ['create', 'edit', 'delete'], other: [] },
   { module: 'stock_adjustments',  label: 'Stock adjustments', crud: ['create'], other: [] },
   { module: 'stock_counts',       label: 'Stock counts',      crud: ['create', 'edit', 'delete'], other: [] },
-  { module: 'daily_stock_counts', label: 'Daily stock count', crud: ['create', 'edit', 'delete'], other: [] },
+  { module: 'daily_stock_counts', label: 'Daily count', crud: ['create', 'edit', 'delete'], other: [] },
   // Station limits (recipes:<station code>) are added per station by withStationPermissions().
   { module: 'recipes',     label: 'Recipes',     crud: ['create', 'edit', 'delete'], other: [] },
   { module: 'prep_orders', label: 'Prep orders', crud: ['create'], other: [P.PREP_ORDERS_CANCEL, P.PREP_ORDERS_COMPLETE] },

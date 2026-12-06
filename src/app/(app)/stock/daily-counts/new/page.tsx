@@ -16,7 +16,7 @@ export default async function NewDailyStockCountPage() {
   if (!options.ok) redirect("/stock/daily-counts");
 
   return (
-    <Page title="New daily stock count" breadcrumb={[{ label: "Daily stock count", href: "/stock/daily-counts" }]}>
+    <Page title="New daily count" breadcrumb={[{ label: "Daily count", href: "/stock/daily-counts" }]}>
       <DailyCountForm
         items={options.items}
         categories={options.categories}

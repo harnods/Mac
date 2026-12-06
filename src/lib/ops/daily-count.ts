@@ -24,7 +24,7 @@ export async function setDailyCountedQty(
     .select("id, status")
     .eq("id", countId)
     .maybeSingle();
-  if (!count) return { ok: false, error: "Daily stock count not found" };
+  if (!count) return { ok: false, error: "Daily count not found" };
   if (count.status === "completed") return { ok: false, error: "Hitungan harian ini sudah selesai (completed)" };
 
   if (count.status !== "counting") {
