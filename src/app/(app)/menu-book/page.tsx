@@ -5,14 +5,16 @@ import { EmptyState, Page } from "@/pixel";
 import { MenuBook } from "@/components/menu-book/menu-book";
 import { MenuBookControls, MenuBookSave } from "@/components/menu-book/toolbar";
 import { menuBookOptions } from "@/components/menu-book/themes";
+import { getMenuBookTheme } from "@/app/actions/business-settings";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Menu book in the app: pick a theme and with photos or text only, see the
- * pages in the stage, and Save as PDF (the print page in a new tab).
+ * Menu book in the app: the tenant's one menu, in its theme (admins change it
+ * here, saved for the tenant), as two variants, with photos or text only;
+ * Save as PDF opens the print page in a new tab.
  */
-export default async function MenuBookPage({ searchParams }: { searchParams: Promise<{ theme?: string; photos?: string }> }) {
+export default async function MenuBookPage({ searchParams }: { searchParams: Promise<{ photos?: string }> }) {
   const profile = await getCurrentProfile();
   if (!profile || !itemPerms(profile, "product").view) {
     return (
@@ -21,12 +23,12 @@ export default async function MenuBookPage({ searchParams }: { searchParams: Pro
       </Page>
     );
   }
-  const o = menuBookOptions(await searchParams);
+  const o = menuBookOptions(await searchParams, await getMenuBookTheme());
   return (
     <Page title="Menu book" actions={<MenuBookSave {...o} />}>
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
         <Suspense fallback={null}>
-          <MenuBookControls {...o} />
+          <MenuBookControls {...o} canChangeTheme={profile.role === "admin"} />
         </Suspense>
         <MenuBook {...o} preview tenantId={profile.tenant_id} />
       </div>

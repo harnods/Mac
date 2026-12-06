@@ -119,3 +119,31 @@ export async function updateBusinessSettings(input: BusinessSettings): Promise<A
   revalidatePath("/", "layout");
   return { ok: true };
 }
+
+const menuBookTheme = z.enum(["classic", "modern", "elegant", "dark"]);
+
+/** The tenant's menu book theme (Classic until an admin picks another). */
+export async function getMenuBookTheme(): Promise<z.infer<typeof menuBookTheme>> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("business_settings").select("menu_book_theme").eq("id", 1).maybeSingle();
+  const parsed = menuBookTheme.safeParse((data as { menu_book_theme?: string } | null)?.menu_book_theme);
+  return parsed.success ? parsed.data : "classic";
+}
+
+/** Set the tenant's menu book theme (admins, like the other general settings). */
+export async function setMenuBookTheme(theme: string): Promise<ActionResult> {
+  const profile = await getCurrentProfile();
+  if (!profile || profile.role !== "admin") return { ok: false, error: "Only admins can change the menu book theme" };
+  const parsed = menuBookTheme.safeParse(theme);
+  if (!parsed.success) return { ok: false, error: "Unknown theme" };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("business_settings")
+    .update({ menu_book_theme: parsed.data, updated_at: new Date().toISOString(), updated_by: profile.id })
+    .eq("id", 1)
+    .select("id");
+  if (error) return { ok: false, error: error.message };
+  if (!data?.length) return { ok: false, error: "Couldn't save the theme" };
+  revalidatePath("/menu-book");
+  return { ok: true };
+}

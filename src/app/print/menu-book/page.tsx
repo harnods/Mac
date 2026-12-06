@@ -4,6 +4,7 @@ import { itemPerms } from "@/lib/permissions";
 import { MenuBook } from "@/components/menu-book/menu-book";
 import { PrintOnLoad } from "@/components/menu-book/toolbar";
 import { menuBookOptions } from "@/components/menu-book/themes";
+import { getMenuBookTheme } from "@/app/actions/business-settings";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Menu book" };
@@ -16,11 +17,12 @@ export const metadata = { title: "Menu book" };
 export default async function MenuBookPrintPage({
   searchParams,
 }: {
-  searchParams: Promise<{ size?: string; theme?: string; photos?: string; print?: string }>;
+  searchParams: Promise<{ size?: string; photos?: string; print?: string }>;
 }) {
   const sp = await searchParams;
   const profile = await getCurrentProfile();
   if (!profile) redirect("/login");
   if (!itemPerms(profile, "product").view) redirect("/inventory/products");
-  return <MenuBook {...menuBookOptions(sp)} tenantId={profile.tenant_id} before={<PrintOnLoad auto={sp.print === "1"} />} />;
+  const theme = await getMenuBookTheme();
+  return <MenuBook {...menuBookOptions(sp, theme)} tenantId={profile.tenant_id} before={<PrintOnLoad auto={sp.print === "1"} />} />;
 }

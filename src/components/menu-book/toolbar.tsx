@@ -1,37 +1,56 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ActionsMenu, Button, FilterBar, SegmentedControl, Select } from "@/pixel";
+import { ActionsMenu, Banner, Button, FilterBar, SegmentedControl, Select } from "@/pixel";
+import { setMenuBookTheme } from "@/app/actions/business-settings";
 import { MENU_BOOK_THEMES, menuBookUrl, type MenuBookOptions, type MenuBookTheme } from "./themes";
 
-/** The filter bar above the preview: the theme, and with photos or text only (in the URL). */
-export function MenuBookControls(o: MenuBookOptions) {
+/**
+ * The filter bar above the preview: the variant (with photos or text only, in
+ * the URL) and, for admins, the tenant's theme, saved as soon as it's picked.
+ */
+export function MenuBookControls({ canChangeTheme, ...o }: MenuBookOptions & { canChangeTheme: boolean }) {
   const router = useRouter();
-  const go = (next: Partial<MenuBookOptions>) => router.replace(menuBookUrl("/menu-book", { ...o, ...next }), { scroll: false });
+  const [saving, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  function pickTheme(theme: MenuBookTheme) {
+    setError(null);
+    start(async () => {
+      const r = await setMenuBookTheme(theme);
+      if (!r.ok) setError(r.error);
+      else router.refresh();
+    });
+  }
   return (
-    <FilterBar
-      left={
-        <>
-          <Select
-            aria-label="Theme"
-            value={o.theme}
-            onChange={(e) => go({ theme: e.target.value as MenuBookTheme })}
-            options={MENU_BOOK_THEMES}
-          />
+    <>
+      <FilterBar
+        left={
           <SegmentedControl
-            name="menu-book-photos"
-            ariaLabel="Photos"
+            name="menu-book-variant"
+            ariaLabel="Variant"
             value={o.photos ? "on" : "off"}
-            onChange={(v) => go({ photos: v === "on" })}
+            onChange={(v) => router.replace(menuBookUrl("/menu-book", { ...o, photos: v === "on" }), { scroll: false })}
             options={[
               { value: "on", label: "With photos" },
               { value: "off", label: "Text only" },
             ]}
           />
-        </>
-      }
-    />
+        }
+        right={
+          canChangeTheme ? (
+            <Select
+              aria-label="Theme"
+              value={o.theme}
+              disabled={saving}
+              onChange={(e) => pickTheme(e.target.value as MenuBookTheme)}
+              options={MENU_BOOK_THEMES.map((t) => ({ value: t.value, label: `Theme: ${t.label}` }))}
+            />
+          ) : undefined
+        }
+      />
+      {error && <Banner variant="danger">{error}</Banner>}
+    </>
   );
 }
 
