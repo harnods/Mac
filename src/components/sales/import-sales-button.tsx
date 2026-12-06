@@ -12,7 +12,7 @@ export function ImportSalesButton() {
   return (
     <>
       <Button variant="secondary" onClick={() => setOpen(true)}>
-        Import from POS
+        Import
       </Button>
       {open && <ImportSalesDialog open={open} onOpenChange={setOpen} />}
     </>
