@@ -7,6 +7,7 @@ import { Button, EmptyState, Page, UrlPagination, parsePageSize, parseSort } fro
 import { Plus } from "@/pixel/icons";
 import { SalesFilter } from "@/components/sales/sales-filter";
 import { SalesTable } from "@/components/sales/sales-table";
+import { ImportSalesButton } from "@/components/sales/import-sales-button";
 import type { Updater } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
@@ -50,9 +51,12 @@ export default async function SalesPage({
   }
   const isAdmin = perms.create;
   const newButton = isAdmin ? (
-    <Button href={NEW_PATH} leftIcon={<Plus size={20} aria-hidden="true" />}>
-      New sales entry
-    </Button>
+    <>
+      <ImportSalesButton />
+      <Button href={NEW_PATH} leftIcon={<Plus size={20} aria-hidden="true" />}>
+        New sales entry
+      </Button>
+    </>
   ) : undefined;
   // Add without View: no list, just the way to add.
   if (!perms.view) {
