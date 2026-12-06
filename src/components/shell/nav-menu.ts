@@ -9,8 +9,7 @@ import { hasModule, type ModuleKey } from "@/lib/modules";
  */
 
 /** `also`: other routes that belong to this item (e.g. a sibling tab's route). */
-/** `newTab`: a page outside the shell (the printable menu book) opens in a new tab. */
-type Leaf = { label: string; href: string; perm?: PermissionKey; module?: ModuleKey; also?: string[]; newTab?: boolean };
+type Leaf = { label: string; href: string; perm?: PermissionKey; module?: ModuleKey; also?: string[] };
 type Heading = { heading: string };
 type Child = Leaf | "divider" | Heading;
 export type MenuNode =
@@ -25,7 +24,7 @@ export const MENU: MenuNode[] = [
     children: [
       { label: "Products", href: "/inventory/products", perm: P.PRODUCTS_READ },
       { label: "Recipes", href: "/recipes" },
-      { label: "Menu book", href: "/menu-book", perm: P.PRODUCTS_READ, newTab: true },
+      { label: "Menu book", href: "/menu-book", perm: P.PRODUCTS_READ },
     ],
   },
   {
@@ -93,11 +92,6 @@ export const MENU: MenuNode[] = [
     ],
   },
 ];
-
-/** Menu links that open in a new tab (a printable page outside the shell). */
-export function opensNewTab(menu: MenuNode[], href: string): boolean {
-  return menu.some((n) => n.children?.some((c) => c !== "divider" && !("heading" in c) && c.href === href && c.newTab));
-}
 
 export const HR_MENU: MenuNode[] = [
   { label: "Crew", icon: "profile", href: "/hr/crew" },

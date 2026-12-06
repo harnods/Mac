@@ -1,16 +1,10 @@
-import { Suspense } from "react";
-import { redirect } from "next/navigation";
+import type { ReactNode } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentProfile } from "@/lib/auth";
-import { itemPerms } from "@/lib/permissions";
 import { formatRp } from "@/lib/format";
 import { getBusinessBrand } from "@/app/actions/business-settings";
 import { getTenant } from "@/lib/tenant";
-import { MenuBookToolbar } from "./toolbar";
-import { MENU_BOOK_THEMES, type MenuBookTheme } from "./themes";
+import type { MenuBookOptions } from "./themes";
 
-export const dynamic = "force-dynamic";
-export const metadata = { title: "Menu book" };
 
 /*
  * A coloured paper prints edge to edge: no page margin, the sheet keeps its
@@ -19,6 +13,10 @@ export const metadata = { title: "Menu book" };
  */
 const FULL_BLEED_PRINT = `
   @page { size: A4; margin: 0; }
+  /* In the app: framed in the stage, not a full page. */
+  .menu-book.preview { min-height: 0; padding: 24px; border-radius: var(--pxl-radius-xl); overflow-x: auto; }
+  .menu-book.preview .sheet:last-child { margin-bottom: 0; }
+
   @media print {
     .menu-book .sheet { padding: 14mm 12mm; min-height: 297mm; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
     .menu-book .cover { min-height: 297mm; }
@@ -133,24 +131,18 @@ type Section = "Food" | "Drinks" | "Dessert";
  * The menu book: every product on the menu, as A4 pages to save as PDF and
  * send to customers who want to book. Grouped by section (Food / Drinks /
  * Dessert: from the product's station, Dessert from its category), then sets
- * before à la carte, then category. Each product: its photo, then its
- * name, price and description (no line under the photo). Rendered outside the app shell so the printed
- * PDF holds only the book.
+ * before à la carte, then category. Shown in the app (`preview`, framed in the
+ * stage) and on its own print page (/print/menu-book), so the PDF holds only
+ * the book. The caller checks the role may see products.
  */
-export default async function MenuBookPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ size?: string; theme?: string; photos?: string }>;
-}) {
-  const sp = await searchParams;
-  // Small (the default): photos resized to send it; full: the original photos.
-  const full = sp.size === "full";
-  const theme: MenuBookTheme = MENU_BOOK_THEMES.some((t) => t.value === sp.theme) ? (sp.theme as MenuBookTheme) : "classic";
-  const photos = sp.photos !== "off";
-  const profile = await getCurrentProfile();
-  if (!profile) redirect("/login");
-  if (!itemPerms(profile, "product").view) redirect("/inventory/products");
-
+export async function MenuBook({
+  full,
+  theme,
+  photos,
+  preview = false,
+  tenantId,
+  before,
+}: MenuBookOptions & { preview?: boolean; tenantId: string; /** Above the cover, not printed (the print page's bar). */ before?: ReactNode }) {
   const supabase = await createClient();
   const { data } = await supabase
     .from("items")
@@ -207,19 +199,16 @@ export default async function MenuBookPage({
 
   // The cover carries the cafe's own logo (General settings), or its name when
   // it has none. Machimoto keeps the mark its printed menu has always used.
-  const [brand, tenant] = await Promise.all([getBusinessBrand(), getTenant(profile.tenant_id)]);
+  const [brand, tenant] = await Promise.all([getBusinessBrand(), getTenant(tenantId)]);
   const coverLogo = tenant?.slug === "machimoto" ? "/logo-machimoto.svg" : brand.logoUrl;
 
   return (
-    <div className={`menu-book theme-${theme} ${photos ? "with-photos" : "text-only"}`}>
+    <div className={`menu-book theme-${theme} ${photos ? "with-photos" : "text-only"}${preview ? " preview" : ""}`}>
       {/* Exception to "no hand-written CSS": an A4 print layout needs @page and
           print rules, which tokens and inline styles can't express. */}
       <style>{theme === "classic" ? MENU_BOOK_CSS : MENU_BOOK_CSS + FULL_BLEED_PRINT}</style>
 
-      <Suspense fallback={null}>
-        <MenuBookToolbar size={full ? "full" : "small"} theme={theme} photos={photos} />
-      </Suspense>
-
+      {before}
       <section className="sheet cover">
         {/* eslint-disable-next-line @next/next/no-img-element -- printed as-is */}
         {coverLogo ? <img src={coverLogo} alt={brand.name || "Logo"} className="cover-logo" /> : <p className="cover-name">{brand.name}</p>}
