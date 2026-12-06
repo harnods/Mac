@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
-import { createClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { formatRp } from "@/lib/format";
-import { getBusinessBrand } from "@/app/actions/business-settings";
 import { getTenant } from "@/lib/tenant";
 import type { MenuBookOptions } from "./themes";
 
@@ -120,30 +119,23 @@ type MenuProduct = {
  * original upload (some are ~2 MB; all of them together ~130 MB), so the
  * saved PDF stays small enough to send.
  */
-function menuPhoto(url: string) {
+export function menuPhoto(url: string) {
   return `/_next/image?url=${encodeURIComponent(url)}&w=640&q=75`;
 }
 
 /** The book's big groups, in this order (owner). */
 type Section = "Food" | "Drinks" | "Dessert";
 
+export type MenuBookData = Awaited<ReturnType<typeof loadMenuBook>>;
+
 /**
- * The menu book: every product on the menu, as A4 pages to save as PDF and
- * send to customers who want to book. Grouped by section (Food / Drinks /
- * Dessert: from the product's station, Dessert from its category), then sets
- * before à la carte, then category. Shown in the app (`preview`, framed in the
- * stage) and on its own print page (/print/menu-book), so the PDF holds only
- * the book. The caller checks the role may see products.
+ * The menu: every active, sellable product (no add-ons), by section (Food /
+ * Drinks / Dessert: from the product's station, Dessert from its category),
+ * then sets before à la carte, then category; and the cover's name and logo.
+ * `supabase` reads as the signed-in user, or a service client pinned to the
+ * tenant for the public menu.
  */
-export async function MenuBook({
-  full,
-  theme,
-  photos,
-  preview = false,
-  tenantId,
-  before,
-}: MenuBookOptions & { preview?: boolean; tenantId: string; /** Above the cover, not printed (the print page's bar). */ before?: ReactNode }) {
-  const supabase = await createClient();
+export async function loadMenuBook(supabase: SupabaseClient, tenantId: string) {
   const { data } = await supabase
     .from("items")
     .select("id, name, description, sell_price, image_url, product_kind, station, is_addon, status, category:categories(name)")
@@ -199,9 +191,30 @@ export async function MenuBook({
 
   // The cover carries the cafe's own logo (General settings), or its name when
   // it has none. Machimoto keeps the mark its printed menu has always used.
-  const [brand, tenant] = await Promise.all([getBusinessBrand(), getTenant(tenantId)]);
+  const [{ data: settings }, tenant] = await Promise.all([
+    supabase.from("business_settings").select("name, logo_url").eq("id", 1).maybeSingle(),
+    getTenant(tenantId),
+  ]);
+  const brand = { name: (settings?.name as string | undefined) || tenant?.name || "", logoUrl: (settings?.logo_url as string | null | undefined) ?? null };
   const coverLogo = tenant?.slug === "machimoto" ? "/logo-machimoto.svg" : brand.logoUrl;
+  return { book, today, brand, coverLogo };
 
+}
+
+/**
+ * The menu book as A4 pages to save as PDF: shown in the app (`preview`,
+ * framed in the stage), on the signed-in print page (/print/menu-book) and the
+ * public one (/menu/[slug]/pdf), so the PDF holds only the book.
+ */
+export function MenuBook({
+  data,
+  full,
+  theme,
+  photos,
+  preview = false,
+  before,
+}: MenuBookOptions & { data: MenuBookData; preview?: boolean; /** Above the cover, not printed (the print page's bar). */ before?: ReactNode }) {
+  const { book, today, brand, coverLogo } = data;
   return (
     <div className={`menu-book theme-${theme} ${photos ? "with-photos" : "text-only"}${preview ? " preview" : ""}`}>
       {/* Exception to "no hand-written CSS": an A4 print layout needs @page and

@@ -2,10 +2,11 @@ import { Suspense } from "react";
 import { getCurrentProfile } from "@/lib/auth";
 import { itemPerms } from "@/lib/permissions";
 import { EmptyState, Page } from "@/pixel";
-import { MenuBook } from "@/components/menu-book/menu-book";
-import { MenuBookControls, MenuBookSave } from "@/components/menu-book/toolbar";
+import { MenuBook, loadMenuBook } from "@/components/menu-book/menu-book";
+import { createClient } from "@/lib/supabase/server";
+import { MenuBookControls, MenuBookSave, MenuBookShare } from "@/components/menu-book/toolbar";
 import { menuBookOptions } from "@/components/menu-book/themes";
-import { getMenuBookTheme } from "@/app/actions/business-settings";
+import { getMenuBookTheme, getMenuSharing } from "@/app/actions/business-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -23,14 +24,26 @@ export default async function MenuBookPage({ searchParams }: { searchParams: Pro
       </Page>
     );
   }
-  const o = menuBookOptions(await searchParams, await getMenuBookTheme());
+  const [o, data, sharing] = await Promise.all([
+    getMenuBookTheme().then(async (theme) => menuBookOptions(await searchParams, theme)),
+    createClient().then((c) => loadMenuBook(c, profile.tenant_id)),
+    getMenuSharing(),
+  ]);
   return (
-    <Page title="Menu book" actions={<MenuBookSave {...o} />}>
+    <Page
+      title="Menu book"
+      actions={
+        <>
+          <MenuBookShare isPublic={sharing.isPublic} slug={sharing.slug} canChange={profile.role === "admin"} />
+          <MenuBookSave {...o} />
+        </>
+      }
+    >
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
         <Suspense fallback={null}>
           <MenuBookControls {...o} canChangeTheme={profile.role === "admin"} />
         </Suspense>
-        <MenuBook {...o} preview tenantId={profile.tenant_id} />
+        <MenuBook {...o} data={data} preview />
       </div>
     </Page>
   );

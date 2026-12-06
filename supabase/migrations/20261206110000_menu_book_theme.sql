@@ -6,4 +6,9 @@ alter table public.business_settings
   add column if not exists menu_book_theme text not null default 'classic'
     check (menu_book_theme in ('classic', 'modern', 'elegant', 'dark'));
 
+-- The public menu (/menu/<tenant slug>): a mobile page anyone with the link
+-- can open, share and save as PDF. Off until an admin turns it on.
+alter table public.business_settings
+  add column if not exists menu_public boolean not null default false;
+
 notify pgrst, 'reload schema';

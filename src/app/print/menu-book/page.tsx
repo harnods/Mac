@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/auth";
 import { itemPerms } from "@/lib/permissions";
-import { MenuBook } from "@/components/menu-book/menu-book";
+import { MenuBook, loadMenuBook } from "@/components/menu-book/menu-book";
+import { createClient } from "@/lib/supabase/server";
 import { PrintOnLoad } from "@/components/menu-book/toolbar";
 import { menuBookOptions } from "@/components/menu-book/themes";
 import { getMenuBookTheme } from "@/app/actions/business-settings";
@@ -23,6 +24,6 @@ export default async function MenuBookPrintPage({
   const profile = await getCurrentProfile();
   if (!profile) redirect("/login");
   if (!itemPerms(profile, "product").view) redirect("/inventory/products");
-  const theme = await getMenuBookTheme();
-  return <MenuBook {...menuBookOptions(sp, theme)} tenantId={profile.tenant_id} before={<PrintOnLoad auto={sp.print === "1"} />} />;
+  const [theme, data] = await Promise.all([getMenuBookTheme(), createClient().then((c) => loadMenuBook(c, profile.tenant_id))]);
+  return <MenuBook {...menuBookOptions(sp, theme)} data={data} before={<PrintOnLoad auto={sp.print === "1"} />} />;
 }

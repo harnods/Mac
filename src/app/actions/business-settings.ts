@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { getTenantId, tenantAdminFor } from "@/lib/tenant";
+import { getTenant, getTenantId, tenantAdminFor } from "@/lib/tenant";
 import { getCurrentProfile } from "@/lib/auth";
 
 export type BusinessSettings = {
@@ -144,6 +144,34 @@ export async function setMenuBookTheme(theme: string): Promise<ActionResult> {
     .select("id");
   if (error) return { ok: false, error: error.message };
   if (!data?.length) return { ok: false, error: "Couldn't save the theme" };
+  revalidatePath("/menu-book");
+  return { ok: true };
+}
+
+/** Whether the public menu link is on, and the tenant slug it uses (/menu/<slug>). */
+export async function getMenuSharing(): Promise<{ isPublic: boolean; slug: string | null }> {
+  const profile = await getCurrentProfile();
+  if (!profile) return { isPublic: false, slug: null };
+  const supabase = await createClient();
+  const [{ data }, tenant] = await Promise.all([
+    supabase.from("business_settings").select("menu_public").eq("id", 1).maybeSingle(),
+    getTenant(profile.tenant_id),
+  ]);
+  return { isPublic: !!(data as { menu_public?: boolean } | null)?.menu_public, slug: tenant?.slug ?? null };
+}
+
+/** Turn the public menu link on or off (admins). */
+export async function setMenuPublic(on: boolean): Promise<ActionResult> {
+  const profile = await getCurrentProfile();
+  if (!profile || profile.role !== "admin") return { ok: false, error: "Only admins can share the menu" };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("business_settings")
+    .update({ menu_public: !!on, updated_at: new Date().toISOString(), updated_by: profile.id })
+    .eq("id", 1)
+    .select("id");
+  if (error) return { ok: false, error: error.message };
+  if (!data?.length) return { ok: false, error: "Couldn't save" };
   revalidatePath("/menu-book");
   return { ok: true };
 }

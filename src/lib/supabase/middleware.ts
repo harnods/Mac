@@ -152,6 +152,8 @@ async function route(request: NextRequest) {
     pathname === "/me/login" ||
     pathname === "/order" ||
     pathname.startsWith("/order/") ||
+    // The public menu an admin shares from Menu book (/menu/<slug>, /menu/<slug>/pdf).
+    pathname.startsWith("/menu/") ||
     pathname === "/takeaway" ||
     pathname.startsWith("/takeaway/") ||
     pathname === "/apply" ||
