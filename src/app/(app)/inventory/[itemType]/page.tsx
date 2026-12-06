@@ -11,6 +11,7 @@ import { EmptyState } from "@/pixel";
 import { ItemsFilter } from "@/components/inventory/items-filter";
 import { ItemBulkTable } from "@/components/inventory/item-bulk-table";
 import { ImportItemsButton } from "@/components/inventory/import-items-button";
+import { ProductMoreActions } from "@/components/inventory/product-more-actions";
 import { ITEM_TYPE_CONFIG, type ItemTypeSlug } from "@/lib/item-types";
 import type { Category, ItemWithCategory } from "@/lib/supabase/types";
 import { parsePageSize, parseSort } from "@/pixel";
@@ -57,16 +58,18 @@ export default async function ItemTypePage({
         Menu book
       </Button>
     ) : null;
+  // At most two buttons in the title: with the menu book too (products), Import
+  // and Menu book move into the ⋯ beside the primary button.
   const pageActions = isAdmin ? (
     <>
-      {menuBook}
-      <ImportItemsButton itemTypeSlug={itemType as ItemTypeSlug} />
+      {!menuBook && <ImportItemsButton itemTypeSlug={itemType as ItemTypeSlug} />}
       <Button
         href={newHref}
         leftIcon={<Plus size={20} aria-hidden="true" />}
       >
         New {entity}
       </Button>
+      {menuBook && <ProductMoreActions itemTypeSlug={itemType as ItemTypeSlug} canImport showMenuBook />}
     </>
   ) : (menuBook ?? undefined);
   // Add without View: no list, just the way to add.

@@ -255,7 +255,7 @@ export { PAGE_SIZE_OPTIONS, DEFAULT_PAGE_SIZE, parsePageSize } from './paginatio
 export { FormLayout, FormSection, FormRow, FormActions } from './patterns/FormLayout';
 export type { FormLayoutProps } from './patterns/FormLayout';
 export { FilterBar, UrlSearchInput, UrlFilterSelect } from './patterns/FilterBar';
-export { RowActions, ActionsMenu } from './patterns/Menus';
+export { RowActions, ActionsMenu, PageMoreActions } from './patterns/Menus';
 export type { MenuAction, MenuGroups } from './patterns/Menus';
 export { DetailBody, DetailSection, InfoList } from './patterns/DetailSection';
 export type { InfoRow } from './patterns/DetailSection';

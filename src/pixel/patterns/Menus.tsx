@@ -15,6 +15,8 @@ export interface MenuAction {
   label: ReactNode;
   onClick?: () => void;
   href?: string;
+  /** Open the link in a new tab (a printable page, a PDF). */
+  newTab?: boolean;
   /** Leave the item out (e.g. not allowed for this role). */
   hidden?: boolean;
 }
@@ -35,7 +37,8 @@ function MenuItems({ groups, close }: { groups: MenuGroups; close: () => void })
               key={i}
               onClick={() => {
                 close();
-                if (a.href) router.push(a.href);
+                if (a.href && a.newTab) window.open(a.href, '_blank', 'noopener');
+                else if (a.href) router.push(a.href);
                 else a.onClick?.();
               }}
             >
@@ -80,6 +83,32 @@ export function RowActions({ groups, label }: { groups: MenuGroups; label: strin
         <MenuItems groups={groups} close={() => setOpen(false)} />
       </Popover>
     </span>
+  );
+}
+
+/**
+ * The page title's ⋯ menu: a page title holds at most two buttons, so the
+ * actions past the primary one sit here, a ghost icon button right of it.
+ */
+export function PageMoreActions({ groups, label = 'More actions' }: { groups: MenuGroups; label?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover
+      isOpen={open}
+      onClose={() => setOpen(false)}
+      placement="bottom-end"
+      trigger={
+        <Tooltip content={label} placement="bottom">
+          <Button variant="ghost" iconOnly aria-label={label} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+            <Icon size="sm">
+              <MoreHorizontal />
+            </Icon>
+          </Button>
+        </Tooltip>
+      }
+    >
+      <MenuItems groups={groups} close={() => setOpen(false)} />
+    </Popover>
   );
 }
 
