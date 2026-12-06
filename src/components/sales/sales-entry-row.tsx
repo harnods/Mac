@@ -28,6 +28,10 @@ type Props = {
 
 const stop = (e: MouseEvent) => e.stopPropagation();
 
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+/** The day of a date-only string (2026-12-05 → Saturday), read as a calendar date. */
+const weekday = (iso: string) => WEEKDAYS[new Date(`${iso.slice(0, 10)}T00:00:00Z`).getUTCDay()];
+
 export function SalesEntryRow({
   number,
   id,
@@ -58,7 +62,14 @@ export function SalesEntryRow({
             {numberText}
           </Button>
         </TableCell>
-        {showDate && <TableCell className="pxl-datatable__td--nowrap">{formatDate(entryDate)}</TableCell>}
+        {showDate && (
+          <TableCell className="pxl-datatable__td--nowrap">
+            {formatDate(entryDate)}
+            <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
+              {weekday(entryDate)}
+            </Text>
+          </TableCell>
+        )}
         {showProducts && <TableCell align="right">{formatNum(itemCount)}</TableCell>}
         {showQtySold && <TableCell align="right">{formatNum(qtySold)}</TableCell>}
         {showNetSales && (
