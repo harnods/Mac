@@ -61,7 +61,9 @@ async function route(request: NextRequest) {
     pathname === "/opengraph-image" || pathname === "/manifest.webmanifest";
   const isInfraEarly =
     pathname.startsWith("/_next") || pathname.startsWith("/api/") || pathname === "/favicon.ico" || isMeta;
-  if (isApexHost && !isInfraEarly) {
+  // The public menu (/menu/<slug>) is served on the apex too, so the link a
+  // cafe shares reads machimoto.cafe/menu/… rather than its admin host.
+  if (isApexHost && !isInfraEarly && !pathname.startsWith("/menu/")) {
     const rw = url.clone();
     rw.pathname = "/landing";
     return NextResponse.rewrite(rw, { request: { headers: request.headers } });

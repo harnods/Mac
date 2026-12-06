@@ -134,8 +134,10 @@ export function MenuBookShare({ isPublic, slug, canChange }: { isPublic: boolean
   const [saving, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [origin, setOrigin] = useState("");
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only known in the browser
-  useEffect(() => setOrigin(window.location.origin), []);
+  // The address is only known in the browser. From the admin.* back office the
+  // link uses the cafe's own domain (admin.machimoto.cafe → machimoto.cafe).
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => setOrigin(window.location.origin.replace("://admin.", "://")), []);
   if (!slug || (!canChange && !isPublic)) return null;
   const link = `${origin}/menu/${slug}`;
 
