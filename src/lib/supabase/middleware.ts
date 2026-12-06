@@ -63,7 +63,7 @@ async function route(request: NextRequest) {
     pathname.startsWith("/_next") || pathname.startsWith("/api/") || pathname === "/favicon.ico" || isMeta;
   // The public menu (/menu/<slug>) is served on the apex too, so the link a
   // cafe shares reads machimoto.cafe/menu/… rather than its admin host.
-  if (isApexHost && !isInfraEarly && !pathname.startsWith("/menu/")) {
+  if (isApexHost && !isInfraEarly && !pathname.startsWith("/menu/") && !pathname.startsWith("/b/")) {
     const rw = url.clone();
     rw.pathname = "/landing";
     return NextResponse.rewrite(rw, { request: { headers: request.headers } });
@@ -156,6 +156,8 @@ async function route(request: NextRequest) {
     pathname.startsWith("/order/") ||
     // The public menu an admin shares from Menu book (/menu/<slug>, /menu/<slug>/pdf).
     pathname.startsWith("/menu/") ||
+    // A booking's pre-order link (/b/<code>), sent to the customer.
+    pathname.startsWith("/b/") ||
     pathname === "/takeaway" ||
     pathname.startsWith("/takeaway/") ||
     pathname === "/apply" ||

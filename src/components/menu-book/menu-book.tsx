@@ -115,7 +115,7 @@ type MenuProduct = {
   variant_price_each: boolean | null;
   category: { name: string } | null;
   /** Its active variants (Hot, Iced; Regular, Large), each with its own price when the product prices per variant. */
-  variants: { label: string; price: number | null }[];
+  variants: { id: string; label: string; price: number | null }[];
   /** The add-ons offered with it, at their price on this product. */
   addons: { name: string; price: number }[];
 };
@@ -184,7 +184,7 @@ export async function loadMenuBook(supabase: SupabaseClient, tenantId: string) {
   const ids = products.map((p) => p.id);
   const [{ data: variantRows }, { data: valueRows }, { data: addonRows }] = await Promise.all([
     ids.length
-      ? supabase.from("product_variants").select("product_id, value_ids, price, position, is_active").in("product_id", ids).eq("is_active", true).order("position")
+      ? supabase.from("product_variants").select("id, product_id, value_ids, price, position, is_active").in("product_id", ids).eq("is_active", true).order("position")
       : Promise.resolve({ data: [] }),
     supabase.from("product_option_values").select("id, name"),
     ids.length
@@ -196,10 +196,10 @@ export async function loadMenuBook(supabase: SupabaseClient, tenantId: string) {
   ]);
   const valueName = new Map(((valueRows ?? []) as { id: string; name: string }[]).map((v) => [v.id, v.name]));
   const variantsOf = new Map<string, MenuProduct["variants"]>();
-  for (const v of (variantRows ?? []) as { product_id: string; value_ids: string[]; price: number | null }[]) {
+  for (const v of (variantRows ?? []) as { id: string; product_id: string; value_ids: string[]; price: number | null }[]) {
     const label = v.value_ids.map((id) => valueName.get(id) ?? "").filter(Boolean).join(" / ");
     if (!label) continue;
-    variantsOf.set(v.product_id, [...(variantsOf.get(v.product_id) ?? []), { label, price: v.price == null ? null : Number(v.price) }]);
+    variantsOf.set(v.product_id, [...(variantsOf.get(v.product_id) ?? []), { id: v.id, label, price: v.price == null ? null : Number(v.price) }]);
   }
   const addonsOf = new Map<string, MenuProduct["addons"]>();
   for (const a of (addonRows ?? []) as unknown as {

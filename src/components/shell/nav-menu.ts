@@ -51,6 +51,7 @@ export const MENU: MenuNode[] = [
     ],
   },
   { label: "Prep orders", icon: "task-todo", href: "/prep-orders" },
+  { label: "Bookings", icon: "calendar", href: "/bookings", perm: P.BOOKINGS_READ },
   { label: "Sales", icon: "sales", href: "/sales" },
   {
     label: "Reports",
@@ -78,6 +79,7 @@ export const MENU: MenuNode[] = [
       { label: "General", href: "/settings/general" },
       { label: "Stations", href: "/settings/stations", perm: P.LOCATIONS_READ },
       { label: "Payment methods", href: "/settings/payment-methods", perm: P.SALES_READ },
+      { label: "Bookings", href: "/settings/bookings", perm: P.BOOKINGS_EDIT },
       { label: "Tables & QR", href: "/settings/tables", module: "orders" },
       { label: "Loyalty points", href: "/settings/loyalty", module: "orders" },
       { heading: "Catalog" },
