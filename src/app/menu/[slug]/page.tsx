@@ -13,9 +13,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 /** The public menu (shared by an admin from Menu book): a phone page anyone with the link can open. */
-export default async function PublicMenuPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ photos?: string }> }) {
+export default async function PublicMenuPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const menu = await loadPublicMenu(slug);
   if (!menu) notFound();
-  return <MobileMenu data={menu.data} theme={menu.theme} photos={(await searchParams).photos !== "off"} slug={slug} />;
+  return <MobileMenu data={menu.data} theme={menu.theme} photos={menu.photos} slug={slug} />;
 }

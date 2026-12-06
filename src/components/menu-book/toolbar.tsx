@@ -22,7 +22,7 @@ import {
   Toggle,
   toast,
 } from "@/pixel";
-import { setMenuBookTheme, setMenuPublic } from "@/app/actions/business-settings";
+import { setMenuBookTheme, setMenuSharing } from "@/app/actions/business-settings";
 import { MENU_BOOK_THEMES, menuBookUrl, type MenuBookOptions, type MenuBookTheme } from "./themes";
 
 /**
@@ -76,7 +76,8 @@ export function MenuBookControls({ canChangeTheme, ...o }: MenuBookOptions & { c
 /**
  * Save as PDF: opens the book's print page in a new tab, which opens the print
  * dialog once its photos are in (pick "Save as PDF"). With photos, a choice of
- * size: Small, to send (resized photos, a light PDF), or Full size.
+ * size: Full size (the original photos, sharp in print) or Compressed
+ * (resized photos, a light file to send in a chat).
  */
 export function MenuBookSave(o: MenuBookOptions) {
   const open = (full: boolean) => window.open(menuBookUrl("/print/menu-book", { ...o, full }, { print: "1" }), "_blank", "noopener");
@@ -86,8 +87,8 @@ export function MenuBookSave(o: MenuBookOptions) {
       label="Save as PDF"
       groups={[
         [
-          { label: "Small, to send", onClick: () => open(false) },
           { label: "Full size", onClick: () => open(true) },
+          { label: "Compressed", onClick: () => open(false) },
         ],
       ]}
     />
@@ -127,10 +128,21 @@ export function PrintOnLoad({ auto }: { auto: boolean }) {
  * share and save as PDF. Admins turn it on or off here; anyone may copy it
  * while it's on.
  */
-export function MenuBookShare({ isPublic, slug, canChange }: { isPublic: boolean; slug: string | null; canChange: boolean }) {
+export function MenuBookShare({
+  isPublic,
+  photos,
+  slug,
+  canChange,
+}: {
+  isPublic: boolean;
+  photos: boolean;
+  slug: string | null;
+  canChange: boolean;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [on, setOn] = useState(isPublic);
+  const [withPhotos, setWithPhotos] = useState(photos);
   const [saving, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [origin, setOrigin] = useState("");
@@ -141,13 +153,17 @@ export function MenuBookShare({ isPublic, slug, canChange }: { isPublic: boolean
   if (!slug || (!canChange && !isPublic)) return null;
   const link = `${origin}/menu/${slug}`;
 
-  function toggle(next: boolean) {
+  /** Save the link's state as soon as it changes; put it back if that fails. */
+  function save(next: { isPublic: boolean; photos: boolean }) {
+    const before = { isPublic: on, photos: withPhotos };
     setError(null);
-    setOn(next);
+    setOn(next.isPublic);
+    setWithPhotos(next.photos);
     start(async () => {
-      const r = await setMenuPublic(next);
+      const r = await setMenuSharing(next);
       if (!r.ok) {
-        setOn(!next);
+        setOn(before.isPublic);
+        setWithPhotos(before.photos);
         setError(r.error);
       } else router.refresh();
     });
@@ -181,8 +197,22 @@ export function MenuBookShare({ isPublic, slug, canChange }: { isPublic: boolean
                   description="Anyone with the link can see the menu on their phone, share it and save it as PDF."
                   checked={on}
                   disabled={saving}
-                  onChange={(e) => toggle(e.target.checked)}
+                  onChange={(e) => save({ isPublic: e.target.checked, photos: withPhotos })}
                 />
+              )}
+              {canChange && on && (
+                <FormControl label="Show" helpText="Customers see the menu this way. They can't switch it.">
+                  <SegmentedControl
+                    name="menu-share-variant"
+                    ariaLabel="Show"
+                    value={withPhotos ? "on" : "off"}
+                    onChange={(v) => save({ isPublic: true, photos: v === "on" })}
+                    options={[
+                      { value: "on", label: "With photos" },
+                      { value: "off", label: "Text only" },
+                    ]}
+                  />
+                </FormControl>
               )}
               {on ? (
                 <FormControl label="Link" htmlFor="menu-share-link">

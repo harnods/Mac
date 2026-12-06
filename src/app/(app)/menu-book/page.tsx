@@ -34,7 +34,7 @@ export default async function MenuBookPage({ searchParams }: { searchParams: Pro
       title="Menu book"
       actions={
         <>
-          <MenuBookShare isPublic={sharing.isPublic} slug={sharing.slug} canChange={profile.role === "admin"} />
+          <MenuBookShare isPublic={sharing.isPublic} photos={sharing.photos} slug={sharing.slug} canChange={profile.role === "admin"} />
           <MenuBookSave {...o} />
         </>
       }

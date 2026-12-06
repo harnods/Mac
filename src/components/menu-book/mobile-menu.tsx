@@ -11,7 +11,10 @@ import { PublicMenuBar } from "./public-menu-bar";
 const MOBILE_CSS = `
   .m-menu { --bg: #fff; --ink: #1c1c1c; --muted: #6b6b6b; --soft: #555; --rule: #e6e4df; --photo-bg: #efeeeb; --accent: #1c1c1c; --chip: #f3f2ef;
     background: var(--bg); color: var(--ink); font-family: var(--mp-fonts-body, system-ui); min-height: 100vh; flex-shrink: 0; }
-  .m-menu .m-wrap { max-width: 640px; margin: 0 auto; padding: 0 16px 48px; }
+  .m-menu .m-wrap { max-width: 640px; margin: 0 auto; padding: 0 16px 96px; }
+  /* Share and Save as PDF, pinned to the bottom of the screen. */
+  .m-menu .m-bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; justify-content: center; gap: 8px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--rule); }
   .m-menu .m-head { text-align: center; padding: 32px 0 20px; }
   .m-menu .m-logo { width: 96px; height: auto; margin: 0 auto 12px; display: block; }
   .m-menu .m-name { font-size: 22px; font-weight: 700; margin: 0 0 4px; }
@@ -19,7 +22,7 @@ const MOBILE_CSS = `
   .m-menu .m-bar { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--rule); padding: 10px 0; display: flex; flex-direction: column; gap: 10px; }
   .m-menu .m-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
   .m-menu .m-chip { flex-shrink: 0; padding: 6px 14px; border-radius: 999px; background: var(--chip); color: var(--ink); font-size: 13px; text-decoration: none; }
-  .m-menu .m-section { scroll-margin-top: 110px; padding-top: 24px; }
+  .m-menu .m-section { scroll-margin-top: 64px; padding-top: 24px; }
   .m-menu .m-section h2 { font-size: 20px; font-weight: 700; margin: 0 0 4px; }
   .m-menu .m-group { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin: 18px 0 4px; }
   .m-menu .m-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
@@ -67,9 +70,8 @@ export function MobileMenu({ data, theme, photos, slug }: { data: MenuBookData; 
           <p className="m-sub">Menu</p>
         </header>
 
-        <div className="m-bar">
-          <PublicMenuBar slug={slug} photos={photos} title={brand.name ? `${brand.name} menu` : "Menu"} />
-          {book.length > 1 && (
+        {book.length > 1 && (
+          <div className="m-bar">
             <nav className="m-chips" aria-label="Sections">
               {book.map(({ section }) => (
                 <a key={section} className="m-chip" href={`#${section.toLowerCase()}`}>
@@ -77,8 +79,8 @@ export function MobileMenu({ data, theme, photos, slug }: { data: MenuBookData; 
                 </a>
               ))}
             </nav>
-          )}
-        </div>
+          </div>
+        )}
 
         {book.length === 0 && <p className="m-foot">The menu is being updated. Check back soon.</p>}
         {book.map(({ section, groups }) => (
@@ -110,6 +112,7 @@ export function MobileMenu({ data, theme, photos, slug }: { data: MenuBookData; 
           </section>
         ))}
       </div>
+      <PublicMenuBar slug={slug} title={brand.name ? `${brand.name} menu` : "Menu"} />
     </div>
   );
 }

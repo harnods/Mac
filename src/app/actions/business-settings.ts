@@ -148,26 +148,27 @@ export async function setMenuBookTheme(theme: string): Promise<ActionResult> {
   return { ok: true };
 }
 
-/** Whether the public menu link is on, and the tenant slug it uses (/menu/<slug>). */
-export async function getMenuSharing(): Promise<{ isPublic: boolean; slug: string | null }> {
+/** Whether the public menu link is on, which variant it shows, and the tenant slug it uses (/menu/<slug>). */
+export async function getMenuSharing(): Promise<{ isPublic: boolean; photos: boolean; slug: string | null }> {
   const profile = await getCurrentProfile();
-  if (!profile) return { isPublic: false, slug: null };
+  if (!profile) return { isPublic: false, photos: true, slug: null };
   const supabase = await createClient();
   const [{ data }, tenant] = await Promise.all([
-    supabase.from("business_settings").select("menu_public").eq("id", 1).maybeSingle(),
+    supabase.from("business_settings").select("menu_public, menu_public_photos").eq("id", 1).maybeSingle(),
     getTenant(profile.tenant_id),
   ]);
-  return { isPublic: !!(data as { menu_public?: boolean } | null)?.menu_public, slug: tenant?.slug ?? null };
+  const d = data as { menu_public?: boolean; menu_public_photos?: boolean } | null;
+  return { isPublic: !!d?.menu_public, photos: d?.menu_public_photos ?? true, slug: tenant?.slug ?? null };
 }
 
-/** Turn the public menu link on or off (admins). */
-export async function setMenuPublic(on: boolean): Promise<ActionResult> {
+/** The public menu link: on or off, and with photos or text only (admins). */
+export async function setMenuSharing(input: { isPublic: boolean; photos: boolean }): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile || profile.role !== "admin") return { ok: false, error: "Only admins can share the menu" };
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("business_settings")
-    .update({ menu_public: !!on, updated_at: new Date().toISOString(), updated_by: profile.id })
+    .update({ menu_public: !!input.isPublic, menu_public_photos: !!input.photos, updated_at: new Date().toISOString(), updated_by: profile.id })
     .eq("id", 1)
     .select("id");
   if (error) return { ok: false, error: error.message };

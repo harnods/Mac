@@ -17,7 +17,7 @@ export default async function PublicMenuPdfPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ photos?: string; print?: string }>;
+  searchParams: Promise<{ print?: string }>;
 }) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const menu = await loadPublicMenu(slug);
@@ -27,7 +27,7 @@ export default async function PublicMenuPdfPage({
       data={menu.data}
       full={false}
       theme={menu.theme}
-      photos={sp.photos !== "off"}
+      photos={menu.photos}
       before={<PrintOnLoad auto={sp.print === "1"} />}
     />
   );
