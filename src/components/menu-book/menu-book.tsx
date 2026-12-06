@@ -48,6 +48,7 @@ const MENU_BOOK_CSS = `
   .menu-book .leader { flex: 1; }
   .menu-book .price { flex-shrink: 0; color: var(--accent); }
   .menu-book .desc { font-size: 9px; line-height: 1.45; color: var(--soft); margin-top: 3px; }
+  .menu-book .opts { font-size: 8.5px; line-height: 1.45; color: var(--muted); margin-top: 3px; }
 
   /* With photos: a 3-across grid, photo on top. */
   .menu-book.with-photos .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
@@ -111,7 +112,12 @@ type MenuProduct = {
   image_url: string | null;
   product_kind: string | null;
   station: string | null;
+  variant_price_each: boolean | null;
   category: { name: string } | null;
+  /** Its active variants (Hot, Iced; Regular, Large), each with its own price when the product prices per variant. */
+  variants: { label: string; price: number | null }[];
+  /** The add-ons offered with it, at their price on this product. */
+  addons: { name: string; price: number }[];
 };
 
 /**
@@ -121,6 +127,32 @@ type MenuProduct = {
  */
 export function menuPhoto(url: string) {
   return `/_next/image?url=${encodeURIComponent(url)}&w=640&q=75`;
+}
+
+/**
+ * A product's variants as one line: "Hot · Iced", or with their prices when
+ * the product prices per variant and they differ ("Regular Rp45.000 · Large Rp55.000").
+ */
+export function variantLine(p: Pick<MenuProduct, "variants" | "variant_price_each">): string {
+  if (!p.variants.length) return "";
+  const prices = new Set(p.variants.map((v) => v.price));
+  const priced = !!p.variant_price_each && prices.size > 1;
+  return p.variants.map((v) => (priced && v.price != null ? `${v.label} ${formatRp(v.price)}` : v.label)).join(" · ");
+}
+
+/** A product's add-ons as one line: "Extra shot +Rp8.000 · Oat milk +Rp10.000". */
+export function addonLine(p: Pick<MenuProduct, "addons">): string {
+  return p.addons.map((a) => (a.price > 0 ? `${a.name} +${formatRp(a.price)}` : a.name)).join(" · ");
+}
+
+/** The price shown beside the name: the product's, or "from" the lowest variant price when they differ. */
+export function priceLabel(p: Pick<MenuProduct, "sell_price" | "variants" | "variant_price_each">): string | null {
+  if (p.variant_price_each) {
+    const prices = p.variants.map((v) => v.price).filter((x): x is number => x != null);
+    if (prices.length && new Set(prices).size > 1) return `from ${formatRp(Math.min(...prices))}`;
+    if (prices.length) return formatRp(prices[0]);
+  }
+  return p.sell_price != null ? formatRp(Number(p.sell_price)) : null;
 }
 
 /** The book's big groups, in this order (owner). */
@@ -138,7 +170,7 @@ export type MenuBookData = Awaited<ReturnType<typeof loadMenuBook>>;
 export async function loadMenuBook(supabase: SupabaseClient, tenantId: string) {
   const { data } = await supabase
     .from("items")
-    .select("id, name, description, sell_price, image_url, product_kind, station, is_addon, status, category:categories(name)")
+    .select("id, name, description, sell_price, image_url, product_kind, station, is_addon, status, variant_price_each, category:categories(name)")
     .eq("type", "product")
     .eq("is_sellable", true)
     .is("deleted_at", null)
@@ -147,6 +179,41 @@ export async function loadMenuBook(supabase: SupabaseClient, tenantId: string) {
   const products = ((data ?? []) as unknown as (MenuProduct & { is_addon: boolean | null; status: string | null })[]).filter(
     (p) => !p.is_addon && (p.status ?? "active") === "active",
   );
+
+  // Variants (by their option values) and add-ons (active ones, at this product's price).
+  const ids = products.map((p) => p.id);
+  const [{ data: variantRows }, { data: valueRows }, { data: addonRows }] = await Promise.all([
+    ids.length
+      ? supabase.from("product_variants").select("product_id, value_ids, price, position, is_active").in("product_id", ids).eq("is_active", true).order("position")
+      : Promise.resolve({ data: [] }),
+    supabase.from("product_option_values").select("id, name"),
+    ids.length
+      ? supabase
+          .from("product_addons")
+          .select("product_id, price, addon:items!product_addons_addon_id_fkey(name, is_addon, status, deleted_at)")
+          .in("product_id", ids)
+      : Promise.resolve({ data: [] }),
+  ]);
+  const valueName = new Map(((valueRows ?? []) as { id: string; name: string }[]).map((v) => [v.id, v.name]));
+  const variantsOf = new Map<string, MenuProduct["variants"]>();
+  for (const v of (variantRows ?? []) as { product_id: string; value_ids: string[]; price: number | null }[]) {
+    const label = v.value_ids.map((id) => valueName.get(id) ?? "").filter(Boolean).join(" / ");
+    if (!label) continue;
+    variantsOf.set(v.product_id, [...(variantsOf.get(v.product_id) ?? []), { label, price: v.price == null ? null : Number(v.price) }]);
+  }
+  const addonsOf = new Map<string, MenuProduct["addons"]>();
+  for (const a of (addonRows ?? []) as unknown as {
+    product_id: string;
+    price: number;
+    addon: { name: string; is_addon: boolean; status: string | null; deleted_at: string | null } | null;
+  }[]) {
+    if (!a.addon || !a.addon.is_addon || a.addon.deleted_at || (a.addon.status ?? "active") !== "active") continue;
+    addonsOf.set(a.product_id, [...(addonsOf.get(a.product_id) ?? []), { name: a.addon.name, price: Number(a.price) }]);
+  }
+  for (const p of products) {
+    p.variants = variantsOf.get(p.id) ?? [];
+    p.addons = (addonsOf.get(p.id) ?? []).sort((a, b) => a.price - b.price || a.name.localeCompare(b.name));
+  }
 
   // A category stays together: it goes where most of its products' stations
   // say (bar → Drinks, kitchen → Food); a category with no station is Food.
@@ -248,9 +315,11 @@ export function MenuBook({
                       <div className="name-row">
                         <span className="name">{p.name}</span>
                         <span className="leader" aria-hidden="true" />
-                        {p.sell_price != null && <span className="price">{formatRp(Number(p.sell_price))}</span>}
+                        {priceLabel(p) && <span className="price">{priceLabel(p)}</span>}
                       </div>
                       {p.description && <div className="desc">{p.description}</div>}
+                      {p.variants.length > 0 && <div className="opts">{variantLine(p)}</div>}
+                      {p.addons.length > 0 && <div className="opts">Add-ons: {addonLine(p)}</div>}
                     </div>
                   </article>
                 ))}

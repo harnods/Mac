@@ -1,5 +1,4 @@
-import { formatRp } from "@/lib/format";
-import { menuPhoto, type MenuBookData } from "./menu-book";
+import { addonLine, menuPhoto, priceLabel, variantLine, type MenuBookData } from "./menu-book";
 import type { MenuBookTheme } from "./themes";
 import { PublicMenuBar } from "./public-menu-bar";
 
@@ -33,6 +32,7 @@ const MOBILE_CSS = `
   .m-menu .m-leader { flex: 1; }
   .m-menu .m-price { font-size: 14px; font-weight: 600; color: var(--accent); white-space: nowrap; }
   .m-menu .m-desc { font-size: 13px; line-height: 1.45; color: var(--soft); margin-top: 3px; }
+  .m-menu .m-opts { font-size: 12px; line-height: 1.45; color: var(--muted); margin-top: 4px; }
   .m-menu .m-photo { width: 88px; height: 88px; border-radius: 10px; overflow: hidden; background: var(--photo-bg); flex-shrink: 0; }
   .m-menu .m-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
   /* With photos the price sits under the name; text only, name · · · price on one line. */
@@ -95,9 +95,11 @@ export function MobileMenu({ data, theme, photos, slug }: { data: MenuBookData; 
                       <div className="m-row">
                         <span className="m-iname">{p.name}</span>
                         <span className="m-leader" aria-hidden="true" />
-                        {p.sell_price != null && <span className="m-price">{formatRp(Number(p.sell_price))}</span>}
+                        {priceLabel(p) && <span className="m-price">{priceLabel(p)}</span>}
                       </div>
                       {p.description && <div className="m-desc">{p.description}</div>}
+                      {p.variants.length > 0 && <div className="m-opts">{variantLine(p)}</div>}
+                      {p.addons.length > 0 && <div className="m-opts">Add-ons: {addonLine(p)}</div>}
                     </div>
                     {photos && p.image_url && (
                       <div className="m-photo">
