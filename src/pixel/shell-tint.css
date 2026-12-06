@@ -1,0 +1,100 @@
+/* Shell colour (account menu → Colour; src/lib/shell-tint.ts): `data-shell-tint`
+   on <html> paints the header, product rail, frame, the container ground and the
+   sidebar's hover / selected fills in one hue. Without it, the default green
+   shell. The stage keeps its own colours. */
+html[data-shell-tint='grey'] {
+  --tint-container: #f4f4f4;
+  --tint-hover: #ebebeb;
+  --tint-selected: #e3e3e3;
+  --tint-bold: #232323;
+}
+html[data-shell-tint='plum'] {
+  --tint-container: #faf7f4;
+  --tint-hover: #f5f1ed;
+  --tint-selected: #efeae5;
+  --tint-bold: #3a022d;
+}
+html[data-shell-tint='lavender'] {
+  --tint-container: #faf5fc;
+  --tint-hover: #f2e9f7;
+  --tint-selected: #eadef2;
+  --tint-bold: #2b1242;
+}
+html[data-shell-tint='cream'] {
+  --tint-container: #fdf8f3;
+  --tint-hover: #f7eee5;
+  --tint-selected: #f0e4d8;
+  --tint-bold: #3a2413;
+}
+html[data-shell-tint='blue'] {
+  --tint-container: #f3f7fc;
+  --tint-hover: #e8eef8;
+  --tint-selected: #dde6f4;
+  --tint-bold: #0e1f3e;
+}
+html[data-shell-tint='pink'] {
+  --tint-container: #fcf2f2;
+  --tint-hover: #f8e7e7;
+  --tint-selected: #f2dbdb;
+  --tint-bold: #3d0f15;
+}
+
+html[data-shell-tint] {
+  --pxl-background-surface-envoy-bold: var(--tint-bold);
+  --pxl-page-bg: var(--tint-bold);
+  --pxl-frame-border: var(--tint-bold);
+  --pxl-header-search-bg: color-mix(in srgb, var(--tint-bold), #fff 8%);
+  --pxl-background-slate-hovered: var(--tint-hover);
+  --pxl-background-slate-selected: var(--tint-selected);
+  --pxl-background-slate-pressed: var(--tint-selected);
+  --pxl-nav-selected-bg: var(--tint-selected);
+}
+html[data-shell-tint] body {
+  background: var(--tint-bold);
+}
+html[data-shell-tint] .pxl-layout__container {
+  background: var(--tint-container);
+  /* Hovers on the tinted ground (title bar buttons); the stage sets its own back. */
+  --pxl-interactive-hover-bg: var(--tint-hover);
+  --pxl-btn-ghost-hover-bg: var(--tint-hover);
+  --pxl-btn-secondary-hover-bg: var(--tint-hover);
+}
+
+/* The account menu's colour picker: round swatches, a white check on the chosen one. */
+.pxl-shell-tints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mp-spacing-2);
+  padding: var(--mp-spacing-2) var(--mp-spacing-3) var(--mp-spacing-3);
+}
+.pxl-shell-tints__label {
+  padding: var(--mp-spacing-2) var(--mp-spacing-3) 0;
+  font-size: var(--mp-font-sizes-sm);
+  color: var(--mp-colors-text-secondary);
+}
+.pxl-shell-tint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--tint-swatch);
+  color: #fff;
+  cursor: pointer;
+  transition: transform 160ms ease-out;
+}
+.pxl-shell-tint:hover {
+  transform: scale(1.08);
+}
+.pxl-shell-tint:focus-visible {
+  outline: 2px solid var(--mp-colors-border-focused);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pxl-shell-tint {
+    transition: none;
+  }
+}

@@ -4,6 +4,7 @@ import { ToastHost } from "@/pixel";
 import "@/pixel/tokens/pixel-tokens.css";
 import "./globals.css";
 import "@/pixel/pixel.css";
+import { SHELL_TINT_SCRIPT } from "@/lib/shell-tint";
 
 const geistSans = Geist({
   variable: "--font-sans",
@@ -39,7 +40,12 @@ export default function RootLayout({
       data-product-theme="enterprise"
       data-color-mode="light"
       className={`${geistSans.variable} ${inter.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
+      <head>
+        {/* The shell colour picked in the account menu, set before the first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: SHELL_TINT_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
         {children}
         <ToastHost />

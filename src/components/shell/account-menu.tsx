@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
-import { Popover, PopoverDivider, PopoverListItem, PopoverSubmenu } from "@/pixel";
+import { Popover, PopoverDivider, PopoverListItem, PopoverSubmenu, Tooltip } from "@/pixel";
+import { Check } from "@/pixel/icons";
+import { SHELL_TINTS, applyShellTint, readShellTint, type ShellTint } from "@/lib/shell-tint";
 import { createClient } from "@/lib/supabase/client";
 import { ClearDataDialog } from "@/components/clear-data-dialog";
 import type { Profile } from "@/lib/supabase/types";
@@ -28,6 +30,14 @@ export function AccountMenu({
   const [open, setOpen] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
   const [, startTransition] = useTransition();
+  const [tint, setTint] = useState<ShellTint>("default");
+  // Read after mount: the server can't see this browser's choice.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => setTint(readShellTint()), []);
+  function pickTint(t: ShellTint) {
+    setTint(t);
+    applyShellTint(t);
+  }
 
   // View-as is only ever applied to a real Super admin, so an active preview
   // implies the underlying account is Super admin even though profile.role now
@@ -111,6 +121,24 @@ export function AccountMenu({
           </PopoverListItem>
         )}
         {(showClearData || (isRealSuperAdmin && viewAsRoles.length > 0)) && <PopoverDivider />}
+        <div className="pxl-shell-tints__label" id="shell-tint-label">Colour</div>
+        <div className="pxl-shell-tints" role="group" aria-labelledby="shell-tint-label">
+          {SHELL_TINTS.map((t) => (
+            <Tooltip key={t.value} content={t.label}>
+              <button
+                type="button"
+                className="pxl-shell-tint"
+                aria-label={t.label}
+                aria-pressed={tint === t.value}
+                style={{ "--tint-swatch": t.swatch } as CSSProperties}
+                onClick={() => pickTint(t.value)}
+              >
+                {tint === t.value && <Check size={16} aria-hidden="true" />}
+              </button>
+            </Tooltip>
+          ))}
+        </div>
+        <PopoverDivider />
         <PopoverListItem onClick={signOut}>Sign out</PopoverListItem>
       </Popover>
 
