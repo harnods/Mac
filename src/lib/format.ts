@@ -40,6 +40,11 @@ export function formatWeekdayDate(iso: string) {
   return `${WEEKDAY_SHORT[dt.getDay()]}, ${d} ${MONTH_SHORT[m - 1]}`;
 }
 
+/** English weekday, day, month and year, e.g. "Sat, 5 Dec 2026". Accepts a date-only string. */
+export function formatWeekdayFullDate(iso: string) {
+  return `${formatWeekdayDate(iso)} ${iso.slice(0, 4)}`;
+}
+
 export function formatDateTime(iso: string) {
   return new Date(iso).toLocaleString("id-ID", {
     day: "numeric",

@@ -3,7 +3,7 @@
 import { useState, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button, RowActions, TableCell, TableRow, Text } from "@/pixel";
-import { formatNo, formatDate, formatRp, updaterName } from "@/lib/format";
+import { formatNo, formatDate, formatRp, formatWeekdayFullDate, updaterName } from "@/lib/format";
 import { formatNum } from "@/lib/units";
 import { SalesEntryDeleteDialog } from "./sales-entry-delete-dialog";
 import type { Updater } from "@/lib/supabase/types";
@@ -27,10 +27,6 @@ type Props = {
 };
 
 const stop = (e: MouseEvent) => e.stopPropagation();
-
-const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-/** The day of a date-only string (2026-12-05 → Saturday), read as a calendar date. */
-const weekday = (iso: string) => WEEKDAYS[new Date(`${iso.slice(0, 10)}T00:00:00Z`).getUTCDay()];
 
 export function SalesEntryRow({
   number,
@@ -64,10 +60,7 @@ export function SalesEntryRow({
         </TableCell>
         {showDate && (
           <TableCell className="pxl-datatable__td--nowrap">
-            {formatDate(entryDate)}
-            <Text as="span" size="body-small" className="pxl-datatable__sub" style={{ display: "block" }}>
-              {weekday(entryDate)}
-            </Text>
+            {formatWeekdayFullDate(entryDate)}
           </TableCell>
         )}
         {showProducts && <TableCell align="right">{formatNum(itemCount)}</TableCell>}
