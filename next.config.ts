@@ -50,6 +50,10 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["machitori.local"],
   compress: true,
   images: {
+    // In development the local Supabase serves photos from 127.0.0.1, which the
+    // image optimizer refuses as a private address (Next 16). Production photos
+    // come from public hosts, so it stays off there.
+    dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production",
     remotePatterns: [
       { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" },
       ...(supabaseUrl
