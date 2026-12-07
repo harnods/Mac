@@ -70,12 +70,7 @@ export default async function BookingLinkPage({ params }: { params: Promise<{ co
           <Banner variant="warning">This booking was cancelled. Please contact us if this isn&apos;t right.</Banner>
         ) : !booking.open ? (
           <Banner variant="info">The order for this booking is closed. Here&apos;s what was ordered.</Banner>
-        ) : (
-          <Text style={muted}>
-            Pick what you&apos;d like to have ready for your visit and add it under your name. Estimates include service charge and tax; the final bill may
-            differ. Orders can be changed until the day of the booking, and we&apos;ll check the list with you before then.
-          </Text>
-        )}
+        ) : null}
 
         <PublicOrder code={booking.code} menu={toOrderMenu(data)} orders={booking.orders} pax={booking.pax} open={booking.open} pay={booking.pay} />
       </div>
