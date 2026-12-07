@@ -52,6 +52,7 @@ export default async function BookingLinkPage({ params }: { params: Promise<{ co
           <Text as="h1" size="h2" weight="semiBold">
             {booking.firstName ? `Hi ${booking.firstName}, your booking` : "Your booking"}
           </Text>
+          <Text weight="semiBold">{booking.title}</Text>
           <Text>{day}</Text>
           <Text>
             {shortTime(booking.start_time)}–{shortTime(booking.end_time)} · {booking.pax} guest{booking.pax === 1 ? "" : "s"} · {kindLabel(booking.kind)}

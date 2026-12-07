@@ -16,11 +16,11 @@ export default async function EditBookingPage({ params }: { params: Promise<{ id
   const supabase = await createClient();
   const { data } = await supabase
     .from("bookings")
-    .select("number, kind, customer_name, customer_phone, booking_date, start_time, end_time, pax, notes")
+    .select("number, kind, title, customer_name, customer_phone, booking_date, start_time, end_time, pax, notes")
     .eq("id", id)
     .maybeSingle();
   if (!data) notFound();
-  const b = data as { number: number; kind: BookingKind; customer_name: string; customer_phone: string; booking_date: string; start_time: string; end_time: string; pax: number; notes: string | null };
+  const b = data as { number: number; kind: BookingKind; title: string; customer_name: string; customer_phone: string; booking_date: string; start_time: string; end_time: string; pax: number; notes: string | null };
   return (
     <Page
       title={`Edit booking ${formatNo(b.number)}`}
@@ -33,6 +33,7 @@ export default async function EditBookingPage({ params }: { params: Promise<{ id
         id={id}
         initial={{
           kind: b.kind,
+          title: b.title,
           customer_name: b.customer_name,
           customer_phone: b.customer_phone,
           booking_date: b.booking_date,

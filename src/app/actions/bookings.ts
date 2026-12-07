@@ -17,6 +17,7 @@ const time = z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, "Enter a time");
 const bookingSchema = z
   .object({
     kind: z.enum(["reservation", "event"]),
+    title: z.string().trim().min(1, "Enter a title").max(120),
     customer_name: z.string().trim().min(1, "Enter the customer's name").max(120),
     customer_phone: z.string().trim().max(40).default(""),
     booking_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date"),
@@ -43,7 +44,7 @@ async function sameDay(supabase: SupabaseClient, date: string): Promise<{ others
   const [{ data }, { data: settings }] = await Promise.all([
     supabase
       .from("bookings")
-      .select("id, number, kind, customer_name, booking_date, start_time, end_time, pax, status")
+      .select("id, number, title, kind, customer_name, booking_date, start_time, end_time, pax, status")
       .eq("booking_date", date),
     supabase.from("business_settings").select("booking_capacity").eq("id", 1).maybeSingle(),
   ]);
@@ -250,6 +251,7 @@ export type PublicBooking = {
   id: string;
   tenantId: string;
   code: string;
+  title: string;
   kind: "reservation" | "event";
   firstName: string;
   booking_date: string;
@@ -272,13 +274,13 @@ export async function getPublicBooking(code: string): Promise<PublicBooking | nu
   const { data } = await rawServiceClient()
     .from("bookings")
     .select(
-      "id, tenant_id, code, kind, customer_name, booking_date, start_time, end_time, pax, status, booking_orders(id, guest_name, note, created_at, booking_items(product_id, variant_id, qty, unit_price))",
+      "id, tenant_id, code, title, kind, customer_name, booking_date, start_time, end_time, pax, status, booking_orders(id, guest_name, note, created_at, booking_items(product_id, variant_id, qty, unit_price))",
     )
     .eq("code", code.toUpperCase())
     .maybeSingle();
   if (!data) return null;
   const b = data as unknown as {
-    id: string; tenant_id: string; code: string; kind: "reservation" | "event"; customer_name: string; booking_date: string;
+    id: string; tenant_id: string; code: string; title: string; kind: "reservation" | "event"; customer_name: string; booking_date: string;
     start_time: string; end_time: string; pax: number; status: BookingStatus;
     booking_orders: { id: string; guest_name: string; note: string | null; created_at: string; booking_items: { product_id: string; variant_id: string | null; qty: number; unit_price: number }[] }[];
   };
@@ -286,6 +288,7 @@ export async function getPublicBooking(code: string): Promise<PublicBooking | nu
     id: b.id,
     tenantId: b.tenant_id,
     code: b.code,
+    title: b.title,
     kind: b.kind,
     firstName: b.customer_name.trim().split(/\s+/)[0] ?? "",
     booking_date: b.booking_date,

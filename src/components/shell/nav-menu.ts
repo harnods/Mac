@@ -51,7 +51,15 @@ export const MENU: MenuNode[] = [
     ],
   },
   { label: "Prep orders", icon: "task-todo", href: "/prep-orders" },
-  { label: "Bookings", icon: "calendar", href: "/bookings", perm: P.BOOKINGS_READ },
+  {
+    label: "Bookings",
+    icon: "calendar",
+    children: [
+      { label: "List", href: "/bookings", perm: P.BOOKINGS_READ },
+      { label: "Calendar", href: "/bookings/calendar", perm: P.BOOKINGS_READ },
+      { label: "Preparation", href: "/bookings/preparation", perm: P.BOOKINGS_READ },
+    ],
+  },
   { label: "Sales", icon: "sales", href: "/sales" },
   {
     label: "Reports",

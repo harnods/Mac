@@ -38,6 +38,8 @@ create table if not exists public.bookings (
   tenant_id uuid not null default public.current_tenant_id() references public.tenants(id),
   number bigint not null default nextval('public.bookings_number_seq'),
   code text not null,
+  -- What the booking is, at a glance (Rina's birthday, Office lunch).
+  title text not null check (length(trim(title)) > 0),
   kind text not null default 'reservation' check (kind in ('reservation', 'event')),
   customer_name text not null check (length(trim(customer_name)) > 0),
   customer_phone text not null default '',

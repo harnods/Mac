@@ -41,6 +41,7 @@ export type ClashBooking = {
   id: string;
   number: number;
   kind: BookingKind;
+  title?: string;
   customer_name: string;
   booking_date: string;
   start_time: string;
@@ -69,7 +70,7 @@ export function bookingClashes(b: Omit<ClashBooking, "id" | "number" | "status">
   const end = minutes(b.end_time);
   const overlapping = live.filter((o) => minutes(o.start_time) < end && minutes(o.end_time) > start);
   const out: string[] = [];
-  const label = (o: ClashBooking) => `#${o.number} ${o.customer_name} (${shortTime(o.start_time)}–${shortTime(o.end_time)})`;
+  const label = (o: ClashBooking) => `#${o.number} ${o.title || o.customer_name} (${shortTime(o.start_time)}–${shortTime(o.end_time)})`;
   if (b.kind === "event") {
     for (const o of overlapping) out.push(`Overlaps ${o.kind === "event" ? "private event" : "reservation"} ${label(o)}.`);
     return out;

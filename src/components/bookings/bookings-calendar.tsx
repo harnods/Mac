@@ -6,6 +6,7 @@ import { shortTime, type BookingKind, type BookingStatus } from "@/lib/bookings"
 export type CalendarBooking = {
   id: string;
   kind: BookingKind;
+  title: string;
   customer_name: string;
   booking_date: string;
   start_time: string;
@@ -49,12 +50,12 @@ export function BookingsCalendar({ month, today, bookings }: { month: string; to
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
       <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-3)" }}>
-        <Button variant="secondary" iconOnly aria-label="Previous month" href={`/bookings?view=calendar&month=${shiftMonth(month, -1)}`}>
+        <Button variant="secondary" iconOnly aria-label="Previous month" href={`/bookings/calendar?month=${shiftMonth(month, -1)}`}>
           <Icon size="sm">
             <ChevronLeft />
           </Icon>
         </Button>
-        <Button variant="secondary" iconOnly aria-label="Next month" href={`/bookings?view=calendar&month=${shiftMonth(month, 1)}`}>
+        <Button variant="secondary" iconOnly aria-label="Next month" href={`/bookings/calendar?month=${shiftMonth(month, 1)}`}>
           <Icon size="sm">
             <ChevronRight />
           </Icon>
@@ -63,7 +64,7 @@ export function BookingsCalendar({ month, today, bookings }: { month: string; to
           {MONTHS[m - 1]} {y}
         </Text>
         <span style={{ marginLeft: "auto" }}>
-          <Button variant="ghost" href={`/bookings?view=calendar&month=${today.slice(0, 7)}`}>
+          <Button variant="ghost" href={`/bookings/calendar?month=${today.slice(0, 7)}`}>
             This month
           </Button>
         </span>
@@ -122,7 +123,7 @@ export function BookingsCalendar({ month, today, bookings }: { month: string; to
                   <Link
                     key={b.id}
                     href={`/bookings/${b.id}`}
-                    title={`${shortTime(b.start_time)}–${shortTime(b.end_time)} ${b.customer_name}, ${b.pax} pax`}
+                    title={`${shortTime(b.start_time)}–${shortTime(b.end_time)} ${b.title} (${b.customer_name}), ${b.pax} pax`}
                     style={{
                       display: "block",
                       padding: "2px 6px",
@@ -141,7 +142,7 @@ export function BookingsCalendar({ month, today, bookings }: { month: string; to
                           : "var(--mp-colors-background-information)",
                     }}
                   >
-                    {shortTime(b.start_time)} {b.customer_name} · {b.pax}
+                    {shortTime(b.start_time)} {b.title} · {b.pax}
                   </Link>
                 );
               })}

@@ -24,6 +24,7 @@ type Detail = {
   id: string;
   number: number;
   code: string;
+  title: string;
   kind: BookingKind;
   customer_name: string;
   customer_phone: string;
@@ -54,7 +55,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
   const { data } = await supabase
     .from("bookings")
     .select(
-      "id, number, code, kind, customer_name, customer_phone, booking_date, start_time, end_time, pax, notes, status, created_at, creator:profiles!created_by(full_name,email), booking_orders(id, guest_name, note, created_at, booking_items(id, product_id, variant_id, qty, unit_price, product:items!product_id(name)))",
+      "id, number, code, title, kind, customer_name, customer_phone, booking_date, start_time, end_time, pax, notes, status, created_at, creator:profiles!created_by(full_name,email), booking_orders(id, guest_name, note, created_at, booking_items(id, product_id, variant_id, qty, unit_price, product:items!product_id(name)))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -67,7 +68,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
   const [variantNames, { needs, noRecipe }, { data: sameDay }, { data: settings }] = await Promise.all([
     getVariantNames(supabase, items.map((i) => i.variant_id ?? "")),
     ingredientNeeds(supabase, lines),
-    supabase.from("bookings").select("id, number, kind, customer_name, booking_date, start_time, end_time, pax, status").eq("booking_date", b.booking_date),
+    supabase.from("bookings").select("id, number, title, kind, customer_name, booking_date, start_time, end_time, pax, status").eq("booking_date", b.booking_date),
     supabase.from("business_settings").select("booking_capacity").eq("id", 1).maybeSingle(),
   ]);
   const est = estimate(items.map((i) => ({ qty: Number(i.qty), unitPrice: Number(i.unit_price) })));
@@ -107,6 +108,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
         )}
         <TransactionSummary
           fields={[
+            { label: "Title", value: b.title },
             { label: "Date", value: when },
             { label: "Customer", value: b.customer_phone ? `${b.customer_name} · ${b.customer_phone}` : b.customer_name },
             { label: "Type", value: kindLabel(b.kind) },

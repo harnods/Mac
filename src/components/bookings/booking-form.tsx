@@ -21,6 +21,7 @@ import { checkBookingClashes, saveBooking, type BookingInput } from "@/app/actio
 
 export type BookingFormValues = {
   kind: BookingKind;
+  title: string;
   customer_name: string;
   customer_phone: string;
   booking_date: string;
@@ -38,7 +39,7 @@ function plusTwoHours(t: string) {
 }
 
 /**
- * New or edit booking: who (name, WhatsApp), when (date, from–to), how many,
+ * New or edit booking: a title, who (name, WhatsApp), when (date, from–to), how many,
  * and what kind (a reservation shares the place; a private event takes it).
  * Clashes with other bookings show as a warning while it's filled in; saving
  * is still allowed (the admin knows best).
@@ -90,6 +91,9 @@ export function BookingForm({ id, initial }: { id?: string; initial: BookingForm
       {serverError && <Banner variant="danger">{serverError}</Banner>}
 
       <FormSection title="Booking">
+        <FormControl label="Title" htmlFor="booking-title" isRequired isInvalid={!!errors.title} errorMessage={errors.title}>
+          <Input id="booking-title" isFullWidth isInvalid={!!errors.title} value={v.title} onChange={(e) => set("title", e.target.value)} maxLength={120} />
+        </FormControl>
         <FormControl label="Type" helpText={BOOKING_KINDS.find((k) => k.value === v.kind)?.help}>
           <SegmentedControl
             name="booking-kind"

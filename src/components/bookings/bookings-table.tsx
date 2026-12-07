@@ -21,6 +21,7 @@ export type BookingRow = {
   id: string;
   number: number;
   kind: BookingKind;
+  title: string;
   customer_name: string;
   customer_phone: string;
   booking_date: string;
@@ -37,6 +38,7 @@ export function BookingsTable({ rows }: { rows: BookingRow[] }) {
   const router = useRouter();
   const { rows: sorted, sortHead } = useTableSort(rows, {
     number: { type: "number", value: (r) => r.number },
+    title: { type: "text", value: (r) => r.title },
     date: { type: "text", value: (r) => `${r.booking_date} ${r.start_time}` },
     customer: { type: "text", value: (r) => r.customer_name },
     kind: { type: "text", value: (r) => kindLabel(r.kind) },
@@ -51,6 +53,7 @@ export function BookingsTable({ rows }: { rows: BookingRow[] }) {
         <TableHead>
           <TableRow>
             <TableHeaderCell>{sortHead("number", "Number")}</TableHeaderCell>
+            <TableHeaderCell>{sortHead("title", "Title")}</TableHeaderCell>
             <TableHeaderCell>{sortHead("date", "Date")}</TableHeaderCell>
             <TableHeaderCell>{sortHead("customer", "Customer")}</TableHeaderCell>
             <TableHeaderCell>{sortHead("kind", "Type")}</TableHeaderCell>
@@ -67,6 +70,7 @@ export function BookingsTable({ rows }: { rows: BookingRow[] }) {
                   {formatNo(r.number)}
                 </Button>
               </TableCell>
+              <TableCell>{r.title}</TableCell>
               <TableCell className="pxl-datatable__td--nowrap">
                 {formatWeekdayFullDate(r.booking_date)}
                 <span className="pxl-datatable__sub" style={{ display: "block" }}>
