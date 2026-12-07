@@ -23,10 +23,15 @@ const STORE_SHOTS = [
   { src: "/landing/menu-book.png", alt: "menuBook" },
 ] as const;
 
-/** The WhatsApp launcher (Hayform): a round button in the platform's primary green
- * (the app's global button radius would otherwise square it off). */
+/** The chat launcher (Hayform): a round button in the platform's primary green
+ * with a filled chat icon instead of its WhatsApp logo (the app's global button
+ * radius would otherwise square it off). */
+const CHAT_ICON =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5c5.52 0 10 3.92 10 8.75S17.52 20 12 20c-1.13 0-2.21-.16-3.22-.46L4.1 21.4a.75.75 0 0 1-.98-.9l1.1-3.74C2.86 15.22 2 13.32 2 11.25 2 6.42 6.48 2.5 12 2.5Z'/%3E%3C/svg%3E";
 const CHAT_STYLE = `.hayform-widget-bubble{background:var(--mp-colors-background-brand-bold)!important;width:60px!important;height:60px!important;padding:0!important;border-radius:50%!important;corner-shape:round!important}
-.hayform-widget-bubble:hover{background:var(--mp-colors-background-brand-bold-hovered)!important}`;
+.hayform-widget-bubble:hover{background:var(--mp-colors-background-brand-bold-hovered)!important}
+.hayform-widget-bubble svg{display:none!important}
+.hayform-widget-bubble::before{content:"";width:28px;height:28px;background:#fff;-webkit-mask:url("${CHAT_ICON}") center/contain no-repeat;mask:url("${CHAT_ICON}") center/contain no-repeat}`;
 
 function Phone({ src, alt, className }: { src: string; alt: string; className?: string }) {
   return (
