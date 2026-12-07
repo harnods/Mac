@@ -7,6 +7,7 @@ import { Plus } from "@/pixel/icons";
 import { PurchasesFilter } from "@/components/purchasing/purchases-filter";
 import { PurchasesTable } from "@/components/purchasing/purchases-table";
 import type { Updater } from "@/lib/supabase/types";
+import type { PurchaseOrderStatus } from "@/lib/purchase-requests";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,8 @@ type PurchaseRecord = {
   created_at: string;
   updated_by: string | null;
   updater: Updater | null;
+  status: PurchaseOrderStatus;
+  supplier: { name: string } | null;
   purchase_purchase_requests: { purchase_request_id: string; request: { number: number } | null }[];
   purchase_items: { id: string }[];
 };
@@ -29,11 +32,12 @@ const NEW_PATH = "/purchasing/purchases/new";
 export default async function PurchasesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; page?: string; size?: string; sort?: string; dir?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; page?: string; size?: string; sort?: string; dir?: string }>;
 }) {
   const sp = await searchParams;
   const { q = "", page: rawPageStr, size: rawSizeStr } = sp;
-  const sort = parseSort(sp, ["number", "transaction_date", "created_at", "note", "updated_at"] as const, { key: "updated_at", dir: "desc" });
+  const status = ["ordered", "received", "cancelled"].includes(sp.status ?? "") ? sp.status! : null;
+  const sort = parseSort(sp, ["number", "transaction_date", "created_at", "note", "status", "updated_at"] as const, { key: "updated_at", dir: "desc" });
   const rawPage = Number(rawPageStr ?? 1);
   const page = Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 1;
   const PAGE_SIZE = parsePageSize(rawSizeStr);
@@ -42,27 +46,28 @@ export default async function PurchasesPage({
   const profile = await getCurrentProfile();
   const isAdmin = can(profile, P.PURCHASING_PURCHASE);
   const supabase = await createClient();
-  const isFiltered = !!q.trim();
+  const isFiltered = !!q.trim() || !!status;
 
   let query = supabase
     .from("purchases")
-    .select("id, number, note, transaction_date, created_at, updated_by, updater:profiles!updated_by(full_name,email), purchase_purchase_requests(purchase_request_id, request:purchase_requests(number)), purchase_items(id)", { count: "exact" })
+    .select("id, number, status, note, transaction_date, created_at, updated_by, updater:profiles!updated_by(full_name,email), supplier:suppliers(name), purchase_purchase_requests(purchase_request_id, request:purchase_requests(number)), purchase_items(id)", { count: "exact" })
     .order(sort.key, { ascending: sort.ascending, nullsFirst: false })
     .order("id")
     .range(from, to);
 
   if (q.trim()) query = query.ilike("note", `%${q.trim()}%`);
+  if (status) query = query.eq("status", status);
 
   const { data, count } = await query;
   const list = (data ?? []) as unknown as PurchaseRecord[];
 
   return (
     <Page
-      title="Purchases"
+      title="Purchase orders"
       actions={
         isAdmin ? (
           <Button href={NEW_PATH} leftIcon={<Plus size={20} aria-hidden="true" />}>
-            New purchase
+            New purchase order
           </Button>
         ) : undefined
       }
@@ -70,12 +75,12 @@ export default async function PurchasesPage({
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
         {list.length === 0 && !isFiltered ? (
           <EmptyState
-            title="No purchases"
-            description="Purchases will appear here."
+            title="No purchase orders"
+            description="Purchase orders made from approved purchase requests, or added here, will appear here."
             action={
               isAdmin ? (
                 <Button variant="secondary" href={NEW_PATH} leftIcon={<Plus size={20} aria-hidden="true" />}>
-                  New purchase
+                  New purchase order
                 </Button>
               ) : undefined
             }
@@ -90,7 +95,7 @@ export default async function PurchasesPage({
               <EmptyState
                 inline
                 title="No results found"
-                description="Try another search."
+                description="Try another search or status."
                 action={
                   <Button variant="secondary" href={LIST_PATH}>
                     Clear all filters

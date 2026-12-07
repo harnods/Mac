@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { canViewCost } from "@/lib/permissions";
-import { Button, DetailBody, DetailSection, Page, Text } from "@/pixel";
+import { can, canViewCost, P } from "@/lib/permissions";
+import { Badge, Button, DetailBody, DetailSection, Page, Text } from "@/pixel";
+import { PO_STATUS, type PurchaseOrderStatus } from "@/lib/purchase-requests";
+import { PurchaseOrderActions } from "@/components/purchasing/purchase-order-actions";
 import { formatDate, formatDateTime, updaterName, formatNo, formatRp } from "@/lib/format";
 import { PurchaseItemsList } from "@/components/purchasing/purchase-items-list";
 import { TransactionSummary } from "@/components/purchasing/transaction-summary";
@@ -18,6 +20,9 @@ type PurchaseDetail = {
   note: string | null;
   transaction_date: string;
   created_at: string;
+  status: PurchaseOrderStatus;
+  received_on: string | null;
+  receiver: Updater | null;
   updater: Updater | null;
   supplier: { id: string; name: string } | null;
   purchase_purchase_requests: { purchase_request_id: string; request: { number: number } | null }[];
@@ -25,7 +30,8 @@ type PurchaseDetail = {
     id: string;
     qty_requested: number | null;
     requested_unit: string | null;
-    qty_purchased: number;
+    qty_ordered: number | null;
+    qty_purchased: number | null;
     unit: string;
     cost_per_unit: number | null;
     cost_total: number | null;
@@ -48,11 +54,12 @@ export default async function PurchaseDetailPage({
   const { data, error } = await supabase
     .from("purchases")
     .select(`
-      id, number, note, transaction_date, created_at,
+      id, number, note, transaction_date, created_at, status, received_on,
       updater:profiles!updated_by(full_name,email),
+      receiver:profiles!received_by(full_name,email),
       supplier:suppliers(id,name),
       purchase_purchase_requests(purchase_request_id, request:purchase_requests(number)),
-      purchase_items(id, qty_requested, requested_unit, qty_purchased, unit, cost_per_unit, cost_total, row_note, item:items(id,name,unit,deleted_at))
+      purchase_items(id, qty_requested, requested_unit, qty_ordered, qty_purchased, unit, cost_per_unit, cost_total, row_note, item:items(id,name,unit,deleted_at))
     `)
     .eq("id", id)
     .maybeSingle();
@@ -70,7 +77,7 @@ export default async function PurchaseDetailPage({
     pi.cost_total != null
       ? Number(pi.cost_total)
       : pi.cost_per_unit != null
-        ? Number(pi.cost_per_unit) * Number(pi.qty_purchased)
+        ? Number(pi.cost_per_unit) * Number(pi.qty_purchased ?? 0)
         : null,
   );
   const totalCost =
@@ -82,14 +89,28 @@ export default async function PurchaseDetailPage({
 
   return (
     <Page
-      title={`Purchase ${formatNo(purchase.number)}`}
-      breadcrumb={[{ label: "Purchases", href: "/purchasing/purchases" }]}
+      title={`Purchase order ${formatNo(purchase.number)}`}
+      breadcrumb={[{ label: "Purchase orders", href: "/purchasing/purchases" }]}
+      actions={
+        purchase.status === "ordered" && can(profile, P.PURCHASING_PURCHASE) ? (
+          <>
+            <Button href={`/purchasing/purchases/${purchase.id}/receive`}>Receive</Button>
+            <PurchaseOrderActions id={purchase.id} number={formatNo(purchase.number)} />
+          </>
+        ) : undefined
+      }
     >
       <DetailBody>
         <TransactionSummary
           fields={[
-            { label: "Transaction date", value: formatDate(purchase.transaction_date) },
+            { label: "Status", value: <Badge color={PO_STATUS[purchase.status].color}>{PO_STATUS[purchase.status].label}</Badge> },
             { label: "Supplier", value: purchase.supplier?.name },
+            { label: "Order date", value: formatDate(purchase.transaction_date) },
+            {
+              label: "Received",
+              value: purchase.received_on ? <WhenWho when={formatDate(purchase.received_on)} who={updaterName(purchase.receiver)} /> : null,
+              hidden: purchase.status !== "received",
+            },
             {
               label: requests.length > 1 ? "From requests" : "From request",
               value:
@@ -112,7 +133,7 @@ export default async function PurchaseDetailPage({
           emphasis={totalCost != null ? { label: "Total cost", value: formatRp(totalCost) } : undefined}
         />
 
-        <DetailSection title="Purchased items">
+        <DetailSection title="Items">
           {purchase.purchase_items.length === 0 ? (
             <Text style={{ color: "var(--mp-colors-text-secondary)" }}>No items.</Text>
           ) : (

@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ActionsMenu, toast } from "@/pixel";
-import { submitDraftRequest } from "@/app/actions/purchasing";
+import { ActionsMenu, Button, toast } from "@/pixel";
+import { createPurchaseOrdersFromRequest, submitDraftRequest } from "@/app/actions/purchasing";
 import { PurchaseRequestDeleteDialog } from "./purchase-request-delete-dialog";
 
 /** Submits a draft request for approval, with its toast. */
@@ -57,5 +57,33 @@ export function PurchaseRequestActions({
         redirectAfter="/purchasing/requests"
       />
     </>
+  );
+}
+
+/**
+ * "Create purchase orders" on a request: its approved items not on an order
+ * yet become one purchase order per supplier.
+ */
+export function CreatePurchaseOrders({ requestId }: { requestId: string }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  return (
+    <Button
+      isLoading={pending}
+      onClick={() =>
+        start(async () => {
+          const res = await createPurchaseOrdersFromRequest(requestId);
+          if (!res.ok) {
+            // A workflow step with no field to sit under.
+            toast.error(res.error); // pixel-police-allow-toast-error
+            return;
+          }
+          toast.success(res.count === 1 ? "Purchase order created" : `${res.count} purchase orders created`);
+          router.refresh();
+        })
+      }
+    >
+      Create purchase orders
+    </Button>
   );
 }

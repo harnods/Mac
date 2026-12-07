@@ -32,7 +32,7 @@ export const MENU: MenuNode[] = [
     icon: "cart",
     children: [
       { label: "Purchase requests", href: "/purchasing/requests" },
-      { label: "Purchases", href: "/purchasing/purchases" },
+      { label: "Purchase orders", href: "/purchasing/purchases" },
       { label: "Suppliers", href: "/purchasing/suppliers" },
     ],
   },

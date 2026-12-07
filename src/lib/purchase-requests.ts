@@ -11,7 +11,8 @@ export type ItemStatus = "pending" | "approved" | "rejected";
 
 export type RequestRowItem = {
   id: string;
-  qty: number;
+  item_id?: string;
+  qty: number | null;
   approved_qty: number | null;
   unit: string;
   status: ItemStatus;
@@ -38,3 +39,11 @@ export function requestStatusDisplay(status: PurchaseRequestStatus, items: { sta
   return { key: "partial", label: "Partial" };
 }
 
+
+export type PurchaseOrderStatus = "ordered" | "received" | "cancelled";
+
+export const PO_STATUS: Record<PurchaseOrderStatus, { label: string; color: "information" | "completed" | "critical" }> = {
+  ordered: { label: "Ordered", color: "information" },
+  received: { label: "Received", color: "completed" },
+  cancelled: { label: "Cancelled", color: "critical" },
+};

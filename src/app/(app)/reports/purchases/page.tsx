@@ -27,9 +27,11 @@ async function loadLines(supabase: Awaited<ReturnType<typeof createClient>>, fro
   return fetchAll<Line>((a, b) =>
     supabase
       .from("purchase_items")
-      .select("qty_purchased, unit, cost_total, item:items(id, name, type, categories(name)), purchase:purchases!inner(id, transaction_date, supplier:suppliers(id, name))")
-      .gte("purchase.transaction_date", from)
-      .lte("purchase.transaction_date", to)
+      .select("qty_purchased, unit, cost_total, item:items(id, name, type, categories(name)), purchase:purchases!inner(id, transaction_date, received_on, status, supplier:suppliers(id, name))")
+      // Spend is what was received, on the day it came in.
+      .eq("purchase.status", "received")
+      .gte("purchase.received_on", from)
+      .lte("purchase.received_on", to)
       .order("id")
       .range(a, b),
   );

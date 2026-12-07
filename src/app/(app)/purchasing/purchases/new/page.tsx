@@ -26,8 +26,8 @@ export default async function NewPurchasePage() {
       .from("purchase_requests")
       .select(`
         id, number, note, created_at, reviewed_at,
-        purchase_request_items(item_id, qty, approved_qty, unit, status, item:items(name, deleted_at)),
-        purchase_purchase_requests(purchases(purchase_items(item_id, qty_purchased, unit)))
+        purchase_request_items(id, item_id, qty, approved_qty, unit, status, item:items(name, deleted_at)),
+        purchase_purchase_requests(purchases(status, purchase_items(item_id, qty_purchased, unit, request_item_id)))
       `)
       .in("status", ["approved", "pending"])
       .order("created_at", { ascending: false }),
@@ -40,10 +40,11 @@ export default async function NewPurchasePage() {
     note: string | null;
     created_at: string;
     reviewed_at: string | null;
-    purchase_request_items: { item_id: string; qty: number; approved_qty: number | null; unit: string; status: string; item: { name: string; deleted_at: string | null } | null }[];
+    purchase_request_items: { id: string; item_id: string; qty: number; approved_qty: number | null; unit: string; status: string; item: { name: string; deleted_at: string | null } | null }[];
     purchase_purchase_requests: {
       purchases: {
-        purchase_items: { item_id: string; qty_purchased: number; unit: string }[];
+        status: string;
+        purchase_items: { item_id: string; qty_purchased: number | null; unit: string; request_item_id: string | null }[];
       } | null;
     }[];
   };
@@ -56,8 +57,16 @@ export default async function NewPurchasePage() {
     }
 
     const purchasedMap: Record<string, { qty: number; unit: string }> = {};
+    // Items already on a purchase order (not cancelled) are bought through it, not here.
+    const onOrder = new Set<string>();
     for (const ppr of r.purchase_purchase_requests ?? []) {
+      if (ppr.purchases?.status === "cancelled") continue;
+      for (const pi of ppr.purchases?.purchase_items ?? []) if (pi.request_item_id) onOrder.add(pi.request_item_id);
+    }
+    for (const ppr of r.purchase_purchase_requests ?? []) {
+      if (ppr.purchases?.status !== "received") continue;
       for (const pi of ppr.purchases?.purchase_items ?? []) {
+        if (pi.qty_purchased == null) continue;
         // Convert purchased qty to the same unit as requested qty before accumulating
         const targetUnit = requestedUnitMap[pi.item_id] ?? pi.unit;
         if (!purchasedMap[pi.item_id]) purchasedMap[pi.item_id] = { qty: 0, unit: targetUnit };
@@ -74,7 +83,7 @@ export default async function NewPurchasePage() {
       reviewed_at: r.reviewed_at,
       purchaseCount,
       items: r.purchase_request_items
-        .filter((it) => it.status === "approved")
+        .filter((it) => it.status === "approved" && !onOrder.has(it.id))
         .map((it) => ({
           item_id: it.item_id,
           item_name: it.item?.name ?? null,
@@ -89,7 +98,7 @@ export default async function NewPurchasePage() {
   }).filter((r) => r.items.length > 0);
 
   return (
-    <Page title="New purchase" breadcrumb={[{ label: "Purchases", href: "/purchasing/purchases" }]}>
+    <Page title="New purchase order" breadcrumb={[{ label: "Purchase orders", href: "/purchasing/purchases" }]}>
       <PurchaseForm
         ingredients={ingredients ?? []}
         approvedRequests={approvedRequests}

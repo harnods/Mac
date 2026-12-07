@@ -2,7 +2,8 @@
 
 import { type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Button, RowActions, TableCell, TableRow, Text } from "@/pixel";
+import { Badge, Button, RowActions, TableCell, TableRow, Text } from "@/pixel";
+import { PO_STATUS, type PurchaseOrderStatus } from "@/lib/purchase-requests";
 import { formatDate, updaterName, formatNo } from "@/lib/format";
 import type { Updater } from "@/lib/supabase/types";
 
@@ -14,8 +15,12 @@ type Props = {
   transaction_date: string;
   created_at: string;
   updater: Updater | null;
+  status: PurchaseOrderStatus;
+  supplier: { name: string } | null;
   purchase_purchase_requests: { purchase_request_id: string; request: { number: number } | null }[];
   purchase_items: { id: string }[];
+  showSupplier?: boolean;
+  showStatus?: boolean;
   showFromRequest?: boolean;
   showItems?: boolean;
   showTransactionDate?: boolean;
@@ -32,8 +37,12 @@ export function PurchaseRow({
   transaction_date,
   created_at,
   updater,
+  status,
+  supplier,
   purchase_purchase_requests,
   purchase_items,
+  showSupplier = true,
+  showStatus = true,
   showFromRequest = true,
   showItems = true,
   showTransactionDate = true,
@@ -52,6 +61,7 @@ export function PurchaseRow({
           {numberText}
         </Button>
       </TableCell>
+      {showSupplier && <TableCell>{supplier?.name ?? "—"}</TableCell>}
       {showFromRequest && (
         <TableCell>
           {purchase_purchase_requests.length > 0 ? (
@@ -83,6 +93,11 @@ export function PurchaseRow({
         </TableCell>
       )}
       {showNote && <TableCell>{note ?? "—"}</TableCell>}
+      {showStatus && (
+        <TableCell>
+          <Badge color={PO_STATUS[status].color}>{PO_STATUS[status].label}</Badge>
+        </TableCell>
+      )}
       <TableCell align="right" onClick={stop}>
         <RowActions label={`Actions for ${numberText}`} groups={[[{ label: "View details", href }]]} />
       </TableCell>

@@ -236,7 +236,7 @@ export function PurchaseForm({
         setServerError(res.error);
         return;
       }
-      toast.success("Purchase saved — stock updated");
+      toast.success("Purchase order saved, stock updated");
       router.push(`/purchasing/purchases/${res.id}`);
       router.refresh();
     });
@@ -252,7 +252,7 @@ export function PurchaseForm({
     >
       {serverError && <Banner variant="danger">{serverError}</Banner>}
 
-      <FormSection title="Purchase details">
+      <FormSection title="Purchase order details">
         <div style={{ maxWidth: "var(--form-max-width)" }}>
           <FormRow>
             <FormControl

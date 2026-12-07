@@ -66,7 +66,7 @@ export async function updatePurchaseRequestItemCore(
 
 /** Roll the per-item statuses up to the request: pending if any item is still
  *  pending, else approved if any approved, else rejected. */
-async function recomputeRequestStatus(
+export async function recomputeRequestStatus(
   supabase: SupabaseClient,
   requestId: string,
   profileId: string,
