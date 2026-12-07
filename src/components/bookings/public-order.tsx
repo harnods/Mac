@@ -128,7 +128,6 @@ export function PublicOrder({ code, menu, orders, pax, open, pay }: { code: stri
                   <div style={{ ...line, alignItems: "center", minHeight: 32 }}>
                     <Text as="div" weight="semiBold">
                       {o.guest_name}
-                      {own && <span style={{ ...muted, fontWeight: 400 }}> (you)</span>}
                     </Text>
                     {own && open && target !== o.id && (
                       <Button variant="ghost" onClick={() => switchTo(o.id)}>
@@ -162,7 +161,7 @@ export function PublicOrder({ code, menu, orders, pax, open, pay }: { code: stri
                   {pay.mode !== "guest" && (
                     <div style={line}>
                       <Text size="body-small" style={muted}>
-                        {own ? "You pay" : `${o.guest_name} pays`}
+                        {`${o.guest_name} pays`}
                       </Text>
                       <Text size="body-small" style={{ whiteSpace: "nowrap" }}>
                         {split.guest ? formatRp(split.guest) : "Nothing, the organizer covers it"}
