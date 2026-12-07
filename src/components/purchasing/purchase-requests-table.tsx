@@ -18,48 +18,39 @@ type RequestRow = {
 };
 
 export const PURCHASE_REQUEST_COLUMNS: ColumnDef[] = [
-  { key: "status", label: "Status" },
-  { key: "requestor", label: "Requestor" },
-  { key: "requestDate", label: "Request date" },
   { key: "items", label: "Items" },
+  { key: "requestDate", label: "Request date" },
+  { key: "requestor", label: "Requestor" },
   { key: "note", label: "Note" },
+  { key: "status", label: "Status" },
 ];
 
 /**
- * The purchase request list as a Pixel Table. Each row expands in place to
- * its items, where approvers set qty and supplier and approve or reject each
- * item (there is no separate request detail page).
+ * The purchase request list as a Pixel Table. A row opens the request's
+ * detail page, where approvers set qty and supplier and approve or reject
+ * each item.
  */
 export function PurchaseRequestsTable({
   list,
   isAdmin,
   currentProfileId,
-  suppliers,
 }: {
   list: RequestRow[];
   isAdmin: boolean;
   currentProfileId?: string;
-  suppliers: { id: string; name: string }[];
 }) {
   const { isVisible } = useColumnVisibility("purchase-requests", PURCHASE_REQUEST_COLUMNS);
-
-  // Columns spanned by the expanded items panel.
-  const colSpan =
-    2 + // expand toggle + number
-    [isVisible("status"), isVisible("requestor"), isVisible("requestDate"), isVisible("items"), isVisible("note")].filter(Boolean).length +
-    1; // actions
 
   return (
     <Table>
       <TableHead>
         <TableRow>
-          <TableHeaderCell aria-label="Expand" />
           <TableHeaderCell><UrlSortHead colKey="number" type="number">Number</UrlSortHead></TableHeaderCell>
-          {isVisible("status") && <TableHeaderCell><UrlSortHead colKey="status" type="text">Status</UrlSortHead></TableHeaderCell>}
-          {isVisible("requestor") && <TableHeaderCell>Requestor</TableHeaderCell>}
-          {isVisible("requestDate") && <TableHeaderCell><UrlSortHead colKey="created_at" type="date">Request date</UrlSortHead></TableHeaderCell>}
           {isVisible("items") && <TableHeaderCell align="right">Items</TableHeaderCell>}
+          {isVisible("requestDate") && <TableHeaderCell><UrlSortHead colKey="created_at" type="date">Request date</UrlSortHead></TableHeaderCell>}
+          {isVisible("requestor") && <TableHeaderCell>Requestor</TableHeaderCell>}
           {isVisible("note") && <TableHeaderCell><UrlSortHead colKey="note" type="text">Note</UrlSortHead></TableHeaderCell>}
+          {isVisible("status") && <TableHeaderCell><UrlSortHead colKey="status" type="text">Status</UrlSortHead></TableHeaderCell>}
           <TableHeaderCell aria-label="Actions" />
         </TableRow>
       </TableHead>
@@ -75,10 +66,7 @@ export function PurchaseRequestsTable({
             creator={r.creator}
             createdAt={r.created_at}
             isAdmin={isAdmin}
-            canApprove={isAdmin}
-            suppliers={suppliers}
             isOwn={r.created_by === currentProfileId}
-            colSpan={colSpan}
             showStatus={isVisible("status")}
             showRequestor={isVisible("requestor")}
             showRequestDate={isVisible("requestDate")}

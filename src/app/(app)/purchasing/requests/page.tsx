@@ -63,12 +63,8 @@ export default async function PurchaseRequestsPage({
   if (q.trim()) query = query.ilike("note", `%${q.trim()}%`);
   if (validStatus) query = query.eq("status", validStatus);
 
-  const [{ data, count }, { data: suppliersData }] = await Promise.all([
-    query,
-    supabase.from("suppliers").select("id, name").order("name"),
-  ]);
+  const { data, count } = await query;
   const list = (data ?? []) as unknown as RequestRow[];
-  const suppliers = (suppliersData ?? []) as { id: string; name: string }[];
   const isAdmin = can(profile, P.PURCHASING_APPROVE);
 
   return (
@@ -114,7 +110,6 @@ export default async function PurchaseRequestsPage({
                   list={list}
                   isAdmin={isAdmin}
                   currentProfileId={profile?.id}
-                  suppliers={suppliers}
                 />
                 <Suspense fallback={null}>
                   <UrlPagination page={page} total={count ?? 0} perPage={PAGE_SIZE} />
