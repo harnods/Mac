@@ -6705,11 +6705,12 @@ button.pxl-upload-list__name:hover {
   cursor: pointer;
 }
 .pxl-daterange__preset:hover {
-  background: var(--mp-colors-background-neutral-hovered);
+  background: var(--pxl-interactive-hover-bg);
 }
+/* A menu item: the neutral selected fill + semibold, like Autocomplete options (never brand green). */
 .pxl-daterange__preset[data-active='true'] {
-  background: var(--mp-colors-background-brand-selected);
-  color: var(--mp-colors-text-selected, var(--mp-colors-text-default));
+  background: var(--pxl-selected-neutral-bg);
+  color: var(--mp-colors-text-default);
   font-weight: var(--mp-font-weights-semi-bold);
 }
 .pxl-daterange__body {
