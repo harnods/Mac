@@ -48,6 +48,16 @@
     ]
   },
   {
+    "file": "booking-calendar.png",
+    "path": "/bookings/calendar",
+    "description": "Bookings calendar"
+  },
+  {
+    "file": "sales-report.png",
+    "path": "/reports/sales",
+    "description": "Sales summary report"
+  },
+  {
     "file": "menu-book.png",
     "path": "/menu-book",
     "description": "Menu book in its theme, with photos",

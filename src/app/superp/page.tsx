@@ -8,9 +8,9 @@ const bricolage = Bricolage_Grotesque({
   weight: ["700", "800"],
 });
 
-const TITLE = "Superp - Back office for cafes: recipes, stock, purchasing, HR & payroll";
+const TITLE = "Superp - The back office for F&B, alongside your POS";
 const DESC =
-  "Superp keeps your menu, recipes, stock, purchasing, sales and crew in one back office. Store and HR apps plus a crew app for every phone. Free trial, no credit card required.";
+  "Your POS rings up the sale. Superp runs the back of house: recipes and food cost, stock, purchasing, bookings, reports, crew and payroll. Free trial, no credit card required.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://superp.app"),

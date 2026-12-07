@@ -169,6 +169,28 @@
 .ctaBand .h2Lg { margin-bottom: 10px; }
 .ctaSub { margin: 0 0 16px; font-size: 18px; }
 
+/* ---------- Floating Get started / Sign in bar (on scroll) ---------- */
+.floatBar {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 50;
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  background: #fff;
+  border-radius: 999px;
+  box-shadow: 0 10px 30px rgba(17, 24, 39, 0.16), 0 1px 3px rgba(17, 24, 39, 0.08);
+  transform: translate(-50%, 140%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+.floatBarOn { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+.floatBtn { font-size: 17px; padding: 12px 26px; border-radius: 999px; }
+.floatSecondary { background: var(--mp-colors-background-brand); color: var(--mp-colors-background-brand-bold) !important; }
+.floatSecondary:hover { background: var(--mp-colors-background-brand-hovered); filter: none; }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1240px) {
   .halfInner { width: 100%; max-width: 600px; }

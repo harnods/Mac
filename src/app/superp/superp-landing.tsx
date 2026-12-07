@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Script from "next/script";
 import { Coffee, Croissant, Users, UtensilsCrossed } from "lucide-react";
@@ -12,6 +12,20 @@ const SHOT = { w: 1800, h: 1125 };
 const PHONE = { w: 647, h: 1400 };
 
 const USE_ICONS = [Coffee, UtensilsCrossed, Croissant, Users];
+
+/** One screen per Store cell, in the order of COPY.grid. */
+const STORE_SHOTS = [
+  { src: "/landing/recipe-cost.png", alt: "recipe" },
+  { src: "/landing/stock-count.png", alt: "stock" },
+  { src: "/landing/purchase.png", alt: "purchase" },
+  { src: "/landing/booking-calendar.png", alt: "bookings" },
+  { src: "/landing/sales-report.png", alt: "reports" },
+  { src: "/landing/menu-book.png", alt: "menuBook" },
+] as const;
+
+/** The WhatsApp launcher (Hayform) in the platform's primary green. */
+const CHAT_STYLE = `.hayform-widget-bubble{background:var(--mp-colors-background-brand-bold)!important}
+.hayform-widget-bubble:hover{background:var(--mp-colors-background-brand-bold-hovered)!important}`;
 
 function Phone({ src, alt, className }: { src: string; alt: string; className?: string }) {
   return (
@@ -55,6 +69,17 @@ export function SuperpLanding() {
     document.documentElement.lang = lang;
   }, [lang]);
 
+  // The floating Get started / Sign in bar shows once the hero's buttons scroll away.
+  const heroActions = useRef<HTMLDivElement>(null);
+  const [showBar, setShowBar] = useState(false);
+  useEffect(() => {
+    const el = heroActions.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => setShowBar(!entry.isIntersecting && entry.boundingClientRect.top < 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
 
   return (
     <div className={s.page}>
@@ -67,6 +92,7 @@ export function SuperpLanding() {
         data-message={t.chat}
         data-position="right"
       />
+      <style>{CHAT_STYLE}</style>
       <main id="top">
         {/* Hero */}
         <section className={`${s.split} ${s.hero}`}>
@@ -77,7 +103,7 @@ export function SuperpLanding() {
               </div>
               <h1 className={s.h1}>{t.hero.title}</h1>
               <p className={s.lead}>{t.hero.sub}</p>
-              <div className={s.heroActions}>
+              <div ref={heroActions} className={s.heroActions}>
                 <a href={SIGNUP_URL} className={`${s.btn} ${s.btnGreen} ${s.btnLg}`}>{t.hero.cta}</a>
                 <a href={LOGIN_URL} className={`${s.btn} ${s.btnGhost} ${s.btnLg}`}>{t.signIn}</a>
               </div>
@@ -89,32 +115,16 @@ export function SuperpLanding() {
           </div>
         </section>
 
-        {/* 2x2 feature grid */}
+        {/* Store: same cell format as HR, three rows */}
         <section id="features" className={s.gridWrap}>
           <div className={s.grid}>
-            <article className={s.cell}>
-              <h2 className={s.h2}>{t.grid[0].title}</h2>
-              <p className={s.body}>{t.grid[0].body}</p>
-              <ShotBox src="/landing/recipe-cost.png" alt={t.alt.recipe} />
-            </article>
-
-            <article className={s.cell}>
-              <h2 className={s.h2}>{t.grid[1].title}</h2>
-              <p className={s.body}>{t.grid[1].body}</p>
-              <ShotBox src="/landing/stock-count.png" alt={t.alt.stock} />
-            </article>
-
-            <article className={s.cell}>
-              <h2 className={s.h2}>{t.grid[2].title}</h2>
-              <p className={s.body}>{t.grid[2].body}</p>
-              <ShotBox src="/landing/purchase.png" alt={t.alt.purchase} />
-            </article>
-
-            <article className={s.cell}>
-              <h2 className={s.h2}>{t.grid[3].title}</h2>
-              <p className={s.body}>{t.grid[3].body}</p>
-              <ShotBox src="/landing/menu-book.png" alt={t.alt.menuBook} />
-            </article>
+            {t.grid.map((g, i) => (
+              <article key={g.title} className={s.cell}>
+                <h2 className={s.h2}>{g.title}</h2>
+                <p className={s.body}>{g.body}</p>
+                <ShotBox src={STORE_SHOTS[i].src} alt={t.alt[STORE_SHOTS[i].alt]} />
+              </article>
+            ))}
           </div>
         </section>
 
@@ -170,6 +180,11 @@ export function SuperpLanding() {
           <Checks items={t.cta.checks} center />
         </section>
       </main>
+
+      <div className={`${s.floatBar} ${showBar ? s.floatBarOn : ""}`} aria-hidden={!showBar}>
+        <a href={SIGNUP_URL} className={`${s.btn} ${s.btnGreen} ${s.floatBtn}`} tabIndex={showBar ? 0 : -1}>{t.getStarted}</a>
+        <a href={LOGIN_URL} className={`${s.btn} ${s.floatSecondary} ${s.floatBtn}`} tabIndex={showBar ? 0 : -1}>{t.signIn}</a>
+      </div>
 
     </div>
   );
