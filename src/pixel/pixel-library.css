@@ -6704,13 +6704,15 @@ button.pxl-upload-list__name:hover {
   color: var(--mp-colors-text-default);
   cursor: pointer;
 }
-.pxl-daterange__preset:hover {
-  background: var(--pxl-interactive-hover-bg);
+/* Hover and active as the sidebar's level-2 items (.pxl-nav2__item): slate fill,
+   link-coloured text, semibold when picked. Never brand green. */
+.pxl-daterange__preset:hover:not([data-active='true']) {
+  background: var(--pxl-background-slate-hovered);
+  color: var(--mp-colors-text-link);
 }
-/* A menu item: the neutral selected fill + semibold, like Autocomplete options (never brand green). */
 .pxl-daterange__preset[data-active='true'] {
-  background: var(--pxl-selected-neutral-bg);
-  color: var(--mp-colors-text-default);
+  background: var(--pxl-nav-selected-bg);
+  color: var(--mp-colors-text-link);
   font-weight: var(--mp-font-weights-semi-bold);
 }
 .pxl-daterange__body {
