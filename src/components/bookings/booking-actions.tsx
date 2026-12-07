@@ -7,7 +7,7 @@ import { deleteBooking, setBookingStatus } from "@/app/actions/bookings";
 import type { BookingStatus } from "@/lib/bookings";
 
 /**
- * The booking's Actions menu: edit it, move it along
+ * The booking's Actions menu: edit it, record a down payment, move it along
  * (confirm, complete, cancel, reopen) and delete it last, behind a confirm.
  */
 export function BookingActions({ id, status, canEdit, canDelete }: { id: string; status: BookingStatus; canEdit: boolean; canDelete: boolean }) {
@@ -39,6 +39,8 @@ export function BookingActions({ id, status, canEdit, canDelete }: { id: string;
         groups={[
           [
             { label: "Edit", href: `/bookings/${id}/edit`, hidden: !canEdit },
+            // Opens the Record down payment dialog in the page's Down payment section.
+            { label: "Record down payment", href: `/bookings/${id}?record=down-payment`, hidden: !canEdit || status === "cancelled" },
           ],
           [
             { label: "Confirm", onClick: () => move("confirmed", "Booking confirmed"), hidden: !canEdit || status !== "pending" },

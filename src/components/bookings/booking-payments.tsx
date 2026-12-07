@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Badge,
@@ -56,6 +56,8 @@ export function BookingPayments({
   refunded,
   today,
   payments,
+  openRecord = false,
+  show = true,
 }: {
   bookingId: string;
   canEdit: boolean;
@@ -69,9 +71,21 @@ export function BookingPayments({
   refunded: boolean;
   today: string;
   payments: BookingPayment[];
+  /** Open Record down payment straight away (the Actions menu's item, ?record=down-payment). */
+  openRecord?: boolean;
+  /** Whether the section shows (a DP is asked or was paid); otherwise only the dialog can open, from the Actions menu. */
+  show?: boolean;
 }) {
   const router = useRouter();
-  const [recording, setRecording] = useState(false);
+  const [recording, setRecording] = useState(openRecord);
+  // Drop ?record= once the dialog is open, so a refresh doesn't open it again.
+  // (The menu item is a link to this same page, so the section may already be on screen.)
+  useEffect(() => {
+    if (!openRecord) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setRecording(true);
+    router.replace(`/bookings/${bookingId}`, { scroll: false });
+  }, [openRecord, bookingId, router]);
   const [pending, start] = useTransition();
   const remaining = Math.max(due - paid, 0);
   const asked = mode === "percent" ? `${value}% of the estimate, ${formatRp(due)}` : formatRp(due);
@@ -99,13 +113,28 @@ export function BookingPayments({
     }
   }
 
+  const dialog = recording && (
+    <RecordPaymentModal
+      bookingId={bookingId}
+      today={today}
+      suggested={remaining}
+      onClose={() => setRecording(false)}
+      onSaved={() => {
+        setRecording(false);
+        toast.success("Down payment recorded");
+        router.refresh();
+      }}
+    />
+  );
+  if (!show) return dialog || null;
+
   return (
     <DetailSection
       title="Down payment"
       actions={
         canEdit && status !== "cancelled" ? (
           <Button variant="secondary" onClick={() => setRecording(true)}>
-            Record payment
+            Record down payment
           </Button>
         ) : undefined
       }
@@ -203,19 +232,7 @@ export function BookingPayments({
         />
       )}
 
-      {recording && (
-        <RecordPaymentModal
-          bookingId={bookingId}
-          today={today}
-          suggested={remaining}
-          onClose={() => setRecording(false)}
-          onSaved={() => {
-            setRecording(false);
-            toast.success("Payment recorded");
-            router.refresh();
-          }}
-        />
-      )}
+      {dialog}
     </DetailSection>
   );
 }
@@ -268,7 +285,7 @@ function RecordPaymentModal({ bookingId, today, suggested, onClose, onSaved }: {
     <Modal isOpen onClose={onClose} size="md">
       <ModalContent>
         <ModalHeader>
-          Record payment
+          Record down payment
           <ModalCloseButton />
         </ModalHeader>
         <ModalBody>
@@ -303,7 +320,7 @@ function RecordPaymentModal({ bookingId, today, suggested, onClose, onSaved }: {
               Cancel
             </Button>
             <Button onClick={save} isLoading={saving}>
-              Record payment
+              Record
             </Button>
           </ButtonGroup>
         </ModalFooter>

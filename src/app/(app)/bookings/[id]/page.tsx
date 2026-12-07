@@ -56,8 +56,9 @@ type Detail = {
 };
 
 /** A booking: when and who, its link for the customer, the pre-order with the estimate, and the ingredients it needs. */
-export default async function BookingPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function BookingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ record?: string }> }) {
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
+  const recordDp = sp.record === "down-payment";
   const profile = await getCurrentProfile();
   const perms = modulePerms(profile, "bookings");
   if (!perms.view && perms.create) redirect("/bookings");
@@ -286,7 +287,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
           </DetailSection>
         )}
 
-        {(b.dp_mode !== "none" || payments.length > 0) && (
+        {(b.dp_mode !== "none" || payments.length > 0 || perms.edit) && (
           <BookingPayments
             bookingId={b.id}
             canEdit={perms.edit}
@@ -299,6 +300,8 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
             status={b.status}
             refunded={b.dp_refunded}
             today={today}
+            openRecord={recordDp && perms.edit && b.status !== "cancelled"}
+            show={b.dp_mode !== "none" || payments.length > 0}
             payments={payments.map((p) => ({ id: p.id, paid_on: p.paid_on, amount: Number(p.amount), method: p.method, note: p.note, has_proof: !!p.proof_path }))}
           />
         )}
