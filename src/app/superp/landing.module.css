@@ -4,8 +4,6 @@
   --muted: #6b7280;
   --line: #e5e7eb;
   --gray: #f4f4f6;
-  --green: #69ce95;
-  --green-ink: #07170e;
   --blue-band: #e3f1fd;
   --link: #3b4fd6;
   --container: 1200px;
@@ -31,10 +29,13 @@
   line-height: 1.25;
 }
 .btn:hover { filter: brightness(0.96); }
+/* The platform's primary button (Pixel .pxl-btn--primary): same tokens, so the green stays in step. */
 .btnGreen {
-  background: var(--green);
-  color: var(--green-ink) !important;
+  background: var(--mp-colors-background-brand-bold);
+  color: var(--mp-colors-text-inverse) !important;
 }
+.btnGreen:hover { background: var(--mp-colors-background-brand-bold-hovered); filter: none; }
+.btnGreen:active { background: var(--mp-colors-background-brand-bold-pressed); }
 .btnOutline {
   background: #fff;
   color: #2e333d !important;
@@ -86,7 +87,7 @@
 /* ---------- Checks ---------- */
 .checks { list-style: none; padding: 0; margin: 24px 0 0; font-size: 14px; color: #6b7280; line-height: 1.75; }
 .checksCenter { text-align: center; margin-top: 20px; }
-.checkMark { color: var(--green); }
+.checkMark { color: var(--mp-colors-background-brand-bold); }
 
 /* ---------- Screens (real app screenshots) ---------- */
 .stage {
