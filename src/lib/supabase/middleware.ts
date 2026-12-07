@@ -69,6 +69,14 @@ async function route(request: NextRequest) {
     return NextResponse.rewrite(rw, { request: { headers: request.headers } });
   }
 
+  // superp.app apex + www show the Superp marketing page.
+  const isSuperpApex = host === "superp.app" || host === "www.superp.app";
+  if (isSuperpApex && !isInfraEarly && !pathname.startsWith("/superp-") && !/\.(svg|png|jpe?g|webp|ico)$/.test(pathname)) {
+    const rw = url.clone();
+    rw.pathname = "/superp";
+    return NextResponse.rewrite(rw, { request: { headers: request.headers } });
+  }
+
   // Determine auth state purely from the Supabase session cookie — zero
   // network calls, no Edge Runtime timeout risk. Full token verification
   // and session refresh happen in Server Components via getUser().
@@ -163,6 +171,7 @@ async function route(request: NextRequest) {
     pathname === "/apply" ||
     pathname.startsWith("/apply/") ||
     pathname === "/landing" ||
+    pathname === "/superp" ||
     pathname.startsWith("/mcp/") ||
     pathname.startsWith("/.well-known/") ||
     isInfra;
