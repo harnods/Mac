@@ -6,6 +6,7 @@ import { Button, ButtonGroup, Icon, Modal, ModalBody, ModalCloseButton, ModalCon
 import { CircleMinus } from "@/pixel/icons";
 import { deleteGuestOrder, saveGuestOrder } from "@/app/actions/bookings";
 import { OrderPicker, type OrderLine, type OrderMenu } from "./order-picker";
+import type { PaySettings } from "@/lib/bookings";
 
 /** Add or change one guest's order from the back office (for a guest who ordered by phone). */
 export function AdminOrder({
@@ -15,6 +16,7 @@ export function AdminOrder({
   initial,
   initialName,
   initialNote,
+  pay,
 }: {
   bookingId: string;
   orderId: string | null;
@@ -22,10 +24,13 @@ export function AdminOrder({
   initial: OrderLine[];
   initialName: string;
   initialNote: string;
+  pay: PaySettings;
 }) {
   const router = useRouter();
   return (
     <OrderPicker
+      pay={pay}
+      guestPaysLabel="Guest pays"
       menu={menu}
       initial={initial}
       initialName={initialName}

@@ -7,6 +7,7 @@ import { Page } from "@/pixel";
 import { loadMenuBook } from "@/components/menu-book/menu-book";
 import { toOrderMenu } from "@/components/bookings/order-menu";
 import { AdminOrder } from "@/components/bookings/admin-order";
+import type { PayMode } from "@/lib/bookings";
 
 export const dynamic = "force-dynamic";
 
@@ -19,14 +20,17 @@ export default async function BookingOrderPage({ params, searchParams }: { param
   if (!profile || !can(profile, P.BOOKINGS_EDIT)) redirect(`/bookings/${id}`);
   const supabase = await createClient();
   const [{ data }, { data: orderData }, menu] = await Promise.all([
-    supabase.from("bookings").select("number").eq("id", id).maybeSingle(),
+    supabase.from("bookings").select("number, pay_mode, budget_per_guest").eq("id", id).maybeSingle(),
     orderId
       ? supabase.from("booking_orders").select("id, guest_name, note, booking_items(product_id, variant_id, qty)").eq("id", orderId).eq("booking_id", id).maybeSingle()
       : Promise.resolve({ data: null }),
     loadMenuBook(supabase, profile.tenant_id),
   ]);
   if (!data || (orderId && !orderData)) notFound();
-  const number = formatNo((data as { number: number }).number);
+  const b = data as { number: number; pay_mode: PayMode; budget_per_guest: number | null };
+  const number = formatNo(b.number);
+  // The back office may go over a hard budget (the organizer agreed it); the split still shows.
+  const pay = { mode: b.pay_mode, budget: b.budget_per_guest == null ? null : Number(b.budget_per_guest), hardLimit: false };
   const order = orderData as OrderRow | null;
   return (
     <Page
@@ -44,6 +48,7 @@ export default async function BookingOrderPage({ params, searchParams }: { param
           initial={(order?.booking_items ?? []).map((i) => ({ ...i, qty: Number(i.qty) }))}
           initialName={order?.guest_name ?? ""}
           initialNote={order?.note ?? ""}
+          pay={pay}
         />
       </div>
     </Page>

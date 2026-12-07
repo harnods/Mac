@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Text } from "@/pixel";
+import { Banner, Button, Text } from "@/pixel";
 import { formatRp } from "@/lib/format";
-import { estimate } from "@/lib/bookings";
+import { estimate, payLine, splitPay, type PaySettings } from "@/lib/bookings";
 import { submitGuestOrder, type PublicGuestOrder } from "@/app/actions/bookings";
 import { OrderPicker, type OrderMenu } from "./order-picker";
 
@@ -37,7 +37,7 @@ function writeMine(code: string, mine: Mine[]) {
  * phone). The link can be passed around the group, so each guest picks their
  * own; the admin checks the list with the booker before the day.
  */
-export function PublicOrder({ code, menu, orders, pax, open }: { code: string; menu: OrderMenu; orders: PublicGuestOrder[]; pax: number; open: boolean }) {
+export function PublicOrder({ code, menu, orders, pax, open, pay }: { code: string; menu: OrderMenu; orders: PublicGuestOrder[]; pax: number; open: boolean; pay: PaySettings }) {
   const router = useRouter();
   const [mine, setMine] = useState<Mine[]>([]);
   // The order being changed (null: a new one), and a key that resets the form when it switches.
@@ -49,6 +49,8 @@ export function PublicOrder({ code, menu, orders, pax, open }: { code: string; m
   const mineIds = new Set(mine.map((m) => m.id));
   const editing = target ? orders.find((o) => o.id === target) ?? null : null;
   const group = estimate(orders.flatMap((o) => o.items.map((i) => ({ qty: i.qty, unitPrice: i.unit_price }))));
+  const orderTotal = (o: PublicGuestOrder) => estimate(o.items.map((i) => ({ qty: i.qty, unitPrice: i.unit_price }))).total;
+  const organizerTotal = orders.reduce((s, o) => s + splitPay(orderTotal(o), pay).organizer, 0);
 
   // What this phone saved before is only known in the browser; open the latest one to change.
   useEffect(() => {
@@ -92,6 +94,8 @@ export function PublicOrder({ code, menu, orders, pax, open }: { code: string; m
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-8)" }}>
+      {pay.mode !== "guest" && <Banner variant="info">{payLine(pay, formatRp)}</Banner>}
+
       {open && (
         <div style={{ display: "flex", alignItems: "center", gap: "var(--mp-spacing-3)", flexWrap: "wrap" }}>
           <Text style={{ ...muted, flex: "1 1 240px" }}>Coming as a group? Share this link so everyone picks their own order.</Text>
@@ -116,7 +120,8 @@ export function PublicOrder({ code, menu, orders, pax, open }: { code: string; m
           <div>
             {orders.map((o) => {
               const own = mineIds.has(o.id);
-              const total = estimate(o.items.map((i) => ({ qty: i.qty, unitPrice: i.unit_price }))).subtotal;
+              const total = orderTotal(o);
+              const split = splitPay(orderTotal(o), pay);
               return (
                 <div
                   key={o.id}
@@ -138,6 +143,11 @@ export function PublicOrder({ code, menu, orders, pax, open }: { code: string; m
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "var(--mp-spacing-1)" }}>
                     <Text style={{ whiteSpace: "nowrap" }}>{formatRp(total)}</Text>
+                    {pay.mode === "budget" && split.guest > 0 && (
+                      <Text size="body-small" style={{ ...muted, whiteSpace: "nowrap" }}>
+                        Pays {formatRp(split.guest)}
+                      </Text>
+                    )}
                     {own && open && target !== o.id && (
                       <Button variant="ghost" onClick={() => switchTo(o.id)}>
                         Change
@@ -149,12 +159,19 @@ export function PublicOrder({ code, menu, orders, pax, open }: { code: string; m
             })}
             <div style={{ display: "flex", justifyContent: "space-between", gap: "var(--mp-spacing-3)", paddingTop: "var(--mp-spacing-3)" }}>
               <Text size="body-small" style={muted}>
-                Group estimate with service {formatRp(group.serviceCharge)} and tax {formatRp(group.tax)}
+                Group estimate, with service {formatRp(group.serviceCharge)} and tax {formatRp(group.tax)}
               </Text>
               <Text weight="semiBold" style={{ whiteSpace: "nowrap" }}>
                 {formatRp(group.total)}
               </Text>
             </div>
+            {pay.mode !== "guest" && (
+              <div style={{ display: "flex", justifyContent: "space-between", gap: "var(--mp-spacing-3)", paddingTop: "var(--mp-spacing-1)" }}>
+                <Text size="body-small" style={muted}>
+                  Organizer pays {formatRp(organizerTotal)}, guests pay {formatRp(group.total - organizerTotal)}
+                </Text>
+              </div>
+            )}
           </div>
         )}
       </section>
@@ -180,6 +197,7 @@ export function PublicOrder({ code, menu, orders, pax, open }: { code: string; m
             submitLabel={editing ? "Save changes" : "Add my order"}
             removeLabel={editing ? "Remove my order" : undefined}
             savedText="Saved. You can change it from this phone until the day of the booking."
+            pay={pay}
             onSubmit={async (lines, note, name) => {
               const own = target ? mine.find((m) => m.id === target) : undefined;
               const r = await submitGuestOrder(code, { orderId: own?.id ?? null, token: own?.token ?? null, name, note, lines });

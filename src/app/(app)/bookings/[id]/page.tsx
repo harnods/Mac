@@ -15,7 +15,7 @@ import { BookingLink } from "@/components/bookings/booking-link";
 import { RemoveGuestOrder } from "@/components/bookings/admin-order";
 import { getVariantNames } from "@/lib/product-variants-server";
 import { ingredientNeeds } from "@/lib/booking-needs";
-import { BOOKING_STATUS, bookingClashes, estimate, kindLabel, shortTime, type BookingKind, type BookingStatus, type ClashBooking } from "@/lib/bookings";
+import { BOOKING_STATUS, PAY_MODES, bookingClashes, estimate, kindLabel, payLine, shortTime, splitPay, type BookingKind, type BookingStatus, type ClashBooking, type PayMode, type PaySettings } from "@/lib/bookings";
 import type { Updater } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +34,9 @@ type Detail = {
   pax: number;
   notes: string | null;
   status: BookingStatus;
+  pay_mode: PayMode;
+  budget_per_guest: number | null;
+  budget_hard_limit: boolean;
   created_at: string;
   creator: Updater | null;
   booking_orders: {
@@ -55,7 +58,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
   const { data } = await supabase
     .from("bookings")
     .select(
-      "id, number, code, title, kind, customer_name, customer_phone, booking_date, start_time, end_time, pax, notes, status, created_at, creator:profiles!created_by(full_name,email), booking_orders(id, guest_name, note, created_at, booking_items(id, product_id, variant_id, qty, unit_price, product:items!product_id(name)))",
+      "id, number, code, title, kind, customer_name, customer_phone, booking_date, start_time, end_time, pax, notes, status, pay_mode, budget_per_guest, budget_hard_limit, created_at, creator:profiles!created_by(full_name,email), booking_orders(id, guest_name, note, created_at, booking_items(id, product_id, variant_id, qty, unit_price, product:items!product_id(name)))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -87,6 +90,11 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
     toPrepare.set(k, row);
   }
   const canChangeOrders = perms.edit && b.status !== "cancelled";
+  const pay: PaySettings = { mode: b.pay_mode, budget: b.budget_per_guest == null ? null : Number(b.budget_per_guest), hardLimit: b.budget_hard_limit };
+  const shared = pay.mode !== "guest";
+  const orderSplit = (o: Detail["booking_orders"][number]) =>
+    splitPay(estimate(o.booking_items.map((i) => ({ qty: Number(i.qty), unitPrice: Number(i.unit_price) }))).total, pay);
+  const organizerTotal = orders.reduce((s, o) => s + orderSplit(o).organizer, 0);
   const live = b.status === "new" || b.status === "confirmed";
   const clashes = live
     ? bookingClashes(b, (sameDay ?? []) as ClashBooking[], (settings as { booking_capacity?: number | null } | null)?.booking_capacity ?? null)
@@ -113,6 +121,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
             { label: "Customer", value: b.customer_phone ? `${b.customer_name} · ${b.customer_phone}` : b.customer_name },
             { label: "Type", value: kindLabel(b.kind) },
             { label: "Guests", value: String(b.pax) },
+            { label: "Payment", value: pay.mode === "guest" ? PAY_MODES[0].label : payLine(pay, formatRp) },
             { label: "Status", value: <Badge color={BOOKING_STATUS[b.status].color}>{BOOKING_STATUS[b.status].label}</Badge> },
             { label: "Created", value: <WhenWho when={formatDateTime(b.created_at)} who={updaterName(b.creator)} /> },
           ]}
@@ -147,15 +156,23 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                 columns={[
                   { label: "Guest", sort: "text" },
                   { label: "Items", sort: "text" },
-                  { label: "Total", align: "right", sort: "number" },
+                  { label: "Estimate", align: "right", sort: "number" },
+                  ...(shared
+                    ? [
+                        { label: "Organizer", align: "right" as const, sort: "number" as const },
+                        { label: "Guest pays", align: "right" as const, sort: "number" as const },
+                      ]
+                    : []),
                   ...(canChangeOrders ? [{ label: "", "aria-label": "Remove" }] : []),
                 ]}
                 rows={orders.map((o) => {
                   const list = o.booking_items.map((i) => `${formatNum(Number(i.qty))}× ${itemName(i)}`).join(", ");
-                  const total = o.booking_items.reduce((s, i) => s + Number(i.qty) * Number(i.unit_price), 0);
+                  // Service charge and tax included, so it adds up with the organizer's and the guest's shares.
+                  const total = estimate(o.booking_items.map((i) => ({ qty: Number(i.qty), unitPrice: Number(i.unit_price) }))).total;
+                  const split = orderSplit(o);
                   return {
                     key: o.id,
-                    sort: [o.guest_name, list, total, ...(canChangeOrders ? [null] : [])],
+                    sort: [o.guest_name, list, total, ...(shared ? [split.organizer, split.guest] : []), ...(canChangeOrders ? [null] : [])],
                     node: (
                       <TableRow key={o.id}>
                         <TableCell className="pxl-datatable__td--nowrap">
@@ -172,6 +189,16 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                         <TableCell align="right" className="pxl-datatable__td--nowrap">
                           {formatRp(total)}
                         </TableCell>
+                        {shared && (
+                          <>
+                            <TableCell align="right" className="pxl-datatable__td--nowrap">
+                              {formatRp(split.organizer)}
+                            </TableCell>
+                            <TableCell align="right" className="pxl-datatable__td--nowrap">
+                              {split.guest ? formatRp(split.guest) : "—"}
+                            </TableCell>
+                          </>
+                        )}
                         {canChangeOrders && (
                           <TableCell align="right">
                             <RemoveGuestOrder bookingId={b.id} orderId={o.id} guest={o.guest_name} />
@@ -220,6 +247,14 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                 total={{ label: "Estimate", value: formatRp(est.total) }}
               />
             </div>
+            {shared && (
+              <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                <TotalsList
+                  rows={[{ label: "Organizer pays", value: formatRp(organizerTotal) }]}
+                  total={{ label: "Guests pay", value: formatRp(est.total - organizerTotal) }}
+                />
+              </div>
+            )}
           </DetailSection>
         )}
 

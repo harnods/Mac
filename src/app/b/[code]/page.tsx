@@ -73,7 +73,7 @@ export default async function BookingLinkPage({ params }: { params: Promise<{ co
           </Text>
         )}
 
-        <PublicOrder code={booking.code} menu={toOrderMenu(data)} orders={booking.orders} pax={booking.pax} open={booking.open} />
+        <PublicOrder code={booking.code} menu={toOrderMenu(data)} orders={booking.orders} pax={booking.pax} open={booking.open} pay={booking.pay} />
       </div>
     </div>
   );

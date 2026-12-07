@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookingClashes, estimate, isBookingCode, type ClashBooking } from "@/lib/bookings";
+import { bookingClashes, estimate, isBookingCode, overBudget, splitPay, type ClashBooking } from "@/lib/bookings";
 
 const at = (o: Partial<ClashBooking>): ClashBooking => ({
   id: o.id ?? "x",
@@ -14,6 +14,16 @@ const at = (o: Partial<ClashBooking>): ClashBooking => ({
 });
 
 describe("bookings", () => {
+  it("splits a guest's order between the organizer and the guest", () => {
+    expect(splitPay(71610, { mode: "guest", budget: null, hardLimit: false })).toEqual({ organizer: 0, guest: 71610 });
+    expect(splitPay(71610, { mode: "organizer", budget: null, hardLimit: false })).toEqual({ organizer: 71610, guest: 0 });
+    expect(splitPay(71610, { mode: "budget", budget: 50000, hardLimit: false })).toEqual({ organizer: 50000, guest: 21610 });
+    expect(splitPay(30000, { mode: "budget", budget: 50000, hardLimit: false })).toEqual({ organizer: 30000, guest: 0 });
+    expect(overBudget(71610, { mode: "budget", budget: 50000, hardLimit: true })).toBe(true);
+    expect(overBudget(71610, { mode: "budget", budget: 50000, hardLimit: false })).toBe(false);
+    expect(overBudget(50000, { mode: "budget", budget: 50000, hardLimit: true })).toBe(false);
+  });
+
   it("estimates with 5% service charge and 10% tax", () => {
     expect(estimate([{ qty: 2, unitPrice: 65000 }, { qty: 1, unitPrice: 24000 }])).toEqual({ subtotal: 154000, serviceCharge: 7700, tax: 16170, total: 177870 });
     expect(estimate([]).total).toBe(0);

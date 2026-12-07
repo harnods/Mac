@@ -9,7 +9,7 @@ import { can, P } from "@/lib/permissions";
 import { rawServiceClient } from "@/lib/supabase/tenant";
 import { tenantAdminFor } from "@/lib/tenant";
 import { todayJakarta } from "@/lib/reports";
-import { bookingClashes, isBookingCode, type BookingStatus, type ClashBooking } from "@/lib/bookings";
+import { bookingClashes, estimate, isBookingCode, overBudget, type BookingStatus, type ClashBooking, type PaySettings } from "@/lib/bookings";
 
 type Result = { ok: true; id: string } | { ok: false; error: string; fieldErrors?: Record<string, string> };
 
@@ -25,8 +25,15 @@ const bookingSchema = z
     end_time: time,
     pax: z.coerce.number().int("Enter whole guests").min(1, "At least 1 guest").max(10000),
     notes: z.string().trim().max(2000).default(""),
+    pay_mode: z.enum(["guest", "organizer", "budget"]).default("guest"),
+    budget_per_guest: z.union([z.literal(""), z.coerce.number().positive("Enter a budget above 0").max(100000000)]).nullish(),
+    budget_hard_limit: z.boolean().default(false),
   })
-  .refine((v) => v.end_time > v.start_time, { path: ["end_time"], message: "Ends after it starts" });
+  .refine((v) => v.end_time > v.start_time, { path: ["end_time"], message: "Ends after it starts" })
+  .refine((v) => v.pay_mode !== "budget" || (typeof v.budget_per_guest === "number" && v.budget_per_guest > 0), {
+    path: ["budget_per_guest"],
+    message: "Enter the budget per guest",
+  });
 
 export type BookingInput = z.input<typeof bookingSchema>;
 
@@ -74,7 +81,8 @@ export async function saveBooking(id: string | null, input: BookingInput): Promi
   if (!parsed.success) return { ok: false, error: "Check the highlighted fields", fieldErrors: fieldErrors(parsed.error) };
   const v = parsed.data;
   const supabase = await createClient();
-  const row = { ...v, notes: v.notes || null, updated_by: profile.id, updated_at: new Date().toISOString() };
+  const budget = v.pay_mode === "budget" && typeof v.budget_per_guest === "number" ? v.budget_per_guest : null;
+  const row = { ...v, budget_per_guest: budget, budget_hard_limit: v.pay_mode === "budget" && v.budget_hard_limit, notes: v.notes || null, updated_by: profile.id, updated_at: new Date().toISOString() };
   if (id) {
     const { data, error } = await supabase.from("bookings").update(row).eq("id", id).select("id");
     if (error) return { ok: false, error: error.message };
@@ -260,6 +268,7 @@ export type PublicBooking = {
   pax: number;
   status: BookingStatus;
   open: boolean;
+  pay: PaySettings;
   /** Everyone's orders so far (never their edit tokens), oldest first. */
   orders: PublicGuestOrder[];
 };
@@ -274,7 +283,7 @@ export async function getPublicBooking(code: string): Promise<PublicBooking | nu
   const { data } = await rawServiceClient()
     .from("bookings")
     .select(
-      "id, tenant_id, code, title, kind, customer_name, booking_date, start_time, end_time, pax, status, booking_orders(id, guest_name, note, created_at, booking_items(product_id, variant_id, qty, unit_price))",
+      "id, tenant_id, code, title, kind, customer_name, booking_date, start_time, end_time, pax, status, pay_mode, budget_per_guest, budget_hard_limit, booking_orders(id, guest_name, note, created_at, booking_items(product_id, variant_id, qty, unit_price))",
     )
     .eq("code", code.toUpperCase())
     .maybeSingle();
@@ -282,6 +291,7 @@ export async function getPublicBooking(code: string): Promise<PublicBooking | nu
   const b = data as unknown as {
     id: string; tenant_id: string; code: string; title: string; kind: "reservation" | "event"; customer_name: string; booking_date: string;
     start_time: string; end_time: string; pax: number; status: BookingStatus;
+    pay_mode: PaySettings["mode"]; budget_per_guest: number | null; budget_hard_limit: boolean;
     booking_orders: { id: string; guest_name: string; note: string | null; created_at: string; booking_items: { product_id: string; variant_id: string | null; qty: number; unit_price: number }[] }[];
   };
   return {
@@ -297,6 +307,7 @@ export async function getPublicBooking(code: string): Promise<PublicBooking | nu
     pax: b.pax,
     status: b.status,
     open: (b.status === "new" || b.status === "confirmed") && b.booking_date >= todayJakarta(),
+    pay: { mode: b.pay_mode, budget: b.budget_per_guest == null ? null : Number(b.budget_per_guest), hardLimit: b.budget_hard_limit },
     orders: [...b.booking_orders]
       .sort((x, y) => x.created_at.localeCompare(y.created_at))
       .map((o) => ({
@@ -336,6 +347,9 @@ export async function submitGuestOrder(
   }
   const priced = await priceLines(db, input.lines);
   if (!priced.ok) return priced;
+  if (overBudget(estimate(priced.lines.map((l) => ({ qty: l.qty, unitPrice: l.unit_price }))).total, booking.pay)) {
+    return { ok: false, error: "This order is over the budget per guest. Take something out and try again." };
+  }
   const r = await writeOrder(db, booking.id, orderId, guest.data, priced.lines);
   if (!r.ok) return { ok: false, error: "Couldn't save. Please try again." };
   revalidatePath(`/bookings/${booking.id}`);

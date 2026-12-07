@@ -3,6 +3,7 @@
  *
  *   estimate      what the pre-order comes to (subtotal, service charge, tax)
  *   bookingClashes which other bookings it runs into, and why
+ *   splitPay      who pays a guest's order: the organizer, the guest, or both
  */
 
 export type BookingKind = "reservation" | "event";
@@ -35,6 +36,40 @@ export function estimate(lines: EstimateLine[]) {
   const serviceCharge = Math.round(subtotal * SERVICE_CHARGE_RATE);
   const tax = Math.round((subtotal + serviceCharge) * TAX_RATE);
   return { subtotal, serviceCharge, tax, total: subtotal + serviceCharge + tax };
+}
+
+/**
+ * Who pays: each guest their own (guest), the organizer everything
+ * (organizer), or the organizer up to a budget per guest, service charge and
+ * tax included, and the guest the rest (budget). Budgets are per guest: what
+ * one leaves unspent doesn't cover another.
+ */
+export type PayMode = "guest" | "organizer" | "budget";
+export type PaySettings = { mode: PayMode; budget: number | null; hardLimit: boolean };
+
+export const PAY_MODES: { value: PayMode; label: string; help: string }[] = [
+  { value: "guest", label: "Each guest pays", help: "Everyone pays for their own order." },
+  { value: "organizer", label: "Organizer pays everything", help: "The organizer pays for every guest's order." },
+  { value: "budget", label: "Organizer covers up to a budget", help: "The organizer pays up to a budget per guest; above it, the guest pays the rest." },
+];
+
+/** A guest's order total (service and tax included) split between the organizer and the guest. */
+export function splitPay(total: number, pay: PaySettings): { organizer: number; guest: number } {
+  const organizer = pay.mode === "organizer" ? total : pay.mode === "budget" ? Math.min(total, Math.max(pay.budget ?? 0, 0)) : 0;
+  return { organizer, guest: total - organizer };
+}
+
+/** True when a guest's order goes past a budget guests may not go over. */
+export const overBudget = (total: number, pay: PaySettings) => pay.mode === "budget" && pay.hardLimit && total > (pay.budget ?? 0);
+
+/** "Organizer covers up to Rp50.000 per guest" and the like, for the guests and the back office. */
+export function payLine(pay: PaySettings, rp: (n: number) => string): string {
+  if (pay.mode === "organizer") return "The organizer pays for everyone's order.";
+  if (pay.mode === "budget") {
+    const base = `The organizer covers up to ${rp(pay.budget ?? 0)} per guest, service charge and tax included.`;
+    return pay.hardLimit ? `${base} Orders can't go over it.` : `${base} Anything above that, the guest pays.`;
+  }
+  return "Each guest pays for their own order.";
 }
 
 export type ClashBooking = {

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   Banner,
   Button,
+  Checkbox,
   DatePicker,
   FormActions,
   FormControl,
@@ -17,7 +18,7 @@ import {
   TimePicker,
   toast,
 } from "@/pixel";
-import { BOOKING_KINDS, type BookingKind } from "@/lib/bookings";
+import { BOOKING_KINDS, PAY_MODES, type BookingKind, type PayMode } from "@/lib/bookings";
 import { checkBookingClashes, saveBooking, type BookingInput } from "@/app/actions/bookings";
 
 export type BookingFormValues = {
@@ -30,6 +31,9 @@ export type BookingFormValues = {
   end_time: string;
   pax: string;
   notes: string;
+  pay_mode: PayMode;
+  budget_per_guest: string;
+  budget_hard_limit: boolean;
 };
 
 /** Two hours after a time ("12:00" → "14:00"), capped at 23:59. */
@@ -52,12 +56,12 @@ export function BookingForm({ id, initial }: { id?: string; initial: BookingForm
   const [serverError, setServerError] = useState<string | null>(null);
   const [clashes, setClashes] = useState<string[]>([]);
   const [saving, start] = useTransition();
-  const set = (k: keyof BookingFormValues, value: string) => {
+  const set = <K extends keyof BookingFormValues>(k: K, value: BookingFormValues[K]) => {
     setV((x) => ({ ...x, [k]: value }));
     setErrors((e) => ({ ...e, [k]: "" }));
   };
 
-  const input: BookingInput = { ...v, pax: Number(v.pax) };
+  const input: BookingInput = { ...v, pax: Number(v.pax), budget_per_guest: v.budget_per_guest === "" ? null : Number(v.budget_per_guest) };
   const clashKey = [v.kind, v.booking_date, v.start_time, v.end_time, v.pax].join("|");
   useEffect(() => {
     const t = setTimeout(() => {
@@ -131,6 +135,47 @@ export function BookingForm({ id, initial }: { id?: string; initial: BookingForm
           <Banner variant="warning" title="This booking clashes">
             {clashes.join(" ")}
           </Banner>
+        )}
+      </FormSection>
+
+      <FormSection title="Payment">
+        <FormControl label="Who pays" isRequired>
+          <div role="radiogroup" aria-label="Who pays" style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+            {PAY_MODES.map((m) => (
+              <Radio key={m.value} name="booking-pay" checked={v.pay_mode === m.value} onChange={() => set("pay_mode", m.value)} label={m.label} description={m.help} />
+            ))}
+          </div>
+        </FormControl>
+        {v.pay_mode === "budget" && (
+          <>
+            <FormRow>
+              <FormControl
+                label="Budget per guest"
+                htmlFor="booking-budget"
+                isRequired
+                isInvalid={!!errors.budget_per_guest}
+                errorMessage={errors.budget_per_guest}
+                helpText="Service charge and tax included."
+              >
+                <Input
+                  id="booking-budget"
+                  prefix="Rp"
+                  inputMode="numeric"
+                  isFullWidth
+                  isInvalid={!!errors.budget_per_guest}
+                  value={v.budget_per_guest}
+                  onChange={(e) => set("budget_per_guest", e.target.value.replace(/[^\d]/g, ""))}
+                />
+              </FormControl>
+              <div />
+            </FormRow>
+            <Checkbox
+              checked={!v.budget_hard_limit}
+              onChange={(e) => set("budget_hard_limit", !e.target.checked)}
+              label="Guests can order more and pay the difference"
+              description="Off: a guest's order can't go over the budget."
+            />
+          </>
         )}
       </FormSection>
 

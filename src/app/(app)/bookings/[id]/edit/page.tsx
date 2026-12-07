@@ -5,7 +5,7 @@ import { can, P } from "@/lib/permissions";
 import { formatNo } from "@/lib/format";
 import { Page } from "@/pixel";
 import { BookingForm } from "@/components/bookings/booking-form";
-import type { BookingKind } from "@/lib/bookings";
+import type { BookingKind, PayMode } from "@/lib/bookings";
 
 export const dynamic = "force-dynamic";
 
@@ -16,11 +16,11 @@ export default async function EditBookingPage({ params }: { params: Promise<{ id
   const supabase = await createClient();
   const { data } = await supabase
     .from("bookings")
-    .select("number, kind, title, customer_name, customer_phone, booking_date, start_time, end_time, pax, notes")
+    .select("number, kind, title, customer_name, customer_phone, booking_date, start_time, end_time, pax, notes, pay_mode, budget_per_guest, budget_hard_limit")
     .eq("id", id)
     .maybeSingle();
   if (!data) notFound();
-  const b = data as { number: number; kind: BookingKind; title: string; customer_name: string; customer_phone: string; booking_date: string; start_time: string; end_time: string; pax: number; notes: string | null };
+  const b = data as { number: number; kind: BookingKind; title: string; customer_name: string; customer_phone: string; booking_date: string; start_time: string; end_time: string; pax: number; notes: string | null; pay_mode: PayMode; budget_per_guest: number | null; budget_hard_limit: boolean };
   return (
     <Page
       title={`Edit booking ${formatNo(b.number)}`}
@@ -41,6 +41,9 @@ export default async function EditBookingPage({ params }: { params: Promise<{ id
           end_time: b.end_time.slice(0, 5),
           pax: String(b.pax),
           notes: b.notes ?? "",
+          pay_mode: b.pay_mode,
+          budget_per_guest: b.budget_per_guest == null ? "" : String(Number(b.budget_per_guest)),
+          budget_hard_limit: b.budget_hard_limit,
         }}
       />
     </Page>

@@ -48,12 +48,19 @@ create table if not exists public.bookings (
   end_time time not null,
   pax int not null check (pax > 0),
   notes text,
+  -- Who pays: each guest (guest), the organizer (organizer), or the organizer
+  -- up to budget_per_guest, service and tax included, the guest the rest
+  -- (budget). budget_hard_limit: guests can't order past the budget.
+  pay_mode text not null default 'guest' check (pay_mode in ('guest', 'organizer', 'budget')),
+  budget_per_guest numeric(14, 2) check (budget_per_guest is null or budget_per_guest > 0),
+  budget_hard_limit boolean not null default false,
   status text not null default 'new' check (status in ('new', 'confirmed', 'completed', 'cancelled')),
   created_by uuid references public.profiles(id) on delete set null,
   updated_by uuid references public.profiles(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint bookings_time_order check (end_time > start_time)
+  constraint bookings_time_order check (end_time > start_time),
+  constraint bookings_budget_set check (pay_mode <> 'budget' or budget_per_guest is not null)
 );
 alter sequence public.bookings_number_seq owned by public.bookings.number;
 create unique index if not exists bookings_number_key on public.bookings (number);
