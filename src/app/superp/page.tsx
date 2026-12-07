@@ -1,12 +1,5 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque } from "next/font/google";
 import { SuperpLanding } from "./superp-landing";
-
-const bricolage = Bricolage_Grotesque({
-  variable: "--font-bricolage",
-  subsets: ["latin"],
-  weight: ["700", "800"],
-});
 
 const TITLE = "Superp - The back office for F&B, alongside your POS";
 const DESC =
@@ -24,7 +17,7 @@ export const metadata: Metadata = {
 
 export default function SuperpHome() {
   return (
-    <div className={bricolage.variable} style={{ width: "100%" }}>
+    <div style={{ width: "100%" }}>
       <SuperpLanding />
     </div>
   );

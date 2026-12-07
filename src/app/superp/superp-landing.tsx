@@ -23,8 +23,9 @@ const STORE_SHOTS = [
   { src: "/landing/menu-book.png", alt: "menuBook" },
 ] as const;
 
-/** The WhatsApp launcher (Hayform) in the platform's primary green. */
-const CHAT_STYLE = `.hayform-widget-bubble{background:var(--mp-colors-background-brand-bold)!important}
+/** The WhatsApp launcher (Hayform): a round button in the platform's primary green
+ * (the app's global button radius would otherwise square it off). */
+const CHAT_STYLE = `.hayform-widget-bubble{background:var(--mp-colors-background-brand-bold)!important;width:60px!important;height:60px!important;padding:0!important;border-radius:50%!important;corner-shape:round!important}
 .hayform-widget-bubble:hover{background:var(--mp-colors-background-brand-bold-hovered)!important}`;
 
 function Phone({ src, alt, className }: { src: string; alt: string; className?: string }) {
@@ -69,15 +70,25 @@ export function SuperpLanding() {
     document.documentElement.lang = lang;
   }, [lang]);
 
-  // The floating Get started / Sign in bar shows once the hero's buttons scroll away.
+  // The floating Get started / Sign in bar shows once the hero's buttons scroll
+  // away, and hides again while the closing CTA (same buttons) is in view.
   const heroActions = useRef<HTMLDivElement>(null);
-  const [showBar, setShowBar] = useState(false);
+  const ctaBand = useRef<HTMLElement>(null);
+  const [pastHero, setPastHero] = useState(false);
+  const [atCta, setAtCta] = useState(false);
+  const showBar = pastHero && !atCta;
   useEffect(() => {
-    const el = heroActions.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([entry]) => setShowBar(!entry.isIntersecting && entry.boundingClientRect.top < 0));
-    io.observe(el);
-    return () => io.disconnect();
+    const hero = heroActions.current;
+    const cta = ctaBand.current;
+    if (!hero || !cta) return;
+    const heroIo = new IntersectionObserver(([e]) => setPastHero(!e.isIntersecting && e.boundingClientRect.top < 0));
+    const ctaIo = new IntersectionObserver(([e]) => setAtCta(e.isIntersecting));
+    heroIo.observe(hero);
+    ctaIo.observe(cta);
+    return () => {
+      heroIo.disconnect();
+      ctaIo.disconnect();
+    };
   }, []);
 
 
@@ -173,7 +184,7 @@ export function SuperpLanding() {
         </section>
 
         {/* CTA band */}
-        <section className={s.ctaBand}>
+        <section ref={ctaBand} className={s.ctaBand}>
           <h2 className={s.h2Lg}>{t.cta.title}</h2>
           <p className={s.ctaSub}>{t.cta.sub}</p>
           <a href={SIGNUP_URL} className={`${s.btn} ${s.btnGreen} ${s.btnLg}`}>{t.cta.button}</a>

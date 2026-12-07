@@ -7,7 +7,8 @@
   --blue-band: #e3f1fd;
   --link: #3b4fd6;
   --container: 1200px;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+  /* Geist, loaded by the root layout as --font-sans. */
+  font-family: var(--font-sans), "Geist", system-ui, sans-serif;
   color: var(--text);
   background: #fff;
   font-size: 16px;
@@ -52,7 +53,6 @@
 
 /* ---------- Type ---------- */
 .h1, .h2, .h2Lg {
-  font-family: var(--font-bricolage), "Bricolage Grotesque", system-ui, sans-serif;
   color: var(--ink);
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -135,12 +135,17 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
 }
+/* Each cell spans three rows of the grid (subgrid), so the title, the text and
+   the screen of the two cells in a row line up, whatever the text length. */
 .cell {
   border-right: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   padding: 60px 48px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  align-content: start;
   min-width: 0;
 }
 .grid .cell:nth-last-child(-n + 2) { border-bottom: 0; }
