@@ -19,7 +19,6 @@ export const metadata: Metadata = {
   applicationName: "Superp",
   alternates: { canonical: "/" },
   robots: { index: true, follow: true },
-  icons: { icon: "/superp-mark.svg" },
   openGraph: { title: TITLE, description: DESC, url: "https://superp.app", siteName: "Superp", type: "website" },
 };
 
