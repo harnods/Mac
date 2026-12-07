@@ -41,10 +41,10 @@ export function BookingActions({ id, status, canEdit, canDelete }: { id: string;
             { label: "Edit", href: `/bookings/${id}/edit`, hidden: !canEdit },
           ],
           [
-            { label: "Confirm", onClick: () => move("confirmed", "Booking confirmed"), hidden: !canEdit || status !== "new" },
-            { label: "Mark as completed", onClick: () => move("completed", "Booking completed"), hidden: !canEdit || (status !== "confirmed" && status !== "new") },
+            { label: "Confirm", onClick: () => move("confirmed", "Booking confirmed"), hidden: !canEdit || status !== "pending" },
+            { label: "Mark as completed", onClick: () => move("completed", "Booking completed"), hidden: !canEdit || (status !== "confirmed" && status !== "pending") },
             { label: "Cancel booking", onClick: () => move("cancelled", "Booking cancelled"), hidden: !canEdit || status === "cancelled" || status === "completed" },
-            { label: "Reopen", onClick: () => move("new", "Booking reopened"), hidden: !canEdit || (status !== "cancelled" && status !== "completed") },
+            { label: "Reopen", onClick: () => move("pending", "Booking reopened"), hidden: !canEdit || (status !== "cancelled" && status !== "completed") },
           ],
           [{ label: "Delete", onClick: () => setConfirmDelete(true), hidden: !canDelete }],
         ]}

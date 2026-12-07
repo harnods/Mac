@@ -95,7 +95,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
   const orderSplit = (o: Detail["booking_orders"][number]) =>
     splitPay(estimate(o.booking_items.map((i) => ({ qty: Number(i.qty), unitPrice: Number(i.unit_price) }))).total, pay);
   const organizerTotal = orders.reduce((s, o) => s + orderSplit(o).organizer, 0);
-  const live = b.status === "new" || b.status === "confirmed";
+  const live = b.status === "pending" || b.status === "confirmed";
   const clashes = live
     ? bookingClashes(b, (sameDay ?? []) as ClashBooking[], (settings as { booking_capacity?: number | null } | null)?.booking_capacity ?? null)
     : [];

@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 type Row = { id: string; pax: number; booking_items: { product_id: string; variant_id: string | null; qty: number }[] };
 
-/** What the new and confirmed bookings in a date range need made, and which ingredients that takes beside the stock. */
+/** What the pending and confirmed bookings in a date range need made, and which ingredients that takes beside the stock. */
 export default async function BookingsPreparationPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string }> }) {
   const sp = await searchParams;
   const access = await bookingsAccess("Preparation");
@@ -29,7 +29,7 @@ export default async function BookingsPreparationPage({ searchParams }: { search
     .select(select)
     .gte("booking_date", from)
     .lte("booking_date", to)
-    .in("status", ["new", "confirmed"]);
+    .in("status", ["pending", "confirmed"]);
   const rows = (data ?? []) as unknown as Row[];
   const lines = rows.flatMap((b) => b.booking_items.map((i) => ({ product_id: i.product_id, variant_id: i.variant_id, qty: Number(i.qty) })));
   // What to make: per product and variant, summed over the bookings.
@@ -62,10 +62,10 @@ export default async function BookingsPreparationPage({ searchParams }: { search
         <PrepRange from={from} to={to} />
       </Suspense>
       <Text style={{ color: "var(--mp-colors-text-secondary)" }}>
-        {rows.length} booking{rows.length === 1 ? "" : "s"} (new and confirmed), {rows.reduce((s, b) => s + b.pax, 0)} guests.
+        {rows.length} booking{rows.length === 1 ? "" : "s"} (pending and confirmed), {rows.reduce((s, b) => s + b.pax, 0)} guests.
       </Text>
       {makeRows.length === 0 ? (
-        <EmptyState inline title="Nothing pre-ordered" description="No new or confirmed booking in this range has a pre-order yet." />
+        <EmptyState inline title="Nothing pre-ordered" description="No pending or confirmed booking in this range has a pre-order yet." />
       ) : (
         <>
           <DetailSection title="To make">

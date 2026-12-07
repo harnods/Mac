@@ -54,7 +54,7 @@ create table if not exists public.bookings (
   pay_mode text not null default 'guest' check (pay_mode in ('guest', 'organizer', 'budget')),
   budget_per_guest numeric(14, 2) check (budget_per_guest is null or budget_per_guest > 0),
   budget_hard_limit boolean not null default false,
-  status text not null default 'new' check (status in ('new', 'confirmed', 'completed', 'cancelled')),
+  status text not null default 'pending' check (status in ('pending', 'confirmed', 'completed', 'cancelled')),
   created_by uuid references public.profiles(id) on delete set null,
   updated_by uuid references public.profiles(id) on delete set null,
   created_at timestamptz not null default now(),

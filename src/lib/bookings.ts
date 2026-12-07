@@ -7,7 +7,7 @@
  */
 
 export type BookingKind = "reservation" | "event";
-export type BookingStatus = "new" | "confirmed" | "completed" | "cancelled";
+export type BookingStatus = "pending" | "confirmed" | "completed" | "cancelled";
 
 export const BOOKING_KINDS: { value: BookingKind; label: string; help: string }[] = [
   { value: "reservation", label: "Reservation", help: "A table or a group. Others can book the same hours while there's room." },
@@ -15,7 +15,7 @@ export const BOOKING_KINDS: { value: BookingKind; label: string; help: string }[
 ];
 
 export const BOOKING_STATUS: Record<BookingStatus, { label: string; color: "information" | "completed" | "warning" | "critical" | "announcement" }> = {
-  new: { label: "New", color: "information" },
+  pending: { label: "Pending confirmation", color: "warning" },
   confirmed: { label: "Confirmed", color: "completed" },
   completed: { label: "Completed", color: "announcement" },
   cancelled: { label: "Cancelled", color: "critical" },
@@ -100,7 +100,7 @@ export const shortTime = (t: string) => t.slice(0, 5);
  * reservations together can't seat more than `capacity` at once.
  */
 export function bookingClashes(b: Omit<ClashBooking, "id" | "number" | "status"> & { id?: string }, others: ClashBooking[], capacity: number | null): string[] {
-  const live = others.filter((o) => o.id !== b.id && o.booking_date === b.booking_date && (o.status === "new" || o.status === "confirmed"));
+  const live = others.filter((o) => o.id !== b.id && o.booking_date === b.booking_date && (o.status === "pending" || o.status === "confirmed"));
   const start = minutes(b.start_time);
   const end = minutes(b.end_time);
   const overlapping = live.filter((o) => minutes(o.start_time) < end && minutes(o.end_time) > start);

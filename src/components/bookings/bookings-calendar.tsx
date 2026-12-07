@@ -80,7 +80,7 @@ export function BookingsCalendar({ month, today, bookings }: { month: string; to
         ))}
         {cells.map((day, i) => {
           const list = day ? byDay.get(day) ?? [] : [];
-          const live = list.filter((b) => b.status === "new" || b.status === "confirmed");
+          const live = list.filter((b) => b.status === "pending" || b.status === "confirmed");
           const guests = live.reduce((s, b) => s + b.pax, 0);
           return (
             <div

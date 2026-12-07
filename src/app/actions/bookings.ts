@@ -99,7 +99,7 @@ export async function saveBooking(id: string | null, input: BookingInput): Promi
 export async function setBookingStatus(id: string, status: BookingStatus): Promise<Result> {
   const profile = await getCurrentProfile();
   if (!profile || !can(profile, P.BOOKINGS_EDIT)) return { ok: false, error: "No permission" };
-  if (!["new", "confirmed", "completed", "cancelled"].includes(status)) return { ok: false, error: "Unknown status" };
+  if (!["pending", "confirmed", "completed", "cancelled"].includes(status)) return { ok: false, error: "Unknown status" };
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("bookings")
@@ -276,7 +276,7 @@ export type PublicBooking = {
 /**
  * The booking behind a link code, for the guests' page. Only the booker's
  * first name is shown (the code is short, so it gives little away). Ordering
- * stays open while the booking is new or confirmed and its day hasn't passed.
+ * stays open while the booking is pending or confirmed and its day hasn't passed.
  */
 export async function getPublicBooking(code: string): Promise<PublicBooking | null> {
   if (!isBookingCode(code)) return null;
@@ -306,7 +306,7 @@ export async function getPublicBooking(code: string): Promise<PublicBooking | nu
     end_time: b.end_time,
     pax: b.pax,
     status: b.status,
-    open: (b.status === "new" || b.status === "confirmed") && b.booking_date >= todayJakarta(),
+    open: (b.status === "pending" || b.status === "confirmed") && b.booking_date >= todayJakarta(),
     pay: { mode: b.pay_mode, budget: b.budget_per_guest == null ? null : Number(b.budget_per_guest), hardLimit: b.budget_hard_limit },
     orders: [...b.booking_orders]
       .sort((x, y) => x.created_at.localeCompare(y.created_at))
