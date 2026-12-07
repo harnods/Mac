@@ -2,11 +2,10 @@ export type Lang = "en" | "id";
 
 export const APP_URL = "https://backoffice.superp.app";
 export const SIGNUP_URL = `${APP_URL}/signup`;
-export const LOGIN_URL = `${APP_URL}/login`;
 export const HELP_URL = `${APP_URL}/help-center`;
 
 const en = {
-  nav: { help: "Help Center", signIn: "Sign in" },
+  chat: "Hi! How can we help you?",
   hero: {
     title: "Run & grow your cafe",
     sub: "Superp keeps your menu, recipes, stock, purchasing, sales and crew in one back office, so the numbers you need are always up to date.",
@@ -57,15 +56,11 @@ const en = {
   ],
   alt: {
     hero: "A barista serving coffee and a pastry to a customer at the counter",
-    sales: "Sales summary in the Superp back office",
     clock: "Crew app: attendance",
     recipe: "Recipe with ingredient costs and COGS",
     stock: "Stock count in progress",
     purchase: "Purchase with items and costs",
     schedule: "Crew schedule for the month",
-    crewSchedule: "Crew app: schedule",
-    payslip: "Crew app: payslip",
-    menu: "Menu engineering report",
     menuBook: "Menu book with product photos",
     payroll: "Payroll run with take home pay per crew",
     recruitment: "Recruitment board for a position",
@@ -76,21 +71,12 @@ const en = {
     button: "Get started for free",
     checks: ["Free trial, no credit card required", "Store and HR apps included", "Help Center in English and Bahasa"],
   },
-  footer: {
-    cols: [
-      { title: "Store", links: [["Recipes", "#features"], ["Inventory", "#features"], ["Purchasing", "#features"], ["Sales & reports", "#features"]] },
-      { title: "HR", links: [["Crew", "#hr"], ["Attendance", "#hr"], ["Schedule", "#hr"], ["Payroll", "#hr"], ["Crew app", "#crew"]] },
-      { title: "Resources", links: [["Help Center", HELP_URL], ["Getting started", `${HELP_URL}/getting-started`], ["FAQ", `${HELP_URL}/faq`]] },
-      { title: "Account", links: [["Create an account", SIGNUP_URL], ["Sign in", LOGIN_URL]] },
-    ],
-    rights: "Superp",
-  },
 };
 
 type Copy = typeof en;
 
 const id: Copy = {
-  nav: { help: "Pusat Bantuan", signIn: "Masuk" },
+  chat: "Hai! Ada yang bisa kami bantu?",
   hero: {
     title: "Kelola & kembangkan kafe Anda",
     sub: "Superp menyatukan menu, resep, stok, pembelian, penjualan dan crew dalam satu back office, jadi angka yang Anda butuhkan selalu terbaru.",
@@ -141,15 +127,11 @@ const id: Copy = {
   ],
   alt: {
     hero: "Barista menyajikan kopi dan pastry ke pelanggan di meja kasir",
-    sales: "Ringkasan penjualan di back office Superp",
     clock: "Aplikasi crew: absensi",
     recipe: "Resep dengan biaya bahan dan COGS",
     stock: "Hitung stok sedang berjalan",
     purchase: "Pembelian dengan item dan biaya",
     schedule: "Jadwal crew sebulan",
-    crewSchedule: "Aplikasi crew: jadwal",
-    payslip: "Aplikasi crew: slip gaji",
-    menu: "Laporan menu engineering",
     menuBook: "Buku menu dengan foto produk",
     payroll: "Penggajian dengan take home pay per crew",
     recruitment: "Papan rekrutmen untuk satu posisi",
@@ -159,15 +141,6 @@ const id: Copy = {
     sub: "Siapkan kafe Anda dalam hitungan menit, tanpa kartu kredit",
     button: "Mulai gratis",
     checks: ["Coba gratis, tanpa kartu kredit", "Termasuk aplikasi Toko dan HR", "Pusat Bantuan dalam Inggris dan Bahasa"],
-  },
-  footer: {
-    cols: [
-      { title: "Toko", links: [["Resep", "#features"], ["Inventaris", "#features"], ["Pembelian", "#features"], ["Penjualan & laporan", "#features"]] },
-      { title: "HR", links: [["Crew", "#hr"], ["Absensi", "#hr"], ["Jadwal", "#hr"], ["Penggajian", "#hr"], ["Aplikasi crew", "#crew"]] },
-      { title: "Sumber", links: [["Pusat Bantuan", HELP_URL], ["Memulai", `${HELP_URL}/getting-started`], ["FAQ", `${HELP_URL}/faq`]] },
-      { title: "Akun", links: [["Buat akun", SIGNUP_URL], ["Masuk", LOGIN_URL]] },
-    ],
-    rights: "Superp",
   },
 };
 

@@ -48,11 +48,6 @@
     ]
   },
   {
-    "file": "sales-report.png",
-    "path": "/reports/sales",
-    "description": "Sales report"
-  },
-  {
     "file": "menu-book.png",
     "path": "/menu-book",
     "description": "Menu book in its theme, with photos",
@@ -64,11 +59,6 @@
         "wait": 1200
       }
     ]
-  },
-  {
-    "file": "menu-engineering.png",
-    "path": "/reports/menu-engineering",
-    "description": "Menu engineering"
   },
   {
     "file": "schedule.png",
@@ -85,18 +75,6 @@
     "path": "/me",
     "viewport": "mobile",
     "description": "Crew app clock in"
-  },
-  {
-    "file": "crew-schedule.png",
-    "path": "/me/schedule",
-    "viewport": "mobile",
-    "description": "Crew app schedule"
-  },
-  {
-    "file": "crew-payslip.png",
-    "path": "/me/payslip",
-    "viewport": "mobile",
-    "description": "Crew app payslip"
   },
   {
     "file": "payroll.png",

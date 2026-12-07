@@ -2,38 +2,16 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import Script from "next/script";
 import { Coffee, Croissant, Users, UtensilsCrossed } from "lucide-react";
-import { COPY, HELP_URL, LOGIN_URL, SIGNUP_URL, type Lang } from "./copy";
+import { COPY, SIGNUP_URL, type Lang } from "./copy";
 import s from "./landing.module.css";
 
-/** Real screens from the app (demo tenant), captured by scripts/help-screenshots.mjs into public/landing. */
+/** Real screens from the app (demo tenant), captured by scripts/help-screenshots.mjs into public/landing. Rename a file on a recapture so image caches let go. */
 const SHOT = { w: 1800, h: 1125 };
 const PHONE = { w: 647, h: 1400 };
 
 const USE_ICONS = [Coffee, UtensilsCrossed, Croissant, Users];
-
-function Arcs() {
-  return (
-    <svg className={s.arcs} viewBox="0 0 560 340" fill="none" aria-hidden>
-      <defs>
-        <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0 0 L10 5 L0 10 z" fill="#4f5fd1" />
-        </marker>
-      </defs>
-      <path className={s.dash} d="M40 70 C 100 -10, 230 -20, 300 30" stroke="#4f5fd1" strokeWidth="2" strokeDasharray="5 6" markerEnd="url(#arrow)" />
-      <path className={s.dash} d="M260 320 C 330 370, 450 360, 510 300" stroke="#4f5fd1" strokeWidth="2" strokeDasharray="5 6" markerEnd="url(#arrow)" />
-    </svg>
-  );
-}
-
-function Browser({ src, alt, priority }: { src: string; alt: string; priority?: boolean }) {
-  return (
-    <figure className={s.browser}>
-      <div className={s.browserBar} aria-hidden><i /><i /><i /></div>
-      <Image src={src} alt={alt} width={SHOT.w} height={SHOT.h} sizes="(max-width: 900px) 90vw, 460px" priority={priority} />
-    </figure>
-  );
-}
 
 function Phone({ src, alt, className }: { src: string; alt: string; className?: string }) {
   return (
@@ -80,6 +58,15 @@ export function SuperpLanding() {
 
   return (
     <div className={s.page}>
+      {/* Hayform chat launcher: visitors reach us on WhatsApp. */}
+      <Script
+        id="hayform-widget"
+        src="https://app.hayform.com/widget/launcher.js"
+        strategy="afterInteractive"
+        data-form="o5q3m"
+        data-message={t.chat}
+        data-position="right"
+      />
       <main id="top">
         {/* Hero */}
         <section className={`${s.split} ${s.hero}`}>
@@ -150,9 +137,7 @@ export function SuperpLanding() {
               <h2 className={s.h2}>{t.hrGrid[3].title}</h2>
               <p className={s.body}>{t.hrGrid[3].body}</p>
               <div className={`${s.shotBox} ${s.phoneBox}`}>
-                <Phone src="/landing/crew-schedule.png" alt={t.alt.crewSchedule} />
-                <Phone src="/landing/crew-clock.png" alt={t.alt.clock} className={s.phoneC} />
-                <Phone src="/landing/crew-payslip.png" alt={t.alt.payslip} />
+                <Phone src="/landing/crew-clock.png" alt={t.alt.clock} />
               </div>
             </article>
           </div>
@@ -178,32 +163,11 @@ export function SuperpLanding() {
         <section className={s.ctaBand}>
           <h2 className={s.h2Lg}>{t.cta.title}</h2>
           <p className={s.ctaSub}>{t.cta.sub}</p>
-          <div className={s.ctaArt}>
-            <div className={s.stage}>
-              <Arcs />
-              <Browser src="/landing/menu-engineering.png" alt={t.alt.menu} />
-              <Phone src="/landing/crew-payslip.png" alt={t.alt.payslip} />
-            </div>
-          </div>
           <a href={SIGNUP_URL} className={`${s.btn} ${s.btnGreen} ${s.btnLg}`}>{t.cta.button}</a>
           <Checks items={t.cta.checks} center />
         </section>
       </main>
 
-      {/* Footer */}
-      <footer>
-        <div className={s.footGrid}>
-          {t.footer.cols.map((c) => (
-            <div key={c.title} className={s.footCol}>
-              <h4>{c.title}</h4>
-              {c.links.map(([label, href]) => <a key={label} href={href}>{label}</a>)}
-            </div>
-          ))}
-        </div>
-        <div className={s.footBottom}>
-          <a href={HELP_URL}>{t.nav.help}</a> · <a href={LOGIN_URL}>{t.nav.signIn}</a> · © {new Date().getFullYear()} {t.footer.rights}
-        </div>
-      </footer>
     </div>
   );
 }

@@ -32,11 +32,14 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net",
+      // app.hayform.com: the WhatsApp chat launcher on the superp.app landing page
+      // (its script, the form it opens in an iframe, and the calls it makes).
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://app.hayform.com",
+      "frame-src 'self' https://app.hayform.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
       `img-src 'self' data: blob: https://*.supabase.co${ownSupabase}`,
-      `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://app.envoy.mekari.com https://envoy.mekari.com${ownSupabase}`,
+      `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://app.envoy.mekari.com https://envoy.mekari.com https://app.hayform.com${ownSupabase}`,
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
