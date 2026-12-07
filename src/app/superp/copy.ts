@@ -8,50 +8,50 @@ export const HELP_URL = `${APP_URL}/help-center`;
 const en = {
   nav: { help: "Help Center", signIn: "Sign in" },
   hero: {
-    title: "Run & Grow Your Cafe",
+    title: "Run & grow your cafe",
     sub: "Superp keeps your menu, recipes, stock, purchasing, sales and crew in one back office, so the numbers you need are always up to date.",
-    cta: "Get Started for Free",
+    cta: "Get started for free",
     checks: ["Free trial, no credit card required", "Store and HR apps included", "Crew app for every phone"],
   },
   grid: [
     {
-      title: "Recipes & Product Costs",
+      title: "Recipes & product costs",
       body: "Build every product from its recipe and know exactly what each cup and plate costs to make. When ingredient prices change, your costs follow.",
       cta: "Recipes",
     },
     {
-      title: "Stock That Counts Itself",
+      title: "Stock that counts itself",
       body: "Every sale takes stock down by recipe. Daily counts, adjustments and stock loss show what really happened behind the bar.",
       cta: "Inventory",
     },
     {
-      title: "Purchasing Without Chasing",
+      title: "Purchasing without chasing",
       body: "Purchase requests, supplier orders and goods received in one flow. Know what to buy before you run out, and what you paid for it.",
       cta: "Purchasing",
     },
     {
-      title: "Everything in One Place",
+      title: "Everything in one place",
       body: "Products, prep orders, sales, bookings, reports, crew, attendance and payroll. One login, with only the access each person needs.",
       cta: "All features",
     },
   ],
   modules: ["Products", "Recipes", "Inventory", "Prep", "Purchasing", "Sales", "Bookings", "Reports", "Menu book", "Crew", "Attendance", "Schedule", "Overtime", "Time off", "Payroll"],
   hr: {
-    title: "HR & Payroll Built for Shift Work",
+    title: "HR & payroll built for shift work",
     body: "Plan shifts with schedule patterns, track attendance and overtime, approve time off and run payroll with allowances, all from the same back office.",
     cta: "Explore HR",
     flow: ["Shifts scheduled", "Overtime approved", "Payroll ready"],
   },
   crewApp: {
-    title: "A Crew App in Every Pocket",
+    title: "A crew app in every pocket",
     body: "Crew clock in and out from their phone, check their schedule, record overtime, ask for time off and open their payslip. No extra device needed.",
     cta: "About the crew app",
   },
   uses: [
-    { title: "For Coffee Shops", body: "Cost every drink to the gram, keep beans and milk in check and see which menu items earn the most." },
-    { title: "For Restaurants", body: "Prep orders for the kitchen, bookings with down payments and stock that follows every plate sold." },
-    { title: "For Bakeries", body: "Turn recipes into daily prep, track what goes to waste and reorder flour and butter on time." },
-    { title: "For Growing Teams", body: "Schedules, attendance and payroll for every crew, with roles that show each person only what they need." },
+    { title: "For coffee shops", body: "Cost every drink to the gram, keep beans and milk in check and see which menu items earn the most." },
+    { title: "For restaurants", body: "Prep orders for the kitchen, bookings with down payments and stock that follows every plate sold." },
+    { title: "For bakeries", body: "Turn recipes into daily prep, track what goes to waste and reorder flour and butter on time." },
+    { title: "For growing teams", body: "Schedules, attendance and payroll for every crew, with roles that show each person only what they need." },
   ],
   alt: {
     hero: "A barista serving coffee and a pastry to a customer at the counter",
@@ -65,11 +65,11 @@ const en = {
     payslip: "Crew app: payslip",
     menu: "Menu engineering report",
   },
-  learnMore: "Learn More",
+  learnMore: "Learn more",
   cta: {
-    title: "Start a Free Trial",
+    title: "Start a free trial",
     sub: "Set up your cafe in minutes, no credit card required",
-    button: "Get Started for Free",
+    button: "Get started for free",
     checks: ["Free trial, no credit card required", "Store and HR apps included", "Help Center in English and Bahasa"],
   },
   footer: {
@@ -88,50 +88,50 @@ type Copy = typeof en;
 const id: Copy = {
   nav: { help: "Pusat Bantuan", signIn: "Masuk" },
   hero: {
-    title: "Kelola & Kembangkan Kafe Anda",
+    title: "Kelola & kembangkan kafe Anda",
     sub: "Superp menyatukan menu, resep, stok, pembelian, penjualan dan crew dalam satu back office, jadi angka yang Anda butuhkan selalu terbaru.",
-    cta: "Mulai Gratis",
+    cta: "Mulai gratis",
     checks: ["Coba gratis, tanpa kartu kredit", "Termasuk aplikasi Toko dan HR", "Aplikasi crew di setiap ponsel"],
   },
   grid: [
     {
-      title: "Resep & Biaya Produk",
+      title: "Resep & biaya produk",
       body: "Susun setiap produk dari resepnya dan ketahui persis berapa biaya membuat tiap gelas dan piring. Saat harga bahan berubah, biaya ikut menyesuaikan.",
       cta: "Resep",
     },
     {
-      title: "Stok yang Menghitung Sendiri",
+      title: "Stok yang menghitung sendiri",
       body: "Setiap penjualan mengurangi stok sesuai resep. Hitung stok harian, penyesuaian dan stok hilang menunjukkan apa yang sebenarnya terjadi di bar.",
       cta: "Inventaris",
     },
     {
-      title: "Pembelian Tanpa Repot",
+      title: "Pembelian tanpa repot",
       body: "Permintaan pembelian, pesanan ke supplier dan penerimaan barang dalam satu alur. Tahu apa yang harus dibeli sebelum habis, dan berapa harganya.",
       cta: "Pembelian",
     },
     {
-      title: "Semua di Satu Tempat",
+      title: "Semua di satu tempat",
       body: "Produk, prep order, penjualan, reservasi, laporan, crew, absensi dan penggajian. Satu login, dengan akses sesuai kebutuhan tiap orang.",
       cta: "Semua fitur",
     },
   ],
   modules: ["Produk", "Resep", "Inventaris", "Prep", "Pembelian", "Penjualan", "Reservasi", "Laporan", "Buku menu", "Crew", "Absensi", "Jadwal", "Lembur", "Cuti", "Gaji"],
   hr: {
-    title: "HR & Gaji untuk Kerja Shift",
+    title: "HR & gaji untuk kerja shift",
     body: "Atur shift dengan pola jadwal, pantau absensi dan lembur, setujui cuti dan jalankan penggajian lengkap dengan tunjangan, semuanya dari back office yang sama.",
     cta: "Lihat HR",
     flow: ["Shift terjadwal", "Lembur disetujui", "Penggajian siap"],
   },
   crewApp: {
-    title: "Aplikasi Crew di Setiap Saku",
+    title: "Aplikasi crew di setiap saku",
     body: "Crew clock in dan clock out dari ponsel, cek jadwal, catat lembur, ajukan cuti dan buka slip gaji. Tanpa perangkat tambahan.",
     cta: "Tentang aplikasi crew",
   },
   uses: [
-    { title: "Untuk Coffee Shop", body: "Hitung biaya tiap minuman sampai gram, jaga stok biji kopi dan susu, dan lihat menu mana yang paling untung." },
-    { title: "Untuk Restoran", body: "Prep order untuk dapur, reservasi dengan uang muka dan stok yang mengikuti setiap piring terjual." },
-    { title: "Untuk Bakery", body: "Ubah resep jadi prep harian, pantau yang terbuang dan pesan ulang tepung dan mentega tepat waktu." },
-    { title: "Untuk Tim yang Bertumbuh", body: "Jadwal, absensi dan penggajian untuk semua crew, dengan role yang hanya menampilkan apa yang dibutuhkan." },
+    { title: "Untuk coffee shop", body: "Hitung biaya tiap minuman sampai gram, jaga stok biji kopi dan susu, dan lihat menu mana yang paling untung." },
+    { title: "Untuk restoran", body: "Prep order untuk dapur, reservasi dengan uang muka dan stok yang mengikuti setiap piring terjual." },
+    { title: "Untuk bakery", body: "Ubah resep jadi prep harian, pantau yang terbuang dan pesan ulang tepung dan mentega tepat waktu." },
+    { title: "Untuk tim yang bertumbuh", body: "Jadwal, absensi dan penggajian untuk semua crew, dengan role yang hanya menampilkan apa yang dibutuhkan." },
   ],
   alt: {
     hero: "Barista menyajikan kopi dan pastry ke pelanggan di meja kasir",
@@ -147,9 +147,9 @@ const id: Copy = {
   },
   learnMore: "Selengkapnya",
   cta: {
-    title: "Mulai Coba Gratis",
+    title: "Mulai coba gratis",
     sub: "Siapkan kafe Anda dalam hitungan menit, tanpa kartu kredit",
-    button: "Mulai Gratis",
+    button: "Mulai gratis",
     checks: ["Coba gratis, tanpa kartu kredit", "Termasuk aplikasi Toko dan HR", "Pusat Bantuan dalam Inggris dan Bahasa"],
   },
   footer: {

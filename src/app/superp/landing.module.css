@@ -189,7 +189,6 @@
   margin: 0 auto;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  border-left: 1px solid var(--line);
 }
 .cell {
   border-right: 1px solid var(--line);
@@ -200,6 +199,8 @@
   min-width: 0;
 }
 .grid .cell:nth-last-child(-n + 2) { border-bottom: 0; }
+/* Only the line between the columns: no outer border left or right. */
+.grid .cell:nth-child(2n) { border-right: 0; }
 .cellFoot { margin-top: auto; padding-top: 20px; display: flex; justify-content: flex-end; }
 
 .iconGrid {
@@ -250,7 +251,6 @@
   margin: 0 auto;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  border-left: 1px solid var(--line);
   border-top: 1px solid var(--line);
 }
 .page footer { border-top: 1px solid var(--line); }
@@ -262,6 +262,7 @@
   flex-direction: column;
   gap: 8px;
 }
+.footCol:last-child { border-right: 0; }
 .footCol h4 { font-size: 16px; margin: 0 0 4px; }
 .footCol a { font-size: 16px; color: #6b7280; }
 .footCol a:hover { color: #111; }
@@ -300,6 +301,7 @@
   .grid .cell:nth-last-child(2) { border-bottom: 1px solid var(--line); }
   .footGrid { grid-template-columns: 1fr 1fr; border-left: 0; }
   .footCol { padding: 28px 24px; border-bottom: 1px solid var(--line); }
+  .footCol:nth-child(2n) { border-right: 0; }
   .h1 { font-size: 40px; }
   .h2Lg { font-size: 30px; }
 }
