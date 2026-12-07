@@ -193,7 +193,7 @@
 .cell {
   border-right: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  padding: 60px 48px 48px;
+  padding: 60px 48px;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -201,7 +201,7 @@
 .grid .cell:nth-last-child(-n + 2) { border-bottom: 0; }
 /* Only the line between the columns: no outer border left or right. */
 .grid .cell:nth-child(2n) { border-right: 0; }
-.cellFoot { margin-top: auto; padding-top: 20px; display: flex; justify-content: flex-end; }
+.cell > :last-child { margin-bottom: 0; }
 
 .iconGrid {
   display: grid;

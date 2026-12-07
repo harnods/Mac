@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import {
-  ArrowRight, Boxes, CalendarCheck, CalendarDays, Check, Clock, Coffee, CookingPot, Croissant,
+  Boxes, CalendarCheck, CalendarDays, Check, Clock, Coffee, CookingPot, Croissant,
   FileBarChart, HandCoins, NotebookText, Package, Plane, ShoppingCart, Store, Timer, Users,
   UtensilsCrossed, Wallet,
 } from "lucide-react";
@@ -141,21 +141,18 @@ export function SuperpLanding() {
               <h2 className={s.h2}>{t.grid[0].title}</h2>
               <p className={s.body}>{t.grid[0].body}</p>
               <ShotBox src="/landing/recipe-cost.png" alt={t.alt.recipe} />
-              <div className={s.cellFoot}><a href={`${HELP_URL}/recipes`} className={`${s.btn} ${s.btnOutline}`}>{t.grid[0].cta} <ArrowRight size={14} /></a></div>
             </article>
 
             <article className={s.cell}>
               <h2 className={s.h2}>{t.grid[1].title}</h2>
               <p className={s.body}>{t.grid[1].body}</p>
               <ShotBox src="/landing/stock-count.png" alt={t.alt.stock} />
-              <div className={s.cellFoot}><a href={`${HELP_URL}/stock-count`} className={`${s.btn} ${s.btnOutline}`}>{t.grid[1].cta} <ArrowRight size={14} /></a></div>
             </article>
 
             <article className={s.cell}>
               <h2 className={s.h2}>{t.grid[2].title}</h2>
               <p className={s.body}>{t.grid[2].body}</p>
               <ShotBox src="/landing/purchase.png" alt={t.alt.purchase} />
-              <div className={s.cellFoot}><a href={`${HELP_URL}/purchases`} className={`${s.btn} ${s.btnOutline}`}>{t.grid[2].cta} <ArrowRight size={14} /></a></div>
             </article>
 
             <article className={s.cell}>
@@ -168,7 +165,6 @@ export function SuperpLanding() {
                   </div>
                 ))}
               </div>
-              <div className={s.cellFoot}><a href={HELP_URL} className={`${s.btn} ${s.btnOutline}`}>{t.grid[3].cta} <ArrowRight size={14} /></a></div>
             </article>
           </div>
         </section>
@@ -222,7 +218,6 @@ export function SuperpLanding() {
                   <div className={s.useIcon}><Icon size={40} strokeWidth={1.6} /></div>
                   <h2 className={s.h2}>{u.title}</h2>
                   <p className={s.body}>{u.body}</p>
-                  <div className={s.cellFoot}><a href={SIGNUP_URL} className={`${s.btn} ${s.btnOutline}`}>{t.learnMore} <ArrowRight size={14} /></a></div>
                 </article>
               );
             })}

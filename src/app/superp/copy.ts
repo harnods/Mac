@@ -17,22 +17,18 @@ const en = {
     {
       title: "Recipes & product costs",
       body: "Build every product from its recipe and know exactly what each cup and plate costs to make. When ingredient prices change, your costs follow.",
-      cta: "Recipes",
     },
     {
       title: "Stock that counts itself",
       body: "Every sale takes stock down by recipe. Daily counts, adjustments and stock loss show what really happened behind the bar.",
-      cta: "Inventory",
     },
     {
       title: "Purchasing without chasing",
       body: "Purchase requests, supplier orders and goods received in one flow. Know what to buy before you run out, and what you paid for it.",
-      cta: "Purchasing",
     },
     {
       title: "Everything in one place",
       body: "Products, prep orders, sales, bookings, reports, crew, attendance and payroll. One login, with only the access each person needs.",
-      cta: "All features",
     },
   ],
   modules: ["Products", "Recipes", "Inventory", "Prep", "Purchasing", "Sales", "Bookings", "Reports", "Menu book", "Crew", "Attendance", "Schedule", "Overtime", "Time off", "Payroll"],
@@ -65,7 +61,6 @@ const en = {
     payslip: "Crew app: payslip",
     menu: "Menu engineering report",
   },
-  learnMore: "Learn more",
   cta: {
     title: "Start a free trial",
     sub: "Set up your cafe in minutes, no credit card required",
@@ -97,22 +92,18 @@ const id: Copy = {
     {
       title: "Resep & biaya produk",
       body: "Susun setiap produk dari resepnya dan ketahui persis berapa biaya membuat tiap gelas dan piring. Saat harga bahan berubah, biaya ikut menyesuaikan.",
-      cta: "Resep",
     },
     {
       title: "Stok yang menghitung sendiri",
       body: "Setiap penjualan mengurangi stok sesuai resep. Hitung stok harian, penyesuaian dan stok hilang menunjukkan apa yang sebenarnya terjadi di bar.",
-      cta: "Inventaris",
     },
     {
       title: "Pembelian tanpa repot",
       body: "Permintaan pembelian, pesanan ke supplier dan penerimaan barang dalam satu alur. Tahu apa yang harus dibeli sebelum habis, dan berapa harganya.",
-      cta: "Pembelian",
     },
     {
       title: "Semua di satu tempat",
       body: "Produk, prep order, penjualan, reservasi, laporan, crew, absensi dan penggajian. Satu login, dengan akses sesuai kebutuhan tiap orang.",
-      cta: "Semua fitur",
     },
   ],
   modules: ["Produk", "Resep", "Inventaris", "Prep", "Pembelian", "Penjualan", "Reservasi", "Laporan", "Buku menu", "Crew", "Absensi", "Jadwal", "Lembur", "Cuti", "Gaji"],
@@ -145,7 +136,6 @@ const id: Copy = {
     payslip: "Aplikasi crew: slip gaji",
     menu: "Laporan menu engineering",
   },
-  learnMore: "Selengkapnya",
   cta: {
     title: "Mulai coba gratis",
     sub: "Siapkan kafe Anda dalam hitungan menit, tanpa kartu kredit",
