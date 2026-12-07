@@ -142,7 +142,8 @@ export function OrderPicker({
     });
   }
 
-  const renderOption = (o: OrderOption) => {
+  // Rows divide each other; the last one leaves its line to the accordion's own.
+  const renderOption = (o: OrderOption, i: number, all: OrderOption[]) => {
     const q = qty.get(o.key) ?? 0;
     return (
       <div
@@ -152,7 +153,7 @@ export function OrderPicker({
           alignItems: "center",
           gap: "var(--mp-spacing-3)",
           padding: "var(--mp-spacing-3) 0",
-          borderBottom: "1px solid var(--mp-colors-border-default)",
+          borderBottom: i < all.length - 1 ? "1px solid var(--mp-colors-border-default)" : undefined,
         }}
       >
         <div style={{ flex: 1, minWidth: 0 }}>

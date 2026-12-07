@@ -24,10 +24,10 @@ export interface AccordionProps {
   openValues?: string[];
   onOpenChange?: (openValues: string[]) => void;
   /**
-   * Where the chevron sits relative to the title. Pixel's own default is `end`
-   * (the chevron trails the title on the right); `start` puts it in front of
-   * the title and rotates it right→down as the panel opens, which is the
-   * pattern the agent-details form follows.
+   * Where the chevron sits relative to the title. Ours defaults to `start`
+   * (owner, 2026-12-07: the chevron always goes on the left): in front of the
+   * title, rotating right→down as the panel opens. `end` is Pixel's own
+   * default, the chevron trailing on the right.
    */
   iconPosition?: 'start' | 'end';
   /**
@@ -53,7 +53,7 @@ export function Accordion({
   defaultOpenValues = [],
   openValues: controlledOpenValues,
   onOpenChange,
-  iconPosition = 'end',
+  iconPosition = 'start',
   className,
   headingLevel,
 }: AccordionProps) {

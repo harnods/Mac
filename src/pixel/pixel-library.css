@@ -2841,7 +2841,7 @@ html[data-color-mode='dark'] {
 /* ── Leading-chevron variant ──────────────────────────────────────────────
    Chevron in front of the title, pointing right when closed and rotating down
    as the panel opens. The subline indents to align under the title text, not
-   the chevron. */
+   the chevron; the panel keeps the full width (tables, menu rows). */
 .pxl-accordion[data-icon-position='start'] .pxl-accordion__header-title {
   justify-content: flex-start;
 }
@@ -2858,8 +2858,7 @@ html[data-color-mode='dark'] {
   transform: rotate(0deg);
 }
 
-.pxl-accordion[data-icon-position='start'] .pxl-accordion__header-description,
-.pxl-accordion[data-icon-position='start'] .pxl-accordion__panel {
+.pxl-accordion[data-icon-position='start'] .pxl-accordion__header-description {
   padding-left: calc(18px + var(--mp-spacing-3));
 }
 
