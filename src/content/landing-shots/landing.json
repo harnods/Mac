@@ -53,6 +53,19 @@
     "description": "Sales report"
   },
   {
+    "file": "menu-book.png",
+    "path": "/menu-book",
+    "description": "Menu book in its theme, with photos",
+    "steps": [
+      {
+        "scrollTo": "Kopi Susu Aren"
+      },
+      {
+        "wait": 1200
+      }
+    ]
+  },
+  {
     "file": "menu-engineering.png",
     "path": "/reports/menu-engineering",
     "description": "Menu engineering"
@@ -66,11 +79,6 @@
         "scrollTo": "Today"
       }
     ]
-  },
-  {
-    "file": "payroll.png",
-    "path": "/hr/payroll",
-    "description": "Payroll run"
   },
   {
     "file": "crew-clock.png",
@@ -89,5 +97,29 @@
     "path": "/me/payslip",
     "viewport": "mobile",
     "description": "Crew app payslip"
+  },
+  {
+    "file": "payroll.png",
+    "path": "/hr/payroll",
+    "description": "Payroll run preview"
+  },
+  {
+    "file": "recruitment.png",
+    "path": "/hr/recruitment",
+    "description": "Recruitment pipeline for a position",
+    "steps": [
+      {
+        "hide": "Apply link (all positions):"
+      },
+      {
+        "clickSelector": "tr:has-text(\"Barista\") td:nth-child(3)"
+      },
+      {
+        "waitFor": "Screening"
+      },
+      {
+        "wait": 800
+      }
+    ]
   }
 ]

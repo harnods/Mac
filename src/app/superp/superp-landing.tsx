@@ -2,35 +2,13 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import {
-  Boxes, CalendarCheck, CalendarDays, Check, Clock, Coffee, CookingPot, Croissant,
-  FileBarChart, HandCoins, NotebookText, Package, Plane, ShoppingCart, Store, Timer, Users,
-  UtensilsCrossed, Wallet,
-} from "lucide-react";
+import { Coffee, Croissant, Users, UtensilsCrossed } from "lucide-react";
 import { COPY, HELP_URL, LOGIN_URL, SIGNUP_URL, type Lang } from "./copy";
 import s from "./landing.module.css";
 
 /** Real screens from the app (demo tenant), captured by scripts/help-screenshots.mjs into public/landing. */
 const SHOT = { w: 1800, h: 1125 };
 const PHONE = { w: 647, h: 1400 };
-
-const MODULE_ICONS = [
-  { Icon: Package, bg: "#2563eb" },
-  { Icon: NotebookText, bg: "#f59e0b" },
-  { Icon: Boxes, bg: "#0ea5e9" },
-  { Icon: CookingPot, bg: "#ef4444" },
-  { Icon: ShoppingCart, bg: "#111827" },
-  { Icon: HandCoins, bg: "#ff5c35" },
-  { Icon: CalendarCheck, bg: "#8b5cf6" },
-  { Icon: FileBarChart, bg: "#111111" },
-  { Icon: Store, bg: "#84cc16" },
-  { Icon: Users, bg: "#4f46e5" },
-  { Icon: Clock, bg: "#1d4ed8" },
-  { Icon: CalendarDays, bg: "#3b5bdb" },
-  { Icon: Timer, bg: "#000000" },
-  { Icon: Plane, bg: "#e11d48" },
-  { Icon: Wallet, bg: "#ff4f00" },
-];
 
 const USE_ICONS = [Coffee, UtensilsCrossed, Croissant, Users];
 
@@ -65,24 +43,11 @@ function Phone({ src, alt, className }: { src: string; alt: string; className?: 
   );
 }
 
-/** Screen in a framed box inside a grid cell, cropped from the top-left like a product card. */
-function ShotBox({ src, alt, position = "left top" }: { src: string; alt: string; position?: string }) {
+/** The whole screen (never cropped) in a framed box inside a grid cell. */
+function ShotBox({ src, alt }: { src: string; alt: string }) {
   return (
     <div className={s.shotBox}>
-      <Image src={src} alt={alt} width={SHOT.w} height={SHOT.h} sizes="(max-width: 900px) 90vw, 520px" style={{ objectPosition: position }} />
-    </div>
-  );
-}
-
-function Checklist({ items, className }: { items: string[]; className?: string }) {
-  return (
-    <div className={`${s.checklist} ${className ?? ""}`}>
-      {items.map((it, i) => (
-        <div key={it} className={s.checkItem} style={{ ["--i" as string]: i }}>
-          <span className={s.tick}><Check size={11} strokeWidth={3.5} /></span>
-          {it}
-        </div>
-      ))}
+      <Image src={src} alt={alt} width={SHOT.w} height={SHOT.h} sizes="(max-width: 900px) 90vw, 520px" />
     </div>
   );
 }
@@ -158,53 +123,38 @@ export function SuperpLanding() {
             <article className={s.cell}>
               <h2 className={s.h2}>{t.grid[3].title}</h2>
               <p className={s.body}>{t.grid[3].body}</p>
-              <div className={s.iconGrid}>
-                {MODULE_ICONS.map(({ Icon, bg }, i) => (
-                  <div key={i} className={s.iconTile} title={t.modules[i]}>
-                    <span className={s.iconBadge} style={{ background: bg }}><Icon size={20} color="#fff" /></span>
-                  </div>
-                ))}
-              </div>
+              <ShotBox src="/landing/menu-book.png" alt={t.alt.menuBook} />
             </article>
           </div>
         </section>
 
-        {/* HR: screens left, text right */}
-        <section id="hr" className={`${s.split} ${s.bordered}`}>
-          <div className={`${s.half} ${s.gray} ${s.halfArt} ${s.hrArt}`}>
-            <div className={s.stage}>
-              <Arcs />
-              <Browser src="/landing/schedule.png" alt={t.alt.schedule} />
-              <Checklist items={t.hr.flow} className={s.checklistOver} />
-            </div>
-          </div>
-          <div className={`${s.half} ${s.halfRight}`}>
-            <div className={s.halfInnerR}>
-              <h2 className={s.h2Lg}>{t.hr.title}</h2>
-              <p className={s.body}>{t.hr.body}</p>
-              <a href={SIGNUP_URL} className={`${s.btn} ${s.btnGreen} ${s.btnMd}`}>{t.hr.cta}</a>
-            </div>
-          </div>
-        </section>
-
-        {/* Crew app: text left, phones right */}
-        <section id="crew" className={`${s.split} ${s.bordered}`}>
-          <div className={`${s.half} ${s.halfLeft}`}>
-            <div className={s.halfInner}>
-              <h2 className={s.h2Lg}>{t.crewApp.title}</h2>
-              <p className={s.body}>{t.crewApp.body}</p>
-              <a href={`${HELP_URL}/crew-app`} className={`${s.btn} ${s.btnGreen} ${s.btnMd}`}>{t.crewApp.cta}</a>
-            </div>
-          </div>
-          <div className={`${s.half} ${s.gray} ${s.halfArt}`}>
-            <div className={s.stage}>
-              <Arcs />
-              <div className={s.phones}>
-                <Phone src="/landing/crew-schedule.png" alt={t.alt.crewSchedule} className={s.phoneL} />
+        {/* HR: same 2x2 format as the Store grid */}
+        <section id="hr" className={s.gridWrap}>
+          <div className={s.grid}>
+            <article className={s.cell}>
+              <h2 className={s.h2}>{t.hrGrid[0].title}</h2>
+              <p className={s.body}>{t.hrGrid[0].body}</p>
+              <ShotBox src="/landing/payroll.png" alt={t.alt.payroll} />
+            </article>
+            <article className={s.cell}>
+              <h2 className={s.h2}>{t.hrGrid[1].title}</h2>
+              <p className={s.body}>{t.hrGrid[1].body}</p>
+              <ShotBox src="/landing/schedule.png" alt={t.alt.schedule} />
+            </article>
+            <article className={s.cell}>
+              <h2 className={s.h2}>{t.hrGrid[2].title}</h2>
+              <p className={s.body}>{t.hrGrid[2].body}</p>
+              <ShotBox src="/landing/recruitment.png" alt={t.alt.recruitment} />
+            </article>
+            <article id="crew" className={s.cell}>
+              <h2 className={s.h2}>{t.hrGrid[3].title}</h2>
+              <p className={s.body}>{t.hrGrid[3].body}</p>
+              <div className={`${s.shotBox} ${s.phoneBox}`}>
+                <Phone src="/landing/crew-schedule.png" alt={t.alt.crewSchedule} />
                 <Phone src="/landing/crew-clock.png" alt={t.alt.clock} className={s.phoneC} />
-                <Phone src="/landing/crew-payslip.png" alt={t.alt.payslip} className={s.phoneR} />
+                <Phone src="/landing/crew-payslip.png" alt={t.alt.payslip} />
               </div>
-            </div>
+            </article>
           </div>
         </section>
 

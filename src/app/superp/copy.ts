@@ -27,22 +27,28 @@ const en = {
       body: "Purchase requests, supplier orders and goods received in one flow. Know what to buy before you run out, and what you paid for it.",
     },
     {
-      title: "Everything in one place",
-      body: "Products, prep orders, sales, bookings, reports, crew, attendance and payroll. One login, with only the access each person needs.",
+      title: "A menu book that makes itself",
+      body: "Your products become a ready menu, with photos or text only, in the theme you pick. Save it as a PDF to print or send, or share a public link guests open on their phone.",
     },
   ],
-  modules: ["Products", "Recipes", "Inventory", "Prep", "Purchasing", "Sales", "Bookings", "Reports", "Menu book", "Crew", "Attendance", "Schedule", "Overtime", "Time off", "Payroll"],
-  hr: {
-    title: "HR & payroll built for shift work",
-    body: "Plan shifts with schedule patterns, track attendance and overtime, approve time off and run payroll with allowances, all from the same back office.",
-    cta: "Explore HR",
-    flow: ["Shifts scheduled", "Overtime approved", "Payroll ready"],
-  },
-  crewApp: {
-    title: "A crew app in every pocket",
-    body: "Crew clock in and out from their phone, check their schedule, record overtime, ask for time off and open their payslip. No extra device needed.",
-    cta: "About the crew app",
-  },
+  hrGrid: [
+    {
+      title: "Payroll in a few clicks",
+      body: "Salary, allowances, overtime and deductions add up from attendance. Preview the run, confirm it, and every crew gets a payslip.",
+    },
+    {
+      title: "Shifts & scheduling",
+      body: "Set your shifts once, build a schedule pattern and roll it out for the month. Everyone knows who works when.",
+    },
+    {
+      title: "Recruitment without the spreadsheet",
+      body: "Share one apply link, then move candidates from applied to screening, interview and offer on a simple board.",
+    },
+    {
+      title: "Attendance from the crew app",
+      body: "Crew clock in and out on their phone, take breaks and check their schedule and payslip. No extra device needed.",
+    },
+  ],
   uses: [
     { title: "For coffee shops", body: "Cost every drink to the gram, keep beans and milk in check and see which menu items earn the most." },
     { title: "For restaurants", body: "Prep orders for the kitchen, bookings with down payments and stock that follows every plate sold." },
@@ -60,6 +66,9 @@ const en = {
     crewSchedule: "Crew app: schedule",
     payslip: "Crew app: payslip",
     menu: "Menu engineering report",
+    menuBook: "Menu book with product photos",
+    payroll: "Payroll run with take home pay per crew",
+    recruitment: "Recruitment board for a position",
   },
   cta: {
     title: "Start a free trial",
@@ -102,22 +111,28 @@ const id: Copy = {
       body: "Permintaan pembelian, pesanan ke supplier dan penerimaan barang dalam satu alur. Tahu apa yang harus dibeli sebelum habis, dan berapa harganya.",
     },
     {
-      title: "Semua di satu tempat",
-      body: "Produk, prep order, penjualan, reservasi, laporan, crew, absensi dan penggajian. Satu login, dengan akses sesuai kebutuhan tiap orang.",
+      title: "Buku menu yang jadi sendiri",
+      body: "Produk Anda langsung jadi menu siap pakai, dengan foto atau teks saja, dalam tema pilihan Anda. Simpan sebagai PDF untuk dicetak atau dikirim, atau bagikan link publik yang dibuka tamu di ponsel.",
     },
   ],
-  modules: ["Produk", "Resep", "Inventaris", "Prep", "Pembelian", "Penjualan", "Reservasi", "Laporan", "Buku menu", "Crew", "Absensi", "Jadwal", "Lembur", "Cuti", "Gaji"],
-  hr: {
-    title: "HR & gaji untuk kerja shift",
-    body: "Atur shift dengan pola jadwal, pantau absensi dan lembur, setujui cuti dan jalankan penggajian lengkap dengan tunjangan, semuanya dari back office yang sama.",
-    cta: "Lihat HR",
-    flow: ["Shift terjadwal", "Lembur disetujui", "Penggajian siap"],
-  },
-  crewApp: {
-    title: "Aplikasi crew di setiap saku",
-    body: "Crew clock in dan clock out dari ponsel, cek jadwal, catat lembur, ajukan cuti dan buka slip gaji. Tanpa perangkat tambahan.",
-    cta: "Tentang aplikasi crew",
-  },
+  hrGrid: [
+    {
+      title: "Penggajian dalam beberapa klik",
+      body: "Gaji, tunjangan, lembur dan potongan dihitung dari absensi. Pratinjau, konfirmasi, dan setiap crew menerima slip gaji.",
+    },
+    {
+      title: "Shift & penjadwalan",
+      body: "Atur shift sekali, buat pola jadwal dan terapkan untuk sebulan. Semua tahu siapa masuk kapan.",
+    },
+    {
+      title: "Rekrutmen tanpa spreadsheet",
+      body: "Bagikan satu link lamaran, lalu pindahkan kandidat dari melamar ke screening, interview dan penawaran di satu papan.",
+    },
+    {
+      title: "Absensi dari aplikasi crew",
+      body: "Crew clock in dan clock out di ponsel, ambil istirahat, dan cek jadwal serta slip gaji. Tanpa perangkat tambahan.",
+    },
+  ],
   uses: [
     { title: "Untuk coffee shop", body: "Hitung biaya tiap minuman sampai gram, jaga stok biji kopi dan susu, dan lihat menu mana yang paling untung." },
     { title: "Untuk restoran", body: "Prep order untuk dapur, reservasi dengan uang muka dan stok yang mengikuti setiap piring terjual." },
@@ -135,6 +150,9 @@ const id: Copy = {
     crewSchedule: "Aplikasi crew: jadwal",
     payslip: "Aplikasi crew: slip gaji",
     menu: "Laporan menu engineering",
+    menuBook: "Buku menu dengan foto produk",
+    payroll: "Penggajian dengan take home pay per crew",
+    recruitment: "Papan rekrutmen untuk satu posisi",
   },
   cta: {
     title: "Mulai coba gratis",
