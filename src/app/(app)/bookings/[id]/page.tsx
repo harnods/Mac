@@ -165,6 +165,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                 {orders.length} of {b.pax} guest{b.pax === 1 ? "" : "s"} ordered. Check the list with {b.customer_name} before the day.
               </Text>
               <PagedTable
+                progressive={{ noun: "orders" }}
                 columns={[
                   { label: "Guest", sort: "text" },
                   { label: "Items", sort: "text" },
@@ -229,6 +230,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
           <DetailSection title="To prepare">
             <PagedTable
               packed
+              progressive={{ noun: "products" }}
               columns={[
                 { label: "Product", sort: "text" },
                 { label: "Qty", align: "right", sort: "number" },
@@ -304,6 +306,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
         {needs.length > 0 && (
           <DetailSection title="Ingredients needed">
             <PagedTable
+              progressive={{ noun: "items" }}
               columns={[
                 { label: "Item", sort: "text" },
                 { label: "Needed", align: "right", sort: "number" },

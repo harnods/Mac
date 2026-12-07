@@ -151,6 +151,7 @@ export function BookingPayments({
         <Text style={muted}>No payment recorded yet.</Text>
       ) : (
         <PagedTable
+          progressive={{ noun: "payments" }}
           columns={[
             { label: "Date", sort: "text" },
             { label: "Method", sort: "text" },
