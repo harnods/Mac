@@ -10,8 +10,6 @@ import {
 import { COPY, HELP_URL, LOGIN_URL, SIGNUP_URL, type Lang } from "./copy";
 import s from "./landing.module.css";
 
-const LANG_KEY = "superp-lang";
-
 /** Real screens from the app (demo tenant), captured by scripts/help-screenshots.mjs into public/landing. */
 const SHOT = { w: 1800, h: 1125 };
 const PHONE = { w: 647, h: 1400 };
@@ -104,21 +102,16 @@ export function SuperpLanding() {
   const t = COPY[lang];
 
   useEffect(() => {
+    // No language switch on the page for now: ?lang=id opens the Indonesian copy.
     const q = new URLSearchParams(window.location.search).get("lang");
-    const saved = window.localStorage.getItem(LANG_KEY);
-    const pick = q === "id" || q === "en" ? q : saved === "id" ? "id" : null;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from the URL/localStorage after hydration
-    if (pick) setLang(pick);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from the URL after hydration
+    if (q === "id") setLang("id");
   }, []);
 
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
 
-  const choose = (l: Lang) => {
-    setLang(l);
-    window.localStorage.setItem(LANG_KEY, l);
-  };
 
   return (
     <div className={s.page}>
@@ -129,13 +122,6 @@ export function SuperpLanding() {
             <div className={s.halfInner}>
               <div className={s.heroTop}>
                 <Image src="/superp-logo.svg" alt="Superp" width={141} height={28} priority className={s.heroLogo} />
-                <div className={s.heroTools}>
-                  <div className={s.langSwitch} role="group" aria-label="Language">
-                    <button type="button" aria-pressed={lang === "en"} onClick={() => choose("en")}>EN</button>
-                    <button type="button" aria-pressed={lang === "id"} onClick={() => choose("id")}>ID</button>
-                  </div>
-                  <a href={LOGIN_URL} className={s.signIn}>{t.nav.signIn}</a>
-                </div>
               </div>
               <h1 className={s.h1}>{t.hero.title}</h1>
               <p className={s.lead}>{t.hero.sub}</p>

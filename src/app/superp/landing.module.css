@@ -20,25 +20,6 @@
 
 .page a { color: inherit; text-decoration: none; }
 
-.langSwitch {
-  display: inline-flex;
-  border: 1px solid #d6d9e0;
-  border-radius: 4px;
-  overflow: hidden;
-  margin-right: 4px;
-}
-.langSwitch button {
-  font: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 4px 8px;
-  border: 0;
-  background: #fff;
-  color: #6b7280;
-  cursor: pointer;
-}
-.langSwitch button[aria-pressed="true"] { background: #111; color: #fff; }
-
 /* ---------- Buttons ---------- */
 .btn {
   display: inline-flex;
@@ -99,10 +80,6 @@
 .hero { min-height: min(760px, 100vh); }
 .heroTop { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 56px; }
 .heroLogo { height: 28px; width: auto; display: block; }
-.heroTools { display: flex; align-items: center; gap: 14px; }
-.heroTools .langSwitch { margin-right: 0; }
-.signIn { font-size: 14px; font-weight: 500; color: #2e333d; }
-.signIn:hover { text-decoration: underline !important; }
 .heroArt { position: relative; overflow: hidden; border-left: 1px solid var(--line); min-height: 420px; }
 .heroImg { object-fit: cover; object-position: center; }
 
