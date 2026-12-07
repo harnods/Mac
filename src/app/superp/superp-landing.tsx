@@ -1,15 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import {
-  ArrowRight, Boxes, CalendarCheck, CalendarDays, Check, ChefHat, ClipboardList, Clock,
-  Coffee, CookingPot, Croissant, FileBarChart, HandCoins, NotebookText, Package,
-  Plane, ShoppingCart, Store, Timer, Users, UtensilsCrossed, Wallet,
+  ArrowRight, Boxes, CalendarCheck, CalendarDays, Check, Clock, Coffee, CookingPot, Croissant,
+  FileBarChart, HandCoins, NotebookText, Package, Plane, ShoppingCart, Store, Timer, Users,
+  UtensilsCrossed, Wallet,
 } from "lucide-react";
 import { COPY, HELP_URL, LOGIN_URL, SIGNUP_URL, type Lang } from "./copy";
 import s from "./landing.module.css";
 
 const LANG_KEY = "superp-lang";
+
+/** Real screens from the app (demo tenant), captured by scripts/help-screenshots.mjs into public/landing. */
+const SHOT = { w: 1800, h: 1125 };
+const PHONE = { w: 647, h: 1400 };
 
 const MODULE_ICONS = [
   { Icon: Package, bg: "#2563eb" },
@@ -33,53 +38,53 @@ const USE_ICONS = [Coffee, UtensilsCrossed, Croissant, Users];
 
 function Arcs() {
   return (
-    <svg className={s.arcs} viewBox="0 0 560 300" fill="none" aria-hidden>
+    <svg className={s.arcs} viewBox="0 0 560 340" fill="none" aria-hidden>
       <defs>
         <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M0 0 L10 5 L0 10 z" fill="#4f5fd1" />
         </marker>
       </defs>
-      <path className={s.dash} d="M90 60 C 150 -10, 270 -10, 330 70" stroke="#4f5fd1" strokeWidth="2" strokeDasharray="5 6" markerEnd="url(#arrow)" />
-      <path className={s.dash} d="M300 225 C 340 300, 460 310, 520 250" stroke="#4f5fd1" strokeWidth="2" strokeDasharray="5 6" markerEnd="url(#arrow)" />
+      <path className={s.dash} d="M40 70 C 100 -10, 230 -20, 300 30" stroke="#4f5fd1" strokeWidth="2" strokeDasharray="5 6" markerEnd="url(#arrow)" />
+      <path className={s.dash} d="M260 320 C 330 370, 450 360, 510 300" stroke="#4f5fd1" strokeWidth="2" strokeDasharray="5 6" markerEnd="url(#arrow)" />
     </svg>
   );
 }
 
-/** The hero/CTA illustration: a checklist that ticks itself between an order and a payslip. */
-function FlowIllustration({ items, order, payslip, period }: { items: string[]; order: string; payslip: string; period: string }) {
+function Browser({ src, alt, priority }: { src: string; alt: string; priority?: boolean }) {
   return (
-    <div className={s.flow}>
-      <Arcs />
-      <div className={s.receipt}>
-        <div className={s.receiptHead}>{order}</div>
-        <div className={s.receiptRow}><span>Iced Latte</span><span>32.000</span></div>
-        <div className={s.receiptRow}><span>Croissant</span><span>25.000</span></div>
-        <div className={s.receiptRow}><span>Matcha</span><span>35.000</span></div>
-        <div className={`${s.receiptRow} ${s.receiptTotal}`}><span>Total</span><span>92.000</span></div>
-      </div>
-      <div className={s.checklist}>
-        {items.map((it, i) => (
-          <div key={it} className={s.checkItem} style={{ ["--i" as string]: i }}>
-            <span className={s.tick}><Check size={11} strokeWidth={3.5} /></span>
-            {it}
-          </div>
-        ))}
-      </div>
-      <div className={s.mark}>
-        <svg viewBox="0 0 37 36" aria-hidden>
-          <path d="M37 0C37 9.94 28.72 18 18.5 18S0 9.94 0 0Z" fill="#3D533C" />
-          <path d="M0 36C0 26.06 8.28 18 18.5 18S37 26.06 37 36Z" fill="#69CE95" />
-        </svg>
-      </div>
-      <div className={s.phone}>
-        <div className={s.phoneNotch} />
-        <div className={s.phoneTitle}>{payslip}</div>
-        <div className={s.phoneAmount}>Rp 4.850.000</div>
-        <div className={s.phoneBar} style={{ width: "80%" }} />
-        <div className={s.phoneBar} style={{ width: "62%" }} />
-        <div className={s.phoneBar} style={{ width: "70%" }} />
-        <div className={s.phoneChip}>{period}</div>
-      </div>
+    <figure className={s.browser}>
+      <div className={s.browserBar} aria-hidden><i /><i /><i /></div>
+      <Image src={src} alt={alt} width={SHOT.w} height={SHOT.h} sizes="(max-width: 900px) 90vw, 460px" priority={priority} />
+    </figure>
+  );
+}
+
+function Phone({ src, alt, className }: { src: string; alt: string; className?: string }) {
+  return (
+    <div className={`${s.phoneShot} ${className ?? ""}`}>
+      <Image src={src} alt={alt} width={PHONE.w} height={PHONE.h} sizes="160px" />
+    </div>
+  );
+}
+
+/** Screen in a framed box inside a grid cell, cropped from the top-left like a product card. */
+function ShotBox({ src, alt, position = "left top" }: { src: string; alt: string; position?: string }) {
+  return (
+    <div className={s.shotBox}>
+      <Image src={src} alt={alt} width={SHOT.w} height={SHOT.h} sizes="(max-width: 900px) 90vw, 520px" style={{ objectPosition: position }} />
+    </div>
+  );
+}
+
+function Checklist({ items, className }: { items: string[]; className?: string }) {
+  return (
+    <div className={`${s.checklist} ${className ?? ""}`}>
+      {items.map((it, i) => (
+        <div key={it} className={s.checkItem} style={{ ["--i" as string]: i }}>
+          <span className={s.tick}><Check size={11} strokeWidth={3.5} /></span>
+          {it}
+        </div>
+      ))}
     </div>
   );
 }
@@ -141,7 +146,7 @@ export function SuperpLanding() {
       {/* Nav */}
       <header className={s.nav}>
         <a href="#top" className={s.logo} aria-label="Superp">
-          <img src="/superp-logo.svg" alt="Superp" height={22} />
+          <Image src="/superp-logo.svg" alt="Superp" width={101} height={20} priority />
         </a>
         <nav className={s.navLinks}>
           <a href="#features">{t.nav.features}</a>
@@ -174,7 +179,11 @@ export function SuperpLanding() {
             </div>
           </div>
           <div className={`${s.half} ${s.gray} ${s.halfArt}`}>
-            <FlowIllustration items={t.hero.flow} order={t.hero.order} payslip={t.hero.payslip} period={t.hero.period} />
+            <div className={s.stage}>
+              <Arcs />
+              <Browser src="/landing/sales-report.png" alt={t.alt.sales} priority />
+              <Phone src="/landing/crew-clock.png" alt={t.alt.clock} />
+            </div>
           </div>
         </section>
 
@@ -184,55 +193,22 @@ export function SuperpLanding() {
             <article className={s.cell}>
               <h2 className={s.h2}>{t.grid[0].title}</h2>
               <p className={s.body}>{t.grid[0].body}</p>
-              <div className={s.cards3}>
-                {t.products.map((p, i) => (
-                  <div key={p.name} className={s.productCard} data-tone={i}>
-                    <div className={s.productArt}>{i === 0 ? <Coffee size={34} /> : i === 1 ? <ChefHat size={34} /> : <Croissant size={34} />}</div>
-                    <div className={s.productName}>{p.name}</div>
-                    <div className={s.productPrice}>{p.price}</div>
-                    <div className={s.productMeta}><span>{p.cost}</span><b>{p.margin}</b></div>
-                  </div>
-                ))}
-              </div>
-              <div className={s.cellFoot}><a href={SIGNUP_URL} className={`${s.btn} ${s.btnOutline}`}>{t.grid[0].cta} <ArrowRight size={14} /></a></div>
+              <ShotBox src="/landing/recipe-cost.png" alt={t.alt.recipe} />
+              <div className={s.cellFoot}><a href={`${HELP_URL}/recipes`} className={`${s.btn} ${s.btnOutline}`}>{t.grid[0].cta} <ArrowRight size={14} /></a></div>
             </article>
 
             <article className={s.cell}>
               <h2 className={s.h2}>{t.grid[1].title}</h2>
               <p className={s.body}>{t.grid[1].body}</p>
-              <div className={s.panel}>
-                {t.stock.map((r) => (
-                  <div key={r.name} className={s.stockRow}>
-                    <div className={s.stockTop}><span>{r.name}</span><b>{r.qty}</b></div>
-                    <div className={s.stockTrack}>
-                      <div className={s.stockFill} data-low={r.pct < 20 || undefined} style={{ width: `${r.pct}%` }} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className={s.cellFoot}><a href={SIGNUP_URL} className={`${s.btn} ${s.btnOutline}`}>{t.grid[1].cta} <ArrowRight size={14} /></a></div>
+              <ShotBox src="/landing/stock-count.png" alt={t.alt.stock} />
+              <div className={s.cellFoot}><a href={`${HELP_URL}/stock-count`} className={`${s.btn} ${s.btnOutline}`}>{t.grid[1].cta} <ArrowRight size={14} /></a></div>
             </article>
 
             <article className={s.cell}>
               <h2 className={s.h2}>{t.grid[2].title}</h2>
               <p className={s.body}>{t.grid[2].body}</p>
-              <div className={`${s.panel} ${s.panelCenter}`}>
-                <div className={s.po}>
-                  <div className={s.poHead}>
-                    <div>
-                      <div className={s.poLabel}>{t.po.title}</div>
-                      <div className={s.poNum}>{t.po.number}</div>
-                    </div>
-                    <span className={s.poStatus}>{t.po.status}</span>
-                  </div>
-                  <div className={s.poSupplier}><ClipboardList size={14} /> {t.po.supplier}</div>
-                  {t.po.lines.map(([n, q]) => (
-                    <div key={n} className={s.poLine}><span>{n}</span><span>{q}</span></div>
-                  ))}
-                  <div className={s.poTotal}><span>{t.po.total}</span><b>{t.po.amount}</b></div>
-                </div>
-              </div>
-              <div className={s.cellFoot}><a href={SIGNUP_URL} className={`${s.btn} ${s.btnOutline}`}>{t.grid[2].cta} <ArrowRight size={14} /></a></div>
+              <ShotBox src="/landing/purchase.png" alt={t.alt.purchase} />
+              <div className={s.cellFoot}><a href={`${HELP_URL}/purchases`} className={`${s.btn} ${s.btnOutline}`}>{t.grid[2].cta} <ArrowRight size={14} /></a></div>
             </article>
 
             <article className={s.cell}>
@@ -250,28 +226,13 @@ export function SuperpLanding() {
           </div>
         </section>
 
-        {/* HR: illustration left, text right */}
+        {/* HR: screens left, text right */}
         <section id="hr" className={`${s.split} ${s.bordered}`}>
           <div className={`${s.half} ${s.gray} ${s.halfArt} ${s.hrArt}`}>
-            <div className={s.flow}>
+            <div className={s.stage}>
               <Arcs />
-              <div className={s.avatarCard}>
-                <Users size={30} />
-              </div>
-              <div className={`${s.checklist} ${s.checklistHr}`}>
-                {t.hr.flow.map((it, i) => (
-                  <div key={it} className={s.checkItem} style={{ ["--i" as string]: i }}>
-                    <span className={s.tick}><Check size={11} strokeWidth={3.5} /></span>
-                    {it}
-                  </div>
-                ))}
-              </div>
-              <div className={s.phone}>
-                <div className={s.phoneNotch} />
-                <div className={s.phoneTitle}>Clock in</div>
-                <div className={s.phoneClock}>07:58</div>
-                <div className={s.phoneChip}>{t.hr.onTime}</div>
-              </div>
+              <Browser src="/landing/schedule.png" alt={t.alt.schedule} />
+              <Checklist items={t.hr.flow} className={s.checklistOver} />
             </div>
           </div>
           <div className={`${s.half} ${s.halfRight}`}>
@@ -283,7 +244,7 @@ export function SuperpLanding() {
           </div>
         </section>
 
-        {/* Crew app: text left, dark card right */}
+        {/* Crew app: text left, phones right */}
         <section id="crew" className={`${s.split} ${s.bordered}`}>
           <div className={`${s.half} ${s.halfLeft}`}>
             <div className={s.halfInner}>
@@ -293,23 +254,13 @@ export function SuperpLanding() {
             </div>
           </div>
           <div className={`${s.half} ${s.gray} ${s.halfArt}`}>
-            <div className={s.codeWrap}>
-              <svg className={s.arcs} viewBox="0 0 560 300" fill="none" aria-hidden>
-                <path className={s.dash} d="M70 40 C 120 -20, 220 -20, 270 30" stroke="#4f5fd1" strokeWidth="2" strokeDasharray="5 6" markerEnd="url(#arrow)" />
-                <path className={s.dash} d="M300 270 C 340 320, 450 320, 500 270" stroke="#4f5fd1" strokeWidth="2" strokeDasharray="5 6" markerEnd="url(#arrow)" />
-              </svg>
-              <div className={s.thumb}><Clock size={26} /></div>
-              <pre className={s.code}>
-                {t.crewApp.card.map(([k, v], i) => (
-                  <div key={i}>
-                    <span className={s.codeKey}>{k}</span>
-                    <span className={s.codePunc}>: </span>
-                    <span className={s.codeStr}>&apos;{v}&apos;</span>
-                    {i < t.crewApp.card.length - 1 ? <span className={s.codePunc}>,</span> : null}
-                  </div>
-                ))}
-              </pre>
-              <div className={s.thumbRight}><Wallet size={26} /></div>
+            <div className={s.stage}>
+              <Arcs />
+              <div className={s.phones}>
+                <Phone src="/landing/crew-schedule.png" alt={t.alt.crewSchedule} className={s.phoneL} />
+                <Phone src="/landing/crew-clock.png" alt={t.alt.clock} className={s.phoneC} />
+                <Phone src="/landing/crew-payslip.png" alt={t.alt.payslip} className={s.phoneR} />
+              </div>
             </div>
           </div>
         </section>
@@ -336,7 +287,11 @@ export function SuperpLanding() {
           <h2 className={s.h2Lg}>{t.cta.title}</h2>
           <p className={s.ctaSub}>{t.cta.sub}</p>
           <div className={s.ctaArt}>
-            <FlowIllustration items={t.hero.flow} order={t.hero.order} payslip={t.hero.payslip} period={t.hero.period} />
+            <div className={s.stage}>
+              <Arcs />
+              <Browser src="/landing/menu-engineering.png" alt={t.alt.menu} />
+              <Phone src="/landing/crew-payslip.png" alt={t.alt.payslip} />
+            </div>
           </div>
           <a href={SIGNUP_URL} className={`${s.btn} ${s.btnGreen} ${s.btnLg}`}>{t.cta.button}</a>
           <Checks items={t.cta.checks} center />

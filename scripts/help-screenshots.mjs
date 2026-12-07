@@ -3,6 +3,7 @@
 //   node scripts/seed-demo-tenant.mjs      # the fictional "Central Perk" tenant
 //   node scripts/help-screenshots.mjs      # every shot
 //   node scripts/help-screenshots.mjs products crew   # only these articles
+//   SHOTS_MANIFESTS=src/content/landing-shots SHOTS_OUT=public/landing node scripts/help-screenshots.mjs
 //
 // What to capture is listed per article in src/content/help/shots/<slug>.json:
 //   file         name in public/help-media/ (.png, or .gif for a short recording)
@@ -43,8 +44,10 @@ const OWNER = { email: "ayu@centralperk.example", password: "demo-Perk-2026" };
 const CREW = { email: "rina-crew@central-perk.local", password: "demo-Perk-2026" };
 
 const ROOT = process.cwd();
-const SHOTS_DIR = path.join(ROOT, "src/content/help/shots");
-const OUT_DIR = path.join(ROOT, "public/help-media");
+// SHOTS_MANIFESTS / SHOTS_OUT point the same capture at another set, e.g. the
+// superp.app landing page: src/content/landing-shots -> public/landing.
+const SHOTS_DIR = path.join(ROOT, process.env.SHOTS_MANIFESTS ?? "src/content/help/shots");
+const OUT_DIR = path.join(ROOT, process.env.SHOTS_OUT ?? "public/help-media");
 // Per run, so two runs at once do not delete each other's recordings.
 const TMP_DIR = path.join(ROOT, `.help-shots-tmp-${process.pid}`);
 mkdirSync(OUT_DIR, { recursive: true });

@@ -1,0 +1,93 @@
+[
+  {
+    "file": "recipe-cost.png",
+    "path": "/recipes",
+    "description": "Recipe with ingredient costs and COGS",
+    "steps": [
+      {
+        "clickSelector": "tr:has-text(\"Kopi Susu Aren\") td:nth-child(3)"
+      },
+      {
+        "waitFor": "Total COGS"
+      }
+    ]
+  },
+  {
+    "file": "stock-count.png",
+    "path": "/stock/counts",
+    "description": "Stock count in progress",
+    "steps": [
+      {
+        "clickSelector": "tr:has-text(\"#10003\") button"
+      },
+      {
+        "click": "View details"
+      },
+      {
+        "waitFor": "System qty"
+      },
+      {
+        "click": "Continue counting"
+      },
+      {
+        "waitFor": "Finish counting"
+      }
+    ]
+  },
+  {
+    "file": "purchase.png",
+    "path": "/purchasing/purchases",
+    "description": "Purchase detail",
+    "steps": [
+      {
+        "click": "Delivered by Pak Hendra, invoice checked"
+      },
+      {
+        "waitFor": "Purchased items"
+      }
+    ]
+  },
+  {
+    "file": "sales-report.png",
+    "path": "/reports/sales",
+    "description": "Sales report"
+  },
+  {
+    "file": "menu-engineering.png",
+    "path": "/reports/menu-engineering",
+    "description": "Menu engineering"
+  },
+  {
+    "file": "schedule.png",
+    "path": "/hr/schedule",
+    "description": "Schedule grid",
+    "steps": [
+      {
+        "scrollTo": "Today"
+      }
+    ]
+  },
+  {
+    "file": "payroll.png",
+    "path": "/hr/payroll",
+    "description": "Payroll run"
+  },
+  {
+    "file": "crew-clock.png",
+    "path": "/me",
+    "viewport": "mobile",
+    "description": "Crew app clock in"
+  },
+  {
+    "file": "crew-schedule.png",
+    "path": "/me/schedule",
+    "viewport": "mobile",
+    "description": "Crew app schedule"
+  },
+  {
+    "file": "crew-payslip.png",
+    "path": "/me/payslip",
+    "viewport": "mobile",
+    "description": "Crew app payslip"
+  }
+]
