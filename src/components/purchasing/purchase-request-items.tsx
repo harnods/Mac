@@ -30,12 +30,13 @@ import { STATUS_LABEL, type ItemStatus, type RequestRowItem } from "@/lib/purcha
 
 export type { RequestRowItem };
 
-type Patch = { qty?: number | null; supplier_id?: string | null; status?: ItemStatus };
+type Patch = { approved_qty?: number | null; supplier_id?: string | null; status?: ItemStatus };
 
 /**
- * A request's items on its detail page, read only. Approvers approve, reject
- * or edit an item (qty and supplier, in a dialog) from its row menu. Sorts
- * from the headers and loads more rows as you scroll.
+ * A request's items on its detail page, read only. The requested qty stays as
+ * asked; approvers approve an item with the qty they approve (and its
+ * supplier) in a dialog, or reject it, from its row menu. Sorts from the
+ * headers and loads more rows as you scroll.
  */
 export function PurchaseRequestItems({
   items,
@@ -76,26 +77,23 @@ export function PurchaseRequestItems({
         columns={[
           { label: "Item", sort: "text" },
           { label: "Requested", align: "right", sort: "number" },
+          { label: "Approved", align: "right", sort: "number" },
           { label: "Unit", className: "pxl-datatable__unit" },
-          { label: "Available at request", align: "right", sort: "number" },
           { label: "Supplier", sort: "text" },
           { label: "Status", sort: "text" },
           ...(canApprove ? [{ label: "", "aria-label": "Actions" }] : []),
         ]}
         rows={items.map((it) => {
           const name = it.item?.name ?? "Deleted item";
-          const available = `${formatNum(Number(it.available_snapshot ?? 0))} ${it.available_unit ?? it.item?.unit ?? ""}`.trim();
           return {
             key: it.id,
-            sort: [name, Number(it.qty), null, Number(it.available_snapshot ?? 0), supplierName(it.supplier_id), STATUS_LABEL[it.status], null],
+            sort: [name, Number(it.qty), it.approved_qty == null ? null : Number(it.approved_qty), null, supplierName(it.supplier_id), STATUS_LABEL[it.status], null],
             node: (
               <TableRow key={it.id}>
                 <TableCell>{name}</TableCell>
                 <TableCell align="right">{it.qty ? formatNum(Number(it.qty)) : "—"}</TableCell>
+                <TableCell align="right">{it.status === "approved" && it.approved_qty != null ? formatNum(Number(it.approved_qty)) : "—"}</TableCell>
                 <TableCell className="pxl-datatable__td--nowrap pxl-datatable__unit">{it.unit}</TableCell>
-                <TableCell align="right" className="pxl-datatable__td--nowrap">
-                  {available}
-                </TableCell>
                 <TableCell>{supplierName(it.supplier_id) ?? "—"}</TableCell>
                 <TableCell>
                   <Badge color={badgeColor(it.status)}>{STATUS_LABEL[it.status]}</Badge>
@@ -106,10 +104,10 @@ export function PurchaseRequestItems({
                       label={`Actions for ${name}`}
                       groups={[
                         [
-                          { label: "Approve", onClick: () => save(it.id, { status: "approved" }, "Item approved"), hidden: it.status === "approved" },
+                          { label: "Approve", onClick: () => setEditing(it), hidden: it.status === "approved" },
+                          { label: "Edit approval", onClick: () => setEditing(it), hidden: it.status !== "approved" },
                           { label: "Reject", onClick: () => save(it.id, { status: "rejected" }, "Item rejected"), hidden: it.status === "rejected" },
                         ],
-                        [{ label: "Edit item", onClick: () => setEditing(it) }],
                       ]}
                     />
                   </TableCell>
@@ -120,13 +118,13 @@ export function PurchaseRequestItems({
         })}
       />
       {editing && (
-        <EditItemModal
+        <ApproveItemModal
           key={editing.id}
           item={editing}
           suppliers={suppliers}
           onClose={() => setEditing(null)}
           onSave={async (patch) => {
-            if (await save(editing.id, patch, "Item updated")) setEditing(null);
+            if (await save(editing.id, { ...patch, status: "approved" }, editing.status === "approved" ? "Approval updated" : "Item approved")) setEditing(null);
           }}
         />
       )}
@@ -134,8 +132,8 @@ export function PurchaseRequestItems({
   );
 }
 
-/** Change an item's requested qty and its supplier. */
-function EditItemModal({
+/** Approve an item: the qty approved (the requested qty to start with) and its supplier. */
+function ApproveItemModal({
   item,
   suppliers,
   onClose,
@@ -146,7 +144,8 @@ function EditItemModal({
   onClose: () => void;
   onSave: (patch: Patch) => Promise<void>;
 }) {
-  const [qty, setQty] = useState(item.qty != null ? String(item.qty) : "");
+  const initialQty = item.approved_qty ?? item.qty;
+  const [qty, setQty] = useState(initialQty != null ? String(initialQty) : "");
   const [supplierId, setSupplierId] = useState<string | null>(item.supplier_id);
   const [qtyError, setQtyError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -158,7 +157,7 @@ function EditItemModal({
       return;
     }
     setSaving(true);
-    await onSave({ qty: parsed, supplier_id: supplierId });
+    await onSave({ approved_qty: parsed, supplier_id: supplierId });
     setSaving(false);
   }
 
@@ -166,12 +165,19 @@ function EditItemModal({
     <Modal isOpen onClose={onClose} size="sm">
       <ModalContent>
         <ModalHeader>
-          Edit {item.item?.name ?? "item"}
+          {item.status === "approved" ? "Edit approval" : "Approve"} {item.item?.name ?? "item"}
           <ModalCloseButton />
         </ModalHeader>
         <ModalBody>
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-4)" }}>
-            <FormControl label="Requested qty" htmlFor="request-item-qty" isRequired isInvalid={!!qtyError} errorMessage={qtyError}>
+            <FormControl
+              label="Approved qty"
+              htmlFor="request-item-qty"
+              isRequired
+              isInvalid={!!qtyError}
+              errorMessage={qtyError}
+              helpText={`Requested ${formatNum(Number(item.qty))} ${item.unit}. In stock when requested: ${formatNum(Number(item.available_snapshot ?? 0))} ${item.available_unit ?? item.item?.unit ?? ""}.`}
+            >
               <Input
                 id="request-item-qty"
                 inputMode="decimal"
@@ -195,7 +201,7 @@ function EditItemModal({
               Cancel
             </Button>
             <Button onClick={submit} isLoading={saving}>
-              Save
+              {item.status === "approved" ? "Save" : "Approve"}
             </Button>
           </ButtonGroup>
         </ModalFooter>

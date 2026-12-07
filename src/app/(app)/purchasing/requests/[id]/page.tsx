@@ -40,7 +40,7 @@ export default async function PurchaseRequestDetailPage({ params }: { params: Pr
         `id, number, status, note, created_by, created_at, reviewed_at,
         creator:profiles!created_by(full_name,email),
         reviewer:profiles!reviewed_by(full_name,email),
-        purchase_request_items(id, qty, unit, status, supplier_id, available_snapshot, available_unit, item:items(name, unit)),
+        purchase_request_items(id, qty, approved_qty, unit, status, supplier_id, available_snapshot, available_unit, item:items(name, unit)),
         purchase_purchase_requests(purchase_id, purchase:purchases(number))`,
       )
       .eq("id", id)

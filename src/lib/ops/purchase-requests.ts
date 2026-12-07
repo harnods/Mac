@@ -12,13 +12,16 @@ import type { OpsResult } from "./stock-adjustment";
 
 export const updateItemSchema = z.object({
   qty: z.coerce.number().positive().nullable().optional(),
+  /** The qty the approver approves; may differ from the requested qty. */
+  approved_qty: z.coerce.number().positive().nullable().optional(),
   supplier_id: z.string().uuid().nullable().optional(),
   status: z.enum(["pending", "approved", "rejected"]).optional(),
 });
 
 /**
- * Approver edits a single requested item inline (change qty, assign a supplier,
- * or approve/reject it). Approval is per item, not per whole request; the
+ * Approver reviews a single requested item: approve it (with the qty they
+ * approve, which can differ from the requested qty), reject it, or assign a
+ * supplier. Approval is per item, not per whole request; the
  * request-level status is recomputed as an aggregate afterwards.
  */
 export async function updatePurchaseRequestItemCore(
@@ -33,7 +36,7 @@ export async function updatePurchaseRequestItemCore(
 
   const { data: row } = await supabase
     .from("purchase_request_items")
-    .select("request_id")
+    .select("request_id, qty, approved_qty")
     .eq("id", itemId)
     .maybeSingle();
   if (!row) return { ok: false, error: "Item not found" };
@@ -41,11 +44,20 @@ export async function updatePurchaseRequestItemCore(
   const patch: Record<string, unknown> = {};
   if (parsed.data.qty !== undefined) patch.qty = parsed.data.qty;
   if (parsed.data.supplier_id !== undefined) patch.supplier_id = parsed.data.supplier_id;
-  if (parsed.data.status !== undefined) patch.status = parsed.data.status;
+  if (parsed.data.approved_qty !== undefined) patch.approved_qty = parsed.data.approved_qty;
+  if (parsed.data.status !== undefined) {
+    patch.status = parsed.data.status;
+    // Approving without a qty (the bot, a quick approve) approves what was requested;
+    // a rejected or reopened item has no approved qty.
+    if (parsed.data.status === "approved" && patch.approved_qty == null) patch.approved_qty = row.approved_qty ?? row.qty;
+    if (parsed.data.status !== "approved") patch.approved_qty = null;
+  }
   if (Object.keys(patch).length === 0) return { ok: true, id: itemId };
 
-  const { error } = await supabase.from("purchase_request_items").update(patch).eq("id", itemId);
+  const { data: updated, error } = await supabase.from("purchase_request_items").update(patch).eq("id", itemId).select("id");
   if (error) return { ok: false, error: error.message };
+  // Row security drops an update it doesn't allow without an error: say so instead of a false success.
+  if (!updated?.length) return { ok: false, error: "You can't review this item" };
 
   await recomputeRequestStatus(supabase, row.request_id as string, profileId);
 

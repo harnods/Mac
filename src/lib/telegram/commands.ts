@@ -242,7 +242,7 @@ const STATUS: Record<string, string> = {
 export async function myRequestsReply(account: LinkedAccount): Promise<string> {
   const { data } = await createServiceClient()
     .from("purchase_requests")
-    .select("id, number, status, created_at, purchase_request_items(qty, unit, status, item:items!item_id(name))")
+    .select("id, number, status, created_at, purchase_request_items(qty, approved_qty, unit, status, item:items!item_id(name))")
     .eq("created_by", account.profileId)
     .order("created_at", { ascending: false })
     .limit(5);
@@ -251,14 +251,16 @@ export async function myRequestsReply(account: LinkedAccount): Promise<string> {
     number: number;
     status: string;
     created_at: string;
-    purchase_request_items: { qty: number; unit: string; status: string; item: { name: string } | null }[];
+    purchase_request_items: { qty: number; approved_qty: number | null; unit: string; status: string; item: { name: string } | null }[];
   }[];
   if (reqs.length === 0) return "Kamu belum punya purchase request.";
+  const approvedNote = (i: { qty: number; approved_qty: number | null; unit: string; status: string }) =>
+    i.status === "approved" && i.approved_qty != null && Number(i.approved_qty) !== Number(i.qty) ? `, disetujui ${qty(Number(i.approved_qty), i.unit)}` : "";
 
   const blocks = reqs.map((r) => {
     const date = new Date(r.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: TZ });
     const items = r.purchase_request_items
-      .map((i) => `- ${esc(i.item?.name ?? "?")} - ${qty(Number(i.qty), i.unit)}${i.status && i.status !== "pending" ? ` <i>(${STATUS[i.status] ?? esc(i.status)})</i>` : ""}`)
+      .map((i) => `- ${esc(i.item?.name ?? "?")} - ${qty(Number(i.qty), i.unit)}${i.status && i.status !== "pending" ? ` <i>(${STATUS[i.status] ?? esc(i.status)}${approvedNote(i)})</i>` : ""}`)
       .join("\n");
     return `<b>#${r.number}</b> · ${date} · ${STATUS[r.status] ?? esc(r.status)}\n${items}`;
   });

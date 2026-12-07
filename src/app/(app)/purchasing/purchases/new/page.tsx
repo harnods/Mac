@@ -26,7 +26,7 @@ export default async function NewPurchasePage() {
       .from("purchase_requests")
       .select(`
         id, number, note, created_at, reviewed_at,
-        purchase_request_items(item_id, qty, unit, status, item:items(name, deleted_at)),
+        purchase_request_items(item_id, qty, approved_qty, unit, status, item:items(name, deleted_at)),
         purchase_purchase_requests(purchases(purchase_items(item_id, qty_purchased, unit)))
       `)
       .in("status", ["approved", "pending"])
@@ -40,7 +40,7 @@ export default async function NewPurchasePage() {
     note: string | null;
     created_at: string;
     reviewed_at: string | null;
-    purchase_request_items: { item_id: string; qty: number; unit: string; status: string; item: { name: string; deleted_at: string | null } | null }[];
+    purchase_request_items: { item_id: string; qty: number; approved_qty: number | null; unit: string; status: string; item: { name: string; deleted_at: string | null } | null }[];
     purchase_purchase_requests: {
       purchases: {
         purchase_items: { item_id: string; qty_purchased: number; unit: string }[];
@@ -79,7 +79,8 @@ export default async function NewPurchasePage() {
           item_id: it.item_id,
           item_name: it.item?.name ?? null,
           item_deleted: !it.item || !!it.item.deleted_at,
-          qty: it.qty,
+          // What to buy is what was approved.
+          qty: it.approved_qty ?? it.qty,
           unit: it.unit,
           purchased_qty: purchasedMap[it.item_id]?.qty ?? 0,
           purchased_unit: purchasedMap[it.item_id]?.unit ?? it.unit,

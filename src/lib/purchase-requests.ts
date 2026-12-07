@@ -12,6 +12,7 @@ export type ItemStatus = "pending" | "approved" | "rejected";
 export type RequestRowItem = {
   id: string;
   qty: number;
+  approved_qty: number | null;
   unit: string;
   status: ItemStatus;
   supplier_id: string | null;

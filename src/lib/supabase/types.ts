@@ -157,6 +157,8 @@ export type PurchaseRequestItem = {
   request_id: string;
   item_id: string;
   qty: number;
+  /** What the approver approved; null until approved. */
+  approved_qty?: number | null;
   unit: string;
   created_at: string;
 };
