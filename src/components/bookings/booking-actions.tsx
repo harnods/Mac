@@ -7,7 +7,7 @@ import { deleteBooking, setBookingStatus } from "@/app/actions/bookings";
 import type { BookingStatus } from "@/lib/bookings";
 
 /**
- * The booking's Actions menu: edit it or its pre-order, move it along
+ * The booking's Actions menu: edit it, move it along
  * (confirm, complete, cancel, reopen) and delete it last, behind a confirm.
  */
 export function BookingActions({ id, status, canEdit, canDelete }: { id: string; status: BookingStatus; canEdit: boolean; canDelete: boolean }) {
@@ -39,7 +39,6 @@ export function BookingActions({ id, status, canEdit, canDelete }: { id: string;
         groups={[
           [
             { label: "Edit", href: `/bookings/${id}/edit`, hidden: !canEdit },
-            { label: "Edit pre-order", href: `/bookings/${id}/order`, hidden: !canEdit || status === "cancelled" },
           ],
           [
             { label: "Confirm", onClick: () => move("confirmed", "Booking confirmed"), hidden: !canEdit || status !== "new" },
@@ -57,7 +56,7 @@ export function BookingActions({ id, status, canEdit, canDelete }: { id: string;
             <ModalCloseButton />
           </ModalHeader>
           <ModalBody>
-            <Text>The booking and its pre-order are deleted, and its link stops working. This can&apos;t be undone.</Text>
+            <Text>The booking and its guests&apos; orders are deleted, and its link stops working. This can&apos;t be undone.</Text>
           </ModalBody>
           <ModalFooter>
             <ButtonGroup footer>

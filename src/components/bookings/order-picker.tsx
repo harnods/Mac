@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition, type CSSProperties } from "react";
-import { Banner, Button, FormControl, Icon, Text, Textarea } from "@/pixel";
+import { Banner, Button, FormControl, Icon, Input, Text, Textarea } from "@/pixel";
 import { Minus, Plus } from "@/pixel/icons";
 import { formatRp } from "@/lib/format";
 import { estimate } from "@/lib/bookings";
@@ -15,33 +15,38 @@ const keyOf = (l: { product_id: string; variant_id: string | null }) => `${l.pro
 const muted: CSSProperties = { color: "var(--mp-colors-text-secondary)" };
 
 /**
- * Pick what to order for a booking: the menu by section, a − qty + stepper per
- * product (or per variant), and the estimate kept in view. Used by the
- * customer's link and by the back office to change a pre-order.
+ * One guest's order on a booking: their name, the menu by section with a
+ * − qty + stepper per product (or per variant), a note, and the estimate kept
+ * in view. Used by the guests' link and by the back office.
  */
 export function OrderPicker({
   menu,
   initial,
   initialNote = "",
-  withNote = false,
-  pax,
+  initialName = "",
+  nameLabel = "Your name",
   readOnly = false,
   submitLabel,
+  removeLabel,
   savedText = "Saved.",
   onSubmit,
 }: {
   menu: OrderMenu;
   initial: OrderLine[];
   initialNote?: string;
-  withNote?: boolean;
-  pax?: number;
+  initialName?: string;
+  nameLabel?: string;
   readOnly?: boolean;
   submitLabel: string;
+  /** Shown instead of submitLabel when everything is taken out of a saved order (saving then removes it). */
+  removeLabel?: string;
   savedText?: string;
-  onSubmit: (lines: OrderLine[], note: string) => Promise<{ ok: true } | { ok: false; error: string }>;
+  onSubmit: (lines: OrderLine[], note: string, name: string) => Promise<{ ok: true } | { ok: false; error: string }>;
 }) {
   const [qty, setQty] = useState<Map<string, number>>(() => new Map(initial.map((l) => [keyOf(l), l.qty])));
   const [note, setNote] = useState(initialNote);
+  const [name, setName] = useState(initialName);
+  const [nameError, setNameError] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [saving, start] = useTransition();
@@ -62,10 +67,20 @@ export function OrderPicker({
 
   function submit() {
     setError(null);
+    if (!name.trim()) {
+      setNameError("Enter a name");
+      document.getElementById("order-name")?.focus();
+      return;
+    }
+    if (!count && !removeLabel) {
+      setError("Pick at least one item.");
+      return;
+    }
     start(async () => {
       const r = await onSubmit(
         chosen.map((c) => ({ product_id: c.option.product_id, variant_id: c.option.variant_id, qty: c.qty })),
         note,
+        name.trim(),
       );
       if (!r.ok) setError(r.error);
       else setSaved(true);
@@ -74,6 +89,23 @@ export function OrderPicker({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-6)" }}>
+      {!readOnly && (
+        <FormControl label={nameLabel} htmlFor="order-name" isRequired isInvalid={!!nameError} errorMessage={nameError}>
+          <Input
+            id="order-name"
+            isFullWidth
+            isInvalid={!!nameError}
+            value={name}
+            maxLength={80}
+            autoComplete="given-name"
+            onChange={(e) => {
+              setName(e.target.value);
+              setNameError("");
+              setSaved(false);
+            }}
+          />
+        </FormControl>
+      )}
       {menu.map((s) => (
         <section key={s.section} style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
           <Text as="h2" size="h2" weight="semiBold">
@@ -135,7 +167,7 @@ export function OrderPicker({
         </section>
       ))}
 
-      {withNote && !readOnly && (
+      {!readOnly && (
         <FormControl label="Note for the kitchen" htmlFor="order-note" maxLength={1000} valueLength={note.length}>
           <Textarea id="order-note" rows={3} isFullWidth value={note} onChange={(e) => { setNote(e.target.value); setSaved(false); }} maxLength={1000} />
         </FormControl>
@@ -162,15 +194,14 @@ export function OrderPicker({
             <Text as="div" size="body-small" style={muted}>
               {count ? `${count} item${count === 1 ? "" : "s"}` : "Nothing picked yet"}
               {count > 0 && ` · ${formatRp(est.subtotal)} + service ${formatRp(est.serviceCharge)} + tax ${formatRp(est.tax)}`}
-              {count > 0 && pax ? ` · about ${formatRp(Math.round(est.total / pax))} per person` : ""}
             </Text>
             <Text as="div" weight="semiBold">
               Estimate {formatRp(est.total)}
             </Text>
           </div>
           {!readOnly && (
-            <Button onClick={submit} isLoading={saving}>
-              {submitLabel}
+            <Button onClick={submit} isLoading={saving} variant={!count && removeLabel ? "danger" : "primary"}>
+              {!count && removeLabel ? removeLabel : submitLabel}
             </Button>
           )}
         </div>

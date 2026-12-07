@@ -14,8 +14,9 @@ export const metadata = { title: "Your booking", robots: { index: false, follow:
 
 /**
  * The link an admin sends a customer after taking their booking by phone
- * (/b/K7Q2): the booking's day, time and guests, and the menu to pre-order
- * from with the estimate in view. No sign-in: the code is the key.
+ * (/b/K7Q2): the booking's day, time and guests, everyone's orders so far,
+ * and the menu to add your own from. The booker passes it to their group, so
+ * each guest picks their own. No sign-in: the code is the key.
  */
 export default async function BookingLinkPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
@@ -66,19 +67,12 @@ export default async function BookingLinkPage({ params }: { params: Promise<{ co
           <Banner variant="info">The order for this booking is closed. Here&apos;s what was ordered.</Banner>
         ) : (
           <Text style={muted}>
-            Pick what you&apos;d like to have ready for your visit and save. The estimate includes service charge and tax; the final bill may differ. You can change
-            your order until the day of the booking.
+            Pick what you&apos;d like to have ready for your visit and add it under your name. Estimates include service charge and tax; the final bill may
+            differ. Orders can be changed until the day of the booking, and we&apos;ll check the list with you before then.
           </Text>
         )}
 
-        <PublicOrder
-          code={booking.code}
-          menu={toOrderMenu(data)}
-          initial={booking.items}
-          initialNote={booking.order_note ?? ""}
-          pax={booking.pax}
-          open={booking.open}
-        />
+        <PublicOrder code={booking.code} menu={toOrderMenu(data)} orders={booking.orders} pax={booking.pax} open={booking.open} />
       </div>
     </div>
   );

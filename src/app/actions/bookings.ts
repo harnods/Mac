@@ -163,23 +163,88 @@ async function priceLines(db: SupabaseClient, raw: unknown): Promise<{ ok: true;
   return { ok: true, lines: out };
 }
 
-/** Replace a booking's pre-order (from the back office). */
-export async function saveBookingItems(id: string, raw: unknown): Promise<Result> {
+const guestSchema = z.object({
+  name: z.string().trim().min(1, "Enter a name").max(80),
+  note: z.string().trim().max(1000).default(""),
+});
+
+type PricedLine = { product_id: string; variant_id: string | null; qty: number; unit_price: number };
+
+/**
+ * Write one guest's order: a new one (orderId null), or replace an existing
+ * one's name, note and lines. No lines removes the order.
+ */
+async function writeOrder(
+  db: SupabaseClient,
+  bookingId: string,
+  orderId: string | null,
+  guest: { name: string; note: string },
+  lines: PricedLine[],
+): Promise<{ ok: true; id: string | null; token: string | null } | { ok: false; error: string }> {
+  if (orderId && !lines.length) {
+    const { error } = await db.from("booking_orders").delete().eq("id", orderId).eq("booking_id", bookingId);
+    return error ? { ok: false, error: error.message } : { ok: true, id: null, token: null };
+  }
+  if (!lines.length) return { ok: false, error: "Pick at least one item." };
+  const row = { guest_name: guest.name, note: guest.note || null, updated_at: new Date().toISOString() };
+  let id = orderId;
+  let token: string;
+  if (id) {
+    const { data, error } = await db.from("booking_orders").update(row).eq("id", id).eq("booking_id", bookingId).select("id, edit_token");
+    if (error) return { ok: false, error: error.message };
+    if (!data?.length) return { ok: false, error: "This order isn't there any more. Refresh and try again." };
+    token = data[0].edit_token as string;
+    const { error: delErr } = await db.from("booking_items").delete().eq("order_id", id);
+    if (delErr) return { ok: false, error: delErr.message };
+  } else {
+    const { data, error } = await db.from("booking_orders").insert({ ...row, booking_id: bookingId }).select("id, edit_token").single();
+    if (error || !data) return { ok: false, error: error?.message ?? "Couldn't save the order" };
+    id = data.id as string;
+    token = data.edit_token as string;
+  }
+  const { error } = await db.from("booking_items").insert(lines.map((l) => ({ ...l, booking_id: bookingId, order_id: id })));
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, id, token };
+}
+
+/** Add a guest's order (orderId null) or change one, from the back office (for a guest who ordered by phone). */
+export async function saveGuestOrder(
+  bookingId: string,
+  orderId: string | null,
+  input: { name: string; note?: string; lines: unknown },
+): Promise<{ ok: true } | { ok: false; error: string; fieldErrors?: Record<string, string> }> {
+  const profile = await getCurrentProfile();
+  if (!profile || !can(profile, P.BOOKINGS_EDIT)) return { ok: false, error: "No permission" };
+  const guest = guestSchema.safeParse(input);
+  if (!guest.success) return { ok: false, error: "Check the highlighted fields", fieldErrors: fieldErrors(guest.error) };
+  const supabase = await createClient();
+  const priced = await priceLines(supabase, input.lines);
+  if (!priced.ok) return priced;
+  const r = await writeOrder(supabase, bookingId, orderId, guest.data, priced.lines);
+  if (!r.ok) return r;
+  await supabase.from("bookings").update({ updated_by: profile.id, updated_at: new Date().toISOString() }).eq("id", bookingId);
+  revalidatePath(`/bookings/${bookingId}`);
+  return { ok: true };
+}
+
+/** Remove one guest's order from the back office. */
+export async function deleteGuestOrder(bookingId: string, orderId: string): Promise<{ ok: true } | { ok: false; error: string }> {
   const profile = await getCurrentProfile();
   if (!profile || !can(profile, P.BOOKINGS_EDIT)) return { ok: false, error: "No permission" };
   const supabase = await createClient();
-  const priced = await priceLines(supabase, raw);
-  if (!priced.ok) return priced;
-  const { error: delErr } = await supabase.from("booking_items").delete().eq("booking_id", id);
-  if (delErr) return { ok: false, error: delErr.message };
-  if (priced.lines.length) {
-    const { error } = await supabase.from("booking_items").insert(priced.lines.map((l) => ({ ...l, booking_id: id })));
-    if (error) return { ok: false, error: error.message };
-  }
-  await supabase.from("bookings").update({ updated_by: profile.id, updated_at: new Date().toISOString() }).eq("id", id);
-  revalidatePath(`/bookings/${id}`);
-  return { ok: true, id };
+  const { data, error } = await supabase.from("booking_orders").delete().eq("id", orderId).eq("booking_id", bookingId).select("id");
+  if (error) return { ok: false, error: error.message };
+  if (!data?.length) return { ok: false, error: "Order not found" };
+  revalidatePath(`/bookings/${bookingId}`);
+  return { ok: true };
 }
+
+export type PublicGuestOrder = {
+  id: string;
+  guest_name: string;
+  note: string | null;
+  items: { product_id: string; variant_id: string | null; qty: number; unit_price: number }[];
+};
 
 export type PublicBooking = {
   id: string;
@@ -192,29 +257,30 @@ export type PublicBooking = {
   end_time: string;
   pax: number;
   status: BookingStatus;
-  order_note: string | null;
-  ordered_at: string | null;
   open: boolean;
-  items: { product_id: string; variant_id: string | null; qty: number }[];
+  /** Everyone's orders so far (never their edit tokens), oldest first. */
+  orders: PublicGuestOrder[];
 };
 
 /**
- * The booking behind a link code, for the customer's page. Only the first name
- * is shown (the code is short, so it gives little away). The pre-order stays
- * open while the booking is new or confirmed and its day hasn't passed.
+ * The booking behind a link code, for the guests' page. Only the booker's
+ * first name is shown (the code is short, so it gives little away). Ordering
+ * stays open while the booking is new or confirmed and its day hasn't passed.
  */
 export async function getPublicBooking(code: string): Promise<PublicBooking | null> {
   if (!isBookingCode(code)) return null;
   const { data } = await rawServiceClient()
     .from("bookings")
-    .select("id, tenant_id, code, kind, customer_name, booking_date, start_time, end_time, pax, status, order_note, ordered_at, booking_items(product_id, variant_id, qty)")
+    .select(
+      "id, tenant_id, code, kind, customer_name, booking_date, start_time, end_time, pax, status, booking_orders(id, guest_name, note, created_at, booking_items(product_id, variant_id, qty, unit_price))",
+    )
     .eq("code", code.toUpperCase())
     .maybeSingle();
   if (!data) return null;
   const b = data as unknown as {
     id: string; tenant_id: string; code: string; kind: "reservation" | "event"; customer_name: string; booking_date: string;
-    start_time: string; end_time: string; pax: number; status: BookingStatus; order_note: string | null; ordered_at: string | null;
-    booking_items: { product_id: string; variant_id: string | null; qty: number }[];
+    start_time: string; end_time: string; pax: number; status: BookingStatus;
+    booking_orders: { id: string; guest_name: string; note: string | null; created_at: string; booking_items: { product_id: string; variant_id: string | null; qty: number; unit_price: number }[] }[];
   };
   return {
     id: b.id,
@@ -227,31 +293,51 @@ export async function getPublicBooking(code: string): Promise<PublicBooking | nu
     end_time: b.end_time,
     pax: b.pax,
     status: b.status,
-    order_note: b.order_note,
-    ordered_at: b.ordered_at,
     open: (b.status === "new" || b.status === "confirmed") && b.booking_date >= todayJakarta(),
-    items: b.booking_items.map((i) => ({ ...i, qty: Number(i.qty) })),
+    orders: [...b.booking_orders]
+      .sort((x, y) => x.created_at.localeCompare(y.created_at))
+      .map((o) => ({
+        id: o.id,
+        guest_name: o.guest_name,
+        note: o.note,
+        items: o.booking_items.map((i) => ({ ...i, qty: Number(i.qty), unit_price: Number(i.unit_price) })),
+      })),
   };
 }
 
-/** The customer saves their pre-order through the link (no sign-in; the code is the key). */
-export async function submitBookingOrder(code: string, input: { lines: unknown; note?: string }): Promise<{ ok: true } | { ok: false; error: string }> {
+/** Most orders one link takes, so a leaked link can't flood the kitchen's list. */
+const MAX_ORDERS_PER_BOOKING = 100;
+
+/**
+ * A guest adds their order through the link (no sign-in; the code is the key),
+ * or changes the one they saved before (orderId plus the token their phone
+ * kept). No lines removes their order.
+ */
+export async function submitGuestOrder(
+  code: string,
+  input: { orderId?: string | null; token?: string | null; name: string; note?: string; lines: unknown },
+): Promise<{ ok: true; id: string | null; token: string | null } | { ok: false; error: string }> {
   const booking = await getPublicBooking(code);
   if (!booking) return { ok: false, error: "This booking link isn't valid." };
-  if (!booking.open) return { ok: false, error: "This booking can't be changed any more. Please contact us." };
+  if (!booking.open) return { ok: false, error: "Orders for this booking are closed. Please contact us." };
+  const guest = guestSchema.safeParse(input);
+  if (!guest.success) return { ok: false, error: guest.error.issues[0]?.message ?? "Enter your name" };
   const db = tenantAdminFor(booking.tenantId);
+  const orderId = input.orderId || null;
+  if (orderId) {
+    const { data: own } = await db.from("booking_orders").select("edit_token").eq("id", orderId).eq("booking_id", booking.id).maybeSingle();
+    if (!own) return { ok: false, error: "This order isn't there any more. Refresh and try again." };
+    if (!input.token || (own as { edit_token: string }).edit_token !== input.token) return { ok: false, error: "You can only change an order saved on this phone." };
+  } else if (booking.orders.length >= MAX_ORDERS_PER_BOOKING) {
+    return { ok: false, error: "This booking has too many orders. Please contact us." };
+  }
   const priced = await priceLines(db, input.lines);
   if (!priced.ok) return priced;
-  const note = String(input.note ?? "").trim().slice(0, 1000) || null;
-  const { error: delErr } = await db.from("booking_items").delete().eq("booking_id", booking.id);
-  if (delErr) return { ok: false, error: "Couldn't save. Please try again." };
-  if (priced.lines.length) {
-    const { error } = await db.from("booking_items").insert(priced.lines.map((l) => ({ ...l, booking_id: booking.id, tenant_id: booking.tenantId })));
-    if (error) return { ok: false, error: "Couldn't save. Please try again." };
-  }
-  await db.from("bookings").update({ ordered_at: new Date().toISOString(), order_note: note }).eq("id", booking.id);
+  const r = await writeOrder(db, booking.id, orderId, guest.data, priced.lines);
+  if (!r.ok) return { ok: false, error: "Couldn't save. Please try again." };
   revalidatePath(`/bookings/${booking.id}`);
-  return { ok: true };
+  revalidatePath(`/b/${booking.code}`);
+  return r;
 }
 
 // ─── Settings ─────────────────────────────────────────────────────────────────

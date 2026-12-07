@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
@@ -11,6 +12,7 @@ import { PagedTable } from "@/components/shared/paged-table";
 import { Qty } from "@/components/shared/qty";
 import { BookingActions } from "@/components/bookings/booking-actions";
 import { BookingLink } from "@/components/bookings/booking-link";
+import { RemoveGuestOrder } from "@/components/bookings/admin-order";
 import { getVariantNames } from "@/lib/product-variants-server";
 import { ingredientNeeds } from "@/lib/booking-needs";
 import { BOOKING_STATUS, bookingClashes, estimate, kindLabel, shortTime, type BookingKind, type BookingStatus, type ClashBooking } from "@/lib/bookings";
@@ -31,11 +33,15 @@ type Detail = {
   pax: number;
   notes: string | null;
   status: BookingStatus;
-  ordered_at: string | null;
-  order_note: string | null;
   created_at: string;
   creator: Updater | null;
-  booking_items: { id: string; product_id: string; variant_id: string | null; qty: number; unit_price: number; product: { name: string } | null }[];
+  booking_orders: {
+    id: string;
+    guest_name: string;
+    note: string | null;
+    created_at: string;
+    booking_items: { id: string; product_id: string; variant_id: string | null; qty: number; unit_price: number; product: { name: string } | null }[];
+  }[];
 };
 
 /** A booking: when and who, its link for the customer, the pre-order with the estimate, and the ingredients it needs. */
@@ -48,21 +54,38 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
   const { data } = await supabase
     .from("bookings")
     .select(
-      "id, number, code, kind, customer_name, customer_phone, booking_date, start_time, end_time, pax, notes, status, ordered_at, order_note, created_at, creator:profiles!created_by(full_name,email), booking_items(id, product_id, variant_id, qty, unit_price, product:items!product_id(name))",
+      "id, number, code, kind, customer_name, customer_phone, booking_date, start_time, end_time, pax, notes, status, created_at, creator:profiles!created_by(full_name,email), booking_orders(id, guest_name, note, created_at, booking_items(id, product_id, variant_id, qty, unit_price, product:items!product_id(name)))",
     )
     .eq("id", id)
     .maybeSingle();
   if (!data) notFound();
   const b = data as unknown as Detail;
+  const orders = [...b.booking_orders].sort((x, y) => x.created_at.localeCompare(y.created_at));
+  const items = orders.flatMap((o) => o.booking_items);
 
-  const lines = b.booking_items.map((i) => ({ product_id: i.product_id, variant_id: i.variant_id, qty: Number(i.qty) }));
+  const lines = items.map((i) => ({ product_id: i.product_id, variant_id: i.variant_id, qty: Number(i.qty) }));
   const [variantNames, { needs, noRecipe }, { data: sameDay }, { data: settings }] = await Promise.all([
-    getVariantNames(supabase, b.booking_items.map((i) => i.variant_id ?? "")),
+    getVariantNames(supabase, items.map((i) => i.variant_id ?? "")),
     ingredientNeeds(supabase, lines),
     supabase.from("bookings").select("id, number, kind, customer_name, booking_date, start_time, end_time, pax, status").eq("booking_date", b.booking_date),
     supabase.from("business_settings").select("booking_capacity").eq("id", 1).maybeSingle(),
   ]);
-  const est = estimate(b.booking_items.map((i) => ({ qty: Number(i.qty), unitPrice: Number(i.unit_price) })));
+  const est = estimate(items.map((i) => ({ qty: Number(i.qty), unitPrice: Number(i.unit_price) })));
+  const itemName = (i: Detail["booking_orders"][number]["booking_items"][number]) => {
+    const product = i.product?.name ?? "Deleted product";
+    const variant = i.variant_id ? variantNames.get(i.variant_id) : null;
+    return variant ? `${product} · ${variant}` : product;
+  };
+  // What the kitchen makes: every guest's items added up per product and variant.
+  const toPrepare = new Map<string, { name: string; qty: number; total: number }>();
+  for (const i of items) {
+    const k = `${i.product_id}:${i.variant_id ?? ""}`;
+    const row = toPrepare.get(k) ?? { name: itemName(i), qty: 0, total: 0 };
+    row.qty += Number(i.qty);
+    row.total += Number(i.qty) * Number(i.unit_price);
+    toPrepare.set(k, row);
+  }
+  const canChangeOrders = perms.edit && b.status !== "cancelled";
   const live = b.status === "new" || b.status === "confirmed";
   const clashes = live
     ? bookingClashes(b, (sameDay ?? []) as ClashBooking[], (settings as { booking_capacity?: number | null } | null)?.booking_capacity ?? null)
@@ -91,81 +114,112 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
             { label: "Status", value: <Badge color={BOOKING_STATUS[b.status].color}>{BOOKING_STATUS[b.status].label}</Badge> },
             { label: "Created", value: <WhenWho when={formatDateTime(b.created_at)} who={updaterName(b.creator)} /> },
           ]}
-          emphasis={{ label: "Estimate", value: b.booking_items.length ? formatRp(est.total) : "—" }}
+          emphasis={{ label: "Estimate", value: items.length ? formatRp(est.total) : "—" }}
         />
 
         {b.status !== "cancelled" && (
           <DetailSection title="Link for the customer">
-            <Text style={muted}>Send this link so the customer can pick their menu. They can change it until the day of the booking.</Text>
+            <Text style={muted}>Send this link to the customer. They can pass it to their group, and each guest adds their own order until the day of the booking.</Text>
             <BookingLink code={b.code} phone={b.customer_phone} name={b.customer_name} when={when} />
           </DetailSection>
         )}
 
-        <DetailSection title="Pre-order">
-          {b.booking_items.length === 0 ? (
-            <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)", alignItems: "flex-start" }}>
-              <Text style={muted}>Nothing ordered yet.</Text>
-              {perms.edit && b.status !== "cancelled" && (
-                <Button variant="secondary" href={`/bookings/${b.id}/order`}>
-                  Add pre-order
-                </Button>
-              )}
-            </div>
+        <DetailSection
+          title="Orders"
+          actions={
+            canChangeOrders ? (
+              <Button variant="secondary" href={`/bookings/${b.id}/order`}>
+                Add order
+              </Button>
+            ) : undefined
+          }
+        >
+          {orders.length === 0 ? (
+            <Text style={muted}>Nothing ordered yet. Guests add their orders through the link.</Text>
           ) : (
             <>
-              {b.ordered_at && (
-                <Text size="body-small" style={muted}>
-                  Last saved by the customer {formatDateTime(b.ordered_at)}.
-                </Text>
-              )}
+              <Text size="body-small" style={muted}>
+                {orders.length} of {b.pax} guest{b.pax === 1 ? "" : "s"} ordered. Check the list with {b.customer_name} before the day.
+              </Text>
               <PagedTable
-                packed
                 columns={[
-                  { label: "Product", sort: "text" },
-                  { label: "Qty", align: "right", sort: "number" },
-                  { label: "Price", align: "right", sort: "number" },
+                  { label: "Guest", sort: "text" },
+                  { label: "Items", sort: "text" },
                   { label: "Total", align: "right", sort: "number" },
+                  ...(canChangeOrders ? [{ label: "", "aria-label": "Remove" }] : []),
                 ]}
-                rows={b.booking_items.map((i) => {
-                  const product = i.product?.name ?? "Deleted product";
-                  const variant = i.variant_id ? variantNames.get(i.variant_id) : null;
-                  const name = variant ? `${product} · ${variant}` : product;
-                  const total = Number(i.qty) * Number(i.unit_price);
+                rows={orders.map((o) => {
+                  const list = o.booking_items.map((i) => `${formatNum(Number(i.qty))}× ${itemName(i)}`).join(", ");
+                  const total = o.booking_items.reduce((s, i) => s + Number(i.qty) * Number(i.unit_price), 0);
                   return {
-                    key: i.id,
-                    sort: [name, Number(i.qty), Number(i.unit_price), total],
+                    key: o.id,
+                    sort: [o.guest_name, list, total, ...(canChangeOrders ? [null] : [])],
                     node: (
-                      <TableRow key={i.id}>
-                        <TableCell>{name}</TableCell>
-                        <TableCell align="right">{formatNum(Number(i.qty))}</TableCell>
-                        <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(Number(i.unit_price))}</TableCell>
-                        <TableCell align="right" className="pxl-datatable__td--nowrap">{formatRp(total)}</TableCell>
+                      <TableRow key={o.id}>
+                        <TableCell className="pxl-datatable__td--nowrap">
+                          {canChangeOrders ? <Link href={`/bookings/${b.id}/order?order=${o.id}`}>{o.guest_name}</Link> : o.guest_name}
+                        </TableCell>
+                        <TableCell>
+                          {list}
+                          {o.note && (
+                            <span className="pxl-datatable__sub" style={{ display: "block", whiteSpace: "pre-wrap" }}>
+                              {o.note}
+                            </span>
+                          )}
+                        </TableCell>
+                        <TableCell align="right" className="pxl-datatable__td--nowrap">
+                          {formatRp(total)}
+                        </TableCell>
+                        {canChangeOrders && (
+                          <TableCell align="right">
+                            <RemoveGuestOrder bookingId={b.id} orderId={o.id} guest={o.guest_name} />
+                          </TableCell>
+                        )}
                       </TableRow>
                     ),
                   };
                 })}
               />
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(var(--mp-spacing-64), 1fr))", gap: "var(--mp-spacing-8)", alignItems: "start" }}>
-                <div>
-                  {b.order_note && (
-                    <DetailSection title="Customer's note">
-                      <Text style={{ whiteSpace: "pre-wrap" }}>{b.order_note}</Text>
-                    </DetailSection>
-                  )}
-                </div>
-                <TotalsList
-                  subtotalFirst
-                  rows={[
-                    { label: "Subtotal", value: formatRp(est.subtotal) },
-                    { label: "Service charge (5%)", value: formatRp(est.serviceCharge) },
-                    { label: "Tax (PB1 10%)", value: formatRp(est.tax) },
-                  ]}
-                  total={{ label: "Estimate", value: formatRp(est.total) }}
-                />
-              </div>
             </>
           )}
         </DetailSection>
+
+        {toPrepare.size > 0 && (
+          <DetailSection title="To prepare">
+            <PagedTable
+              packed
+              columns={[
+                { label: "Product", sort: "text" },
+                { label: "Qty", align: "right", sort: "number" },
+                { label: "Total", align: "right", sort: "number" },
+              ]}
+              rows={[...toPrepare.entries()].map(([k, r]) => ({
+                key: k,
+                sort: [r.name, r.qty, r.total],
+                node: (
+                  <TableRow key={k}>
+                    <TableCell>{r.name}</TableCell>
+                    <TableCell align="right">{formatNum(r.qty)}</TableCell>
+                    <TableCell align="right" className="pxl-datatable__td--nowrap">
+                      {formatRp(r.total)}
+                    </TableCell>
+                  </TableRow>
+                ),
+              }))}
+            />
+            <div style={{ display: "flex", justifyContent: "flex-end" }}>
+              <TotalsList
+                subtotalFirst
+                rows={[
+                  { label: "Subtotal", value: formatRp(est.subtotal) },
+                  { label: "Service charge (5%)", value: formatRp(est.serviceCharge) },
+                  { label: "Tax (PB1 10%)", value: formatRp(est.tax) },
+                ]}
+                total={{ label: "Estimate", value: formatRp(est.total) }}
+              />
+            </div>
+          </DetailSection>
+        )}
 
         {needs.length > 0 && (
           <DetailSection title="Ingredients needed">

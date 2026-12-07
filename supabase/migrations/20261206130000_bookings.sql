@@ -47,9 +47,6 @@ create table if not exists public.bookings (
   pax int not null check (pax > 0),
   notes text,
   status text not null default 'new' check (status in ('new', 'confirmed', 'completed', 'cancelled')),
-  -- Set when the customer saves their pre-order through the link.
-  ordered_at timestamptz,
-  order_note text,
   created_by uuid references public.profiles(id) on delete set null,
   updated_by uuid references public.profiles(id) on delete set null,
   created_at timestamptz not null default now(),
@@ -76,11 +73,28 @@ drop trigger if exists bookings_code on public.bookings;
 create trigger bookings_code before insert on public.bookings
   for each row execute function public.bookings_set_code();
 
--- What the customer (or the admin) ordered, at the price of the day it was ordered.
+-- One guest's order on a booking. Guests add theirs through the link; the
+-- token lets the phone that saved an order change it later (the link alone
+-- doesn't). An admin can add or change any of them.
+create table if not exists public.booking_orders (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id uuid not null default public.current_tenant_id() references public.tenants(id),
+  booking_id uuid not null references public.bookings(id) on delete cascade,
+  guest_name text not null check (length(trim(guest_name)) > 0),
+  note text,
+  edit_token text not null default replace(gen_random_uuid()::text, '-', ''),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists booking_orders_booking_idx on public.booking_orders (booking_id);
+create index if not exists booking_orders_tenant_id_idx on public.booking_orders (tenant_id);
+
+-- What each guest ordered, at the price of the day it was ordered.
 create table if not exists public.booking_items (
   id uuid primary key default gen_random_uuid(),
   tenant_id uuid not null default public.current_tenant_id() references public.tenants(id),
   booking_id uuid not null references public.bookings(id) on delete cascade,
+  order_id uuid not null references public.booking_orders(id) on delete cascade,
   product_id uuid not null references public.items(id),
   variant_id uuid references public.product_variants(id) on delete set null,
   qty numeric not null check (qty > 0),
@@ -88,16 +102,22 @@ create table if not exists public.booking_items (
   created_at timestamptz not null default now()
 );
 create index if not exists booking_items_booking_idx on public.booking_items (booking_id);
+create index if not exists booking_items_order_idx on public.booking_items (order_id);
 create index if not exists booking_items_tenant_id_idx on public.booking_items (tenant_id);
 
 -- Reservations past this many guests at once get a clash warning (none when null).
 alter table public.business_settings add column if not exists booking_capacity int check (booking_capacity is null or booking_capacity > 0);
 
 alter table public.bookings enable row level security;
+alter table public.booking_orders enable row level security;
 alter table public.booking_items enable row level security;
 
 drop policy if exists tenant_isolation on public.bookings;
 create policy tenant_isolation on public.bookings as restrictive for all to public
+  using (tenant_id = (select public.current_tenant_id()))
+  with check (tenant_id = (select public.current_tenant_id()));
+drop policy if exists tenant_isolation on public.booking_orders;
+create policy tenant_isolation on public.booking_orders as restrictive for all to public
   using (tenant_id = (select public.current_tenant_id()))
   with check (tenant_id = (select public.current_tenant_id()));
 drop policy if exists tenant_isolation on public.booking_items;
@@ -118,6 +138,14 @@ create policy "bookings update" on public.bookings for update to authenticated
 drop policy if exists "bookings delete" on public.bookings;
 create policy "bookings delete" on public.bookings for delete to authenticated
   using ((select public.is_admin()) or (select public.has_permission('bookings:delete')));
+
+drop policy if exists "booking_orders read" on public.booking_orders;
+create policy "booking_orders read" on public.booking_orders for select to authenticated
+  using ((select public.is_admin()) or (select public.has_permission('bookings:read')) or (select public.has_permission('bookings:create')));
+drop policy if exists "booking_orders write" on public.booking_orders;
+create policy "booking_orders write" on public.booking_orders for all to authenticated
+  using ((select public.is_admin()) or (select public.has_permission('bookings:create')) or (select public.has_permission('bookings:edit')))
+  with check ((select public.is_admin()) or (select public.has_permission('bookings:create')) or (select public.has_permission('bookings:edit')));
 
 drop policy if exists "booking_items read" on public.booking_items;
 create policy "booking_items read" on public.booking_items for select to authenticated
