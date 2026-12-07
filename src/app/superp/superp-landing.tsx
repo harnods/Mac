@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Script from "next/script";
 import { Coffee, Croissant, Users, UtensilsCrossed } from "lucide-react";
-import { COPY, SIGNUP_URL, type Lang } from "./copy";
+import { COPY, LOGIN_URL, SIGNUP_URL, type Lang } from "./copy";
 import s from "./landing.module.css";
 
 /** Real screens from the app (demo tenant), captured by scripts/help-screenshots.mjs into public/landing. Rename a file on a recapture so image caches let go. */
@@ -77,7 +77,10 @@ export function SuperpLanding() {
               </div>
               <h1 className={s.h1}>{t.hero.title}</h1>
               <p className={s.lead}>{t.hero.sub}</p>
-              <a href={SIGNUP_URL} className={`${s.btn} ${s.btnGreen} ${s.btnLg}`}>{t.hero.cta}</a>
+              <div className={s.heroActions}>
+                <a href={SIGNUP_URL} className={`${s.btn} ${s.btnGreen} ${s.btnLg}`}>{t.hero.cta}</a>
+                <a href={LOGIN_URL} className={`${s.btn} ${s.btnGhost} ${s.btnLg}`}>{t.signIn}</a>
+              </div>
               <Checks items={t.hero.checks} />
             </div>
           </div>

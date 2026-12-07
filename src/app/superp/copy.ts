@@ -2,10 +2,12 @@ export type Lang = "en" | "id";
 
 export const APP_URL = "https://backoffice.superp.app";
 export const SIGNUP_URL = `${APP_URL}/signup`;
+export const LOGIN_URL = `${APP_URL}/login`;
 export const HELP_URL = `${APP_URL}/help-center`;
 
 const en = {
   chat: "Hi! How can we help you?",
+  signIn: "Sign in",
   hero: {
     title: "Run & grow your cafe",
     sub: "Superp keeps your menu, recipes, stock, purchasing, sales and crew in one back office, so the numbers you need are always up to date.",
@@ -77,6 +79,7 @@ type Copy = typeof en;
 
 const id: Copy = {
   chat: "Hai! Ada yang bisa kami bantu?",
+  signIn: "Masuk",
   hero: {
     title: "Kelola & kembangkan kafe Anda",
     sub: "Superp menyatukan menu, resep, stok, pembelian, penjualan dan crew dalam satu back office, jadi angka yang Anda butuhkan selalu terbaru.",
