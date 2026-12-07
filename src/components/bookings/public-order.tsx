@@ -89,9 +89,6 @@ export function PublicOrder({ code, menu, orders, pax, open, pay }: { code: stri
     }
   }
 
-  const itemsLine = (o: PublicGuestOrder) =>
-    o.items.map((i) => `${i.qty}× ${names.get(`${i.product_id}:${i.variant_id ?? ""}`) ?? "An item no longer on the menu"}`).join(", ");
-
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-8)" }}>
       {pay.mode !== "guest" && <Banner variant="info">{payLine(pay, formatRp)}</Banner>}
@@ -122,38 +119,56 @@ export function PublicOrder({ code, menu, orders, pax, open, pay }: { code: stri
               const own = mineIds.has(o.id);
               const total = orderTotal(o);
               const split = splitPay(orderTotal(o), pay);
+              const line = { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "var(--mp-spacing-3)" } as const;
               return (
                 <div
                   key={o.id}
-                  style={{ display: "flex", alignItems: "flex-start", gap: "var(--mp-spacing-3)", padding: "var(--mp-spacing-3) 0", borderBottom: "1px solid var(--mp-colors-border-default)" }}
+                  style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-1)", padding: "var(--mp-spacing-3) 0", borderBottom: "1px solid var(--mp-colors-border-default)" }}
                 >
-                  <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ ...line, alignItems: "center", minHeight: 32 }}>
                     <Text as="div" weight="semiBold">
                       {o.guest_name}
                       {own && <span style={{ ...muted, fontWeight: 400 }}> (you)</span>}
                     </Text>
-                    <Text as="div" size="body-small">
-                      {itemsLine(o)}
-                    </Text>
-                    {o.note && (
-                      <Text as="div" size="body-small" style={{ ...muted, whiteSpace: "pre-wrap" }}>
-                        {o.note}
-                      </Text>
-                    )}
-                  </div>
-                  <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "var(--mp-spacing-1)" }}>
-                    <Text style={{ whiteSpace: "nowrap" }}>{formatRp(total)}</Text>
-                    {pay.mode === "budget" && split.guest > 0 && (
-                      <Text size="body-small" style={{ ...muted, whiteSpace: "nowrap" }}>
-                        Pays {formatRp(split.guest)}
-                      </Text>
-                    )}
                     {own && open && target !== o.id && (
                       <Button variant="ghost" onClick={() => switchTo(o.id)}>
                         Change
                       </Button>
                     )}
                   </div>
+                  {o.items.map((i) => (
+                    <div key={`${i.product_id}:${i.variant_id ?? ""}`} style={line}>
+                      <Text size="body-small">
+                        {i.qty}× {names.get(`${i.product_id}:${i.variant_id ?? ""}`) ?? "An item no longer on the menu"}
+                      </Text>
+                      <Text size="body-small" style={{ whiteSpace: "nowrap" }}>
+                        {formatRp(i.qty * i.unit_price)}
+                      </Text>
+                    </div>
+                  ))}
+                  {o.note && (
+                    <Text as="div" size="body-small" style={{ ...muted, whiteSpace: "pre-wrap" }}>
+                      {o.note}
+                    </Text>
+                  )}
+                  <div style={line}>
+                    <Text size="body-small" style={muted}>
+                      With service and tax
+                    </Text>
+                    <Text weight="semiBold" style={{ whiteSpace: "nowrap" }}>
+                      {formatRp(total)}
+                    </Text>
+                  </div>
+                  {pay.mode !== "guest" && (
+                    <div style={line}>
+                      <Text size="body-small" style={muted}>
+                        {own ? "You pay" : `${o.guest_name} pays`}
+                      </Text>
+                      <Text size="body-small" style={{ whiteSpace: "nowrap" }}>
+                        {split.guest ? formatRp(split.guest) : "Nothing, the organizer covers it"}
+                      </Text>
+                    </div>
+                  )}
                 </div>
               );
             })}
