@@ -3,18 +3,21 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { DatePicker, FilterBar, PageTabs, Tabs } from "@/pixel";
 
-/** The list's tabs, in the title row: upcoming (today on) and past bookings. */
-export function BookingsWhenTabs({ when }: { when: "upcoming" | "past" }) {
+const TAB_HREF = { upcoming: "/bookings", past: "/bookings?when=past", calendar: "/bookings/calendar" } as const;
+
+/** The Bookings page's tabs, in the title row: upcoming (today on) and past bookings, and the month calendar. */
+export function BookingsWhenTabs({ when }: { when: keyof typeof TAB_HREF }) {
   const router = useRouter();
   return (
     <PageTabs>
       <Tabs
         hasBorder={false}
         value={when}
-        onChange={(v) => router.push(v === "upcoming" ? "/bookings" : "/bookings?when=past")}
+        onChange={(v) => router.push(TAB_HREF[v as keyof typeof TAB_HREF])}
         items={[
           { value: "upcoming", label: "Upcoming" },
           { value: "past", label: "Past" },
+          { value: "calendar", label: "Calendar" },
         ]}
       />
     </PageTabs>

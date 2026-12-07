@@ -2,14 +2,15 @@ import { createClient } from "@/lib/supabase/server";
 import { todayJakarta } from "@/lib/reports";
 import { Page } from "@/pixel";
 import { bookingsAccess } from "@/components/bookings/bookings-access";
+import { BookingsWhenTabs } from "@/components/bookings/bookings-view";
 import { BookingsCalendar, type CalendarBooking } from "@/components/bookings/bookings-calendar";
 
 export const dynamic = "force-dynamic";
 
-/** Bookings by month, side by side, so a new one doesn't clash. */
+/** The Bookings page's Calendar tab: bookings by month, side by side, so a new one doesn't clash. */
 export default async function BookingsCalendarPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const sp = await searchParams;
-  const access = await bookingsAccess("Calendar");
+  const access = await bookingsAccess("Bookings");
   if (access.blocked) return access.blocked;
   const today = todayJakarta();
   const supabase = await createClient();
@@ -24,7 +25,8 @@ export default async function BookingsCalendarPage({ searchParams }: { searchPar
   const body: React.ReactNode = <BookingsCalendar month={month} today={today} bookings={(data ?? []) as CalendarBooking[]} />;
 
   return (
-    <Page title="Calendar" actions={access.newButton}>
+    <Page title="Bookings" actions={access.newButton}>
+      <BookingsWhenTabs when="calendar" />
       {body}
     </Page>
   );
