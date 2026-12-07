@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookingClashes, estimate, isBookingCode, overBudget, splitPay, type ClashBooking } from "@/lib/bookings";
+import { bookingClashes, dpDue, dpState, estimate, isBookingCode, overBudget, splitPay, type ClashBooking } from "@/lib/bookings";
 
 const at = (o: Partial<ClashBooking>): ClashBooking => ({
   id: o.id ?? "x",
@@ -14,6 +14,18 @@ const at = (o: Partial<ClashBooking>): ClashBooking => ({
 });
 
 describe("bookings", () => {
+  it("works out the down payment and where it stands", () => {
+    expect(dpDue("none", 500000, 2000000)).toBe(0);
+    expect(dpDue("fixed", 500000, 2000000)).toBe(500000);
+    expect(dpDue("percent", 30, 177870)).toBe(53361);
+    expect(dpState("none", 0, 0, null, "2026-12-07")).toBe("none");
+    expect(dpState("fixed", 500000, 0, "2026-12-10", "2026-12-07")).toBe("awaiting");
+    expect(dpState("fixed", 500000, 0, "2026-12-05", "2026-12-07")).toBe("overdue");
+    expect(dpState("fixed", 500000, 200000, "2026-12-05", "2026-12-07")).toBe("partial");
+    expect(dpState("fixed", 500000, 500000, null, "2026-12-07")).toBe("paid");
+    expect(dpState("percent", 0, 0, null, "2026-12-07")).toBe("awaiting");
+  });
+
   it("splits a guest's order between the organizer and the guest", () => {
     expect(splitPay(71610, { mode: "guest", budget: null, hardLimit: false })).toEqual({ organizer: 0, guest: 71610 });
     expect(splitPay(71610, { mode: "organizer", budget: null, hardLimit: false })).toEqual({ organizer: 71610, guest: 0 });

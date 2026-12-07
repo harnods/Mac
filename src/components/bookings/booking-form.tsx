@@ -18,7 +18,7 @@ import {
   TimePicker,
   toast,
 } from "@/pixel";
-import { BOOKING_KINDS, PAY_MODES, type BookingKind, type PayMode } from "@/lib/bookings";
+import { BOOKING_KINDS, DP_MODES, PAY_MODES, type BookingKind, type DpMode, type PayMode } from "@/lib/bookings";
 import { checkBookingClashes, saveBooking, type BookingInput } from "@/app/actions/bookings";
 
 export type BookingFormValues = {
@@ -34,6 +34,9 @@ export type BookingFormValues = {
   pay_mode: PayMode;
   budget_per_guest: string;
   budget_hard_limit: boolean;
+  dp_mode: DpMode;
+  dp_value: string;
+  dp_due_date: string;
 };
 
 /** Two hours after a time ("12:00" → "14:00"), capped at 23:59. */
@@ -61,7 +64,12 @@ export function BookingForm({ id, initial }: { id?: string; initial: BookingForm
     setErrors((e) => ({ ...e, [k]: "" }));
   };
 
-  const input: BookingInput = { ...v, pax: Number(v.pax), budget_per_guest: v.budget_per_guest === "" ? null : Number(v.budget_per_guest) };
+  const input: BookingInput = {
+    ...v,
+    pax: Number(v.pax),
+    budget_per_guest: v.budget_per_guest === "" ? null : Number(v.budget_per_guest),
+    dp_value: v.dp_value === "" ? null : Number(v.dp_value),
+  };
   const clashKey = [v.kind, v.booking_date, v.start_time, v.end_time, v.pax].join("|");
   useEffect(() => {
     const t = setTimeout(() => {
@@ -176,6 +184,52 @@ export function BookingForm({ id, initial }: { id?: string; initial: BookingForm
               description="Off: a guest's order can't go over the budget."
             />
           </>
+        )}
+      </FormSection>
+
+      <FormSection title="Down payment">
+        <FormControl label="Down payment" isRequired>
+          <div role="radiogroup" aria-label="Down payment" style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+            {DP_MODES.map((m) => (
+              <Radio key={m.value} name="booking-dp" checked={v.dp_mode === m.value} onChange={() => set("dp_mode", m.value)} label={m.label} description={m.help} />
+            ))}
+          </div>
+        </FormControl>
+        {v.dp_mode !== "none" && (
+          <FormRow>
+            <FormControl
+              label={v.dp_mode === "percent" ? "Percent" : "Amount"}
+              htmlFor="booking-dp-value"
+              isRequired
+              isInvalid={!!errors.dp_value}
+              errorMessage={errors.dp_value}
+            >
+              {v.dp_mode === "percent" ? (
+                <Input
+                  id="booking-dp-value"
+                  suffix="%"
+                  inputMode="numeric"
+                  isFullWidth
+                  isInvalid={!!errors.dp_value}
+                  value={v.dp_value}
+                  onChange={(e) => set("dp_value", e.target.value.replace(/[^\d]/g, "").slice(0, 3))}
+                />
+              ) : (
+                <Input
+                  id="booking-dp-value"
+                  prefix="Rp"
+                  inputMode="numeric"
+                  isFullWidth
+                  isInvalid={!!errors.dp_value}
+                  value={v.dp_value}
+                  onChange={(e) => set("dp_value", e.target.value.replace(/[^\d]/g, ""))}
+                />
+              )}
+            </FormControl>
+            <FormControl label="Pay by" htmlFor="booking-dp-due">
+              <DatePicker id="booking-dp-due" value={v.dp_due_date} max={v.booking_date || undefined} onChange={(d) => set("dp_due_date", d)} />
+            </FormControl>
+          </FormRow>
         )}
       </FormSection>
 

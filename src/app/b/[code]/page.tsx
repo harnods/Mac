@@ -6,7 +6,9 @@ import { tenantAdminFor } from "@/lib/tenant";
 import { loadMenuBook } from "@/components/menu-book/menu-book";
 import { toOrderMenu } from "@/components/bookings/order-menu";
 import { PublicOrder } from "@/components/bookings/public-order";
-import { kindLabel, shortTime } from "@/lib/bookings";
+import { dpDue, estimate, kindLabel, shortTime } from "@/lib/bookings";
+import { formatRp, formatWeekdayFullDate } from "@/lib/format";
+import type { PublicBooking } from "@/app/actions/bookings";
 
 export const dynamic = "force-dynamic";
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
@@ -62,6 +64,8 @@ export default async function BookingLinkPage({ params }: { params: Promise<{ co
           </Text>
         </section>
 
+        {booking.dp.mode !== "none" && booking.status !== "cancelled" && dpBox(booking)}
+
         {booking.status === "cancelled" ? (
           <Banner variant="warning">This booking was cancelled. Please contact us if this isn&apos;t right.</Banner>
         ) : !booking.open ? (
@@ -76,5 +80,52 @@ export default async function BookingLinkPage({ params }: { params: Promise<{ co
         <PublicOrder code={booking.code} menu={toOrderMenu(data)} orders={booking.orders} pax={booking.pax} open={booking.open} pay={booking.pay} />
       </div>
     </div>
+  );
+}
+
+/**
+ * The down payment on the guests' link: how much, by when, what's in so far,
+ * and the account to transfer it to. A percent follows the group's estimate.
+ */
+function dpBox(booking: PublicBooking) {
+  const total = estimate(booking.orders.flatMap((o) => o.items.map((i) => ({ qty: i.qty, unitPrice: i.unit_price })))).total;
+  const due = dpDue(booking.dp.mode, booking.dp.value, total);
+  const left = Math.max(due - booking.dp.paid, 0);
+  const muted = { color: "var(--mp-colors-text-secondary)" };
+  return (
+    <section
+      style={{ border: "1px solid var(--mp-colors-border-default)", borderRadius: "var(--pxl-radius-xl)", padding: "var(--mp-spacing-5)", display: "flex", flexDirection: "column", gap: "var(--mp-spacing-2)" }}
+    >
+      <Text as="h2" size="h3" weight="semiBold">
+        Down payment
+      </Text>
+      <Text>
+        {booking.dp.mode === "percent" ? `${booking.dp.value}% of the estimate, ${formatRp(due)}` : formatRp(due)}
+        {booking.dp.dueDate ? `, by ${formatWeekdayFullDate(booking.dp.dueDate)}` : ""}.
+      </Text>
+      {booking.dp.paid > 0 && (
+        <Text>
+          Paid {formatRp(booking.dp.paid)}
+          {left > 0 ? `, ${formatRp(left)} to go.` : ". Thank you!"}
+        </Text>
+      )}
+      {left > 0 && booking.dp.bank && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 2, marginTop: "var(--mp-spacing-1)" }}>
+          <Text size="body-small" style={muted}>
+            Transfer to
+          </Text>
+          <Text weight="semiBold">
+            {booking.dp.bank.name ? `${booking.dp.bank.name} ` : ""}
+            {booking.dp.bank.account}
+          </Text>
+          {booking.dp.bank.holder && <Text size="body-small">{booking.dp.bank.holder}</Text>}
+        </div>
+      )}
+      {left > 0 && (
+        <Text size="body-small" style={muted}>
+          Send us the transfer receipt on WhatsApp so we can record it.
+        </Text>
+      )}
+    </section>
   );
 }

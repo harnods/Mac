@@ -4,6 +4,7 @@
  *   estimate      what the pre-order comes to (subtotal, service charge, tax)
  *   bookingClashes which other bookings it runs into, and why
  *   splitPay      who pays a guest's order: the organizer, the guest, or both
+ *   dpDue / dpState the down payment asked for, and where it stands
  */
 
 export type BookingKind = "reservation" | "event";
@@ -71,6 +72,50 @@ export function payLine(pay: PaySettings, rp: (n: number) => string): string {
   }
   return "Each guest pays for their own order.";
 }
+
+/**
+ * Down payment: none, a fixed amount, or a percent of the estimate (service
+ * and tax included; it grows as guests order). Payments are recorded by the
+ * back office. A cancelled booking keeps its DP unless marked refunded.
+ */
+export type DpMode = "none" | "fixed" | "percent";
+export type DpState = "none" | "awaiting" | "partial" | "paid" | "overdue";
+
+export const DP_MODES: { value: DpMode; label: string; help: string }[] = [
+  { value: "none", label: "No down payment", help: "Nothing to pay before the day." },
+  { value: "fixed", label: "Fixed amount", help: "A set amount to pay before the day." },
+  { value: "percent", label: "Percent of the estimate", help: "A share of what's ordered, service charge and tax included." },
+];
+
+export const DP_STATE: Record<Exclude<DpState, "none">, { label: string; color: "information" | "completed" | "warning" | "critical" | "announcement" }> = {
+  awaiting: { label: "Awaiting DP", color: "warning" },
+  partial: { label: "DP partly paid", color: "information" },
+  paid: { label: "DP paid", color: "completed" },
+  overdue: { label: "DP overdue", color: "critical" },
+};
+
+/** The down payment asked for, in rupiah (a percent of the estimate's total, rounded up to the rupiah). */
+export function dpDue(mode: DpMode, value: number | null, estimateTotal: number): number {
+  if (mode === "fixed") return Math.max(value ?? 0, 0);
+  if (mode === "percent") return Math.ceil((estimateTotal * Math.max(value ?? 0, 0)) / 100);
+  return 0;
+}
+
+/** Where the down payment stands: paid in full, part paid, still awaited, or past its due date. */
+export function dpState(mode: DpMode, due: number, paid: number, dueDate: string | null, today: string): DpState {
+  if (mode === "none") return "none";
+  if (paid > 0 && paid >= due) return "paid";
+  if (paid > 0) return "partial";
+  if (dueDate && dueDate < today) return "overdue";
+  return "awaiting";
+}
+
+export const PAYMENT_METHODS = [
+  { value: "transfer", label: "Transfer" },
+  { value: "cash", label: "Cash" },
+  { value: "qris", label: "QRIS" },
+] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number]["value"];
 
 export type ClashBooking = {
   id: string;

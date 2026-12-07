@@ -13,9 +13,11 @@ import { Qty } from "@/components/shared/qty";
 import { BookingActions } from "@/components/bookings/booking-actions";
 import { BookingLink } from "@/components/bookings/booking-link";
 import { RemoveGuestOrder } from "@/components/bookings/admin-order";
+import { BookingPayments } from "@/components/bookings/booking-payments";
+import { todayJakarta } from "@/lib/reports";
 import { getVariantNames } from "@/lib/product-variants-server";
 import { ingredientNeeds } from "@/lib/booking-needs";
-import { BOOKING_STATUS, PAY_MODES, bookingClashes, estimate, kindLabel, payLine, shortTime, splitPay, type BookingKind, type BookingStatus, type ClashBooking, type PayMode, type PaySettings } from "@/lib/bookings";
+import { BOOKING_STATUS, PAY_MODES, bookingClashes, estimate, kindLabel, payLine, shortTime, splitPay, type BookingKind, type BookingStatus, type ClashBooking, type DpMode, type PayMode, type PaySettings, dpDue, dpState } from "@/lib/bookings";
 import type { Updater } from "@/lib/supabase/types";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +39,11 @@ type Detail = {
   pay_mode: PayMode;
   budget_per_guest: number | null;
   budget_hard_limit: boolean;
+  dp_mode: DpMode;
+  dp_value: number | null;
+  dp_due_date: string | null;
+  dp_refunded: boolean;
+  booking_payments: { id: string; paid_on: string; amount: number; method: string; note: string | null; proof_path: string | null; created_at: string }[];
   created_at: string;
   creator: Updater | null;
   booking_orders: {
@@ -58,7 +65,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
   const { data } = await supabase
     .from("bookings")
     .select(
-      "id, number, code, title, kind, customer_name, customer_phone, booking_date, start_time, end_time, pax, notes, status, pay_mode, budget_per_guest, budget_hard_limit, created_at, creator:profiles!created_by(full_name,email), booking_orders(id, guest_name, note, created_at, booking_items(id, product_id, variant_id, qty, unit_price, product:items!product_id(name)))",
+      "id, number, code, title, kind, customer_name, customer_phone, booking_date, start_time, end_time, pax, notes, status, pay_mode, budget_per_guest, budget_hard_limit, dp_mode, dp_value, dp_due_date, dp_refunded, booking_payments(id, paid_on, amount, method, note, proof_path, created_at), created_at, creator:profiles!created_by(full_name,email), booking_orders(id, guest_name, note, created_at, booking_items(id, product_id, variant_id, qty, unit_price, product:items!product_id(name)))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -95,6 +102,11 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
   const orderSplit = (o: Detail["booking_orders"][number]) =>
     splitPay(estimate(o.booking_items.map((i) => ({ qty: Number(i.qty), unitPrice: Number(i.unit_price) }))).total, pay);
   const organizerTotal = orders.reduce((s, o) => s + orderSplit(o).organizer, 0);
+  const payments = [...b.booking_payments].sort((x, y) => y.paid_on.localeCompare(x.paid_on) || y.created_at.localeCompare(x.created_at));
+  const dpPaid = payments.reduce((s, p) => s + Number(p.amount), 0);
+  const dpAsked = dpDue(b.dp_mode, b.dp_value == null ? null : Number(b.dp_value), est.total);
+  const today = todayJakarta();
+  const dp = dpState(b.dp_mode, dpAsked, dpPaid, b.dp_due_date, today);
   const live = b.status === "pending" || b.status === "confirmed";
   const clashes = live
     ? bookingClashes(b, (sameDay ?? []) as ClashBooking[], (settings as { booking_capacity?: number | null } | null)?.booking_capacity ?? null)
@@ -247,15 +259,46 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                 total={{ label: "Estimate", value: formatRp(est.total) }}
               />
             </div>
-            {shared && (
+            {dpPaid > 0 && b.status !== "cancelled" ? (
+              // The down payment comes off the bill (off the organizer's share when the organizer pays).
               <div style={{ display: "flex", justifyContent: "flex-end" }}>
                 <TotalsList
-                  rows={[{ label: "Organizer pays", value: formatRp(organizerTotal) }]}
-                  total={{ label: "Guests pay", value: formatRp(est.total - organizerTotal) }}
+                  rows={[
+                    { label: "Down payment paid", value: `−${formatRp(dpPaid)}` },
+                    { label: "Organizer still pays", value: formatRp(Math.max(organizerTotal - dpPaid, 0)), hidden: !shared },
+                    { label: "Guests pay", value: formatRp(est.total - organizerTotal), hidden: !shared },
+                  ]}
+                  total={{ label: "Left to pay", value: formatRp(Math.max(est.total - dpPaid, 0)) }}
                 />
               </div>
+            ) : (
+              shared && (
+                <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                  <TotalsList
+                    rows={[{ label: "Organizer pays", value: formatRp(organizerTotal) }]}
+                    total={{ label: "Guests pay", value: formatRp(est.total - organizerTotal) }}
+                  />
+                </div>
+              )
             )}
           </DetailSection>
+        )}
+
+        {(b.dp_mode !== "none" || payments.length > 0) && (
+          <BookingPayments
+            bookingId={b.id}
+            canEdit={perms.edit}
+            mode={b.dp_mode}
+            value={b.dp_value == null ? null : Number(b.dp_value)}
+            dueDate={b.dp_due_date}
+            due={dpAsked}
+            paid={dpPaid}
+            state={dp}
+            status={b.status}
+            refunded={b.dp_refunded}
+            today={today}
+            payments={payments.map((p) => ({ id: p.id, paid_on: p.paid_on, amount: Number(p.amount), method: p.method, note: p.note, has_proof: !!p.proof_path }))}
+          />
         )}
 
         {needs.length > 0 && (

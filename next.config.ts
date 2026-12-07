@@ -70,6 +70,9 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     staleTimes: { dynamic: 30, static: 180 },
+    // A booking's transfer proof goes up through a server action (photos are
+    // shrunk in the browser first; a PDF can be up to 3.5 MB).
+    serverActions: { bodySizeLimit: "4mb" },
   },
   headers: async () => [
     {

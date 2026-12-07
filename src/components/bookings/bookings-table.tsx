@@ -15,7 +15,7 @@ import {
   useTableSort,
 } from "@/pixel";
 import { formatNo, formatRp, formatWeekdayFullDate } from "@/lib/format";
-import { BOOKING_STATUS, kindLabel, shortTime, type BookingKind, type BookingStatus } from "@/lib/bookings";
+import { BOOKING_STATUS, DP_STATE, kindLabel, shortTime, type BookingKind, type BookingStatus, type DpState } from "@/lib/bookings";
 
 export type BookingRow = {
   id: string;
@@ -31,6 +31,7 @@ export type BookingRow = {
   status: BookingStatus;
   items: number;
   estimate: number;
+  dp: DpState;
 };
 
 /** The bookings list: sorted and paged in the browser (one tenant's bookings fit). */
@@ -45,6 +46,7 @@ export function BookingsTable({ rows }: { rows: BookingRow[] }) {
     pax: { type: "number", value: (r) => r.pax },
     estimate: { type: "number", value: (r) => (r.items ? r.estimate : null) },
     status: { type: "text", value: (r) => BOOKING_STATUS[r.status].label },
+    dp: { type: "text", value: (r) => (r.dp === "none" ? null : DP_STATE[r.dp].label) },
   });
   const { pageRows, pagination } = useLocalPagedRows(sorted);
   return (
@@ -59,6 +61,7 @@ export function BookingsTable({ rows }: { rows: BookingRow[] }) {
             <TableHeaderCell>{sortHead("kind", "Type")}</TableHeaderCell>
             <TableHeaderCell align="right">{sortHead("pax", "Guests")}</TableHeaderCell>
             <TableHeaderCell align="right">{sortHead("estimate", "Pre-order")}</TableHeaderCell>
+            <TableHeaderCell>{sortHead("dp", "Down payment")}</TableHeaderCell>
             <TableHeaderCell>{sortHead("status", "Status")}</TableHeaderCell>
           </TableRow>
         </TableHead>
@@ -98,6 +101,9 @@ export function BookingsTable({ rows }: { rows: BookingRow[] }) {
                 ) : (
                   <Text as="span" style={{ color: "var(--mp-colors-text-secondary)" }}>—</Text>
                 )}
+              </TableCell>
+              <TableCell>
+                {r.dp === "none" ? <Text as="span" style={{ color: "var(--mp-colors-text-secondary)" }}>—</Text> : <Badge color={DP_STATE[r.dp].color}>{DP_STATE[r.dp].label}</Badge>}
               </TableCell>
               <TableCell>
                 <Badge color={BOOKING_STATUS[r.status].color}>{BOOKING_STATUS[r.status].label}</Badge>

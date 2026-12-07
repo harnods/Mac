@@ -54,13 +54,22 @@ create table if not exists public.bookings (
   pay_mode text not null default 'guest' check (pay_mode in ('guest', 'organizer', 'budget')),
   budget_per_guest numeric(14, 2) check (budget_per_guest is null or budget_per_guest > 0),
   budget_hard_limit boolean not null default false,
+  -- Down payment: none, a fixed amount (dp_value rupiah) or a percent of the
+  -- estimate (dp_value %), by dp_due_date. A cancelled booking keeps its DP
+  -- unless dp_refunded.
+  dp_mode text not null default 'none' check (dp_mode in ('none', 'fixed', 'percent')),
+  dp_value numeric(14, 2) check (dp_value is null or dp_value > 0),
+  dp_due_date date,
+  dp_refunded boolean not null default false,
   status text not null default 'pending' check (status in ('pending', 'confirmed', 'completed', 'cancelled')),
   created_by uuid references public.profiles(id) on delete set null,
   updated_by uuid references public.profiles(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint bookings_time_order check (end_time > start_time),
-  constraint bookings_budget_set check (pay_mode <> 'budget' or budget_per_guest is not null)
+  constraint bookings_budget_set check (pay_mode <> 'budget' or budget_per_guest is not null),
+  constraint bookings_dp_set check (dp_mode = 'none' or dp_value is not null),
+  constraint bookings_dp_percent check (dp_mode <> 'percent' or dp_value <= 100)
 );
 alter sequence public.bookings_number_seq owned by public.bookings.number;
 create unique index if not exists bookings_number_key on public.bookings (number);
@@ -114,12 +123,35 @@ create index if not exists booking_items_booking_idx on public.booking_items (bo
 create index if not exists booking_items_order_idx on public.booking_items (order_id);
 create index if not exists booking_items_tenant_id_idx on public.booking_items (tenant_id);
 
+-- Down payments received, recorded by the back office, each with an optional
+-- photo of the transfer in the private booking-payments bucket.
+create table if not exists public.booking_payments (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id uuid not null default public.current_tenant_id() references public.tenants(id),
+  booking_id uuid not null references public.bookings(id) on delete cascade,
+  paid_on date not null,
+  amount numeric(14, 2) not null check (amount > 0),
+  method text not null default 'transfer' check (method in ('transfer', 'cash', 'qris')),
+  note text,
+  proof_path text,
+  created_by uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists booking_payments_booking_idx on public.booking_payments (booking_id);
+create index if not exists booking_payments_tenant_id_idx on public.booking_payments (tenant_id);
+
+-- Where guests transfer a down payment, shown on the booking link.
+alter table public.business_settings add column if not exists booking_bank_name text;
+alter table public.business_settings add column if not exists booking_bank_account text;
+alter table public.business_settings add column if not exists booking_bank_holder text;
+
 -- Reservations past this many guests at once get a clash warning (none when null).
 alter table public.business_settings add column if not exists booking_capacity int check (booking_capacity is null or booking_capacity > 0);
 
 alter table public.bookings enable row level security;
 alter table public.booking_orders enable row level security;
 alter table public.booking_items enable row level security;
+alter table public.booking_payments enable row level security;
 
 drop policy if exists tenant_isolation on public.bookings;
 create policy tenant_isolation on public.bookings as restrictive for all to public
@@ -127,6 +159,10 @@ create policy tenant_isolation on public.bookings as restrictive for all to publ
   with check (tenant_id = (select public.current_tenant_id()));
 drop policy if exists tenant_isolation on public.booking_orders;
 create policy tenant_isolation on public.booking_orders as restrictive for all to public
+  using (tenant_id = (select public.current_tenant_id()))
+  with check (tenant_id = (select public.current_tenant_id()));
+drop policy if exists tenant_isolation on public.booking_payments;
+create policy tenant_isolation on public.booking_payments as restrictive for all to public
   using (tenant_id = (select public.current_tenant_id()))
   with check (tenant_id = (select public.current_tenant_id()));
 drop policy if exists tenant_isolation on public.booking_items;
@@ -163,5 +199,22 @@ drop policy if exists "booking_items write" on public.booking_items;
 create policy "booking_items write" on public.booking_items for all to authenticated
   using ((select public.is_admin()) or (select public.has_permission('bookings:create')) or (select public.has_permission('bookings:edit')))
   with check ((select public.is_admin()) or (select public.has_permission('bookings:create')) or (select public.has_permission('bookings:edit')));
+
+drop policy if exists "booking_payments read" on public.booking_payments;
+create policy "booking_payments read" on public.booking_payments for select to authenticated
+  using ((select public.is_admin()) or (select public.has_permission('bookings:read')));
+drop policy if exists "booking_payments write" on public.booking_payments;
+create policy "booking_payments write" on public.booking_payments for all to authenticated
+  using ((select public.is_admin()) or (select public.has_permission('bookings:edit')))
+  with check ((select public.is_admin()) or (select public.has_permission('bookings:edit')));
+
+-- Transfer proofs: private (bank details), uploaded and served through the
+-- service role (signed links), filed under the tenant's folder.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('booking-payments', 'booking-payments', false, 5242880, array['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'application/pdf'])
+on conflict (id) do nothing;
+drop policy if exists "tenant folder read booking-payments" on storage.objects;
+create policy "tenant folder read booking-payments" on storage.objects as restrictive
+  for select to public using (bucket_id <> 'booking-payments' or public.storage_path_in_tenant(name));
 
 notify pgrst, 'reload schema';

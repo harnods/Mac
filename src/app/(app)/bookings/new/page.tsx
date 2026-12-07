@@ -14,7 +14,7 @@ export default async function NewBookingPage() {
   return (
     <Page title="New booking" breadcrumb={[{ label: "Bookings", href: "/bookings" }]}>
       <BookingForm
-        initial={{ kind: "reservation", title: "", customer_name: "", customer_phone: "", booking_date: todayJakarta(), start_time: "12:00", end_time: "14:00", pax: "2", notes: "", pay_mode: "guest", budget_per_guest: "", budget_hard_limit: false }}
+        initial={{ kind: "reservation", title: "", customer_name: "", customer_phone: "", booking_date: todayJakarta(), start_time: "12:00", end_time: "14:00", pax: "2", notes: "", pay_mode: "guest", budget_per_guest: "", budget_hard_limit: false, dp_mode: "none", dp_value: "", dp_due_date: "" }}
       />
     </Page>
   );
