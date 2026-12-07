@@ -6680,6 +6680,51 @@ button.pxl-upload-list__name:hover {
   margin-top: var(--mp-spacing-3);
 }
 
+/* Time picker (Pixel 3 timePanel / timeItem): hour and minute columns. */
+.pxl-timepicker__panel {
+  display: flex;
+  gap: 2px;
+  padding: 0 2px;
+  font-family: var(--mp-fonts-body);
+}
+.pxl-timepicker__column {
+  display: flex;
+  flex-direction: column;
+  height: 224px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 10px 0;
+  scrollbar-width: thin;
+}
+.pxl-timepicker__item {
+  width: 68px;
+  height: 36px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--mp-radii-sm);
+  background: transparent;
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-md);
+  color: var(--mp-colors-text-default);
+  cursor: pointer;
+}
+.pxl-timepicker__item:hover {
+  background: var(--mp-colors-background-neutral-hovered);
+  border-color: var(--mp-colors-background-neutral-hovered);
+}
+.pxl-timepicker__item:focus-visible {
+  outline: none;
+  border-color: var(--mp-colors-border-focused);
+}
+.pxl-timepicker__item[data-status='selected'] {
+  background: var(--mp-colors-background-brand-bold-selected);
+  border-color: var(--mp-colors-background-brand-bold-selected);
+  color: var(--mp-colors-text-inverse);
+}
+
 
 /* ── Form field widths ─────────────────────────────────────────────────
    Owner rule: a Select / Autocomplete / DatePicker / popover combobox

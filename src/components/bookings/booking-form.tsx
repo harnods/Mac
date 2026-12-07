@@ -12,8 +12,9 @@ import {
   FormRow,
   FormSection,
   Input,
-  SegmentedControl,
+  Radio,
   Textarea,
+  TimePicker,
   toast,
 } from "@/pixel";
 import { BOOKING_KINDS, type BookingKind } from "@/lib/bookings";
@@ -94,14 +95,12 @@ export function BookingForm({ id, initial }: { id?: string; initial: BookingForm
         <FormControl label="Title" htmlFor="booking-title" isRequired isInvalid={!!errors.title} errorMessage={errors.title}>
           <Input id="booking-title" isFullWidth isInvalid={!!errors.title} value={v.title} onChange={(e) => set("title", e.target.value)} maxLength={120} />
         </FormControl>
-        <FormControl label="Type" helpText={BOOKING_KINDS.find((k) => k.value === v.kind)?.help}>
-          <SegmentedControl
-            name="booking-kind"
-            ariaLabel="Type"
-            value={v.kind}
-            onChange={(k) => set("kind", k)}
-            options={BOOKING_KINDS.map((k) => ({ value: k.value, label: k.label }))}
-          />
+        <FormControl label="Type" isRequired>
+          <div role="radiogroup" aria-label="Type" style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-3)" }}>
+            {BOOKING_KINDS.map((k) => (
+              <Radio key={k.value} name="booking-kind" checked={v.kind === k.value} onChange={() => set("kind", k.value)} label={k.label} description={k.help} />
+            ))}
+          </div>
         </FormControl>
         <FormRow>
           <FormControl label="Date" htmlFor="booking-date" isRequired isInvalid={!!errors.booking_date} errorMessage={errors.booking_date}>
@@ -113,20 +112,19 @@ export function BookingForm({ id, initial }: { id?: string; initial: BookingForm
         </FormRow>
         <FormRow>
           <FormControl label="From" htmlFor="booking-start" isRequired isInvalid={!!errors.start_time} errorMessage={errors.start_time}>
-            <Input
+            <TimePicker
               id="booking-start"
-              type="time"
-              isFullWidth
+              isInvalid={!!errors.start_time}
               value={v.start_time}
-              onChange={(e) => {
-                const start = e.target.value;
+              onChange={(start) => {
                 // Keep the length: moving the start moves the end, two hours by default.
                 setV((x) => ({ ...x, start_time: start, end_time: !x.end_time || x.end_time <= start ? plusTwoHours(start) : x.end_time }));
+                setErrors((e) => ({ ...e, start_time: "", end_time: "" }));
               }}
             />
           </FormControl>
           <FormControl label="To" htmlFor="booking-end" isRequired isInvalid={!!errors.end_time} errorMessage={errors.end_time}>
-            <Input id="booking-end" type="time" isFullWidth isInvalid={!!errors.end_time} value={v.end_time} onChange={(e) => set("end_time", e.target.value)} />
+            <TimePicker id="booking-end" isInvalid={!!errors.end_time} value={v.end_time} onChange={(t) => set("end_time", t)} />
           </FormControl>
         </FormRow>
         {clashes.length > 0 && (
