@@ -9,19 +9,21 @@ import { getVariantNames } from "@/lib/product-variants-server";
 import { formatNum } from "@/lib/units";
 import { bookingsAccess } from "@/components/bookings/bookings-access";
 import { PrepRange } from "@/components/bookings/bookings-view";
+import { shortTime } from "@/lib/bookings";
+import { formatWeekdayFullDate } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-type Row = { id: string; pax: number; booking_items: { product_id: string; variant_id: string | null; qty: number }[] };
+type Row = { id: string; number: number; title: string; booking_date: string; start_time: string; pax: number; booking_items: { product_id: string; variant_id: string | null; qty: number }[] };
 
 /** What the pending and confirmed bookings in a date range need made, and which ingredients that takes beside the stock. */
-export default async function BookingsPreparationPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string }> }) {
+export default async function BookingsPreparationPage({ searchParams }: { searchParams: Promise<{ from?: string; to?: string; booking?: string }> }) {
   const sp = await searchParams;
   const access = await bookingsAccess("Preparation");
   if (access.blocked) return access.blocked;
   const today = todayJakarta();
   const supabase = await createClient();
-  const select = "id, pax, booking_items(product_id, variant_id, qty)";
+  const select = "id, number, title, booking_date, start_time, pax, booking_items(product_id, variant_id, qty)";
   const from = /^\d{4}-\d{2}-\d{2}$/.test(sp.from ?? "") ? sp.from! : today;
   const to = /^\d{4}-\d{2}-\d{2}$/.test(sp.to ?? "") && sp.to! >= from ? sp.to! : addDays(from, 6);
   const { data } = await supabase
@@ -29,8 +31,14 @@ export default async function BookingsPreparationPage({ searchParams }: { search
     .select(select)
     .gte("booking_date", from)
     .lte("booking_date", to)
-    .in("status", ["pending", "confirmed"]);
-  const rows = (data ?? []) as unknown as Row[];
+    .in("status", ["pending", "confirmed"])
+    .order("booking_date")
+    .order("start_time");
+  const inRange = (data ?? []) as unknown as Row[];
+  // One booking (event) at a time, or all of them in the range.
+  const picked = inRange.find((b) => b.id === sp.booking);
+  const rows = picked ? [picked] : inRange;
+  const bookingOptions = inRange.map((b) => ({ value: b.id, label: `${b.title} · ${formatWeekdayFullDate(b.booking_date)} ${shortTime(b.start_time)}` }));
   const lines = rows.flatMap((b) => b.booking_items.map((i) => ({ product_id: i.product_id, variant_id: i.variant_id, qty: Number(i.qty) })));
   // What to make: per product and variant, summed over the bookings.
   const made = new Map<string, { product_id: string; variant_id: string | null; qty: number; bookings: Set<string> }>();
@@ -59,7 +67,7 @@ export default async function BookingsPreparationPage({ searchParams }: { search
   const body: React.ReactNode = (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-8)" }}>
       <Suspense fallback={null}>
-        <PrepRange from={from} to={to} />
+        <PrepRange from={from} to={to} today={today} bookings={bookingOptions} />
       </Suspense>
       <Text style={{ color: "var(--mp-colors-text-secondary)" }}>
         {rows.length} booking{rows.length === 1 ? "" : "s"} (pending and confirmed), {rows.reduce((s, b) => s + b.pax, 0)} guests.

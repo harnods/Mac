@@ -6680,6 +6680,66 @@ button.pxl-upload-list__name:hover {
   margin-top: var(--mp-spacing-3);
 }
 
+/* Advanced date picker: presets, two months (Pixel 3 calendarPanelRange), Apply. */
+.pxl-daterange {
+  display: flex;
+  font-family: var(--mp-fonts-body);
+}
+.pxl-daterange__presets {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 152px;
+  padding: var(--mp-spacing-3) var(--mp-spacing-2);
+  border-right: 1px solid var(--mp-colors-border-default);
+}
+.pxl-daterange__preset {
+  text-align: left;
+  padding: var(--mp-spacing-2) var(--mp-spacing-3);
+  border: none;
+  border-radius: var(--mp-radii-sm);
+  background: transparent;
+  font-family: var(--mp-fonts-body);
+  font-size: var(--mp-font-sizes-md);
+  color: var(--mp-colors-text-default);
+  cursor: pointer;
+}
+.pxl-daterange__preset:hover {
+  background: var(--mp-colors-background-neutral-hovered);
+}
+.pxl-daterange__preset[data-active='true'] {
+  background: var(--mp-colors-background-brand-selected);
+  color: var(--mp-colors-text-selected, var(--mp-colors-text-default));
+  font-weight: var(--mp-font-weights-semi-bold);
+}
+.pxl-daterange__body {
+  display: flex;
+  flex-direction: column;
+}
+.pxl-daterange__months {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: var(--mp-spacing-6);
+  padding: var(--mp-spacing-4);
+}
+.pxl-daterange .pxl-datepicker__day[data-status='range'] {
+  background: var(--mp-colors-background-brand-selected);
+  border-color: var(--mp-colors-background-brand-selected);
+  border-radius: 0;
+}
+.pxl-daterange__footer {
+  display: flex;
+  align-items: center;
+  gap: var(--mp-spacing-2);
+  padding: var(--mp-spacing-3) var(--mp-spacing-4);
+  border-top: 1px solid var(--mp-colors-border-default);
+}
+.pxl-daterange__summary {
+  margin-right: auto;
+  font-size: var(--mp-font-sizes-sm);
+  color: var(--mp-colors-text-secondary);
+}
+
 /* Time picker (Pixel 3 timePanel / timeItem): hour and minute columns. */
 .pxl-timepicker__panel {
   display: flex;

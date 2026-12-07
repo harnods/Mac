@@ -168,6 +168,8 @@ export { AutocompleteMultiple } from './AutocompleteMultiple';
 export type { AutocompleteMultipleProps } from './AutocompleteMultiple';
 export { DatePicker } from './DatePicker';
 export type { DatePickerProps } from './DatePicker';
+export { DateRangePicker } from './DateRangePicker';
+export type { DateRangePickerProps, DateRange, DateRangePreset } from './DateRangePicker';
 export { TimePicker } from './TimePicker';
 export type { TimePickerProps } from './TimePicker';
 export type { AutocompleteProps, AutocompleteOption } from './Autocomplete';
