@@ -6,12 +6,7 @@ export const LOGIN_URL = `${APP_URL}/login`;
 export const HELP_URL = `${APP_URL}/help-center`;
 
 const en = {
-  nav: { features: "Features", hr: "HR & Payroll", crew: "Crew app", help: "Help Center", trial: "Start Free Trial", signIn: "Sign In" },
-  laurels: [
-    ["Made for", "CAFES & F&B"],
-    ["All in one", "STORE + HR"],
-    ["Two languages", "EN & BAHASA"],
-  ],
+  nav: { help: "Help Center", signIn: "Sign in" },
   hero: {
     title: "Run & Grow Your Cafe",
     sub: "Superp keeps your menu, recipes, stock, purchasing, sales and crew in one back office, so the numbers you need are always up to date.",
@@ -59,6 +54,7 @@ const en = {
     { title: "For Growing Teams", body: "Schedules, attendance and payroll for every crew, with roles that show each person only what they need." },
   ],
   alt: {
+    hero: "A barista serving coffee and a pastry to a customer at the counter",
     sales: "Sales summary in the Superp back office",
     clock: "Crew app: attendance",
     recipe: "Recipe with ingredient costs and COGS",
@@ -90,12 +86,7 @@ const en = {
 type Copy = typeof en;
 
 const id: Copy = {
-  nav: { features: "Fitur", hr: "HR & Gaji", crew: "Aplikasi crew", help: "Pusat Bantuan", trial: "Coba Gratis", signIn: "Masuk" },
-  laurels: [
-    ["Dibuat untuk", "KAFE & F&B"],
-    ["Semua jadi satu", "TOKO + HR"],
-    ["Dua bahasa", "EN & BAHASA"],
-  ],
+  nav: { help: "Pusat Bantuan", signIn: "Masuk" },
   hero: {
     title: "Kelola & Kembangkan Kafe Anda",
     sub: "Superp menyatukan menu, resep, stok, pembelian, penjualan dan crew dalam satu back office, jadi angka yang Anda butuhkan selalu terbaru.",
@@ -143,6 +134,7 @@ const id: Copy = {
     { title: "Untuk Tim yang Bertumbuh", body: "Jadwal, absensi dan penggajian untuk semua crew, dengan role yang hanya menampilkan apa yang dibutuhkan." },
   ],
   alt: {
+    hero: "Barista menyajikan kopi dan pastry ke pelanggan di meja kasir",
     sales: "Ringkasan penjualan di back office Superp",
     clock: "Aplikasi crew: absensi",
     recipe: "Resep dengan biaya bahan dan COGS",

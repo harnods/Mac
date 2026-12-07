@@ -99,27 +99,6 @@ function Checks({ items, center }: { items: string[]; center?: boolean }) {
   );
 }
 
-function Laurel({ top, bottom }: { top: string; bottom: string }) {
-  const leaf = (flip: boolean) => (
-    <svg viewBox="0 0 24 56" className={s.leaf} style={flip ? { transform: "scaleX(-1)" } : undefined} aria-hidden>
-      <path d="M20 54 C 6 44, 2 26, 8 4" stroke="currentColor" strokeWidth="1.6" fill="none" />
-      {[8, 16, 24, 32, 40].map((y, i) => (
-        <ellipse key={y} cx={i < 2 ? 7 : 6 + i * 0.6} cy={y} rx="5" ry="2.4" transform={`rotate(-40 ${6 + i} ${y})`} fill="currentColor" />
-      ))}
-    </svg>
-  );
-  return (
-    <div className={s.laurel}>
-      {leaf(false)}
-      <div className={s.laurelText}>
-        <span>{top}</span>
-        <strong>{bottom}</strong>
-      </div>
-      {leaf(true)}
-    </div>
-  );
-}
-
 export function SuperpLanding() {
   const [lang, setLang] = useState<Lang>("en");
   const t = COPY[lang];
@@ -143,34 +122,20 @@ export function SuperpLanding() {
 
   return (
     <div className={s.page}>
-      {/* Nav */}
-      <header className={s.nav}>
-        <a href="#top" className={s.logo} aria-label="Superp">
-          <Image src="/superp-logo.svg" alt="Superp" width={101} height={20} priority />
-        </a>
-        <nav className={s.navLinks}>
-          <a href="#features">{t.nav.features}</a>
-          <a href="#hr">{t.nav.hr}</a>
-          <a href="#crew">{t.nav.crew}</a>
-          <a href={HELP_URL}>{t.nav.help}</a>
-        </nav>
-        <div className={s.navRight}>
-          <div className={s.langSwitch} role="group" aria-label="Language">
-            <button type="button" aria-pressed={lang === "en"} onClick={() => choose("en")}>EN</button>
-            <button type="button" aria-pressed={lang === "id"} onClick={() => choose("id")}>ID</button>
-          </div>
-          <a href={SIGNUP_URL} className={`${s.btn} ${s.btnGreen} ${s.btnXs}`}>{t.nav.trial}</a>
-          <a href={LOGIN_URL} className={`${s.btn} ${s.btnOutline} ${s.btnXs}`}>{t.nav.signIn}</a>
-        </div>
-      </header>
-
       <main id="top">
         {/* Hero */}
-        <section className={s.split}>
+        <section className={`${s.split} ${s.hero}`}>
           <div className={`${s.half} ${s.halfLeft}`}>
             <div className={s.halfInner}>
-              <div className={s.laurels}>
-                {t.laurels.map(([a, b]) => <Laurel key={b} top={a} bottom={b} />)}
+              <div className={s.heroTop}>
+                <Image src="/superp-logo.svg" alt="Superp" width={141} height={28} priority className={s.heroLogo} />
+                <div className={s.heroTools}>
+                  <div className={s.langSwitch} role="group" aria-label="Language">
+                    <button type="button" aria-pressed={lang === "en"} onClick={() => choose("en")}>EN</button>
+                    <button type="button" aria-pressed={lang === "id"} onClick={() => choose("id")}>ID</button>
+                  </div>
+                  <a href={LOGIN_URL} className={s.signIn}>{t.nav.signIn}</a>
+                </div>
               </div>
               <h1 className={s.h1}>{t.hero.title}</h1>
               <p className={s.lead}>{t.hero.sub}</p>
@@ -178,12 +143,8 @@ export function SuperpLanding() {
               <Checks items={t.hero.checks} />
             </div>
           </div>
-          <div className={`${s.half} ${s.gray} ${s.halfArt}`}>
-            <div className={s.stage}>
-              <Arcs />
-              <Browser src="/landing/sales-report.png" alt={t.alt.sales} priority />
-              <Phone src="/landing/crew-clock.png" alt={t.alt.clock} />
-            </div>
+          <div className={`${s.half} ${s.heroArt}`}>
+            <Image src="/landing/hero.jpg" alt={t.alt.hero} fill priority sizes="(max-width: 900px) 100vw, 50vw" className={s.heroImg} />
           </div>
         </section>
 
