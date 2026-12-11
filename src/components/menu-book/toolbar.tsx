@@ -97,7 +97,7 @@ export function MenuBookSave(o: MenuBookOptions) {
 
 /** Print once every photo on the page has loaded (or failed). */
 async function printWhenLoaded() {
-  const imgs = [...document.querySelectorAll<HTMLImageElement>(".menu-book img")];
+  const imgs = [...document.querySelectorAll<HTMLImageElement>(".menu-book img, .story-book img")];
   await Promise.all(
     imgs.map((img) =>
       img.complete
@@ -108,6 +108,7 @@ async function printWhenLoaded() {
           }),
     ),
   );
+  await document.fonts.ready;
   window.print();
 }
 

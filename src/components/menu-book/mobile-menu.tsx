@@ -1,4 +1,7 @@
+import type { CSSProperties } from "react";
 import { addonLine, menuPhoto, priceLabel, variantLine, type MenuBookData } from "./menu-book";
+import { formatK, type PriceFormat } from "./format";
+import { storyFontsHref, storyFontVars } from "./story";
 import type { MenuBookTheme } from "./themes";
 import { PublicMenuBar } from "./public-menu-bar";
 
@@ -55,20 +58,30 @@ const MOBILE_CSS = `
   .m-menu.theme-dark .m-section h2 { color: var(--accent); }
   .m-menu.theme-dark .m-logo { filter: invert(1) brightness(1.6); }
   /* Story: cream paper, serif titles in olive, bold prices. */
-  .m-menu.theme-story { --bg: #f7f3ec; --ink: #2b2a26; --muted: #706c62; --soft: #706c62; --rule: #e4ddd0; --photo-bg: #e7e1d5; --accent: #2b2a26; --chip: #ece6da; }
-  .m-menu.theme-story .m-section h2, .m-menu.theme-story .m-name { font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
+  .m-menu.theme-story { --serif: Georgia, "Times New Roman", serif; font-family: var(--sans, var(--mp-fonts-body, system-ui)); --bg: #f7f3ec; --ink: #2b2a26; --muted: #706c62; --soft: #706c62; --rule: #e4ddd0; --photo-bg: #e7e1d5; --accent: #2b2a26; --chip: #ece6da; }
+  .m-menu.theme-story .m-section h2, .m-menu.theme-story .m-name { font-family: var(--serif); font-weight: 400; }
   .m-menu.theme-story .m-section h2 { font-size: 26px; }
-  .m-menu.theme-story .m-group { font-family: Georgia, "Times New Roman", serif; text-transform: none; letter-spacing: 0; font-size: 20px; color: #5f6148; }
-  .m-menu.theme-story .m-iname { font-weight: 400; }
-  .m-menu.theme-story .m-price { font-weight: 700; }
+  .m-menu.theme-story .m-group { font-family: var(--serif); text-transform: none; letter-spacing: 0; font-size: 20px; color: #5f6148; }
+  .m-menu.theme-story .m-iname { font-weight: 600; }
+  .m-menu.theme-story .m-price { font-weight: 400; }
 `;
 
 /** The public menu on a phone: the tenant's menu in its theme, with photos or as text only. */
 export function MobileMenu({ data, theme, photos, slug }: { data: MenuBookData; theme: MenuBookTheme; photos: boolean; slug: string }) {
   const { book, brand, coverLogo } = data;
+  // Story: prices in thousands (35k) and the book's Google fonts.
+  const story = theme === "story";
+  const fmt: PriceFormat | undefined = story ? formatK : undefined;
+  const fontsHref = story ? storyFontsHref(data.story.fonts) : null;
+  const vars = story ? storyFontVars(data.story.fonts) : {};
+  const fontStyle = {
+    ...(vars.serif ? { "--serif": vars.serif } : {}),
+    ...(vars.sans ? { "--sans": vars.sans } : {}),
+  } as CSSProperties;
   return (
-    <div className={`m-menu theme-${theme} ${photos ? "with-photos" : "text-only"}`}>
+    <div className={`m-menu theme-${theme} ${photos ? "with-photos" : "text-only"}`} style={fontStyle}>
       <style>{MOBILE_CSS}</style>
+      {fontsHref && <link rel="stylesheet" href={fontsHref} precedence="default" />}
       <div className="m-wrap">
         <header className="m-head">
           {/* eslint-disable-next-line @next/next/no-img-element -- a small logo, as uploaded */}
@@ -102,11 +115,11 @@ export function MobileMenu({ data, theme, photos, slug }: { data: MenuBookData; 
                       <div className="m-row">
                         <span className="m-iname">{p.name}</span>
                         <span className="m-leader" aria-hidden="true" />
-                        {priceLabel(p) && <span className="m-price">{priceLabel(p)}</span>}
+                        {priceLabel(p, fmt) && <span className="m-price">{priceLabel(p, fmt)}</span>}
                       </div>
                       {p.description && <div className="m-desc">{p.description}</div>}
-                      {p.variants.length > 0 && <div className="m-opts">{variantLine(p)}</div>}
-                      {p.addons.length > 0 && <div className="m-opts">Add-ons: {addonLine(p)}</div>}
+                      {p.variants.length > 0 && <div className="m-opts">{variantLine(p, fmt)}</div>}
+                      {p.addons.length > 0 && <div className="m-opts">Add-ons: {addonLine(p, fmt)}</div>}
                     </div>
                     {photos && p.image_url && (
                       <div className="m-photo">

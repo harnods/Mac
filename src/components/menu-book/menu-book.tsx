@@ -228,12 +228,12 @@ export async function loadMenuBook(supabase: SupabaseClient, tenantId: string) {
   // The cover carries the cafe's own logo (General settings), or its name when
   // it has none. Machimoto keeps the mark its printed menu has always used.
   const [{ data: settings }, tenant] = await Promise.all([
-    supabase.from("business_settings").select("name, logo_url, menu_book_story").eq("id", 1).maybeSingle(),
+    supabase.from("business_settings").select("name, logo_url, address, menu_book_story").eq("id", 1).maybeSingle(),
     getTenant(tenantId),
   ]);
   const brand = { name: (settings?.name as string | undefined) || tenant?.name || "", logoUrl: (settings?.logo_url as string | null | undefined) ?? null };
   const coverLogo = tenant?.slug === "machimoto" ? "/logo-machimoto.svg" : brand.logoUrl;
-  const story = resolveStory(settings?.menu_book_story ?? null, { book, brand });
+  const story = resolveStory(settings?.menu_book_story ?? null, { book, brand: { ...brand, address: (settings?.address as string | null | undefined) ?? null } });
   return { book, today, brand, coverLogo, story };
 
 }

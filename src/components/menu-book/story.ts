@@ -36,8 +36,12 @@ export type StoryCover = {
   text: string;
 };
 
+/** The book's Google fonts by name ("" = the default: Georgia titles, the app's body font). */
+export type StoryFonts = { heading: string; body: string };
+
 export type StoryConfig = {
   cover: StoryCover;
+  fonts: StoryFonts;
   pages: StoryPage[];
   /** A category's title on the page and the note under it, by group key. */
   groups: Record<string, { title?: string; note?: string }>;
@@ -47,9 +51,115 @@ export type StoryConfig = {
 
 /** What the story needs from the menu: its sections and groups, with the products' photos. */
 export type StoryBookInput = {
-  book: { section: string; groups: { title: string; products: { name: string; image_url: string | null }[] }[] }[];
-  brand: { name: string };
+  book: {
+    section: string;
+    groups: {
+      title: string;
+      products: { name: string; image_url: string | null }[];
+    }[];
+  }[];
+  brand: { name: string; address?: string | null };
 };
+
+/** The closing page's id: the book always ends with it (it can be hidden, not deleted). */
+export const CLOSING_PAGE_ID = "closing";
+
+/** The default closing page: a photo, a word about gatherings, a closing line with the cafe's name and address. */
+function closingPage(menu: StoryBookInput, photo: string | null): StoryPage {
+  const name = menu.brand.name;
+  return {
+    id: CLOSING_PAGE_ID,
+    kicker: "Visit us",
+    title: "More than a place to eat",
+    intro: "",
+    groups: [],
+    photos: [{ url: photo, caption: "" }],
+    asides: [
+      {
+        title: "Make it yours",
+        text: "Host a celebration or a gathering with us.",
+      },
+      {
+        title: "Let's plan your event.",
+        text: "Ask our team about private bookings, food and beverage packages, and availability.",
+      },
+    ],
+    quote: "There is always a reason to come together.",
+    quoteNote: [name, menu.brand.address?.trim()].filter(Boolean).join("\n"),
+    hidden: false,
+  };
+}
+
+/**
+ * The Google fonts to pick from, each with the styles the book uses: titles
+ * in 400 (and its italic for the closing line, where the font has one), the
+ * body in 400 and a semibold or bold for the item names.
+ */
+export const STORY_HEADING_FONTS: {
+  name: string;
+  spec: string;
+  fallback: string;
+}[] = [
+  { name: "Lora", spec: "ital@0;1", fallback: "serif" },
+  { name: "Playfair Display", spec: "ital@0;1", fallback: "serif" },
+  {
+    name: "Cormorant Garamond",
+    spec: "ital,wght@0,500;1,500",
+    fallback: "serif",
+  },
+  { name: "EB Garamond", spec: "ital@0;1", fallback: "serif" },
+  { name: "Libre Baskerville", spec: "ital@0;1", fallback: "serif" },
+  { name: "DM Serif Display", spec: "ital@0;1", fallback: "serif" },
+  { name: "Fraunces", spec: "ital@0;1", fallback: "serif" },
+  { name: "Merriweather", spec: "ital@0;1", fallback: "serif" },
+  { name: "Noto Serif JP", spec: "wght@400", fallback: "serif" },
+  { name: "Shippori Mincho", spec: "wght@400", fallback: "serif" },
+  { name: "Zen Old Mincho", spec: "wght@400", fallback: "serif" },
+  { name: "Josefin Sans", spec: "ital@0;1", fallback: "sans-serif" },
+  { name: "Montserrat", spec: "ital@0;1", fallback: "sans-serif" },
+];
+
+export const STORY_BODY_FONTS: {
+  name: string;
+  spec: string;
+  fallback: string;
+}[] = [
+  { name: "Lato", spec: "wght@400;700", fallback: "sans-serif" },
+  { name: "Inter", spec: "wght@400;600;700", fallback: "sans-serif" },
+  { name: "DM Sans", spec: "wght@400;600;700", fallback: "sans-serif" },
+  { name: "Nunito Sans", spec: "wght@400;600;700", fallback: "sans-serif" },
+  { name: "Source Sans 3", spec: "wght@400;600;700", fallback: "sans-serif" },
+  { name: "Work Sans", spec: "wght@400;600;700", fallback: "sans-serif" },
+  { name: "Karla", spec: "wght@400;600;700", fallback: "sans-serif" },
+  { name: "Mulish", spec: "wght@400;600;700", fallback: "sans-serif" },
+  { name: "Montserrat", spec: "wght@400;600;700", fallback: "sans-serif" },
+  { name: "Josefin Sans", spec: "wght@400;600;700", fallback: "sans-serif" },
+  { name: "Noto Sans JP", spec: "wght@400;600;700", fallback: "sans-serif" },
+  { name: "Zen Kaku Gothic New", spec: "wght@400;700", fallback: "sans-serif" },
+  { name: "Lora", spec: "wght@400;600;700", fallback: "serif" },
+];
+
+/** The Google Fonts stylesheet for the book's fonts, or null when both are the default. */
+export function storyFontsHref(f: StoryFonts): string | null {
+  const body = STORY_BODY_FONTS.find((x) => x.name === f.body);
+  // One font for both: asked once (Google refuses a family twice), with the body's weights.
+  const heading = f.heading === f.body ? undefined : STORY_HEADING_FONTS.find((x) => x.name === f.heading);
+  const families = [heading, body].filter((x): x is NonNullable<typeof x> => !!x).map((x) => `family=${x.name.replace(/ /g, "+")}:${x.spec}`);
+  return families.length ? `https://fonts.googleapis.com/css2?${families.join("&")}&display=swap` : null;
+}
+
+/** The CSS font stacks for the book: --serif (titles) and --sans (body), or undefined for the default. */
+export function storyFontVars(f: StoryFonts): {
+  serif?: string;
+  sans?: string;
+} {
+  const h = STORY_HEADING_FONTS.find((x) => x.name === f.heading);
+  const b = STORY_BODY_FONTS.find((x) => x.name === f.body);
+  return {
+    serif: h ? `"${h.name}", ${h.fallback}` : undefined,
+    sans: b ? `"${b.name}", ${b.fallback}` : undefined,
+  };
+}
 
 /** A category's key: its section and title ("Sets" can be in Food and in Drinks). */
 export function groupKey(section: string, title: string) {
@@ -111,10 +221,16 @@ function cleanPage(v: unknown): StoryPage | null {
     intro: str(p.intro),
     groups: Array.isArray(p.groups) ? p.groups.filter((g): g is string => typeof g === "string").slice(0, 40) : [],
     photos: Array.isArray(p.photos)
-      ? p.photos.slice(0, MAX_PHOTOS).map((ph) => ({ url: url((ph as StoryPhoto)?.url), caption: str((ph as StoryPhoto)?.caption, 200) }))
+      ? p.photos.slice(0, MAX_PHOTOS).map((ph) => ({
+          url: url((ph as StoryPhoto)?.url),
+          caption: str((ph as StoryPhoto)?.caption, 200),
+        }))
       : [],
     asides: Array.isArray(p.asides)
-      ? p.asides.slice(0, 6).map((a) => ({ title: str((a as StoryAside)?.title, 200), text: str((a as StoryAside)?.text) }))
+      ? p.asides.slice(0, 6).map((a) => ({
+          title: str((a as StoryAside)?.title, 200),
+          text: str((a as StoryAside)?.text),
+        }))
       : [],
     quote: str(p.quote, 400),
     quoteNote: str(p.quoteNote, 400),
@@ -132,12 +248,31 @@ export function cleanStory(v: unknown): Partial<StoryConfig> | null {
     for (const [k, g] of Object.entries(s.groups as Record<string, unknown>).slice(0, 200)) {
       if (!g || typeof g !== "object") continue;
       const o = g as Record<string, unknown>;
-      groups[k.slice(0, 200)] = { title: str(o.title, 200) || undefined, note: str(o.note, 600) || undefined };
+      groups[k.slice(0, 200)] = {
+        title: str(o.title, 200) || undefined,
+        note: str(o.note, 600) || undefined,
+      };
     }
   }
+  const f = (s.fonts ?? {}) as Record<string, unknown>;
   return {
-    cover: { image: url(c.image), title: str(c.title, 200), tagline: str(c.tagline, 200), heading: str(c.heading, 200), text: str(c.text) },
-    pages: Array.isArray(s.pages) ? s.pages.slice(0, 60).map(cleanPage).filter((p): p is StoryPage => !!p) : [],
+    fonts: {
+      heading: STORY_HEADING_FONTS.some((x) => x.name === f.heading) ? (f.heading as string) : "",
+      body: STORY_BODY_FONTS.some((x) => x.name === f.body) ? (f.body as string) : "",
+    },
+    cover: {
+      image: url(c.image),
+      title: str(c.title, 200),
+      tagline: str(c.tagline, 200),
+      heading: str(c.heading, 200),
+      text: str(c.text),
+    },
+    pages: Array.isArray(s.pages)
+      ? s.pages
+          .slice(0, 60)
+          .map(cleanPage)
+          .filter((p): p is StoryPage => !!p)
+      : [],
     groups,
     footer: str(s.footer, 200),
   };
@@ -161,9 +296,14 @@ export function resolveStory(saved: unknown, menu: StoryBookInput): StoryConfig 
     groups.forEach((k) => placed.add(k));
     pages.push({ ...p, groups });
   }
-  for (const { section, g, key } of all) if (!placed.has(key)) pages.push(defaultPage(section, g));
-
+  // New categories go before the closing page; the book always ends with one.
   const firstPhoto = all.flatMap(({ g }) => g.products).find((p) => p.image_url)?.image_url ?? null;
+  let closing = pages.find((p) => p.id === CLOSING_PAGE_ID);
+  if (closing) pages.splice(pages.indexOf(closing), 1);
+  else closing = closingPage(menu, s?.cover?.image ?? firstPhoto);
+  for (const { section, g, key } of all) if (!placed.has(key)) pages.push(defaultPage(section, g));
+  pages.push(closing);
+
   const name = menu.brand.name;
   const cover: StoryCover = s?.cover
     ? { ...s.cover }
@@ -174,5 +314,11 @@ export function resolveStory(saved: unknown, menu: StoryBookInput): StoryConfig 
         heading: name ? `The story of ${name}` : "Our story",
         text: "",
       };
-  return { cover, pages, groups: s?.groups ?? {}, footer: s ? (s.footer ?? "") : "Eat · Drink · Play" };
+  return {
+    cover,
+    fonts: s?.fonts ?? { heading: "", body: "" },
+    pages,
+    groups: s?.groups ?? {},
+    footer: s ? s.footer ?? "" : "Eat · Drink · Play",
+  };
 }

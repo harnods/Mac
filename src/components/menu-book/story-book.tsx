@@ -1,8 +1,8 @@
 "use client";
 
-import { createElement, type KeyboardEvent, type ReactNode } from "react";
-import { menuPhoto, priceLabel, variantLine } from "./format";
-import { groupKey, type StoryConfig, type StoryPage, type StoryPhoto } from "./story";
+import { createElement, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { formatK, menuPhoto, priceLabel, variantLine } from "./format";
+import { groupKey, storyFontsHref, storyFontVars, type StoryConfig, type StoryPage, type StoryPhoto } from "./story";
 
 /*
  * Exception to "no hand-written CSS": an A4 print layout needs @page and print
@@ -13,8 +13,8 @@ import { groupKey, type StoryConfig, type StoryPage, type StoryPhoto } from "./s
 const STORY_CSS = `
   @page { size: A4; margin: 0; }
   .story-book { --paper: #f7f3ec; --ink: #2b2a26; --muted: #706c62; --olive: #5f6148; --rule: #dcd5c8; --photo-bg: #e7e1d5;
-    --serif: Georgia, "Times New Roman", serif;
-    background: #e9e4da; color: var(--ink); font-family: var(--mp-fonts-body, system-ui); min-height: 100vh; flex-shrink: 0; padding: 24px 0 64px;
+    --serif: Georgia, "Times New Roman", serif; --sans: var(--mp-fonts-body, system-ui);
+    background: #e9e4da; color: var(--ink); font-family: var(--sans); min-height: 100vh; flex-shrink: 0; padding: 24px 0 64px;
     -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .story-book.preview { min-height: 0; padding: 24px; border-radius: var(--pxl-radius-xl); overflow-x: auto; }
   .story-book .sb-sheet { width: 210mm; min-height: 297mm; margin: 0 auto 24px; background: var(--paper); padding: 14mm 14mm 11mm; box-sizing: border-box;
@@ -51,6 +51,8 @@ const STORY_CSS = `
   .story-book .sb-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .story-book .sb-cap { font-size: 8px; color: var(--muted); margin-top: 4px; min-height: 1em; }
   .story-book .sb-asides { display: flex; flex-direction: column; gap: 30px; padding-top: 4px; }
+  .story-book .sb-asides-row { margin-top: 22px; }
+  .story-book .sb-asides-row .sb-asides { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 28px; }
   .story-book .sb-aside-title { font-family: var(--serif); font-weight: 400; font-size: 23px; color: var(--olive); margin: 0 0 10px; }
   .story-book .sb-aside-text { font-size: 12.5px; line-height: 1.6; color: var(--muted); margin: 0; white-space: pre-line; }
 
@@ -61,7 +63,8 @@ const STORY_CSS = `
   .story-book .sb-note { font-size: 11px; line-height: 1.5; color: var(--muted); margin: 0 0 12px; }
   .story-book .sb-item { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; font-size: 12.5px; padding: 4px 0; break-inside: avoid; }
   .story-book .sb-groups.single .sb-item { font-size: 13.5px; padding: 8px 0; }
-  .story-book .sb-price { font-weight: 700; white-space: nowrap; }
+  .story-book .sb-name { font-weight: 600; }
+  .story-book .sb-price { font-weight: 400; white-space: nowrap; }
   .story-book .sb-opts { display: block; font-size: 9.5px; color: var(--muted); margin-top: 2px; }
 
   .story-book .sb-grow { flex: 1; min-height: 16px; }
@@ -105,7 +108,10 @@ type StoryProduct = {
 };
 
 export type StoryBookData = {
-  book: { section: string; groups: { title: string; products: StoryProduct[] }[] }[];
+  book: {
+    section: string;
+    groups: { title: string; products: StoryProduct[] }[];
+  }[];
   today: string;
   brand: { name: string; logoUrl: string | null };
   coverLogo: string | null;
@@ -162,7 +168,10 @@ function Ed({
         }
       },
       onBlur: (e: React.FocusEvent<HTMLElement>) => {
-        const v = e.currentTarget.innerText.replace(/ /g, " ").replace(/\n{3,}/g, "\n\n").trim();
+        const v = e.currentTarget.innerText
+          .replace(/ /g, " ")
+          .replace(/\n{3,}/g, "\n\n")
+          .trim();
         if (v !== value) onChange(v);
       },
     },
@@ -237,15 +246,28 @@ export function StoryBook({
   const e = !!edit;
   const update = edit?.update ?? (() => {});
   const groups = new Map(data.book.flatMap(({ section, groups }) => groups.map((g) => [groupKey(section, g.title), g] as const)));
-  const setPage = (id: string, patch: Partial<StoryPage>) => update((s) => ({ ...s, pages: s.pages.map((p) => (p.id === id ? { ...p, ...patch } : p)) }));
+  const setPage = (id: string, patch: Partial<StoryPage>) =>
+    update((s) => ({
+      ...s,
+      pages: s.pages.map((p) => (p.id === id ? { ...p, ...patch } : p)),
+    }));
   const setGroup = (key: string, patch: { title?: string; note?: string }) =>
-    update((s) => ({ ...s, groups: { ...s.groups, [key]: { ...s.groups[key], ...patch } } }));
+    update((s) => ({
+      ...s,
+      groups: { ...s.groups, [key]: { ...s.groups[key], ...patch } },
+    }));
   const setCover = (patch: Partial<StoryConfig["cover"]>) => update((s) => ({ ...s, cover: { ...s.cover, ...patch } }));
   const setFooter = (footer: string) => update((s) => ({ ...s, footer }));
   const month = data.today.toUpperCase();
   const brand = data.brand.name;
   const pages = e ? story.pages : story.pages.filter((p) => !p.hidden);
   let shown = 1;
+  const fontsHref = storyFontsHref(story.fonts);
+  const vars = storyFontVars(story.fonts);
+  const fontStyle = {
+    ...(vars.serif ? { "--serif": vars.serif } : {}),
+    ...(vars.sans ? { "--sans": vars.sans } : {}),
+  } as CSSProperties;
 
   const footer = (n: number | null) => (
     <footer className="sb-foot">
@@ -259,12 +281,18 @@ export function StoryBook({
   );
 
   return (
-    <div className={`story-book${preview ? " preview" : ""}${e ? " editing" : ""}`}>
+    <div className={`story-book${preview ? " preview" : ""}${e ? " editing" : ""}`} style={fontStyle}>
       {/* Exception to "no hand-written CSS": an A4 print layout needs @page and print rules. */}
       <style>{STORY_CSS}</style>
+      {/* The book's Google fonts (hoisted into <head> by React). */}
+      {fontsHref && <link rel="stylesheet" href={fontsHref} precedence="default" />}
       {before}
 
-      {edit?.coverTools && <div className="sb-tools" data-no-print>{edit.coverTools}</div>}
+      {edit?.coverTools && (
+        <div className="sb-tools" data-no-print>
+          {edit.coverTools}
+        </div>
+      )}
       <section className="sb-sheet sb-cover">
         {/* eslint-disable-next-line @next/next/no-img-element -- printed as-is */}
         {data.coverLogo ? <img src={data.coverLogo} alt={brand || "Logo"} className="sb-logo" /> : <p className="sb-brandname">{brand}</p>}
@@ -294,7 +322,25 @@ export function StoryBook({
         const feature = pics.length === 1;
         const pick = (index: number) => edit?.pickPhoto(page.id, index);
         const setPhoto = (index: number, patch: Partial<StoryPhoto>) =>
-          setPage(page.id, { photos: page.photos.map((p, j) => (j === index ? { ...p, ...patch } : p)) });
+          setPage(page.id, {
+            photos: page.photos.map((p, j) => (j === index ? { ...p, ...patch } : p)),
+          });
+        const asides = (
+          <div className="sb-asides">
+            {page.asides.map((a, j) => {
+              const setAside = (patch: Partial<typeof a>) =>
+                setPage(page.id, {
+                  asides: page.asides.map((x, k) => (k === j ? { ...x, ...patch } : x)),
+                });
+              return (
+                <div key={j}>
+                  <Ed edit={e} as="h3" className="sb-aside-title" value={a.title} onChange={(title) => setAside({ title })} label="Heading" />
+                  <Ed edit={e} className="sb-aside-text" value={a.text} onChange={(text) => setAside({ text })} multiline label="Text" />
+                </div>
+              );
+            })}
+          </div>
+        );
         return (
           <div key={page.id} style={{ display: "contents" }}>
             {edit && (
@@ -313,18 +359,7 @@ export function StoryBook({
               {feature ? (
                 <div className={`sb-feature${list.length ? "" : " tall"}`}>
                   <Photo photo={pics[0]} full={full} edit={e} onPick={() => pick(0)} onCaption={(caption) => setPhoto(0, { caption })} />
-                  <div className="sb-asides">
-                    {page.asides.map((a, j) => {
-                      const setAside = (patch: Partial<typeof a>) =>
-                        setPage(page.id, { asides: page.asides.map((x, k) => (k === j ? { ...x, ...patch } : x)) });
-                      return (
-                        <div key={j}>
-                          <Ed edit={e} as="h3" className="sb-aside-title" value={a.title} onChange={(title) => setAside({ title })} label="Heading" />
-                          <Ed edit={e} className="sb-aside-text" value={a.text} onChange={(text) => setAside({ text })} multiline label="Text" />
-                        </div>
-                      );
-                    })}
-                  </div>
+                  {asides}
                 </div>
               ) : (
                 pics.length > 1 && (
@@ -336,21 +371,30 @@ export function StoryBook({
                 )
               )}
 
+              {!feature && page.asides.length > 0 && <div className="sb-asides-row">{asides}</div>}
+
               {list.length > 0 && (
                 <div className={`sb-groups ${list.length > 1 ? "cols" : "single"}`}>
                   {list.map(({ key, g }) => {
                     const t = story.groups[key] ?? {};
                     return (
                       <div key={key} className="sb-group">
-                        <Ed edit={e} as="h3" className="sb-group-title" value={t.title ?? g!.title} onChange={(title) => setGroup(key, { title })} label="Category title" />
+                        <Ed
+                          edit={e}
+                          as="h3"
+                          className="sb-group-title"
+                          value={t.title ?? g!.title}
+                          onChange={(title) => setGroup(key, { title })}
+                          label="Category title"
+                        />
                         <Ed edit={e} className="sb-note" value={t.note ?? ""} onChange={(note) => setGroup(key, { note })} label="Category note" />
                         {g!.products.map((p) => (
                           <div key={p.id} className="sb-item">
                             <span>
-                              {p.name}
-                              {p.variants.length > 0 && <span className="sb-opts">{variantLine(p)}</span>}
+                              <span className="sb-name">{p.name}</span>
+                              {p.variants.length > 0 && <span className="sb-opts">{variantLine(p, formatK)}</span>}
                             </span>
-                            {priceLabel(p) && <span className="sb-price">{priceLabel(p)}</span>}
+                            {priceLabel(p, formatK) && <span className="sb-price">{priceLabel(p, formatK)}</span>}
                           </div>
                         ))}
                       </div>
@@ -363,7 +407,14 @@ export function StoryBook({
               {(page.quote || page.quoteNote) && (
                 <div className="sb-quote">
                   <Ed edit={e} className="sb-quote-text" value={page.quote} onChange={(quote) => setPage(page.id, { quote })} label="Closing line" />
-                  <Ed edit={e} className="sb-quote-note" value={page.quoteNote} onChange={(quoteNote) => setPage(page.id, { quoteNote })} multiline label="Note" />
+                  <Ed
+                    edit={e}
+                    className="sb-quote-note"
+                    value={page.quoteNote}
+                    onChange={(quoteNote) => setPage(page.id, { quoteNote })}
+                    multiline
+                    label="Note"
+                  />
                 </div>
               )}
               {footer(n)}
@@ -371,7 +422,11 @@ export function StoryBook({
           </div>
         );
       })}
-      {edit?.end && <div className="sb-tools" data-no-print>{edit.end}</div>}
+      {edit?.end && (
+        <div className="sb-tools" data-no-print>
+          {edit.end}
+        </div>
+      )}
     </div>
   );
 }
