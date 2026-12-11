@@ -117,6 +117,7 @@ export const STORY_HEADING_FONTS: {
   { name: "Zen Old Mincho", spec: "wght@400", fallback: "serif" },
   { name: "Josefin Sans", spec: "ital@0;1", fallback: "sans-serif" },
   { name: "Montserrat", spec: "ital@0;1", fallback: "sans-serif" },
+  { name: "Comfortaa", spec: "wght@400", fallback: "sans-serif" },
 ];
 
 export const STORY_BODY_FONTS: {
@@ -136,6 +137,7 @@ export const STORY_BODY_FONTS: {
   { name: "Josefin Sans", spec: "wght@400;600;700", fallback: "sans-serif" },
   { name: "Noto Sans JP", spec: "wght@400;600;700", fallback: "sans-serif" },
   { name: "Zen Kaku Gothic New", spec: "wght@400;700", fallback: "sans-serif" },
+  { name: "Comfortaa", spec: "wght@400;600;700", fallback: "sans-serif" },
   { name: "Lora", spec: "wght@400;600;700", fallback: "serif" },
 ];
 
