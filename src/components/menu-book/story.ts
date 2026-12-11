@@ -36,6 +36,13 @@ export type StoryCover = {
   text: string;
 };
 
+/**
+ * A product's line in the book: whether its description shows under the name,
+ * and the book's own wording for it (none: the product's description). The
+ * product itself is never changed from here.
+ */
+export type StoryItem = { desc?: boolean; text?: string };
+
 /** The book's Google fonts by name ("" = the default: Georgia titles, the app's body font). */
 export type StoryFonts = { heading: string; body: string };
 
@@ -45,6 +52,8 @@ export type StoryConfig = {
   pages: StoryPage[];
   /** A category's title on the page and the note under it, by group key. */
   groups: Record<string, { title?: string; note?: string }>;
+  /** Each product's line, by product id. */
+  items: Record<string, StoryItem>;
   /** The footer after the month: "Eat · Drink · Play". */
   footer: string;
 };
@@ -256,6 +265,15 @@ export function cleanStory(v: unknown): Partial<StoryConfig> | null {
       };
     }
   }
+  const items: StoryConfig["items"] = {};
+  if (s.items && typeof s.items === "object") {
+    for (const [k, it] of Object.entries(s.items as Record<string, unknown>).slice(0, 2000)) {
+      if (!it || typeof it !== "object" || !/^[0-9a-f-]{36}$/i.test(k)) continue;
+      const o = it as Record<string, unknown>;
+      const text = str(o.text, 600) || undefined;
+      if (o.desc === true || text) items[k] = { desc: o.desc === true || undefined, text };
+    }
+  }
   const f = (s.fonts ?? {}) as Record<string, unknown>;
   return {
     fonts: {
@@ -276,6 +294,7 @@ export function cleanStory(v: unknown): Partial<StoryConfig> | null {
           .filter((p): p is StoryPage => !!p)
       : [],
     groups,
+    items,
     footer: str(s.footer, 200),
   };
 }
@@ -321,6 +340,7 @@ export function resolveStory(saved: unknown, menu: StoryBookInput): StoryConfig 
     fonts: s?.fonts ?? { heading: "", body: "" },
     pages,
     groups: s?.groups ?? {},
+    items: s?.items ?? {},
     footer: s ? s.footer ?? "" : "Eat · Drink · Play",
   };
 }

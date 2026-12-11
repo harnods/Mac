@@ -66,6 +66,7 @@ const STORY_CSS = `
   .story-book .sb-name { font-weight: 600; }
   .story-book .sb-price { font-weight: 400; white-space: nowrap; }
   .story-book .sb-opts { display: block; font-size: 9.5px; color: var(--muted); margin-top: 2px; }
+  .story-book .sb-desc { display: block; font-size: 10px; line-height: 1.45; font-weight: 400; color: var(--muted); margin: 2px 0 0; white-space: pre-line; }
 
   .story-book .sb-grow { flex: 1; min-height: 16px; }
   .story-book .sb-quote { border-top: 1px solid var(--rule); padding-top: 16px; margin-top: 8px; text-align: center; }
@@ -80,6 +81,9 @@ const STORY_CSS = `
   .story-book.editing [data-ed] { border-radius: 2px; outline: 1px dashed transparent; outline-offset: 2px; cursor: text; }
   .story-book.editing [data-ed]:hover { outline-color: #8a8fa8; }
   .story-book.editing [data-ed]:focus { outline: 2px solid #4b61dd; }
+  .story-book.editing .sb-item { position: relative; }
+  .story-book.editing .sb-item-tools { position: absolute; right: 100%; top: 50%; transform: translateY(-50%); margin-right: 2px; opacity: 0; transition: opacity .15s; }
+  .story-book.editing .sb-item:hover .sb-item-tools, .story-book.editing .sb-item-tools:focus-within { opacity: 1; }
   .story-book.editing .ed-empty { min-height: 1.3em; min-width: 40px; outline-color: #b8b1a2; }
   .story-book.editing .sb-img.pickable { cursor: pointer; }
   .story-book.editing .sb-img.pickable::after { content: "Replace photo"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
@@ -100,6 +104,7 @@ const STORY_CSS = `
 type StoryProduct = {
   id: string;
   name: string;
+  description: string | null;
   image_url: string | null;
   sell_price: number | null;
   variant_price_each: boolean | null;
@@ -121,6 +126,8 @@ export type StoryBookData = {
 export type StoryEdit = {
   update: (fn: (s: StoryConfig) => StoryConfig) => void;
   pickPhoto: (where: "cover" | string, index: number) => void;
+  /** The control beside a product's line: show or hide its description. */
+  itemTools: (productId: string, shown: boolean) => ReactNode;
   tools: (page: StoryPage, index: number, number: number | null) => ReactNode;
   coverTools?: ReactNode;
   end?: ReactNode;
@@ -256,6 +263,12 @@ export function StoryBook({
       ...s,
       groups: { ...s.groups, [key]: { ...s.groups[key], ...patch } },
     }));
+  // The book's wording for a description; the product's own (or nothing) goes back to following the product.
+  const setItemText = (id: string, own: string | null, text: string) =>
+    update((s) => ({
+      ...s,
+      items: { ...s.items, [id]: { ...s.items[id], text: text && text !== (own ?? "").trim() ? text : undefined } },
+    }));
   const setCover = (patch: Partial<StoryConfig["cover"]>) => update((s) => ({ ...s, cover: { ...s.cover, ...patch } }));
   const setFooter = (footer: string) => update((s) => ({ ...s, footer }));
   const month = data.today.toUpperCase();
@@ -388,15 +401,35 @@ export function StoryBook({
                           label="Category title"
                         />
                         <Ed edit={e} className="sb-note" value={t.note ?? ""} onChange={(note) => setGroup(key, { note })} label="Category note" />
-                        {g!.products.map((p) => (
-                          <div key={p.id} className="sb-item">
-                            <span>
-                              <span className="sb-name">{p.name}</span>
-                              {p.variants.length > 0 && <span className="sb-opts">{variantLine(p, formatK)}</span>}
-                            </span>
-                            {priceLabel(p, formatK) && <span className="sb-price">{priceLabel(p, formatK)}</span>}
-                          </div>
-                        ))}
+                        {g!.products.map((p) => {
+                          const it = story.items[p.id];
+                          const desc = it?.desc ? (it.text ?? p.description ?? "").trim() : "";
+                          return (
+                            <div key={p.id} className="sb-item">
+                              {edit && (
+                                <span className="sb-item-tools" data-no-print>
+                                  {edit.itemTools(p.id, !!it?.desc)}
+                                </span>
+                              )}
+                              <span>
+                                <span className="sb-name">{p.name}</span>
+                                {p.variants.length > 0 && <span className="sb-opts">{variantLine(p, formatK)}</span>}
+                                {it?.desc && (
+                                  <Ed
+                                    edit={e}
+                                    as="span"
+                                    className="sb-desc"
+                                    value={desc}
+                                    onChange={(text) => setItemText(p.id, p.description, text)}
+                                    multiline
+                                    label="Description"
+                                  />
+                                )}
+                              </span>
+                              {priceLabel(p, formatK) && <span className="sb-price">{priceLabel(p, formatK)}</span>}
+                            </div>
+                          );
+                        })}
                       </div>
                     );
                   })}

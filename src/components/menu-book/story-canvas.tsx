@@ -23,7 +23,7 @@ import {
   Tooltip,
   toast,
 } from "@/pixel";
-import { ArrowDown, ArrowUp } from "@/pixel/icons";
+import { AlignLeft, ArrowDown, ArrowUp } from "@/pixel/icons";
 import { setMenuBookStory } from "@/app/actions/business-settings";
 import { uploadItemImage } from "@/components/inventory/item-photo-field";
 import { menuPhoto } from "./format";
@@ -325,6 +325,26 @@ export function StoryCanvas({
             ? {
                 update,
                 pickPhoto: (where, index) => setPhotoTarget({ where, index }),
+                itemTools: (id, shown) => (
+                  <Tooltip content={shown ? "Hide description" : "Show description"}>
+                    <Button
+                      variant="ghost"
+                      iconOnly
+                      aria-label={shown ? "Hide description" : "Show description"}
+                      aria-pressed={shown}
+                      onClick={() =>
+                        update((s) => ({
+                          ...s,
+                          items: { ...s.items, [id]: { ...s.items[id], desc: !shown || undefined } },
+                        }))
+                      }
+                    >
+                      <Icon size="sm">
+                        <AlignLeft />
+                      </Icon>
+                    </Button>
+                  </Tooltip>
+                ),
                 tools,
                 coverTools: (
                   <Text style={{ color: "var(--mp-colors-text-secondary)" }}>Cover. Click a text to change it, or a photo to replace it.</Text>
