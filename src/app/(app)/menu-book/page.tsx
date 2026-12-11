@@ -6,7 +6,7 @@ import { MenuBook, loadMenuBook } from "@/components/menu-book/menu-book";
 import { createClient } from "@/lib/supabase/server";
 import { MenuBookControls, MenuBookSave, MenuBookShare } from "@/components/menu-book/toolbar";
 import { menuBookOptions } from "@/components/menu-book/themes";
-import { StoryCanvas } from "@/components/menu-book/story-canvas";
+import { BookEditor } from "@/components/menu-book/book-editor";
 import { getMenuBookTheme, getMenuSharing } from "@/app/actions/business-settings";
 
 export const dynamic = "force-dynamic";
@@ -48,7 +48,7 @@ export default async function MenuBookPage({ searchParams }: { searchParams: Pro
     >
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
         {o.theme === "story" ? (
-          <StoryCanvas data={data} story={data.story} photos={o.photos} canEdit={profile.role === "admin"} controls={controls} />
+          <BookEditor data={data} book={data.story} photos={o.photos} canEdit={profile.role === "admin"} controls={controls} />
         ) : (
           <>
             {controls}

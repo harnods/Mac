@@ -5,7 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getTenant, getTenantId, tenantAdminFor } from "@/lib/tenant";
 import { getCurrentProfile } from "@/lib/auth";
-import { cleanStory } from "@/components/menu-book/story";
+import { cleanBook } from "@/components/menu-book/book";
 
 export type BusinessSettings = {
   name: string;
@@ -150,13 +150,13 @@ export async function setMenuBookTheme(theme: string): Promise<ActionResult> {
 }
 
 /**
- * Save the Story book's layout and words (admins): the canvas sends the whole
- * config; it's cleaned field by field before it's stored.
+ * Save the Story book (admins): the canvas sends the whole book of blocks;
+ * it's cleaned field by field before it's stored.
  */
 export async function setMenuBookStory(config: unknown): Promise<ActionResult> {
   const profile = await getCurrentProfile();
   if (!profile || profile.role !== "admin") return { ok: false, error: "Only admins can change the menu book" };
-  const story = cleanStory(config);
+  const story = cleanBook(config);
   if (!story) return { ok: false, error: "Nothing to save" };
   const supabase = await createClient();
   const { data, error } = await supabase

@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getTenant } from "@/lib/tenant";
 import type { MenuBookOptions } from "./themes";
-import { resolveStory } from "./story";
-import { StoryBook } from "./story-book";
+import { resolveBook } from "./book";
+import { BookView } from "./book-view";
 
 
 /*
@@ -233,8 +233,9 @@ export async function loadMenuBook(supabase: SupabaseClient, tenantId: string) {
   ]);
   const brand = { name: (settings?.name as string | undefined) || tenant?.name || "", logoUrl: (settings?.logo_url as string | null | undefined) ?? null };
   const coverLogo = tenant?.slug === "machimoto" ? "/logo-machimoto.svg" : brand.logoUrl;
-  const story = resolveStory(settings?.menu_book_story ?? null, { book, brand: { ...brand, address: (settings?.address as string | null | undefined) ?? null } });
-  return { book, today, brand, coverLogo, story };
+  const address = (settings?.address as string | null | undefined) ?? null;
+  const story = resolveBook(settings?.menu_book_story ?? null, { book, brand: { ...brand, address } });
+  return { book, today, brand, coverLogo, address, story };
 
 }
 
@@ -252,7 +253,7 @@ export function MenuBook({
   before,
 }: MenuBookOptions & { data: MenuBookData; preview?: boolean; /** Above the cover, not printed (the print page's bar). */ before?: ReactNode }) {
   const { book, today, brand, coverLogo } = data;
-  if (theme === "story") return <StoryBook data={data} story={data.story} photos={photos} full={full} preview={preview} before={before} />;
+  if (theme === "story") return <BookView data={data} book={data.story} photos={photos} full={full} preview={preview} before={before} />;
   return (
     <div className={`menu-book theme-${theme} ${photos ? "with-photos" : "text-only"}${preview ? " preview" : ""}`}>
       {/* Exception to "no hand-written CSS": an A4 print layout needs @page and

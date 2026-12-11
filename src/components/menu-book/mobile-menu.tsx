@@ -72,8 +72,8 @@ export function MobileMenu({ data, theme, photos, slug }: { data: MenuBookData; 
   // Story: prices in thousands (35k) and the book's Google fonts.
   const story = theme === "story";
   const fmt: PriceFormat | undefined = story ? formatK : undefined;
-  const fontsHref = story ? storyFontsHref(data.story.fonts) : null;
-  const vars = story ? storyFontVars(data.story.fonts) : {};
+  const fontsHref = story ? storyFontsHref(data.story.theme.fonts) : null;
+  const vars = story ? storyFontVars(data.story.theme.fonts) : {};
   const fontStyle = {
     ...(vars.serif ? { "--serif": vars.serif } : {}),
     ...(vars.sans ? { "--sans": vars.sans } : {}),
