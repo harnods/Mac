@@ -1,7 +1,18 @@
 "use client";
 
-import { createElement, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { addonLine, formatK, menuPhoto, priceLabel, variantLine } from "./format";
+import {
+  createElement,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+import {
+  addonLine,
+  formatK,
+  menuPhoto,
+  priceLabel,
+  variantLine,
+} from "./format";
 import { storyFontsHref, storyFontVars } from "./story";
 import {
   fillTokens,
@@ -69,6 +80,8 @@ const BOOK_CSS = `
 
   /* The canvas: what can be clicked shows on hover; an empty text keeps a box to click. */
   .story-book .sb-tools { width: 210mm; margin: 0 auto 8px; }
+  .story-book .sb-between { width: 210mm; margin: -16px auto 8px; display: flex; justify-content: center; opacity: .55; transition: opacity .15s; }
+  .story-book .sb-between:hover, .story-book .sb-between:focus-within { opacity: 1; }
   .story-book.editing [data-ed] { border-radius: 2px; outline: 1px dashed transparent; outline-offset: 2px; cursor: text; }
   .story-book.editing [data-ed]:hover { outline-color: #8a8fa8; }
   .story-book.editing [data-ed]:focus { outline: 2px solid #4b61dd; }
@@ -128,11 +141,21 @@ export type BookViewData = {
 export type BookEdit = {
   update: (fn: (b: Book) => Book) => void;
   pickPhoto: (blockId: string) => void;
-  list: (slot: Slot, blocks: Block[], render: (b: Block) => ReactNode) => ReactNode;
-  pageTools: (page: BookPage, index: number, number: number | null) => ReactNode;
+  list: (
+    slot: Slot,
+    blocks: Block[],
+    render: (b: Block) => ReactNode,
+  ) => ReactNode;
+  pageTools: (
+    page: BookPage,
+    index: number,
+    number: number | null,
+  ) => ReactNode;
   itemTools: (productId: string, item: BookItem | undefined) => ReactNode;
   activePage: string | null;
   overflowing: Set<string>;
+  /** A control that adds a page at this index, shown between pages. */
+  addPage: (at: number) => ReactNode;
   sheetRef: (pageId: string) => (el: HTMLElement | null) => void;
   onSheetClick: (pageId: string) => void;
 };
@@ -148,7 +171,11 @@ const RATIO: Record<ImageRatio, string> = {
   "4:7": "4 / 7",
 };
 
-const justify = { left: "flex-start", center: "center", right: "flex-end" } as const;
+const justify = {
+  left: "flex-start",
+  center: "center",
+  right: "flex-end",
+} as const;
 
 /**
  * A text on the page. On the canvas it's typed into in place; on blur the
@@ -236,11 +263,23 @@ export function BookView({
 }) {
   const e = !!edit;
   const update = edit?.update ?? (() => {});
-  const groups = new Map(data.book.flatMap(({ section, groups }) => groups.map((g) => [groupKey(section, g.title), g] as const)));
-  const products = new Map(data.book.flatMap((s) => s.groups.flatMap((g) => g.products.map((p) => [p.id, p] as const))));
+  const groups = new Map(
+    data.book.flatMap(({ section, groups }) =>
+      groups.map((g) => [groupKey(section, g.title), g] as const),
+    ),
+  );
+  const products = new Map(
+    data.book.flatMap((s) =>
+      s.groups.flatMap((g) => g.products.map((p) => [p.id, p] as const)),
+    ),
+  );
   const month = data.today.toUpperCase();
   const brand = data.brand.name;
-  const tokens = { month: data.today, brand, address: data.address?.trim() ?? "" };
+  const tokens = {
+    month: data.today,
+    brand,
+    address: data.address?.trim() ?? "",
+  };
   const pages = e ? book.pages : book.pages.filter((p) => !p.hidden);
   const fontsHref = storyFontsHref(book.theme.fonts);
   const vars = storyFontVars(book.theme.fonts);
@@ -255,19 +294,40 @@ export function BookView({
   const set = (id: string, patch: Record<string, unknown>) =>
     update((b) => ({
       ...b,
-      pages: b.pages.map((p) => ({ ...p, blocks: patchIn(p.blocks, id, patch) })),
+      pages: b.pages.map((p) => ({
+        ...p,
+        blocks: patchIn(p.blocks, id, patch),
+      })),
     }));
-  const setPage = (id: string, patch: Partial<BookPage>) => update((b) => ({ ...b, pages: b.pages.map((p) => (p.id === id ? { ...p, ...patch } : p)) }));
+  const setPage = (id: string, patch: Partial<BookPage>) =>
+    update((b) => ({
+      ...b,
+      pages: b.pages.map((p) => (p.id === id ? { ...p, ...patch } : p)),
+    }));
   const setGroup = (key: string, patch: { title?: string; note?: string }) =>
-    update((b) => ({ ...b, groups: { ...b.groups, [key]: { ...b.groups[key], ...patch } } }));
+    update((b) => ({
+      ...b,
+      groups: { ...b.groups, [key]: { ...b.groups[key], ...patch } },
+    }));
   // The book's wording for a description; the product's own (or nothing) goes back to following the product.
   const setItemText = (id: string, own: string | null, text: string) =>
     update((b) => ({
       ...b,
-      items: { ...b.items, [id]: { ...b.items[id], text: text && text !== (own ?? "").trim() ? text : undefined } },
+      items: {
+        ...b.items,
+        [id]: {
+          ...b.items[id],
+          text: text && text !== (own ?? "").trim() ? text : undefined,
+        },
+      },
     }));
 
-  const photo = (url: string | null, alt: string, ratio: ImageRatio, onPick?: () => void) => (
+  const photo = (
+    url: string | null,
+    alt: string,
+    ratio: ImageRatio,
+    onPick?: () => void,
+  ) => (
     <div
       className={`sb-img${onPick ? " pickable" : ""}${url ? "" : " empty"}`}
       style={{ aspectRatio: RATIO[ratio] }}
@@ -289,15 +349,27 @@ export function BookView({
           }
         : {})}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element -- printed as-is; next/image would lazy-load past the print */}
-      {url && <img src={full || url.startsWith("/") ? url : menuPhoto(url)} alt={alt} />}
+      {url && (
+        // eslint-disable-next-line @next/next/no-img-element -- printed as-is; next/image would lazy-load past the print
+        <img
+          src={full || url.startsWith("/") ? url : menuPhoto(url)}
+          alt={alt}
+        />
+      )}
     </div>
   );
 
   function renderBlock(b: Block, pageId: string): ReactNode {
     const wrap = (node: ReactNode, extra?: CSSProperties) =>
       node == null ? null : (
-        <div className="bk-b" style={{ marginTop: "above" in b ? b.above : 0, marginBottom: "below" in b ? b.below : 0, ...extra }}>
+        <div
+          className="bk-b"
+          style={{
+            marginTop: "above" in b ? b.above : 0,
+            marginBottom: "below" in b ? b.below : 0,
+            ...extra,
+          }}
+        >
           {node}
         </div>
       );
@@ -331,8 +403,22 @@ export function BookView({
         return wrap(
           <div style={{ display: "flex", justifyContent: justify[b.align] }}>
             <figure style={{ margin: 0, width: `${b.width}%` }}>
-              {photo(b.url, b.caption, b.ratio, e ? () => edit!.pickPhoto(b.id) : undefined)}
-              {b.showCaption && <Ed edit={e} as="figcaption" className="sb-cap" value={b.caption} onChange={(caption) => set(b.id, { caption })} label="Caption" />}
+              {photo(
+                b.url,
+                b.caption,
+                b.ratio,
+                e ? () => edit!.pickPhoto(b.id) : undefined,
+              )}
+              {b.showCaption && (
+                <Ed
+                  edit={e}
+                  as="figcaption"
+                  className="sb-cap"
+                  value={b.caption}
+                  onChange={(caption) => set(b.id, { caption })}
+                  label="Caption"
+                />
+              )}
             </figure>
           </div>,
         );
@@ -342,17 +428,32 @@ export function BookView({
           <div style={{ display: "flex", justifyContent: justify[b.align] }}>
             {data.coverLogo ? (
               // eslint-disable-next-line @next/next/no-img-element -- printed as-is
-              <img src={data.coverLogo} alt={brand || "Logo"} className="sb-logo" style={{ width: b.width }} />
+              <img
+                src={data.coverLogo}
+                alt={brand || "Logo"}
+                className="sb-logo"
+                style={{ width: b.width }}
+              />
             ) : (
               <p className="sb-brandname">{brand}</p>
             )}
           </div>,
         );
       case "divider":
-        return wrap(<hr className="bk-rule" style={{ borderColor: b.tone === "muted" ? "var(--rule)" : toneColor(b.tone) }} />);
+        return wrap(
+          <hr
+            className="bk-rule"
+            style={{
+              borderColor:
+                b.tone === "muted" ? "var(--rule)" : toneColor(b.tone),
+            }}
+          />,
+        );
       case "spacer":
         return b.fill ? (
-          <div className="bk-b bk-fill bk-spacer">{e ? "Fill space" : null}</div>
+          <div className="bk-b bk-fill bk-spacer">
+            {e ? "Fill space" : null}
+          </div>
         ) : (
           <div className="bk-b bk-spacer" style={{ height: b.height }}>
             {e && b.height >= 14 ? "Space" : null}
@@ -360,41 +461,91 @@ export function BookView({
         );
       case "product": {
         const p = b.productId ? products.get(b.productId) : undefined;
-        if (!p) return e ? wrap(<div className="bk-empty">Pick a product for this block</div>) : null;
+        if (!p)
+          return e
+            ? wrap(
+                <div className="bk-empty">Pick a product for this block</div>,
+              )
+            : null;
         const price = b.showPrice ? priceLabel(p, formatK) : null;
         const it = book.items[p.id];
         const desc = (it?.text ?? p.description ?? "").trim();
         return wrap(
-          <div className="bk-product" style={{ textAlign: b.align, fontSize: 13 }}>
+          <div
+            className="bk-product"
+            style={{ textAlign: b.align, fontSize: 13 }}
+          >
             {photos && b.showPhoto && photo(p.image_url, p.name, b.ratio)}
             <div className="sb-name">
               {p.name}
               {price && <span className="sb-price">{`  ${price}`}</span>}
             </div>
-            {b.showDescription && <Ed edit={e} as="span" className="sb-desc" value={desc} onChange={(t) => setItemText(p.id, p.description, t)} multiline label="Description" />}
+            {b.showDescription && (
+              <Ed
+                edit={e}
+                as="span"
+                className="sb-desc"
+                value={desc}
+                onChange={(t) => setItemText(p.id, p.description, t)}
+                multiline
+                label="Description"
+              />
+            )}
           </div>,
         );
       }
       case "menu": {
-        const list = b.groups.map((k) => ({ key: k, g: groups.get(k) })).filter((x) => x.g);
-        if (!list.length) return e ? wrap(<div className="bk-empty">Choose the categories for this menu list</div>) : null;
+        const list = b.groups
+          .map((k) => ({ key: k, g: groups.get(k) }))
+          .filter((x) => x.g);
+        if (!list.length)
+          return e
+            ? wrap(
+                <div className="bk-empty">
+                  Choose the categories for this menu list
+                </div>,
+              )
+            : null;
         return wrap(
-          <div className={`sb-groups ${b.columns === 2 ? "cols" : "single"}`} style={{ fontSize: b.itemSize }}>
+          <div
+            className={`sb-groups ${b.columns === 2 ? "cols" : "single"}`}
+            style={{ fontSize: b.itemSize }}
+          >
             {list.map(({ key, g }) => {
               const t = book.groups[key] ?? {};
               return (
                 <div key={key} className="sb-group">
                   {b.showTitles && (
-                    <Ed edit={e} as="h3" className="sb-group-title" value={t.title ?? g!.title} onChange={(title) => setGroup(key, { title })} label="Category title" />
+                    <Ed
+                      edit={e}
+                      as="h3"
+                      className="sb-group-title"
+                      value={t.title ?? g!.title}
+                      onChange={(title) => setGroup(key, { title })}
+                      label="Category title"
+                    />
                   )}
-                  {b.showNotes && <Ed edit={e} className="sb-note" value={t.note ?? ""} onChange={(note) => setGroup(key, { note })} label="Category note" />}
+                  {b.showNotes && (
+                    <Ed
+                      edit={e}
+                      className="sb-note"
+                      value={t.note ?? ""}
+                      onChange={(note) => setGroup(key, { note })}
+                      label="Category note"
+                    />
+                  )}
                   {g!.products.map((p) => {
                     const it = book.items[p.id];
                     if (it?.hidden && !e) return null;
-                    const desc = it?.desc ? (it.text ?? p.description ?? "").trim() : "";
+                    const desc = it?.desc
+                      ? (it.text ?? p.description ?? "").trim()
+                      : "";
                     const price = b.showPrices ? priceLabel(p, formatK) : null;
                     return (
-                      <div key={p.id} className={`sb-item${it?.hidden ? " is-off" : ""}`}>
+                      <div
+                        key={p.id}
+                        className={`sb-item${it?.hidden ? " is-off" : ""}`}
+                      >
                         {edit && (
                           <span className="sb-item-tools" data-no-print>
                             {edit.itemTools(p.id, it)}
@@ -402,10 +553,28 @@ export function BookView({
                         )}
                         <span>
                           <span className="sb-name">{p.name}</span>
-                          {b.showVariants && p.variants.length > 0 && <span className="sb-opts">{variantLine(p, formatK)}</span>}
-                          {b.showAddons && p.addons.length > 0 && <span className="sb-opts">Add-ons: {addonLine(p, formatK)}</span>}
+                          {b.showVariants && p.variants.length > 0 && (
+                            <span className="sb-opts">
+                              {variantLine(p, formatK)}
+                            </span>
+                          )}
+                          {b.showAddons && p.addons.length > 0 && (
+                            <span className="sb-opts">
+                              Add-ons: {addonLine(p, formatK)}
+                            </span>
+                          )}
                           {it?.desc && (
-                            <Ed edit={e} as="span" className="sb-desc" value={desc} onChange={(text) => setItemText(p.id, p.description, text)} multiline label="Description" />
+                            <Ed
+                              edit={e}
+                              as="span"
+                              className="sb-desc"
+                              value={desc}
+                              onChange={(text) =>
+                                setItemText(p.id, p.description, text)
+                              }
+                              multiline
+                              label="Description"
+                            />
                           )}
                         </span>
                         {price && <span className="sb-price">{price}</span>}
@@ -419,9 +588,24 @@ export function BookView({
         );
       }
       case "columns": {
-        const fr = b.layout.split(":").map((n) => `${n}fr`).join(" ");
+        const fr = b.layout
+          .split(":")
+          .map((n) => `${n}fr`)
+          .join(" ");
         return wrap(
-          <div className="bk-cols" style={{ gridTemplateColumns: fr, gap: b.gap, alignItems: b.valign === "top" ? "start" : b.valign === "bottom" ? "end" : "center" }}>
+          <div
+            className="bk-cols"
+            style={{
+              gridTemplateColumns: fr,
+              gap: b.gap,
+              alignItems:
+                b.valign === "top"
+                  ? "start"
+                  : b.valign === "bottom"
+                    ? "end"
+                    : "center",
+            }}
+          >
             {b.cols.map((col, i) => (
               <div key={i} className="bk-col">
                 {list({ pageId, columnsId: b.id, col: i }, col)}
@@ -435,16 +619,23 @@ export function BookView({
 
   function list(slot: Slot, blocks: Block[]) {
     const render = (b: Block) => renderBlock(b, slot.pageId);
-    return edit ? edit.list(slot, blocks, render) : blocks.map((b) => <BlockKey key={b.id}>{render(b)}</BlockKey>);
+    return edit
+      ? edit.list(slot, blocks, render)
+      : blocks.map((b) => <BlockKey key={b.id}>{render(b)}</BlockKey>);
   }
 
   let shown = 0;
   return (
-    <div className={`story-book${preview ? " preview" : ""}${e ? " editing" : ""}`} style={style}>
+    <div
+      className={`story-book${preview ? " preview" : ""}${e ? " editing" : ""}`}
+      style={style}
+    >
       {/* Exception to "no hand-written CSS": an A4 print layout needs @page and print rules. */}
       <style>{BOOK_CSS}</style>
       {/* The book's Google fonts (hoisted into <head> by React). */}
-      {fontsHref && <link rel="stylesheet" href={fontsHref} precedence="default" />}
+      {fontsHref && (
+        <link rel="stylesheet" href={fontsHref} precedence="default" />
+      )}
       {before}
 
       {pages.map((page, i) => {
@@ -464,21 +655,44 @@ export function BookView({
               {page.showHeader && (
                 <header className="sb-head" style={{ marginBottom: 0 }}>
                   <span className="sb-brand">{brand}</span>
-                  <Ed edit={e} as="span" className="sb-kicker" value={page.kicker} onChange={(kicker) => setPage(page.id, { kicker })} label="Label" />
+                  <Ed
+                    edit={e}
+                    as="span"
+                    className="sb-kicker"
+                    value={page.kicker}
+                    onChange={(kicker) => setPage(page.id, { kicker })}
+                    label="Label"
+                  />
                 </header>
               )}
-              <div className="bk-flow">{list({ pageId: page.id }, page.blocks)}</div>
+              <div className="bk-flow">
+                {list({ pageId: page.id }, page.blocks)}
+              </div>
               {page.showFooter && (
                 <footer className="sb-foot">
                   <span>
                     {month}
                     {(book.footer || e) && <>&nbsp;&nbsp;/&nbsp;&nbsp;</>}
-                    <Ed edit={e} as="span" className="sb-foot-text" value={book.footer} onChange={(footer) => update((b) => ({ ...b, footer }))} label="Footer" />
+                    <Ed
+                      edit={e}
+                      as="span"
+                      className="sb-foot-text"
+                      value={book.footer}
+                      onChange={(footer) => update((b) => ({ ...b, footer }))}
+                      label="Footer"
+                    />
                   </span>
-                  <span className="sb-num">{n == null ? "" : String(n).padStart(2, "0")}</span>
+                  <span className="sb-num">
+                    {n == null ? "" : String(n).padStart(2, "0")}
+                  </span>
                 </footer>
               )}
             </section>
+            {edit && i < pages.length - 1 && (
+              <div className="sb-between" data-no-print>
+                {edit.addPage(i + 1)}
+              </div>
+            )}
           </div>
         );
       })}
@@ -491,8 +705,16 @@ function BlockKey({ children }: { children: ReactNode }) {
 }
 
 /** A block list with one block's fields changed (columns' blocks too). */
-function patchIn(list: Block[], id: string, patch: Record<string, unknown>): Block[] {
+function patchIn(
+  list: Block[],
+  id: string,
+  patch: Record<string, unknown>,
+): Block[] {
   return list.map((b) =>
-    b.id === id ? ({ ...b, ...patch } as Block) : b.type === "columns" ? { ...b, cols: b.cols.map((c) => patchIn(c, id, patch)) } : b,
+    b.id === id
+      ? ({ ...b, ...patch } as Block)
+      : b.type === "columns"
+        ? { ...b, cols: b.cols.map((c) => patchIn(c, id, patch)) }
+        : b,
   );
 }

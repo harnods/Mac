@@ -67,6 +67,7 @@ import {
   Eye,
   EyeOff,
   GripVertical,
+  Plus,
   Redo2,
   Undo2,
 } from "@/pixel/icons";
@@ -371,7 +372,8 @@ export function BookEditor({
       return r ? r.width * r.height : Infinity;
     };
     const within = pointerWithin(args).filter((c) => c.id !== args.active.id);
-    if (within.length) return [within.sort((a, b) => area(a.id) - area(b.id))[0]];
+    if (within.length)
+      return [within.sort((a, b) => area(a.id) - area(b.id))[0]];
     return closestCenter(args);
   };
   function onDragStart(e: DragStartEvent) {
@@ -448,6 +450,31 @@ export function BookEditor({
           </Text>
         )}
       </div>
+    ),
+    addPage: (at) => (
+      <Button
+        variant="ghost"
+        onClick={() => {
+          const np = blankBookPage();
+          update((b) => {
+            const pages = [...b.pages];
+            pages.splice(at, 0, np);
+            return { ...b, pages };
+          });
+          setActivePage(np.id);
+          setPanel("page");
+          requestAnimationFrame(() =>
+            sheets.current
+              .get(np.id)
+              ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+          );
+        }}
+      >
+        <Icon size="sm">
+          <Plus />
+        </Icon>
+        Add page
+      </Button>
     ),
     itemTools: (id, it) => (
       <>
@@ -538,12 +565,16 @@ export function BookEditor({
     <>
       <div
         style={{
+          // Stuck to the stage's top edge: the stage's own padding is
+          // covered too, so no page shows above the bar.
           position: "sticky",
-          top: 0,
+          top: "calc(-1 * var(--mp-spacing-6))",
           zIndex: 5,
-          background: "var(--mp-colors-background-surface, #fff)",
-          paddingBlock: "var(--mp-spacing-2)",
-          marginBlock: "calc(-1 * var(--mp-spacing-2))",
+          background: "var(--mp-colors-background-stage)",
+          marginTop: "calc(-1 * var(--mp-spacing-6))",
+          paddingTop: "var(--mp-spacing-6)",
+          paddingBottom: "var(--mp-spacing-3)",
+          marginBottom: "calc(-1 * var(--mp-spacing-3))",
         }}
       >
         <FilterBar
@@ -712,7 +743,7 @@ export function BookEditor({
             width: 320,
             flexShrink: 0,
             position: "sticky",
-            top: "var(--mp-spacing-5)",
+            top: 72,
             maxHeight: "calc(100vh - 160px)",
             overflowY: "auto",
             display: "flex",
