@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { formatRp } from "@/lib/format";
 import { getTenant } from "@/lib/tenant";
 import type { MenuBookOptions } from "./themes";
+import { resolveStory } from "./story";
+import { StoryBook } from "./story-book";
 
 
 /*
@@ -120,40 +121,8 @@ type MenuProduct = {
   addons: { name: string; price: number }[];
 };
 
-/**
- * A photo at print size: 640px wide through Next's image optimizer, not the
- * original upload (some are ~2 MB; all of them together ~130 MB), so the
- * saved PDF stays small enough to send.
- */
-export function menuPhoto(url: string) {
-  return `/_next/image?url=${encodeURIComponent(url)}&w=640&q=75`;
-}
-
-/**
- * A product's variants as one line: "Hot · Iced", or with their prices when
- * the product prices per variant and they differ ("Regular Rp45.000 · Large Rp55.000").
- */
-export function variantLine(p: Pick<MenuProduct, "variants" | "variant_price_each">): string {
-  if (!p.variants.length) return "";
-  const prices = new Set(p.variants.map((v) => v.price));
-  const priced = !!p.variant_price_each && prices.size > 1;
-  return p.variants.map((v) => (priced && v.price != null ? `${v.label} ${formatRp(v.price)}` : v.label)).join(" · ");
-}
-
-/** A product's add-ons as one line: "Extra shot +Rp8.000 · Oat milk +Rp10.000". */
-export function addonLine(p: Pick<MenuProduct, "addons">): string {
-  return p.addons.map((a) => (a.price > 0 ? `${a.name} +${formatRp(a.price)}` : a.name)).join(" · ");
-}
-
-/** The price shown beside the name: the product's, or "from" the lowest variant price when they differ. */
-export function priceLabel(p: Pick<MenuProduct, "sell_price" | "variants" | "variant_price_each">): string | null {
-  if (p.variant_price_each) {
-    const prices = p.variants.map((v) => v.price).filter((x): x is number => x != null);
-    if (prices.length && new Set(prices).size > 1) return `from ${formatRp(Math.min(...prices))}`;
-    if (prices.length) return formatRp(prices[0]);
-  }
-  return p.sell_price != null ? formatRp(Number(p.sell_price)) : null;
-}
+import { menuPhoto, variantLine, addonLine, priceLabel } from "./format";
+export { menuPhoto, variantLine, addonLine, priceLabel };
 
 /** The book's big groups, in this order (owner). */
 type Section = "Food" | "Drinks" | "Dessert";
@@ -259,12 +228,13 @@ export async function loadMenuBook(supabase: SupabaseClient, tenantId: string) {
   // The cover carries the cafe's own logo (General settings), or its name when
   // it has none. Machimoto keeps the mark its printed menu has always used.
   const [{ data: settings }, tenant] = await Promise.all([
-    supabase.from("business_settings").select("name, logo_url").eq("id", 1).maybeSingle(),
+    supabase.from("business_settings").select("name, logo_url, menu_book_story").eq("id", 1).maybeSingle(),
     getTenant(tenantId),
   ]);
   const brand = { name: (settings?.name as string | undefined) || tenant?.name || "", logoUrl: (settings?.logo_url as string | null | undefined) ?? null };
   const coverLogo = tenant?.slug === "machimoto" ? "/logo-machimoto.svg" : brand.logoUrl;
-  return { book, today, brand, coverLogo };
+  const story = resolveStory(settings?.menu_book_story ?? null, { book, brand });
+  return { book, today, brand, coverLogo, story };
 
 }
 
@@ -282,6 +252,7 @@ export function MenuBook({
   before,
 }: MenuBookOptions & { data: MenuBookData; preview?: boolean; /** Above the cover, not printed (the print page's bar). */ before?: ReactNode }) {
   const { book, today, brand, coverLogo } = data;
+  if (theme === "story") return <StoryBook data={data} story={data.story} photos={photos} full={full} preview={preview} before={before} />;
   return (
     <div className={`menu-book theme-${theme} ${photos ? "with-photos" : "text-only"}${preview ? " preview" : ""}`}>
       {/* Exception to "no hand-written CSS": an A4 print layout needs @page and

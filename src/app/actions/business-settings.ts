@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getTenant, getTenantId, tenantAdminFor } from "@/lib/tenant";
 import { getCurrentProfile } from "@/lib/auth";
+import { cleanStory } from "@/components/menu-book/story";
 
 export type BusinessSettings = {
   name: string;
@@ -120,7 +121,7 @@ export async function updateBusinessSettings(input: BusinessSettings): Promise<A
   return { ok: true };
 }
 
-const menuBookTheme = z.enum(["classic", "modern", "elegant", "dark"]);
+const menuBookTheme = z.enum(["classic", "modern", "elegant", "dark", "story"]);
 
 /** The tenant's menu book theme (Classic until an admin picks another). */
 export async function getMenuBookTheme(): Promise<z.infer<typeof menuBookTheme>> {
@@ -144,6 +145,27 @@ export async function setMenuBookTheme(theme: string): Promise<ActionResult> {
     .select("id");
   if (error) return { ok: false, error: error.message };
   if (!data?.length) return { ok: false, error: "Couldn't save the theme" };
+  revalidatePath("/menu-book");
+  return { ok: true };
+}
+
+/**
+ * Save the Story book's layout and words (admins): the canvas sends the whole
+ * config; it's cleaned field by field before it's stored.
+ */
+export async function setMenuBookStory(config: unknown): Promise<ActionResult> {
+  const profile = await getCurrentProfile();
+  if (!profile || profile.role !== "admin") return { ok: false, error: "Only admins can change the menu book" };
+  const story = cleanStory(config);
+  if (!story) return { ok: false, error: "Nothing to save" };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("business_settings")
+    .update({ menu_book_story: story, updated_at: new Date().toISOString(), updated_by: profile.id })
+    .eq("id", 1)
+    .select("id");
+  if (error) return { ok: false, error: error.message };
+  if (!data?.length) return { ok: false, error: "Couldn't save the menu book" };
   revalidatePath("/menu-book");
   return { ok: true };
 }

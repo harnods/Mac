@@ -6,13 +6,15 @@ import { MenuBook, loadMenuBook } from "@/components/menu-book/menu-book";
 import { createClient } from "@/lib/supabase/server";
 import { MenuBookControls, MenuBookSave, MenuBookShare } from "@/components/menu-book/toolbar";
 import { menuBookOptions } from "@/components/menu-book/themes";
+import { StoryCanvas } from "@/components/menu-book/story-canvas";
 import { getMenuBookTheme, getMenuSharing } from "@/app/actions/business-settings";
 
 export const dynamic = "force-dynamic";
 
 /**
  * Menu book in the app: the tenant's one menu, in its theme (admins change it
- * here, saved for the tenant), as two variants, with photos or text only;
+ * here, saved for the tenant), as two variants, with photos or text only; the
+ * Story theme is customised here on a canvas (admins);
  * Save as PDF opens the print page in a new tab.
  */
 export default async function MenuBookPage({ searchParams }: { searchParams: Promise<{ photos?: string }> }) {
@@ -29,6 +31,11 @@ export default async function MenuBookPage({ searchParams }: { searchParams: Pro
     createClient().then((c) => loadMenuBook(c, profile.tenant_id)),
     getMenuSharing(),
   ]);
+  const controls = (
+    <Suspense fallback={null}>
+      <MenuBookControls {...o} canChangeTheme={profile.role === "admin"} />
+    </Suspense>
+  );
   return (
     <Page
       title="Menu book"
@@ -40,10 +47,14 @@ export default async function MenuBookPage({ searchParams }: { searchParams: Pro
       }
     >
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--mp-spacing-5)" }}>
-        <Suspense fallback={null}>
-          <MenuBookControls {...o} canChangeTheme={profile.role === "admin"} />
-        </Suspense>
-        <MenuBook {...o} data={data} preview />
+        {o.theme === "story" ? (
+          <StoryCanvas data={data} story={data.story} photos={o.photos} canEdit={profile.role === "admin"} controls={controls} />
+        ) : (
+          <>
+            {controls}
+            <MenuBook {...o} data={data} preview />
+          </>
+        )}
       </div>
     </Page>
   );

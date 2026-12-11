@@ -54,6 +54,13 @@ const MOBILE_CSS = `
   .m-menu.theme-dark { --bg: #1a1918; --ink: #f2efe9; --muted: #a39b8b; --soft: #c9c2b5; --rule: #2e2c29; --photo-bg: #262422; --accent: #d6b26a; --chip: #262422; }
   .m-menu.theme-dark .m-section h2 { color: var(--accent); }
   .m-menu.theme-dark .m-logo { filter: invert(1) brightness(1.6); }
+  /* Story: cream paper, serif titles in olive, bold prices. */
+  .m-menu.theme-story { --bg: #f7f3ec; --ink: #2b2a26; --muted: #706c62; --soft: #706c62; --rule: #e4ddd0; --photo-bg: #e7e1d5; --accent: #2b2a26; --chip: #ece6da; }
+  .m-menu.theme-story .m-section h2, .m-menu.theme-story .m-name { font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
+  .m-menu.theme-story .m-section h2 { font-size: 26px; }
+  .m-menu.theme-story .m-group { font-family: Georgia, "Times New Roman", serif; text-transform: none; letter-spacing: 0; font-size: 20px; color: #5f6148; }
+  .m-menu.theme-story .m-iname { font-weight: 400; }
+  .m-menu.theme-story .m-price { font-weight: 700; }
 `;
 
 /** The public menu on a phone: the tenant's menu in its theme, with photos or as text only. */
